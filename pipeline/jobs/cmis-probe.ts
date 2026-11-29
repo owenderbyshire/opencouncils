@@ -19,6 +19,20 @@ export const cmisProbeJob: Job = {
   async run(ctx) {
     const file = PLATFORM_FILE.councils as unknown as Record<string, { platform: string; base: string | null }>;
     const only = typeof ctx.args.council === "string" ? ctx.args.council : null;
+    // --urls "a,b": read these pages and show their links and text, for writing the reader.
+    if (typeof ctx.args.urls === "string") {
+      for (const url of ctx.args.urls.split(",")) {
+        const page = await fetchText(url, { retries: 0, timeoutMs: 25_000 });
+        if (!page.ok) {
+          ctx.log(`${url}: ${page.error.slice(0, 80)}`);
+          continue;
+        }
+        const links = [...page.text.matchAll(/<a[^>]+href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)].map((m) => `${squash(m[2]).slice(0, 60)} => ${m[1]}`).filter((l) => /(meeting|committee|document|agenda|minute|councillor|member|Mod|Tab|ID)/i.test(l));
+        ctx.log(`${url}: text`, { text: squash(page.text).slice(0, 1500) });
+        ctx.log(`${url}: links`, { links: [...new Set(links)].slice(0, 40) });
+      }
+      return;
+    }
     const todo = CURRENT_COUNCILS.filter((c) => file[c.id]?.platform === "cmis" && (!only || c.id === only));
     for (const c of todo) {
       const base = file[c.id].base!;
