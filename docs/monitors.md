@@ -25,7 +25,7 @@ The free Saturday email stays open to anyone. A paid monitor adds:
 ## Switching on
 
 1. Stripe: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in Vercel. Webhook endpoint `https://<domain>/api/stripe/webhook` with checkout.session.completed, customer.subscription.updated and customer.subscription.deleted. Turn on the customer billing portal in Stripe's settings.
-2. If this is the same Stripe account as OpenSenedd, OpenSenedd's webhook must first learn to ignore other sites' checkouts: as it stands it would treat an OpenCouncils checkout as OpenSenedd monitoring. A separate Stripe account avoids this.
+2. Same Stripe account as OpenSenedd (Owen, 29 November 2026). OpenSenedd PR #42 makes its webhook ignore these payments: it must be merged first.
 3. `MONITORS_PAID=1` in Vercel and as a GitHub Actions variable (the pipeline reads it for summaries and alerts).
 4. Email (`RESEND_API_KEY`, `ALERTS_FROM`, `EMAIL_TOKEN_SECRET`) must already be set for the weekly email.
 
