@@ -20,7 +20,7 @@ async function ask(url: string): Promise<{ status: number | null; note: string; 
     const res = await fetch(url, { headers: { "user-agent": USER_AGENT, accept: "*/*" }, signal: AbortSignal.timeout(20_000), redirect: "manual" });
     const body = (await res.text()).slice(0, 4000);
     const marks = ["just a moment", "cloudflare", "azure waf", "captcha", "access denied", "request blocked", "incapsula", "akamai"].filter((m) => body.toLowerCase().includes(m));
-    return { status: res.status, note: `${res.headers.get("server") ?? "no server header"}${marks.length ? `; page mentions: ${marks.join(", ")}` : ""}`, body };
+    return { status: res.status, note: `${res.headers.get("server") ?? "no server header"}${res.headers.get("location") ? `; redirects to ${res.headers.get("location")}` : ""}${marks.length ? `; page mentions: ${marks.join(", ")}` : ""}`, body };
   } catch (err) {
     const e = err as Error & { cause?: { code?: string; message?: string } };
     return { status: null, note: `${e.name}: ${e.message}${e.cause ? ` (${e.cause.code ?? e.cause.message})` : ""}`, body: "" };

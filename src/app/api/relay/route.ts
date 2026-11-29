@@ -12,7 +12,7 @@
  */
 import { timingSafeEqual } from "node:crypto";
 import { connection, type NextRequest } from "next/server";
-import { RELAY_HOSTS } from "@/lib/relay-hosts";
+import { RELAY_HOSTS, RELAY_NEVER } from "@/lib/relay-hosts";
 
 export const maxDuration = 60;
 
@@ -26,7 +26,7 @@ function allowed(raw: unknown): URL | null {
   if (typeof raw !== "string") return null;
   try {
     const u = new URL(raw);
-    return u.protocol === "https:" && RELAY_HOSTS.has(u.host) ? u : null;
+    return u.protocol === "https:" && RELAY_HOSTS.has(u.host) && !(u.host in RELAY_NEVER) ? u : null;
   } catch {
     return null;
   }
