@@ -60,6 +60,7 @@ import { executivePostsJob } from "./jobs/executive-posts";
 import { forwardPlansJob } from "./jobs/forward-plans";
 import { watchdogsJob } from "./jobs/watchdogs";
 import { censusJob } from "./jobs/census";
+import { censusProbeJob } from "./jobs/census-probe";
 
 const JOBS: Record<string, Job> = {
   seed: seedJob,
@@ -112,6 +113,7 @@ const JOBS: Record<string, Job> = {
   "forward-plans": forwardPlansJob,
   watchdogs: watchdogsJob,
   census: censusJob,
+  "census-probe": censusProbeJob,
 };
 
 const SEQUENCES: Record<string, string[]> = {
