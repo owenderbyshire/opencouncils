@@ -29,27 +29,27 @@ export const cmisJob: Job = {
 
     for (const council of list) {
       const id = council.id;
-      const home = await fetchText(`${council.recordsUrl}/`, { fresh: true });
-      if (!home.ok) {
-        problems.push(`${id}: home page ${home.error}`);
-        continue;
-      }
-      const root = home.url.replace(/\/[^/]*$/, "").replace(/\/+$/, "");
-      const homeLinks = [...home.text.matchAll(/href\s*=\s*["']([^"']*\/Committees?\.aspx)["']/gi)].map((m) => m[1]);
-      const listUrls = [...new Set(homeLinks.map((h) => new URL(h.replace(/&amp;/g, "&"), home.url).toString()))];
-      if (!listUrls.length) listUrls.push(`${root}/Committees.aspx`, `${root}/Committee.aspx`);
-
-      // 1. Committees: from the list page, and from the category pages a list page may link to.
+      // The census records an address that may lack the site's own folder (Norwich is at /live), so try the usual ones.
+      const recorded = String(council.recordsUrl).replace(/\/+$/, "");
+      const candidates = [...new Set([recorded, `${recorded}/live`, `${recorded}/${council.id.replace(/-.*/, "")}`])];
       const found = new Map<number, CmisCommittee>();
-      for (const url of listUrls) {
-        const page = await fetchText(url, { fresh: true });
-        if (!page.ok) continue;
-        for (const c of parseCmisCommittees(page.text, page.url)) found.set(c.id, c);
-        for (const cat of cmisCategoryLinks(page.text, page.url).slice(0, 25)) {
-          const sub = await fetchText(cat, { fresh: true });
-          if (sub.ok) for (const c of parseCmisCommittees(sub.text, sub.url)) found.set(c.id, c);
+      let root = recorded;
+      for (const cand of candidates) {
+        for (const page of ["Committees.aspx", "Committee.aspx"]) {
+          const list = await fetchText(`${cand}/${page}`, { fresh: true });
+          if (!list.ok) continue;
+          const direct = parseCmisCommittees(list.text, list.url);
+          for (const c of direct) found.set(c.id, c);
+          for (const cat of cmisCategoryLinks(list.text, list.url).slice(0, 25)) {
+            const sub = await fetchText(cat, { fresh: true });
+            if (sub.ok) for (const c of parseCmisCommittees(sub.text, sub.url)) found.set(c.id, c);
+          }
+          if (found.size) break;
         }
-        if (found.size) break;
+        if (found.size) {
+          root = cand;
+          break;
+        }
       }
       if (found.size < 3) {
         problems.push(`${id}: only ${found.size} committees found: the pages may have changed`);
