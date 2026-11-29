@@ -62,7 +62,7 @@ export const cmisJob: Job = {
         ctx.count("committees");
         // The committee page lists its meetings, ten to a page.
         const seen = new Set<string>();
-        let queue = [c.url];
+        const queue = [c.url];
         for (let n = 0; queue.length && n < 25; n++) {
           const url = queue.shift()!;
           if (seen.has(url)) continue;
