@@ -25,6 +25,8 @@ import { absUrl } from "../../src/i18n/config";
 import { SITE } from "../../src/lib/site";
 import { itemKey, itemsMatching, planKey, plansMatching, plansNear, type ItemHit, type PlanHit } from "../lib/alerts";
 import type { Job, JobContext } from "../lib/job";
+import { liveMonitorReaders } from "../lib/monitors";
+import { MONITORS_PAID } from "../../src/lib/monitors/access";
 import { C, dayMonth, esc, SANS, SERIF, sectionHead } from "./digest";
 
 type Lang = "en" | "cy";
@@ -34,9 +36,9 @@ const MAX_ENTRIES = 25;
 
 const L = {
   en: {
-    site: "OpenCouncil",
-    subjectOne: (what: string) => `New on OpenCouncil: ${what}`,
-    subjectMany: (n: number) => `${n} new matches on OpenCouncil`,
+    site: "OpenCouncils",
+    subjectOne: (what: string) => `New on OpenCouncils: ${what}`,
+    subjectMany: (n: number) => `${n} new matches on OpenCouncils`,
     title: "New for you",
     words: (w: string) => `“${w}”`,
     onAgenda: "On the agenda",
@@ -47,14 +49,14 @@ const L = {
     councils: "Your councils",
     councilRead: "Read what was decided",
     topics: "Your subjects",
-    why: "You get these alerts because you asked for them on OpenCouncil. Agendas and minutes are checked every morning, planning applications three times a day.",
+    why: "You get these alerts because you asked for them on OpenCouncils. Agendas and minutes are checked every morning.",
     change: "Change what you get",
     stop: "Stop all emails",
   },
   cy: {
-    site: "OpenCouncil",
-    subjectOne: (what: string) => `Newydd ar OpenCouncil: ${what}`,
-    subjectMany: (n: number) => `${n} o bethau newydd ar OpenCouncil`,
+    site: "OpenCouncils",
+    subjectOne: (what: string) => `Newydd ar OpenCouncils: ${what}`,
+    subjectMany: (n: number) => `${n} o bethau newydd ar OpenCouncils`,
     title: "Newydd i chi",
     words: (w: string) => `“${w}”`,
     onAgenda: "Ar yr agenda",
@@ -65,7 +67,7 @@ const L = {
     councils: "Eich cynghorau",
     councilRead: "Darllen beth a benderfynwyd",
     topics: "Eich pynciau",
-    why: "Rydych chi'n cael y rhybuddion hyn am i chi ofyn amdanyn nhw ar OpenCouncil. Mae agendâu a chofnodion yn cael eu gwirio bob bore, a cheisiadau cynllunio dair gwaith y dydd.",
+    why: "Rydych chi'n cael y rhybuddion hyn am i chi ofyn amdanyn nhw ar OpenCouncils. Mae agendâu a chofnodion yn cael eu gwirio bob bore.",
     change: "Newid beth rydych chi'n ei gael",
     stop: "Stopio pob e-bost",
   },
@@ -206,10 +208,14 @@ export const alertsJob: Job = {
   async run(ctx) {
     const dryRun = ctx.args["dry-run"] === true || !canSend();
     if (dryRun) ctx.log("dry run: no emails will be sent (needs RESEND_API_KEY and ALERTS_FROM)");
-    const readers = await ctx.db
+    const asked = await ctx.db
       .select()
       .from(subscribers)
       .where(and(eq(subscribers.status, "active"), eq(subscribers.instant, true)));
+    // With MONITORS_PAID=1, same-day alerts are for readers with a paid monitor; everyone keeps the Saturday email.
+    const paying = MONITORS_PAID ? await liveMonitorReaders(ctx) : null;
+    const readers = paying ? asked.filter((r) => paying.has(r.id)) : asked;
+    if (paying) ctx.stats.heldForMonitor = asked.length - readers.length;
     const monthAgo = new Date(Date.now() - 30 * 86_400_000);
     // Readers often share words and councils: match each combination once per run.
     const cache = new Map<string, Promise<unknown>>();

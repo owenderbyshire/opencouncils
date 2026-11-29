@@ -160,7 +160,7 @@ export const SERIF = "Georgia, 'Times New Roman', serif";
 
 const L = {
   en: {
-    site: "OpenCouncil",
+    site: "OpenCouncils",
     title: "This week in your council",
     titleMany: "This week in your councils",
     decided: "Decided",
@@ -182,14 +182,14 @@ const L = {
     consult: "New consultations",
     consultNote: "Opened this week. Anyone can respond.",
     closes: (d: string) => `Closes ${d}`,
-    foot: "OpenCouncil is independent and free. It isn't run by any council.",
-    why: "You get this because you asked for it on OpenCouncil.",
+    foot: "OpenCouncils is independent and free. It isn't run by any council.",
+    why: "You get this because you asked for it on OpenCouncils.",
     change: "Change what you get",
     stop: "Stop this email",
     range: (a: string, b: string) => `${a} to ${b}`,
   },
   cy: {
-    site: "OpenCouncil",
+    site: "OpenCouncils",
     title: "Yr wythnos hon yn eich cyngor",
     titleMany: "Yr wythnos hon yn eich cynghorau",
     decided: "Penderfynwyd",
@@ -211,8 +211,8 @@ const L = {
     consult: "Ymgynghoriadau newydd",
     consultNote: "Wedi agor yr wythnos hon. Gall unrhyw un ymateb.",
     closes: (d: string) => `Yn cau ${d}`,
-    foot: "Mae OpenCouncil yn annibynnol ac am ddim. Nid yw'n cael ei redeg gan unrhyw gyngor.",
-    why: "Rydych chi'n cael hwn am i chi ofyn amdano ar OpenCouncil.",
+    foot: "Mae OpenCouncils yn annibynnol ac am ddim. Nid yw'n cael ei redeg gan unrhyw gyngor.",
+    why: "Rydych chi'n cael hwn am i chi ofyn amdano ar OpenCouncils.",
     change: "Newid beth rydych chi'n ei gael",
     stop: "Stopio'r e-bost hwn",
     range: (a: string, b: string) => `${a} i ${b}`,
