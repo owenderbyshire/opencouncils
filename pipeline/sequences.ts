@@ -12,6 +12,7 @@ export const DAILY_SEQUENCE = [
   "meetings",
   "meeting-details",
   "vale",
+  "cmis",
   "executive-posts",
   "forward-plans",
   "summaries",

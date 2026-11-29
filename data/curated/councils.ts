@@ -78,7 +78,7 @@ export interface CouncilConfig {
   phase: 1 | 2 | 3 | 4;
   active: boolean;
   /** Where its records come from: ModernGov's web service, or the Vale of Glamorgan's own pages (pipeline/sources/vale.ts). */
-  system: "moderngov" | "vale" | "none";
+  system: "moderngov" | "vale" | "cmis" | "none";
   /** The council's own page of meetings, agendas and minutes. */
   recordsUrl: string | null;
   nation: Nation;
@@ -193,6 +193,8 @@ export const COUNCILS: CouncilConfig[] = CURRENT_COUNCILS.map((r) => {
   const p = PLATFORMS[r.id];
   // A council already switched on stays on when one week's census can't reach its feed: the daily checks report a
   // council whose meetings stop arriving, and its pages keep what was read. Others need a feed that answered.
+  // On CMIS (Civica): read by pipeline/jobs/cmis.ts once switched on.
+  const cmis = p?.platform === "cmis" && p.base && ACTIVE_IDS.has(r.id) ? p.base : null;
   const mg = p?.platform === "moderngov" && p.base && !SHARED_BASES.has(p.base) && (p.feedOk || ACTIVE_IDS.has(r.id)) ? p.base : null;
   return {
     ...base,
@@ -205,11 +207,18 @@ export const COUNCILS: CouncilConfig[] = CURRENT_COUNCILS.map((r) => {
     welshQuery: null,
     phase: mg ? 2 : p?.platform === "moderngov" ? 3 : 4,
     // Switched on council by council once the census has confirmed the feed (ACTIVE_IDS).
-    active: Boolean(mg) && ACTIVE_IDS.has(r.id),
-    system: mg ? "moderngov" : "none",
-    recordsUrl: p?.base && !SHARED_BASES.has(p.base) ? p.base : null,
+    active: (Boolean(mg) || Boolean(cmis)) && ACTIVE_IDS.has(r.id),
+    system: mg ? "moderngov" : cmis ? "cmis" : "none",
+    recordsUrl: cmis ? cmisRootOf(cmis) : p?.base && !SHARED_BASES.has(p.base) ? p.base : null,
   };
 });
+
+function cmisRootOf(base: string): string {
+  return base.replace(/\/(Portals|DesktopModules)\/.*$/i, "").replace(/\/+$/, "");
+}
+
+/** Active CMIS councils: the ones the CMIS job fetches. */
+export const CMIS_COUNCILS = COUNCILS.filter((c) => c.active && c.system === "cmis" && c.recordsUrl);
 
 /** Active ModernGov councils: the ones the ModernGov jobs fetch. */
 export const ACTIVE_COUNCILS = COUNCILS.filter((c) => c.active && c.moderngovBase);

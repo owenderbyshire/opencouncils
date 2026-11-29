@@ -51,6 +51,7 @@ import { planningRegisterJob } from "./jobs/planning-register";
 import { arcusJob } from "./jobs/arcus";
 import { consultationsJob } from "./jobs/consultations";
 import { valeJob } from "./jobs/vale";
+import { cmisJob } from "./jobs/cmis";
 import { issuesJob } from "./jobs/issues";
 import { alertsJob } from "./jobs/alerts";
 import { regroundJob } from "./jobs/summaries";
@@ -61,6 +62,7 @@ import { forwardPlansJob } from "./jobs/forward-plans";
 import { watchdogsJob } from "./jobs/watchdogs";
 import { censusJob } from "./jobs/census";
 import { censusProbeJob } from "./jobs/census-probe";
+import { cmisProbeJob } from "./jobs/cmis-probe";
 
 const JOBS: Record<string, Job> = {
   seed: seedJob,
@@ -104,6 +106,7 @@ const JOBS: Record<string, Job> = {
   arcus: arcusJob,
   consultations: consultationsJob,
   vale: valeJob,
+  cmis: cmisJob,
   issues: issuesJob,
   alerts: alertsJob,
   reground: regroundJob,
@@ -114,6 +117,7 @@ const JOBS: Record<string, Job> = {
   watchdogs: watchdogsJob,
   census: censusJob,
   "census-probe": censusProbeJob,
+  "cmis-probe": cmisProbeJob,
 };
 
 const SEQUENCES: Record<string, string[]> = {
