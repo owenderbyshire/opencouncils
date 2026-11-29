@@ -50,11 +50,14 @@ export function parseCmisCommittees(html: string, pageUrl: string): CmisCommitte
   return [...out.values()];
 }
 
-/** Pages that group committees (Birmingham's Committee/CityCouncil.aspx), skipping archive pages. */
+/**
+ * Pages that group committees (Birmingham's Committee/CityCouncil.aspx, Castle Point's Committees/CurrentCommittees.aspx,
+ * West Dunbartonshire's Committees/May2022-Present.aspx), skipping archive and earlier-term pages.
+ */
 export function cmisCategoryLinks(html: string, pageUrl: string): string[] {
   const out = new Set<string>();
   for (const a of anchors(html)) {
-    if (!/\/Committee\/[^/?#]+\.aspx$/i.test(a.href.split("?")[0]) || /OLD|Pre15|Archive/i.test(a.href)) continue;
+    if (!/\/Committees?\/[^/?#]+\.aspx$/i.test(a.href.split("?")[0]) || /OLD|Pre15|Archive|Historical|(?:19\d\d|20[01]\d)/i.test(a.href)) continue;
     const url = absolute(a.href, pageUrl);
     if (url) out.add(url);
   }

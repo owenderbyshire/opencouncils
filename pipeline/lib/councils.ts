@@ -10,8 +10,10 @@ export type ModernGovCouncil = CouncilConfig & { moderngovBase: string };
  */
 export function councilsFor(ctx: JobContext): ModernGovCouncil[] {
   const only = argString(ctx.args, "council");
-  const list = ACTIVE_COUNCILS.filter((c) => !only || c.id === only) as ModernGovCouncil[];
-  if (only && !list.length) throw new Error(`No active ModernGov council called "${only}"`);
+  // --council takes one id or several separated by commas.
+  const ids = only ? only.split(",").map((s) => s.trim()).filter(Boolean) : null;
+  const list = ACTIVE_COUNCILS.filter((c) => !ids || ids.includes(c.id)) as ModernGovCouncil[];
+  if (ids && !list.length) throw new Error(`No active ModernGov council called "${only}"`);
   return list;
 }
 

@@ -34,21 +34,45 @@ export const cmisJob: Job = {
       const candidates = [...new Set([recorded, `${recorded}/live`, `${recorded}/${council.id.replace(/-.*/, "")}`])];
       const found = new Map<number, CmisCommittee>();
       let root = recorded;
+      const tryPage = async (url: string) => {
+        const list = await fetchText(url, { fresh: true });
+        if (!list.ok) return;
+        for (const c of parseCmisCommittees(list.text, list.url)) found.set(c.id, c);
+        for (const cat of cmisCategoryLinks(list.text, list.url).slice(0, 25)) {
+          const sub = await fetchText(cat, { fresh: true });
+          if (sub.ok) for (const c of parseCmisCommittees(sub.text, sub.url)) found.set(c.id, c);
+        }
+      };
       for (const cand of candidates) {
         for (const page of ["Committees.aspx", "Committee.aspx"]) {
-          const list = await fetchText(`${cand}/${page}`, { fresh: true });
-          if (!list.ok) continue;
-          const direct = parseCmisCommittees(list.text, list.url);
-          for (const c of direct) found.set(c.id, c);
-          for (const cat of cmisCategoryLinks(list.text, list.url).slice(0, 25)) {
-            const sub = await fetchText(cat, { fresh: true });
-            if (sub.ok) for (const c of parseCmisCommittees(sub.text, sub.url)) found.set(c.id, c);
-          }
+          await tryPage(`${cand}/${page}`);
           if (found.size) break;
         }
         if (found.size) {
           root = cand;
           break;
+        }
+      }
+      if (!found.size) {
+        // Some sites keep the committees page in another folder: follow the home page's own link to it.
+        for (const cand of candidates) {
+          const home = await fetchText(`${cand}/`, { fresh: true });
+          if (!home.ok) continue;
+          const links = [...home.text.matchAll(/href="([^"#?]*Committees?\.aspx)"/gi)].map((m) => {
+            try {
+              return new URL(m[1].replace(/&amp;/g, "&"), home.url).toString();
+            } catch {
+              return "";
+            }
+          }).filter(Boolean);
+          for (const u of [...new Set(links)].slice(0, 3)) {
+            await tryPage(u);
+            if (found.size) {
+              root = u.replace(/\/[^/]*$/, "");
+              break;
+            }
+          }
+          if (found.size) break;
         }
       }
       if (found.size < 3) {

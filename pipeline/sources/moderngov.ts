@@ -99,6 +99,8 @@ export interface CouncillorRow {
   photoUrl: string | null;
   email: string | null;
   phone: string | null;
+  /** The lines of the work address (no email or phone): used to tell councils on a shared site apart. */
+  workAddress: string;
   keyPosts: string[];
   termStart: string | null;
 }
@@ -146,6 +148,7 @@ export function parseCouncillorsByWard(xml: string): CouncillorRow[] {
         photoUrl: str(c.photobigurl) || null,
         email: str(c?.workaddress?.email) || null,
         phone: str(c?.workaddress?.phone) || null,
+        workAddress: [1, 2, 3, 4].map((n) => str(c?.workaddress?.[`line${n}`])).filter(Boolean).join(", "),
         keyPosts: str(c.keyposts)
           .split(/\s*[;\n]\s*/)
           .map((s) => s.trim())

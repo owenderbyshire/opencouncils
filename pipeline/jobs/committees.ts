@@ -4,6 +4,7 @@
  *
  *   pnpm pipeline committees [--council cardiff]
  */
+import { sharedFilter } from "../../data/curated/shared-sites";
 import { sql } from "drizzle-orm";
 import { committees } from "../../src/db/schema";
 import { webServiceUrl, welshCommitteeListUrl } from "../../src/lib/official-urls";
@@ -31,7 +32,9 @@ export const committeesJob: Job = {
         failed.push(`${council.id}: committees could not be fetched (${r.error})`);
         return;
       }
-      const rows = parseCommittees(r.text).filter((c) => !c.deleted);
+      const share = sharedFilter(council.id);
+      const rows = parseCommittees(r.text).filter((c) => !c.deleted && (!share || share.committee(`${c.category ?? ""} ${c.title}`)));
+      if (share) ctx.log(`${council.id}: ${rows.length} committees on the shared site are this council's or joint`);
       // A council with no committees in the reply means the reply was wrong, not that the council has none.
       if (!rows.length) {
         ctx.warn(`${council.id}: GetCommittees returned no committees`);

@@ -65,3 +65,20 @@ describe("cmis parsers", () => {
     expect(parseCmisProfile("<p>nothing here</p>")).toEqual({ party: null, ward: null });
   });
 });
+
+describe("cmisCategoryLinks on the plural folder", () => {
+  it("follows Committees/ pages and skips earlier terms", async () => {
+    const { cmisCategoryLinks } = await import("./cmis");
+    const html = [
+      "/Committees/CurrentCommittees.aspx",
+      "/Committees/HistoricalCommittees.aspx",
+      "/Committees/May2022-Present.aspx",
+      "/Committees/May2017-April2022.aspx",
+      "/Committee/CityCouncil.aspx",
+    ]
+      .map((h) => `<a href="${h}">x</a>`)
+      .join("");
+    const links = cmisCategoryLinks(html, "https://example.org/cmis/Committees.aspx").map((u) => new URL(u).pathname);
+    expect(links).toEqual(["/Committees/CurrentCommittees.aspx", "/Committees/May2022-Present.aspx", "/Committee/CityCouncil.aspx"]);
+  });
+});

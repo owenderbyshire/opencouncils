@@ -18,6 +18,7 @@
  *   3  ModernGov councils whose addresses are still to be confirmed
  *   4  Councils on other systems
  */
+import { isSharedSiteCouncil } from "./shared-sites";
 import register from "./register.json";
 import platforms from "./platforms.json";
 
@@ -195,7 +196,8 @@ export const COUNCILS: CouncilConfig[] = CURRENT_COUNCILS.map((r) => {
   // council whose meetings stop arriving, and its pages keep what was read. Others need a feed that answered.
   // On CMIS (Civica): read by pipeline/jobs/cmis.ts once switched on.
   const cmis = p?.platform === "cmis" && p.base && ACTIVE_IDS.has(r.id) ? p.base : null;
-  const mg = p?.platform === "moderngov" && p.base && !SHARED_BASES.has(p.base) && (p.feedOk || ACTIVE_IDS.has(r.id)) ? p.base : null;
+  const usable = (b: string) => !SHARED_BASES.has(b) || isSharedSiteCouncil(r.id);
+  const mg = p?.platform === "moderngov" && p.base && usable(p.base) && (p.feedOk || ACTIVE_IDS.has(r.id)) ? p.base : null;
   return {
     ...base,
     nameEn: r.name,
@@ -209,7 +211,7 @@ export const COUNCILS: CouncilConfig[] = CURRENT_COUNCILS.map((r) => {
     // Switched on council by council once the census has confirmed the feed (ACTIVE_IDS).
     active: (Boolean(mg) || Boolean(cmis)) && ACTIVE_IDS.has(r.id),
     system: mg ? "moderngov" : cmis ? "cmis" : "none",
-    recordsUrl: cmis ? cmisRootOf(cmis) : p?.base && !SHARED_BASES.has(p.base) ? p.base : null,
+    recordsUrl: cmis ? cmisRootOf(cmis) : p?.base && usable(p.base) ? p.base : null,
   };
 });
 
