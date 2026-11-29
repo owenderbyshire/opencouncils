@@ -102,6 +102,9 @@ export const checksJob: Job = {
     const unread = await ctx.db.execute<{ council: string; source: string; last: string; outcome: string }>(sql`
       select council_id as council, source, (read_at at time zone 'Europe/London')::date::text as last, outcome
       from source_reads r where read_at is not null and read_at < now() - interval '4 days'
+        -- Only active councils: one switched off while it waits for the relay (Brighton and Hove, November 2026)
+        -- keeps its old rows, which would warn for ever.
+        and r.council_id = any(string_to_array(${ACTIVE_COUNCILS.map((c) => c.id).join(",")}, ','))
         -- A council run by committees (Belfast, Sheffield) has no Cabinet or forward plan: its pages read empty every
         -- time, which is right. Only an empty look at a council that has had executive posts is a problem.
         and not (r.outcome = 'empty' and not exists (select 1 from executive_posts e where e.council_id = r.council_id))
