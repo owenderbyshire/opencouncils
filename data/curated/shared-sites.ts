@@ -28,6 +28,12 @@ const GROUPS: string[][] = [
 export interface SharedFilter {
   committee(text: string): boolean;
   councillor(text: string): boolean;
+  /**
+   * Which council a councillor sits for, from the titles of the committees they belong to. Committees that name
+   * only this council count for it, committees that name only another count against. Joint and unnamed
+   * committees say nothing. Returns "unknown" with no evidence or an even split.
+   */
+  vote(committeeTexts: string[]): "own" | "other" | "unknown";
 }
 
 export function isSharedSiteCouncil(id: string): boolean {
@@ -42,5 +48,16 @@ export function sharedFilter(id: string): SharedFilter | null {
   return {
     committee: (text) => own.test(text) || !others.some((o) => o.test(text)),
     councillor: (text) => own.test(text) && !others.some((o) => o.test(text)),
+    vote: (texts) => {
+      let mine = 0;
+      let theirs = 0;
+      for (const t of texts) {
+        const isOwn = own.test(t);
+        const isOther = others.some((o) => o.test(t));
+        if (isOwn && !isOther) mine++;
+        else if (isOther && !isOwn) theirs++;
+      }
+      return mine > theirs ? "own" : theirs > mine ? "other" : "unknown";
+    },
   };
 }

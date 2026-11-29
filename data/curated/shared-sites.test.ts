@@ -34,3 +34,14 @@ describe("shared ModernGov sites", () => {
     expect(sharedFilter("broadland")!.councillor("South Norfolk Council, Cygnet Court")).toBe(false);
   });
 });
+
+describe("sharedFilter vote", () => {
+  it("places a councillor by the committees that name one council", () => {
+    const worthing = sharedFilter("worthing")!;
+    const adur = sharedFilter("adur")!;
+    const texts = ["Worthing Borough Council Planning Committee", "Joint Strategic Committee", "Worthing Licensing"];
+    expect(worthing.vote(texts)).toBe("own");
+    expect(adur.vote(texts)).toBe("other");
+    expect(adur.vote(["Joint Strategic Committee", ""])).toBe("unknown");
+  });
+});
