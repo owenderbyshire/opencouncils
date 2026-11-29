@@ -14,15 +14,18 @@
  * - every active council has held a meeting in the last 30 days (45 over
  *   the summer break). A council with none has usually moved its ModernGov
  *   site or started refusing the pipeline, and the daily run only warns
- *   about that, so this fails the run outright;
+ *   about that, so this fails the run outright. Councils in data/curated/known-quiet.ts are warned about instead;
  * - a council's web pages that were read before (its executive posts, its
  *   list of forthcoming decisions) have been read in full in the last four
- *   days. The site stops showing them after one or two weeks without a read.
+ *   days. The site stops showing them after one or two weeks without a read. A council that refuses automated
+ *   readers (robots.txt, a challenge page) is a warning: the pipeline does not work round a refusal and keeps the
+ *   last good page with its date. Any other failure to read is a problem.
  *
  *   pnpm pipeline checks
  */
 import { sql } from "drizzle-orm";
 import { ACTIVE_COUNCILS } from "../../data/curated/councils";
+import { KNOWN_QUIET } from "../../data/curated/known-quiet";
 import { MEASURES } from "../../data/curated/performance";
 import { summaryMismatches, type MeetingSummaryContent } from "../../src/lib/summary";
 import { measureProblems } from "../lib/checks";
@@ -105,7 +108,11 @@ export const checksJob: Job = {
       order by 1, 2
     `);
     ctx.count("pagesUnread", unread.length);
-    for (const u of unread) problems.push(`${u.council}: its ${u.source} pages were last read in full on ${u.last} (the last look: ${u.outcome})`);
+    for (const u of unread) {
+      const text = `${u.council}: its ${u.source} pages were last read in full on ${u.last} (the last look: ${u.outcome})`;
+      if (u.outcome === "challenge" || u.outcome === "robots") ctx.warn(text);
+      else problems.push(text);
+    }
 
     // Active councils with no meeting held lately: a site that has moved or blocks the pipeline (Anglesey, November 2026)
     // leaves the daily run succeeding with a warning, so this is a failure, not a problem to warn about.
@@ -118,13 +125,21 @@ export const checksJob: Job = {
       where not exists (
         select 1 from meetings m where m.council_id = c.id and not m.cancelled and m.date between ${today}::date - ${days}::int and ${today}::date)
     `);
+    const unexpected = quiet.filter((q) => !KNOWN_QUIET[q.council]);
     ctx.count("quietCouncils", quiet.length);
+    ctx.count("quietUnexpected", unexpected.length);
+    for (const q of quiet) {
+      const k = KNOWN_QUIET[q.council];
+      if (k) ctx.warn(`${q.council}: no meetings in the last ${days} days (last ${q.last ?? "never"}); known since ${k.since}: ${k.reason}`);
+    }
+    const quietIds = new Set(quiet.map((q) => q.council));
+    for (const id of Object.keys(KNOWN_QUIET)) if (!quietIds.has(id)) ctx.warn(`${id} has meetings again: remove it from data/curated/known-quiet.ts`);
 
     ctx.count("problems", problems.length);
     for (const p of problems) ctx.warn(p);
-    if (quiet.length)
+    if (unexpected.length)
       throw new Error(
-        `No meetings in the last ${days} days for ${quiet.map((q) => `${q.council} (last ${q.last ?? "never"})`).join(", ")}: check each council's ModernGov address and the relay${problems.length ? `; also ${problems.length} figure problems` : ""}`,
+        `No meetings in the last ${days} days for ${unexpected.map((q) => `${q.council} (last ${q.last ?? "never"})`).join(", ")}: check each council's ModernGov address and the relay${problems.length ? `; also ${problems.length} figure problems` : ""}`,
       );
     if (problems.length) throw new PartialFailure(`Figure checks found ${problems.length} problems: ${problems.slice(0, 5).join("; ")}`);
   },
