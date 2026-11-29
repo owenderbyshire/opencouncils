@@ -11,8 +11,11 @@ describe("a relayed council's history, a quarter at a time", () => {
   });
 
   it("knows which councils go through the relay", () => {
+    const caerphilly = ACTIVE_COUNCILS.find((c) => c.id === "caerphilly");
+    expect(caerphilly && throughRelay(caerphilly)).toBe(true);
+    // Anglesey's firewall refuses outright, so the relay is not used for it.
     const anglesey = ACTIVE_COUNCILS.find((c) => c.id === "anglesey");
-    expect(anglesey && throughRelay(anglesey)).toBe(true);
+    expect(anglesey && throughRelay(anglesey)).toBe(false);
     expect(throughRelay({ moderngovBase: "https://cardiff.moderngov.co.uk" })).toBe(false);
     expect(throughRelay({ moderngovBase: null })).toBe(false);
     expect(throughRelay({ moderngovBase: "not a url" })).toBe(false);

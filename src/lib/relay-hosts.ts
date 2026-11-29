@@ -16,9 +16,21 @@ export const PIPELINE_RELAY_HOSTS = new Set([
   "caerphilly.gov.uk",
   // Caerphilly's planning register refuses GitHub's machines (November 2026).
   "publicaccess.caerphilly.gov.uk",
-  // Anglesey's new ModernGov address: its firewall refuses GitHub's machines (November 2026).
-  "democracy.anglesey.gov.wales",
+  // Brighton and Hove's ModernGov site times out for GitHub's machines (checked 29 November 2026).
+  "democracy.brighton-hove.gov.uk",
 ]);
+
+/**
+ * Hosts the relay must never fetch, whatever else lists them. The relay is for sites whose networks drop cloud
+ * machines. It is never a way past a bot check, a firewall's explicit refusal or a robots.txt that closes our
+ * paths. Checked in the pipeline's reader and in the relay itself (tests/relay-scope.test.ts).
+ */
+export const RELAY_NEVER: Readonly<Record<string, string>> = {
+  "committees.bolsover.gov.uk": "answers with a bot-check page (Cloudflare, HTTP 403); we do not get past bot checks",
+  "democracy.wandsworth.gov.uk": "its robots.txt closes the paths the reader uses",
+  "democracy.anglesey.gov.wales": "its firewall answers with an explicit 403 (CloudFront, request blocked); only with the owner's say-so after seeing that",
+  "democratic.bridgend.gov.uk": "its certificate does not match its address; the council has to fix that",
+};
 
 /** Refuse report downloads from GitHub's machines. Checked by hand through the relay before the pipeline uses it. */
 const REPORT_HOSTS = [
@@ -40,4 +52,4 @@ const REPORT_HOSTS = [
 ];
 
 /** Every host the relay will fetch. */
-export const RELAY_HOSTS = new Set([...PIPELINE_RELAY_HOSTS, ...REPORT_HOSTS]);
+export const RELAY_HOSTS = new Set([...PIPELINE_RELAY_HOSTS, ...REPORT_HOSTS].filter((h) => !(h in RELAY_NEVER)));

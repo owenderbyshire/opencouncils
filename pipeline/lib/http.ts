@@ -15,7 +15,7 @@ import { createHash } from "node:crypto";
 import { appendFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { ACTIVE_COUNCILS } from "../../data/curated/councils";
-import { PIPELINE_RELAY_HOSTS, RELAY_HOSTS as RELAY_HOSTS_ALL } from "../../src/lib/relay-hosts";
+import { PIPELINE_RELAY_HOSTS, RELAY_HOSTS as RELAY_HOSTS_ALL, RELAY_NEVER } from "../../src/lib/relay-hosts";
 
 export const USER_AGENT =
   process.env.PIPELINE_USER_AGENT ??
@@ -126,7 +126,34 @@ function storeCookies(host: string, res: Response) {
 const RELAY = process.env.PIPELINE_RELAY !== "0" && process.env.SITE_URL && process.env.REVALIDATE_SECRET ? `${process.env.SITE_URL.replace(/\/$/, "")}/api/relay` : null;
 
 function relayFor(host: string): boolean {
-  return RELAY !== null && PIPELINE_RELAY_HOSTS.has(host);
+  return RELAY !== null && PIPELINE_RELAY_HOSTS.has(host) && !(host in RELAY_NEVER);
+}
+
+/**
+ * A relayed site's robots.txt is read through the relay first, once per run, and nothing else is relayed to the
+ * site unless it allows the path. A robots.txt that cannot be read, or that closes the path, stops the request.
+ */
+const relayRobots = new Map<string, Promise<import("./robots").RobotsRules>>();
+
+async function relayMayRead(url: string): Promise<void> {
+  const u = new URL(url);
+  if (u.pathname === "/robots.txt") return;
+  let rules = relayRobots.get(u.origin);
+  if (!rules) {
+    rules = (async () => {
+      const { rulesFromReply } = await import("./robots");
+      try {
+        const res = await viaRelay(`${u.origin}/robots.txt`, { headers: { "User-Agent": USER_AGENT, Accept: "text/plain,*/*;q=0.5" }, signal: AbortSignal.timeout(30_000) });
+        return rulesFromReply(res.ok ? { ok: true, text: await res.text() } : { ok: false, status: res.status });
+      } catch {
+        return rulesFromReply({ ok: false, status: null });
+      }
+    })();
+    relayRobots.set(u.origin, rules);
+  }
+  const r = await rules;
+  if (r.unknown) throw new Error(`not read: ${u.host}'s robots.txt could not be read through the relay, so its pages are left alone`);
+  if (!r.allows(`${u.pathname}${u.search}`)) throw new Error(`not read: ${u.host}'s robots.txt closes ${u.pathname}`);
 }
 
 /** Same shape as fetch: the council's reply, rebuilt from the relay's. */
@@ -199,6 +226,7 @@ async function fetchFollowing(
   for (let hop = 0; hop < 10; hop++) {
     const host = new URL(current).host;
     const jar = cookieJar.get(host);
+    if (relayFor(host)) await relayMayRead(current);
     const res = await (relayFor(host) ? viaRelay : fetch)(current, {
       method,
       body,
