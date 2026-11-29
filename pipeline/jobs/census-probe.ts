@@ -14,9 +14,7 @@ import { CURRENT_COUNCILS } from "../../data/curated/councils";
 import PLATFORM_FILE from "../../data/curated/platforms.json";
 import { fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
-import { findSystems } from "./census";
-
-const LINK_WORDS = /(committee|council-meetings|democra|councillors|agendas|minutes|decision|meetings)/i;
+import { candidateLinks, findSystems } from "./census";
 
 export function fingerprint(html: string, url: string): string {
   const u = url.toLowerCase();
@@ -28,26 +26,6 @@ export function fingerprint(html: string, url: string): string {
   if (/jadu/i.test(html.slice(0, 30000))) return "jadu";
   if (/democracy|committee/i.test(u)) return "other-democracy";
   return "none";
-}
-
-export function candidateLinks(html: string, pageUrl: string): string[] {
-  const host = new URL(pageUrl).hostname.replace(/^www\./, "");
-  const root = host.split(".").slice(-3).join(".");
-  const out: string[] = [];
-  for (const m of html.matchAll(/<a[^>]+href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-    let url: URL;
-    try {
-      url = new URL(m[1].replace(/&amp;/g, "&"), pageUrl);
-    } catch {
-      continue;
-    }
-    if (!/^https?:$/.test(url.protocol)) continue;
-    const text = m[2].replace(/<[^>]+>/g, " ");
-    if (!LINK_WORDS.test(url.pathname + " " + text)) continue;
-    const sameSite = url.hostname.endsWith(root) || /moderngov|cmis|modgov|democra/i.test(url.hostname);
-    if (sameSite) out.push(url.toString());
-  }
-  return [...new Set(out)].slice(0, 3);
 }
 
 export const censusProbeJob: Job = {
