@@ -28,6 +28,7 @@ import { councilBriefsJob } from "./jobs/council-briefs";
 import { councilPapersJob } from "./jobs/council-papers";
 import { indexJob } from "./jobs/index";
 import { probeJob } from "./jobs/probe";
+import { refusalReportJob } from "./jobs/refusal-report";
 import { peekJob } from "./jobs/peek";
 import { compositionsJob } from "./jobs/compositions";
 import { climateJob } from "./jobs/climate";
@@ -81,6 +82,7 @@ const JOBS: Record<string, Job> = {
   "council-papers": councilPapersJob,
   index: indexJob,
   probe: probeJob,
+  "refusal-report": refusalReportJob,
   peek: peekJob,
   compositions: compositionsJob,
   climate: climateJob,
