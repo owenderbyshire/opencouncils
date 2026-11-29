@@ -7,6 +7,7 @@ import { monitorLive } from "@/lib/monitors/access";
 import { monitorPlan } from "@/lib/monitors/plans";
 import { MONITOR_PAYMENTS, stripe } from "@/lib/monitors/stripe";
 import { STRIPE_SITE } from "@/lib/monitors/sync";
+import { TOPICS } from "@/lib/topics";
 import { monitorForm } from "../form";
 
 /**
@@ -22,13 +23,15 @@ export async function POST(req: Request) {
   const plan = monitorPlan(form.get("plan"));
   if (!plan) return back("councils");
   if (form.get("terms") !== "yes") return back("terms");
-  if (!councils.length || councils.length > plan.councils) return back("councils");
+  const topic = String(form.get("topic") ?? "");
+  const topics = plan.topics && TOPICS.some((t) => t.slug === topic) ? [topic] : [];
+  if (plan.topics ? !topics.length : !councils.length || councils.length > plan.councils) return back(plan.topics ? "topic" : "councils");
   const held = await getMonitor(reader.id);
   if (held && monitorLive(held, new Date())) return back("held");
 
   const [row] = await getDb().select({ email: subscribers.email }).from(subscribers).where(eq(subscribers.id, reader.id));
   if (!row) return back();
-  const meta = { site: STRIPE_SITE, subscriberId: reader.id, plan: plan.id, councils: councils.join(",") };
+  const meta = { site: STRIPE_SITE, subscriberId: reader.id, plan: plan.id, councils: plan.topics ? "" : councils.join(","), topics: topics.join(",") };
   const page = back().headers.get("location")!.replace(/#monitor$/, "");
   const s = await stripe().checkout.sessions.create({
     mode: "subscription",
@@ -42,7 +45,9 @@ export async function POST(req: Request) {
           currency: "gbp",
           unit_amount: plan.pricePence,
           recurring: { interval: "month" },
-          product_data: { name: plan.id === "one" ? "OpenCouncils monitor: one council" : "OpenCouncils monitor: up to five councils" },
+          product_data: {
+            name: plan.id === "one" ? "OpenCouncils monitor: one council" : plan.id === "five" ? "OpenCouncils monitor: up to five councils" : "OpenCouncils topic watch: one subject, every council",
+          },
         },
       },
     ],

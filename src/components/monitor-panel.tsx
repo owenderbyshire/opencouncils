@@ -3,7 +3,8 @@ import type { Locale } from "@/i18n/config";
 import { formatDate, formatList } from "@/i18n/format";
 import { monitorMessages } from "@/i18n/messages/monitors";
 import { LIVE_COUNCILS, councilShort } from "@/lib/councils";
-import { monitorLive, monitoredCouncils } from "@/lib/monitors/access";
+import { monitorLive, monitoredCouncils, watchedTopics } from "@/lib/monitors/access";
+import { TOPICS, topicName } from "@/lib/topics";
 import { MONITOR_PLANS, monitorPlan } from "@/lib/monitors/plans";
 
 type Status = keyof (typeof monitorMessages)["en"]["status"];
@@ -54,6 +55,25 @@ export function MonitorPanel({
     </div>
   );
 
+  const topicSelect = (label: string, chosen?: string) => (
+    <div>
+      <label htmlFor="monitor-topic" className="block font-semibold">
+        {label}
+      </label>
+      <p className="max-w-[62ch] text-small text-ink-2">{m.topicHint}</p>
+      <select id="monitor-topic" name="topic" defaultValue={chosen ?? ""} className="mt-2 rounded border border-rule-strong bg-bg px-3 py-2">
+        <option value="" disabled>
+          {m.chooseTopic}
+        </option>
+        {TOPICS.map((tp) => (
+          <option key={tp.slug} value={tp.slug}>
+            {topicName(locale, tp.slug)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
   return (
     <section id="monitor" aria-labelledby="monitor-title" className="mt-12 max-w-[48rem] border-t border-rule pt-8">
       <h2 id="monitor-title" className="text-h3">
@@ -71,7 +91,35 @@ export function MonitorPanel({
         </p>
       ) : null}
 
-      {live ? (
+      {live && monitorPlan(live.plan)?.topics ? (
+        <div className="mt-6 space-y-6">
+          <p className="max-w-[62ch]">
+            {m.topicLine.replace("{topic}", watchedTopics(live, now).map((x) => topicName(locale, x)).join(", "))}{" "}
+            {live.status === "cancelled"
+              ? m.topicEnds.replace("{date}", formatDate(locale, live.paidUntil))
+              : live.status === "past_due"
+                ? m.topicPastDue
+                : live.status === "granted"
+                  ? ""
+                  : m.topicNext.replace("{date}", formatDate(locale, live.paidUntil))}
+          </p>
+          {live.stripeCustomerId ? (
+            <form action="/api/monitor/billing" method="post">
+              {hidden}
+              <button type="submit" className="button-quiet">
+                {m.billing}
+              </button>
+            </form>
+          ) : null}
+          <form action="/api/monitor/councils" method="post">
+            {hidden}
+            {topicSelect(m.changeTopic, live.topics?.[0])}
+            <button type="submit" className="button mt-4">
+              {m.saveTopic}
+            </button>
+          </form>
+        </div>
+      ) : live ? (
         <div className="mt-6 space-y-6">
           <p className="max-w-[62ch]">
             {(live.status === "granted"
@@ -107,7 +155,7 @@ export function MonitorPanel({
             </form>
           ) : null}
         </div>
-      ) : choosable.length ? (
+      ) : (
         <form action="/api/monitor/checkout" method="post" className="mt-6 space-y-6">
           {hidden}
           <fieldset>
@@ -116,16 +164,23 @@ export function MonitorPanel({
               {Object.values(MONITOR_PLANS).map((p) => (
                 <label key={p.id} className="flex items-center gap-2">
                   <input type="radio" name="plan" value={p.id} required defaultChecked={p.id === "one"} />
-                  {p.id === "one" ? m.planOne : m.planFive}
+                  {p.id === "one" ? m.planOne : p.id === "five" ? m.planFive : m.planTopic}
                 </label>
               ))}
             </div>
           </fieldset>
           <fieldset>
             <legend className="font-semibold">{m.councilsLegend}</legend>
-            <p className="text-small text-ink-2">{m.councilsHint}</p>
-            {councilBoxes(choosable.slice(0, monitorPlan("one")!.councils))}
+            {choosable.length ? (
+              <>
+                <p className="text-small text-ink-2">{m.councilsHint}</p>
+                {councilBoxes(choosable.slice(0, monitorPlan("one")!.councils))}
+              </>
+            ) : (
+              <p className="max-w-[62ch] text-small text-ink-2">{m.noCouncils}</p>
+            )}
           </fieldset>
+          {topicSelect(m.topicLegend)}
           <div>
             <h3 className="font-semibold">{m.termsTitle}</h3>
             <ul className="mt-2 max-w-[62ch] list-disc space-y-1 pl-5 text-small text-ink-2">
@@ -142,8 +197,6 @@ export function MonitorPanel({
             {m.buy}
           </button>
         </form>
-      ) : (
-        <p className="mt-6 max-w-[62ch] text-ink-2">{m.noCouncils}</p>
       )}
     </section>
   );

@@ -1,4 +1,6 @@
+import { monitorMessages } from "@/i18n/messages/monitors";
 import { LIVE_COUNCILS, councilShort } from "@/lib/councils";
+import { topicName } from "@/lib/topics";
 import { canSend, sendEmail } from "@/lib/email/send";
 import { monitorStartedEmail } from "@/lib/monitors/email";
 import { stripe } from "@/lib/monitors/stripe";
@@ -32,10 +34,13 @@ export async function POST(req: Request) {
   }
   if (synced?.started && canSend()) {
     const locale = synced.lang === "cy" ? "cy" : "en";
-    const names = synced.councils.map((id) => {
-      const c = LIVE_COUNCILS.find((x) => x.id === id);
-      return c ? councilShort(locale, c) : id;
-    });
+    const names = [
+      ...synced.councils.map((id) => {
+        const c = LIVE_COUNCILS.find((x) => x.id === id);
+        return c ? councilShort(locale, c) : id;
+      }),
+      ...synced.topics.map((slug) => monitorMessages[locale].topicAcross.replace("{topic}", topicName(locale, slug))),
+    ];
     const sent = await sendEmail({ to: synced.email, ...monitorStartedEmail(locale, synced.subscriberId, names) });
     // No address in the log: the subscriber id is enough to look into it.
     if (!sent.ok) console.error(`monitor started email for ${synced.subscriberId}: ${sent.error}`);

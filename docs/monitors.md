@@ -2,7 +2,7 @@
 
 Status: built, switched off (`MONITORS_PAID` unset). Nothing charges anyone or emails anyone differently until Owen says so.
 
-Prices (Owen, 29 November 2026): £25 a month for one council, £50 a month for up to five. Monthly, no trial, no VAT.
+Prices (Owen, 29 November 2026): £25 a month for one council, £50 a month for up to five, £150 a month for a topic watch. Monthly, no trial, no VAT.
 
 ## What a monitor gives
 
@@ -11,6 +11,14 @@ The free Saturday email stays open to anyone. A paid monitor adds:
 1. Every meeting of the monitored councils summarised. The summaries job takes monitored councils first, inside the same monthly cap (`SUMMARY_MONTHLY_BUDGET_GBP`, £60). If monitors outgrow the cap, raising it is Owen's decision.
 2. Same-day alerts (the `instant` choice on /follow). With the switch on they go only to readers with a live monitor.
 3. Decisions on the forward plan for the monitored councils, due in the next eight weeks, in the Saturday email. Left out when the plan has nothing, so a council whose plan isn't read never looks as if it plans nothing.
+
+## Topic watch
+
+One subject (a topic from `data/curated/topics.ts`) followed across every council, for £150 a month. No AI spend: it reads what the site already holds.
+
+- Same-day alerts when a decision on the subject is summarised at any council, whether or not the reader ticked same-day alerts.
+- In the Saturday email, every council's planned decisions on the subject due in the next eight weeks (up to 25), from forward plans tagged with the topic. Left out when there are none.
+- Stored in `monitors.topics` (migration 0022). The reader changes the subject from the panel on /follow.
 
 ## How it works
 

@@ -7,6 +7,7 @@
  *
  * With it on:
  *   - same-day alerts go only to readers with a monitor (the Saturday email stays free);
+ *   - a topic watch adds same-day alerts and planned decisions on one subject across every council;
  *   - the summaries job writes the monitored councils' meetings first, inside the same monthly cap.
  *
  * Kept free of database and server imports so the pipeline, the website and
@@ -25,6 +26,8 @@ export type MonitorState = {
   plan: string;
   status: string;
   councils: readonly string[];
+  /** Subjects a topic watch follows across every council. */
+  topics?: readonly string[];
   /** ISO moment, or null for no end. */
   paidUntil: string | null;
 };
@@ -47,6 +50,13 @@ export function monitorLive(m: MonitorState, now: Date): boolean {
     default:
       return false;
   }
+}
+
+/** The subjects a live topic watch follows across every council, cut to its plan's limit. */
+export function watchedTopics(m: MonitorState, now: Date): string[] {
+  const plan = monitorPlan(m.plan);
+  if (!plan || !monitorLive(m, now)) return [];
+  return [...new Set(m.topics ?? [])].slice(0, plan.topics);
 }
 
 /** The councils a live monitor covers, cut to its plan's limit. */

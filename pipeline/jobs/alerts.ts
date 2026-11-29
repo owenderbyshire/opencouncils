@@ -25,7 +25,7 @@ import { absUrl } from "../../src/i18n/config";
 import { SITE } from "../../src/lib/site";
 import { itemKey, itemsMatching, planKey, plansMatching, plansNear, type ItemHit, type PlanHit } from "../lib/alerts";
 import type { Job, JobContext } from "../lib/job";
-import { earlyAlerts, liveMonitorReaders } from "../lib/monitors";
+import { earlyAlerts, liveMonitorReaders, watchedTopicsByReader } from "../lib/monitors";
 import { earlyAlertsFree, MONITORS_PAID } from "../../src/lib/monitors/access";
 import { C, dayMonth, esc, SANS, SERIF, sectionHead } from "./digest";
 
@@ -217,8 +217,17 @@ export const alertsJob: Job = {
     const paying = MONITORS_PAID ? await liveMonitorReaders(ctx) : null;
     const early = MONITORS_PAID ? await earlyAlerts(ctx, asked.map((r) => r.id)) : null;
     const now = new Date();
-    const readers = paying ? asked.filter((r) => paying.has(r.id) || earlyAlertsFree(early, r.id, now)) : asked;
-    if (paying) ctx.stats.heldForMonitor = asked.length - readers.length;
+    const askedFor = paying ? asked.filter((r) => paying.has(r.id) || earlyAlertsFree(early, r.id, now)) : asked;
+    if (paying) ctx.stats.heldForMonitor = asked.length - askedFor.length;
+    // A topic watch brings same-day alerts on its subject from every council, whether or not the reader ticked "as soon as something matches".
+    const watching = await watchedTopicsByReader(ctx, now);
+    const watchersOnly = watching.size
+      ? (await ctx.db.select().from(subscribers).where(eq(subscribers.status, "active"))).filter(
+          (r) => watching.has(r.id) && !askedFor.some((a) => a.id === r.id),
+        )
+      : [];
+    const readers = [...askedFor, ...watchersOnly];
+    const onlyWatch = new Set(watchersOnly.map((r) => r.id));
     const monthAgo = new Date(Date.now() - 30 * 86_400_000);
     // Readers often share words and councils: match each combination once per run.
     const cache = new Map<string, Promise<unknown>>();
@@ -250,20 +259,25 @@ export const alertsJob: Job = {
         return out;
       };
       const sections: Section[] = [];
-      for (const word of r.keywords) {
+      for (const slug of watching.get(r.id) ?? []) {
+        if (!TOPIC_BY_SLUG.has(slug)) continue;
+        const items = take(await once(`t|${slug}|all|${since.toISOString().slice(0, 13)}`, () => topicDecisions(ctx, slug, [], since)), itemKey);
+        if (items.length) sections.push({ kind: "topic", slug, items });
+      }
+      for (const word of onlyWatch.has(r.id) ? [] : r.keywords) {
         const scope = [...councils].sort().join(",");
         const sinceKey = since.toISOString().slice(0, 13);
         const items = take(await once(`i|${word.toLowerCase()}|${scope}|${itemsFrom}`, () => itemsMatching(ctx, word, councils, itemsFrom)), itemKey);
         const plans = take(await once(`p|${word.toLowerCase()}|${scope}|${sinceKey}`, () => plansMatching(ctx, word, councils, since)), planKey);
         if (items.length || plans.length) sections.push({ kind: "word", word, items, plans });
       }
-      if (r.postcode && r.lat !== null && r.lng !== null) {
+      if (!onlyWatch.has(r.id) && r.postcode && r.lat !== null && r.lng !== null) {
         const plans = take(await plansNear(ctx, r.lat, r.lng, since), planKey);
         if (plans.length) sections.push({ kind: "near", postcode: r.postcode, plans });
       }
-      const summaries = take(await newSummaries(ctx, councils, since), (m) => `summary:${m.councilId}:${m.meetingId}`);
+      const summaries = onlyWatch.has(r.id) ? [] : take(await newSummaries(ctx, councils, since), (m) => `summary:${m.councilId}:${m.meetingId}`);
       if (summaries.length) sections.push({ kind: "councils", summaries });
-      for (const slug of r.topics) {
+      for (const slug of onlyWatch.has(r.id) ? [] : r.topics) {
         if (!TOPIC_BY_SLUG.has(slug)) continue;
         const items = take(await topicDecisions(ctx, slug, councils, since), itemKey);
         if (items.length) sections.push({ kind: "topic", slug, items });

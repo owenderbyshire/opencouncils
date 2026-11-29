@@ -72,3 +72,15 @@ describe("early same-day alerts", async () => {
     expect(earlyAlertsFree(null, "a", new Date("2027-03-01T00:00:00Z"))).toBe(false);
   });
 });
+
+describe("topic watch", async () => {
+  const { watchedTopics, monitoredCouncils } = await import("./access");
+  it("follows one subject and no councils", () => {
+    const m = { plan: "topic", status: "active", councils: ["kent"], topics: ["housing", "schools"], paidUntil: null };
+    expect(watchedTopics(m, now)).toEqual(["housing"]);
+    expect(monitoredCouncils(m, now)).toEqual([]);
+  });
+  it("gives council plans no topics", () => {
+    expect(watchedTopics({ plan: "five", status: "active", councils: [], topics: ["housing"], paidUntil: null }, now)).toEqual([]);
+  });
+});

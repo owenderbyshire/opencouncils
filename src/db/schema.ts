@@ -472,6 +472,8 @@ export const monitors = pgTable(
     plan: text("plan").notNull(),
     /** The councils this monitor covers, at most the plan's limit. */
     councils: text("councils").array().notNull().default(sql`'{}'::text[]`),
+    /** For a topic watch: the subject followed across every council (a slug from data/curated/topics.ts). */
+    topics: text("topics").array().notNull().default(sql`'{}'::text[]`),
     status: text("status").notNull().default("active"), // active | past_due | cancelled | granted
     stripeCustomerId: text("stripe_customer_id"),
     stripeSubscriptionId: text("stripe_subscription_id"),

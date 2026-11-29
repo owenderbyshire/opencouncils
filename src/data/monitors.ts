@@ -14,6 +14,7 @@ export async function getMonitor(subscriberId: string): Promise<MonitorRow | nul
       plan: monitors.plan,
       status: monitors.status,
       councils: monitors.councils,
+      topics: monitors.topics,
       paidUntil: monitors.paidUntil,
       stripeCustomerId: monitors.stripeCustomerId,
     })
