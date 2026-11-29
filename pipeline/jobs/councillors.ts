@@ -7,6 +7,7 @@
  *
  *   pnpm pipeline councillors [--council cardiff]
  */
+import { sharedFilter } from "../../data/curated/shared-sites";
 import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { committeeMembers, committees, councillors, wards } from "../../src/db/schema";
 import { webServiceUrl } from "../../src/lib/official-urls";
@@ -34,7 +35,10 @@ export const councillorsJob: Job = {
         failed.push(`${council.id}: councillors could not be fetched (${r.error})`);
         return;
       }
-      const list = parseCouncillorsByWard(r.text);
+      const share = sharedFilter(council.id);
+      const everyone = parseCouncillorsByWard(r.text);
+      const list = share ? everyone.filter((c) => share.councillor(c.workAddress)) : everyone;
+      if (share) ctx.log(`${council.id}: ${list.length} of ${everyone.length} councillors on the shared site are this council's`);
       if (!list.length) {
         ctx.warn(`${council.id}: GetCouncillorsByWard returned nobody`);
         failed.push(`${council.id}: GetCouncillorsByWard returned nobody`);
