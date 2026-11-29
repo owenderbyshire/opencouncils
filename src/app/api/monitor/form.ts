@@ -8,11 +8,12 @@ import { LIVE_COUNCILS } from "@/lib/councils";
 const LIVE = new Set(LIVE_COUNCILS.map((c) => c.id));
 
 /**
- * Reads a monitor form posted from /follow. The reader is known only by the
+ * Reads a monitor or briefing form posted from /follow. The reader is known only by the
  * signed link from their emails (no accounts), so every request carries the
  * subscriber id and its "manage" token.
  */
-export async function monitorForm(req: Request) {
+export async function monitorForm(req: Request, area: "monitor" | "briefing" = "monitor") {
+  const anchor = area === "monitor" ? "monitor" : "briefings";
   const form = await req.formData();
   const l = String(form.get("lang") ?? "en");
   const locale: Locale = isLocale(l) ? l : "en";
@@ -21,7 +22,7 @@ export async function monitorForm(req: Request) {
   const t = String(form.get("t") ?? "");
   const ok = u.length > 0 && u.length <= 100 && checkEmailToken("manage", u, t);
   const page = ok ? `${origin}${href(locale, "/follow")}?u=${encodeURIComponent(u)}&t=${encodeURIComponent(t)}` : `${origin}${href(locale, "/follow")}?error=link`;
-  const back = (status?: string) => NextResponse.redirect(ok && status ? `${page}&monitor=${status}#monitor` : `${page}#monitor`, 303);
+  const back = (status?: string) => NextResponse.redirect(ok && status ? `${page}&${area}=${status}#${anchor}` : `${page}#${anchor}`, 303);
   const reader = ok ? await getSubscriber(u) : null;
   const active = reader?.status === "active" ? reader : null;
   /** Ticked councils the reader follows and that have records, in the order ticked. */

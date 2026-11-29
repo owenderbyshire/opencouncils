@@ -2,7 +2,7 @@
 
 Status: built, switched off (`MONITORS_PAID` unset). Nothing charges anyone or emails anyone differently until Owen says so.
 
-Prices (Owen, 29 November 2026): £25 a month for one council, £50 a month for up to five, £150 a month for a topic watch. Monthly, no trial, no VAT.
+Prices (Owen, 29 November 2026): £25 a month for one council, £50 a month for up to five, £150 a month for a topic watch. Monthly, no trial, no VAT. Briefings: £10 each or £50 for six, with their own £20 a month AI cap (`BRIEFINGS_PAID`, off).
 
 ## What a monitor gives
 
@@ -20,6 +20,20 @@ One subject (a topic from `data/curated/topics.ts`) followed across every counci
 - In the Saturday email, every council's planned decisions on the subject due in the next eight weeks (up to 25), from forward plans tagged with the topic. Left out when there are none.
 - Stored in `monitors.topics` (migration 0022). The reader changes the subject from the panel on /follow.
 
+## Briefings
+
+A reader buys credits (one for £10, six for £50, a one-off Stripe payment) and spends one on a written briefing about one council, or one subject across every council. Off until `BRIEFINGS_PAID=1`.
+
+- Written by `pipeline/jobs/briefings.ts` from what the site already holds: the past three months of meeting records, the agenda for the next eight weeks and the forward plans. No web search. Every point cites records; a point whose figures aren't in a record it cites is dropped. The reader's optional question (300 characters) is answered only where the records do.
+- Its own monthly cap, `BRIEFING_MONTHLY_BUDGET_GBP` (£20, Owen 29 November 2026), apart from the £60 for summaries. The order form closes when less than £1 is left; orders already placed wait for the 1st and the owner is emailed. One briefing costs about 3p to 10p on the default model.
+- `briefing_credits` is a ledger (purchase +n, order -1, refund +1; a repeated webhook adds nothing). `briefing_orders` holds each order and the finished briefing (migration 0023).
+- An order that can't be written (too few records, every point dropped) is marked failed, the credit is returned and the reader is told. Anything else (the API down) leaves it queued for the next run.
+- Emailed with every record listed and linked (`src/lib/briefings/content.ts`). The panel on /follow (`src/components/briefing-panel.tsx`) shows credits, the order form, the buy form and recent orders.
+- Written in the daily run, or straight away when the website has `GITHUB_DISPATCH_TOKEN` (a fine-grained token with Actions write on this repository), which starts the pipeline workflow's `briefings` job for that order in its own lane.
+- Terms follow OpenSenedd's briefing terms: credits don't expire, 14 days to cancel unused credits, credit returned when a briefing can't be written.
+
+To switch on: the Stripe steps below (same webhook endpoint, nothing more in Stripe), `BRIEFINGS_PAID=1` in Vercel and as a GitHub Actions variable, and optionally `GITHUB_DISPATCH_TOKEN` in Vercel.
+
 ## How it works
 
 - `monitors` table: one row per reader (keyed by the subscriber id from the weekly email), the plan, the councils covered, a status and the date it is paid until. No card details: Stripe holds those.
@@ -34,7 +48,7 @@ One subject (a topic from `data/curated/topics.ts`) followed across every counci
 
 1. Stripe: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in Vercel. Webhook endpoint `https://<domain>/api/stripe/webhook` with checkout.session.completed, customer.subscription.updated and customer.subscription.deleted. Turn on the customer billing portal in Stripe's settings.
 2. Same Stripe account as OpenSenedd (Owen, 29 November 2026). OpenSenedd PR #42 makes its webhook ignore these payments: it must be merged first.
-3. `MONITORS_PAID=1` in Vercel and as a GitHub Actions variable (the pipeline reads it for summaries and alerts).
+3. `MONITORS_PAID=1` in Vercel and as a GitHub Actions variable (the pipeline reads it for summaries and alerts; `.github/workflows/pipeline.yml` passes it to the jobs).
 4. Email (`RESEND_API_KEY`, `ALERTS_FROM`, `EMAIL_TOKEN_SECRET`) must already be set for the weekly email.
 
 ## Readers who already have same-day alerts

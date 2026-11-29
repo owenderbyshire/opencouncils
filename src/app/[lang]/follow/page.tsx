@@ -3,7 +3,10 @@ import { Suspense } from "react";
 import { FollowArt } from "@/components/illustrations";
 import { PageHeader } from "@/components/page-header";
 import { BlockSkeleton } from "@/components/skeleton";
+import { BriefingPanel } from "@/components/briefing-panel";
 import { MonitorPanel } from "@/components/monitor-panel";
+import { getBriefingAccount } from "@/data/briefings";
+import { BRIEFING_PAYMENTS } from "@/lib/briefings/stripe";
 import { getMonitor } from "@/data/monitors";
 import { getSubscriber } from "@/data/subscribers";
 import { type Locale } from "@/i18n/config";
@@ -56,6 +59,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
   const chosenCouncils = new Set(current?.councils ?? (preCouncil ? [preCouncil] : []));
   const chosenTopics = new Set(current?.topics ?? []);
   const monitor = MONITOR_PAYMENTS && current?.status === "active" ? await getMonitor(u) : null;
+  const briefings = BRIEFING_PAYMENTS && current?.status === "active" ? await getBriefingAccount(u) : null;
   const stop = current ? `/api/email/stop?u=${encodeURIComponent(u)}&t=${emailToken("digest", u)}&lang=${locale}` : null;
 
   return (
@@ -165,6 +169,9 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
       )}
       {MONITOR_PAYMENTS && current?.status === "active" && !status ? (
         <MonitorPanel locale={locale} u={u} t={tok} following={current.councils} monitor={monitor} status={param(sp, "monitor")} />
+      ) : null}
+      {briefings && current?.status === "active" && !status ? (
+        <BriefingPanel locale={locale} u={u} t={tok} following={current.councils} account={briefings} soon={Boolean(process.env.GITHUB_DISPATCH_TOKEN)} status={param(sp, "briefing")} />
       ) : null}
     </div>
   );

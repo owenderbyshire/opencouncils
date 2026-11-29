@@ -485,6 +485,55 @@ export const monitors = pgTable(
   (t) => [uniqueIndex("monitors_subscription_idx").on(t.stripeSubscriptionId)],
 );
 
+/**
+ * Briefing credits for paid briefings, as a ledger keyed by reader: +n for a
+ * purchase or a refund, -1 for an order. A reader's balance is the sum.
+ * Purchases are financial records, so rows stay if the reader stops.
+ */
+export const briefingCredits = pgTable(
+  "briefing_credits",
+  {
+    id: serial("id").primaryKey(),
+    subscriberId: text("subscriber_id").notNull(),
+    delta: integer("delta").notNull(),
+    reason: text("reason").notNull(), // purchase | order | refund | grant
+    /** The Checkout session of a purchase. Unique, so a repeated webhook can't add credits twice. */
+    stripeSession: text("stripe_session"),
+    amountPence: integer("amount_pence"),
+    orderId: text("order_id"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("briefing_credits_stripe_idx").on(t.stripeSession),
+    uniqueIndex("briefing_credits_order_reason_idx").on(t.orderId, t.reason),
+    index("briefing_credits_reader_idx").on(t.subscriberId),
+  ],
+);
+
+/** A paid briefing: what the reader asked for, and the briefing once written (pipeline/jobs/briefings.ts). */
+export const briefingOrders = pgTable(
+  "briefing_orders",
+  {
+    /** "B" and 8 hex digits: also the reader's reference. */
+    id: text("id").primaryKey(),
+    subscriberId: text("subscriber_id").notNull(),
+    /** council | topic */
+    kind: text("kind").notNull(),
+    /** A council id, or a topic slug from data/curated/topics.ts. */
+    subject: text("subject").notNull(),
+    question: text("question"),
+    /** queued | running | done | failed (a failed order has its credit returned) */
+    status: text("status").notNull().default("queued"),
+    content: jsonb("content"),
+    costPence: real("cost_pence"),
+    error: text("error"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    finishedAt: ts("finished_at"),
+    emailedAt: ts("emailed_at"),
+  },
+  (t) => [index("briefing_orders_reader_idx").on(t.subscriberId, t.createdAt), index("briefing_orders_status_idx").on(t.status)],
+);
+
 /** What each reader has already been sent an instant alert about, so nothing is sent twice. */
 export const alertLog = pgTable(
   "alert_log",
