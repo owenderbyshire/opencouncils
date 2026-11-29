@@ -55,3 +55,25 @@ export function monitoredCouncils(m: MonitorState, now: Date): string[] {
   if (!plan || !monitorLive(m, now)) return [];
   return [...new Set(m.councils)].slice(0, plan.councils);
 }
+
+/**
+ * Readers who already had same-day alerts when monitors were switched on keep
+ * them free for three months (Owen, 29 November 2026). The pipeline records
+ * who they were on its first run with the switch on (pipeline/lib/monitors.ts).
+ */
+export const EARLY_ALERTS_FREE_MONTHS = 3;
+
+export type EarlyAlerts = { from: string; until: string; ids: string[] };
+
+/** The same day of the month, three months on (the month's last day where it is shorter). */
+export function earlyAlertsUntil(from: Date): Date {
+  const y = from.getUTCFullYear();
+  const m = from.getUTCMonth() + EARLY_ALERTS_FREE_MONTHS;
+  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(from.getUTCDate(), lastDay), from.getUTCHours(), from.getUTCMinutes()));
+}
+
+/** Whether a reader still has free same-day alerts from the early list. */
+export function earlyAlertsFree(early: EarlyAlerts | null, id: string, now: Date): boolean {
+  return Boolean(early && now.getTime() < Date.parse(early.until) && early.ids.includes(id));
+}

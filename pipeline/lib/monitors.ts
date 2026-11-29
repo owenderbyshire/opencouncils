@@ -3,7 +3,7 @@
  * empty sets while MONITORS_PAID is off, so jobs behave as before.
  */
 import { monitors } from "../../src/db/schema";
-import { MONITORS_PAID, monitorLive, monitoredCouncils, type MonitorState } from "../../src/lib/monitors/access";
+import { earlyAlertsUntil, MONITORS_PAID, monitorLive, monitoredCouncils, type EarlyAlerts, type MonitorState } from "../../src/lib/monitors/access";
 import type { JobContext } from "./job";
 
 async function states(ctx: JobContext): Promise<Array<MonitorState & { subscriberId: string }>> {
@@ -29,4 +29,32 @@ export async function liveMonitorReaders(ctx: JobContext, now = new Date()): Pro
 export async function councilsMonitored(ctx: JobContext, now = new Date()): Promise<Set<string>> {
   if (!MONITORS_PAID) return new Set();
   return new Set((await states(ctx)).flatMap((m) => monitoredCouncils(m, now)));
+}
+
+/** For each reader with a live monitor, the councils it covers. */
+export async function monitorCouncilsByReader(ctx: JobContext, now = new Date()): Promise<Map<string, string[]>> {
+  if (!MONITORS_PAID) return new Map();
+  const out = new Map<string, string[]>();
+  for (const m of await states(ctx)) {
+    const councils = monitoredCouncils(m, now);
+    if (councils.length) out.set(m.subscriberId, councils);
+  }
+  return out;
+}
+
+const EARLY_KEY = "monitors:early-alerts";
+
+/**
+ * The readers who had same-day alerts when monitors were switched on, and
+ * until when they keep them free. Recorded once, on the first call with the
+ * switch on, from the readers who have alerts at that moment. Null while off.
+ */
+export async function earlyAlerts(ctx: JobContext, askedNow: string[], now = new Date()): Promise<EarlyAlerts | null> {
+  if (!MONITORS_PAID) return null;
+  const held = await ctx.getState<EarlyAlerts>(EARLY_KEY);
+  if (held) return held;
+  const early: EarlyAlerts = { from: now.toISOString(), until: earlyAlertsUntil(now).toISOString(), ids: [...new Set(askedNow)] };
+  await ctx.setState(EARLY_KEY, early);
+  ctx.log(`monitors switched on: ${early.ids.length} readers keep same-day alerts free until ${early.until.slice(0, 10)}`);
+  return early;
 }

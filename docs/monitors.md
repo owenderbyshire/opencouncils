@@ -10,7 +10,7 @@ The free Saturday email stays open to anyone. A paid monitor adds:
 
 1. Every meeting of the monitored councils summarised. The summaries job takes monitored councils first, inside the same monthly cap (`SUMMARY_MONTHLY_BUDGET_GBP`, £60). If monitors outgrow the cap, raising it is Owen's decision.
 2. Same-day alerts (the `instant` choice on /follow). With the switch on they go only to readers with a live monitor.
-3. Forward plans of key decisions for the monitored councils in the email (to come).
+3. Decisions on the forward plan for the monitored councils, due in the next eight weeks, in the Saturday email. Left out when the plan has nothing, so a council whose plan isn't read never looks as if it plans nothing.
 
 ## How it works
 
@@ -29,8 +29,16 @@ The free Saturday email stays open to anyone. A paid monitor adds:
 3. `MONITORS_PAID=1` in Vercel and as a GitHub Actions variable (the pipeline reads it for summaries and alerts).
 4. Email (`RESEND_API_KEY`, `ALERTS_FROM`, `EMAIL_TOKEN_SECRET`) must already be set for the weekly email.
 
-## Still to do
+## Readers who already have same-day alerts
 
-- The /follow page still has Welsh-only wording (postcodes, planning) to tidy.
-- Forward plans in the email for monitored councils.
-- Readers who already chose same-day alerts before the switch goes on: Owen decides whether they keep them free for a while, as on OpenSenedd.
+Decided by Owen on 29 November 2026: they keep them free for three months. On its first run with the switch on, the alerts job records every reader who has same-day alerts at that moment, and the date three months on (pipeline_state `monitors:early-alerts`). Until then they keep getting alerts without a monitor. Anyone who turns alerts on later needs a monitor.
+
+Draft notice to those readers, for Owen to approve. It is not sent by anything in the code:
+
+> Subject: Your same-day alerts from OpenCouncils
+>
+> Thank you for using OpenCouncils. From today, same-day alerts are part of a paid council monitor: £25 a month for one council, or £50 for up to five. A monitor also gets a summary of every meeting at your councils and the decisions they plan to take.
+>
+> You already had same-day alerts, so they stay free for you until [date three months on]. Your Saturday email stays free for good.
+>
+> To set up a monitor, or to change what you get, use the link at the foot of any of our emails.
