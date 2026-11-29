@@ -33,6 +33,7 @@ describe("plans", () => {
   it("are the prices Owen agreed", () => {
     expect(MONITOR_PLANS.one).toMatchObject({ councils: 1, pricePence: 2500 });
     expect(MONITOR_PLANS.five).toMatchObject({ councils: 5, pricePence: 5000 });
+    expect(MONITOR_PLANS.topic).toMatchObject({ councils: 0, topics: 1 });
   });
 });
 

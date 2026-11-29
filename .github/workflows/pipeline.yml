@@ -47,6 +47,10 @@ jobs:
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
       ALERTS_FROM: ${{ vars.ALERTS_FROM }}
+      # Paid features, off until these repository variables are "1" (and the same in Vercel). docs/monitors.md.
+      MONITORS_PAID: ${{ vars.MONITORS_PAID }}
+      BRIEFINGS_PAID: ${{ vars.BRIEFINGS_PAID }}
+      BRIEFING_MONTHLY_BUDGET_GBP: ${{ vars.BRIEFING_MONTHLY_BUDGET_GBP }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

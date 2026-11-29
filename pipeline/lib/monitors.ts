@@ -3,7 +3,7 @@
  * empty sets while MONITORS_PAID is off, so jobs behave as before.
  */
 import { monitors } from "../../src/db/schema";
-import { earlyAlertsUntil, MONITORS_PAID, monitorLive, monitoredCouncils, type EarlyAlerts, type MonitorState } from "../../src/lib/monitors/access";
+import { earlyAlertsUntil, MONITORS_PAID, monitorLive, monitoredCouncils, watchedTopics, type EarlyAlerts, type MonitorState } from "../../src/lib/monitors/access";
 import type { JobContext } from "./job";
 
 async function states(ctx: JobContext): Promise<Array<MonitorState & { subscriberId: string }>> {
@@ -13,6 +13,7 @@ async function states(ctx: JobContext): Promise<Array<MonitorState & { subscribe
       plan: monitors.plan,
       status: monitors.status,
       councils: monitors.councils,
+      topics: monitors.topics,
       paidUntil: monitors.paidUntil,
     })
     .from(monitors);
@@ -57,4 +58,15 @@ export async function earlyAlerts(ctx: JobContext, askedNow: string[], now = new
   await ctx.setState(EARLY_KEY, early);
   ctx.log(`monitors switched on: ${early.ids.length} readers keep same-day alerts free until ${early.until.slice(0, 10)}`);
   return early;
+}
+
+/** For each reader with a live topic watch, the subjects it follows across every council. */
+export async function watchedTopicsByReader(ctx: JobContext, now = new Date()): Promise<Map<string, string[]>> {
+  if (!MONITORS_PAID) return new Map();
+  const out = new Map<string, string[]>();
+  for (const m of await states(ctx)) {
+    const topics = watchedTopics(m, now);
+    if (topics.length) out.set(m.subscriberId, topics);
+  }
+  return out;
 }

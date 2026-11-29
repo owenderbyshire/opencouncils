@@ -38,6 +38,7 @@ import { revalidateSite } from "./lib/revalidate";
 import { DAILY_SEQUENCE } from "./sequences";
 import { councilDataJob } from "./jobs/council-data";
 import { digestJob } from "./jobs/digest";
+import { briefingsJob } from "./jobs/briefings";
 import { planningJob } from "./jobs/planning";
 import { statsWalesProbeJob } from "./jobs/statswales-probe";
 import { performanceJob } from "./jobs/performance";
@@ -93,6 +94,7 @@ const JOBS: Record<string, Job> = {
   places: placesJob,
   "council-data": councilDataJob,
   digest: digestJob,
+  briefings: briefingsJob,
   planning: planningJob,
   "statswales-probe": statsWalesProbeJob,
   performance: performanceJob,

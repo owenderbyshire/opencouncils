@@ -22,3 +22,14 @@ describe("digest forward plan", () => {
     expect(compose("en", "r1", "2026-12-06", "2026-12-12", [{ ...base, planned: [] }], []).text).not.toContain("Decisions planned");
   });
 });
+
+describe("digest topic watch", () => {
+  it("lists planned decisions on the subject from every council", () => {
+    const m = compose("en", "r1", "2026-12-06", "2026-12-12", [], [], null, [], [], [{ name: "Housing", planned: [{ ...plan, councilName: "Leeds City Council" }] }]);
+    expect(m.text).toContain("HOUSING: DECISIONS PLANNED ACROSS THE UK");
+    expect(m.text).toContain("Leeds City Council. Due Thursday 14 January");
+  });
+  it("leaves an empty watch out", () => {
+    expect(compose("en", "r1", "2026-12-06", "2026-12-12", [], [], null, [], [], [{ name: "Housing", planned: [] }]).text).not.toContain("HOUSING");
+  });
+});

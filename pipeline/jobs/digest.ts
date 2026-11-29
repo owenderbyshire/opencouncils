@@ -24,7 +24,7 @@ import { absUrl } from "../../src/i18n/config";
 import { SITE } from "../../src/lib/site";
 import { itemsMatching, plansMatching, type ItemHit, type PlanHit } from "../lib/alerts";
 import type { Job, JobContext } from "../lib/job";
-import { monitorCouncilsByReader } from "../lib/monitors";
+import { monitorCouncilsByReader, watchedTopicsByReader } from "../lib/monitors";
 import { formatDate } from "../../src/i18n/format";
 
 type Lang = "en" | "cy";
@@ -157,6 +157,19 @@ async function planned(ctx: JobContext, council: string, to: string): Promise<Pl
   ];
 }
 
+/** Decisions on one subject that any council's forward plan says are due in the eight weeks after `to`. For a topic watch. */
+async function plannedOnTopic(ctx: JobContext, topic: string, to: string): Promise<Array<Planned & { councilId: string }>> {
+  return [
+    ...(await ctx.db.execute<Planned & { councilId: string }>(sql`
+      select council_id as "councilId", title, due::text as due, due_month_only as "monthOnly", makers, is_key as "isKey", url
+      from planned_decisions
+      where ${topic} = any(topics) and listed and taken_item_id is null
+        and due between ${addDays(to, 1)}::date and ${addDays(to, 56)}::date
+      order by due, is_key desc nulls last, council_id, title limit 25
+    `)),
+  ];
+}
+
 async function topicHits(ctx: JobContext, topic: string, councils: string[], since: Date, to: string): Promise<TopicHit[]> {
   const scope = councils.length ? sql`and i.council_id in (${sql.join(councils.map((c) => sql`${c}`), sql`, `)})` : sql``;
   return [
@@ -187,6 +200,8 @@ const L = {
     coming: "Coming up",
     comingNone: "No main meetings in the next fortnight.",
     planned: "Decisions planned",
+    watchTitle: (topic: string) => `${topic}: decisions planned across the UK`,
+    watchNote: "From every council's forward plan we read: decisions on this subject expected in the next eight weeks. Dates can move. Part of your topic watch.",
     plannedNote: "From the council's forward plan: decisions it expects to take in the next eight weeks. Dates can move. Part of your council monitor.",
     due: (d: string) => `Due ${d}`,
     key: "Key decision: one the council says will spend or save a large sum, or have a big effect on people in two or more wards.",
@@ -222,6 +237,8 @@ const L = {
     coming: "I ddod",
     comingNone: "Dim prif gyfarfodydd yn ystod y pythefnos nesaf.",
     planned: "Penderfyniadau a gynlluniwyd",
+    watchTitle: (topic: string) => `${topic}: penderfyniadau a gynlluniwyd ar draws y DU`,
+    watchNote: "O flaenraglen pob cyngor rydyn ni'n ei darllen: penderfyniadau ar y pwnc hwn a ddisgwylir yn yr wyth wythnos nesaf. Gall dyddiadau newid. Rhan o'ch gwyliad pwnc.",
     plannedNote: "O flaenraglen y cyngor: penderfyniadau y mae'n disgwyl eu gwneud yn yr wyth wythnos nesaf. Gall dyddiadau newid. Rhan o'ch monitor cyngor.",
     due: (d: string) => `I'w benderfynu ${d}`,
     key: "Penderfyniad allweddol: un y mae'r cyngor yn dweud y bydd yn gwario neu'n arbed swm mawr, neu'n cael effaith fawr ar bobl mewn dwy ward neu fwy.",
@@ -286,6 +303,7 @@ export function compose(
   planning: { postcode: string; hits: PlanningHit[] } | null = null,
   consults: Consult[] = [],
   words: Array<{ word: string; items: ItemHit[]; plans: PlanHit[] }> = [],
+  watch: Array<{ name: string; planned: Array<Planned & { councilName: string }> }> = [],
 ) {
   const l = L[lang];
   const cy = lang === "cy";
@@ -361,6 +379,21 @@ ${overview ? `<p style="margin:6px 0 0;font-size:15px;line-height:1.55;color:${C
       }
     }
     t.push("");
+  }
+
+  for (const w of watch) {
+    if (!w.planned.length) continue;
+    rows.push(sectionHead(l.watchTitle(w.name), l.watchNote));
+    t.push(l.watchTitle(w.name).toUpperCase(), l.watchNote, "");
+    for (const p of w.planned) {
+      const when = l.due(p.monthOnly ? formatDate(lang, p.due, "month") : dayMonth(lang, p.due));
+      const meta = [p.councilName, when, p.makers ? l.by(p.makers) : "", p.isKey ? l.keyShort : ""].filter(Boolean).join(". ");
+      t.push(p.title, meta, p.url, "");
+      rows.push(`<tr><td style="padding:0 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid ${C.rule}"><tr><td style="padding:12px 0 14px">
+<p style="margin:0"><a href="${esc(p.url)}" style="font-size:16px;font-weight:600;color:${C.ink};text-decoration:none">${esc(p.title)}</a></p>
+<p style="margin:4px 0 0;font-size:14px;color:${C.ink2}">${esc(meta)}</p>
+</td></tr></table></td></tr>`);
+    }
   }
 
   if (topics.length) {
@@ -498,6 +531,8 @@ export const digestJob: Job = {
     // Readers with a council monitor (only while MONITORS_PAID=1) also get the forward plan for its councils.
     const monitored = await monitorCouncilsByReader(ctx);
     const plannedCache = new Map<string, Planned[]>();
+    const watching = await watchedTopicsByReader(ctx);
+    const watchCache = new Map<string, Array<Planned & { councilId: string }>>();
     const topicCache = new Map<string, TopicHit[]>();
     for (const r of readers) {
       const lang: Lang = r.lang === "cy" ? "cy" : "en";
@@ -529,8 +564,19 @@ export const digestJob: Job = {
       const words = [];
       for (const word of r.keywords)
         words.push({ word, items: await itemsMatching(ctx, word, r.councils, from, 8), plans: await plansMatching(ctx, word, r.councils, since, 6) });
+      const watch = [];
+      for (const slug of watching.get(r.id) ?? []) {
+        const def = TOPIC_BY_SLUG.get(slug);
+        if (!def) continue;
+        if (!watchCache.has(slug)) watchCache.set(slug, await plannedOnTopic(ctx, slug, to));
+        const planned = watchCache.get(slug)!.map((p) => {
+          const c = COUNCILS.find((x) => x.id === p.councilId);
+          return { ...p, councilName: c ? (lang === "cy" ? c.nameCy : c.nameEn) : p.councilId };
+        });
+        watch.push({ name: lang === "cy" ? def.cy : def.en, planned });
+      }
       const message = compose(lang, r.id, from, to, councils, topics, planning,
-        consults.filter((c) => !c.councilId || r.councils.includes(c.councilId)), words);
+        consults.filter((c) => !c.councilId || r.councils.includes(c.councilId)), words, watch);
       if (dryRun) {
         ctx.log(`would email ${r.id}: ${message.subject}`);
         ctx.count("wouldSend");

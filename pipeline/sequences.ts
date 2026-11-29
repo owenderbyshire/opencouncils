@@ -20,5 +20,6 @@ export const DAILY_SEQUENCE = [
   "watchdogs",
   "alerts",
   "digest",
+  "briefings",
   "checks",
 ] as const;
