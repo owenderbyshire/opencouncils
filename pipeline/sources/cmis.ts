@@ -1,0 +1,143 @@
+/**
+ * CMIS (Civica's committee system, used by about ten councils): parsers for
+ * the public pages. Shapes were read from Norwich and Birmingham on 29 November
+ * 2026. Every id is CMIS's own number: committee `id/<n>` in a details address,
+ * meeting `Meeting/<n>`, councillor `ViewCMIS_Person/.../id/<n>`.
+ */
+import { decodeEntities } from "../lib/text";
+
+const MONTHS: Record<string, string> = {
+  january: "01", february: "02", march: "03", april: "04", may: "05", june: "06",
+  july: "07", august: "08", september: "09", october: "10", november: "11", december: "12",
+  jan: "01", feb: "02", mar: "03", apr: "04", jun: "06", jul: "07", aug: "08", sep: "09", sept: "09", oct: "10", nov: "11", dec: "12",
+};
+
+const plain = (s: string) => decodeEntities(s.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+
+/** The site's own root (`https://host/live`) from any address the census recorded for it. */
+export function cmisRoot(base: string): string {
+  return base.replace(/\/(Portals|DesktopModules)\/.*$/i, "").replace(/\/+$/, "");
+}
+
+function absolute(href: string, pageUrl: string): string | null {
+  try {
+    return new URL(decodeEntities(href), pageUrl).toString();
+  } catch {
+    return null;
+  }
+}
+
+function anchors(html: string): Array<{ href: string; text: string; raw: string }> {
+  return [...html.matchAll(/<a\b[^>]*?href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)].map((m) => ({ href: m[1], text: plain(m[2]), raw: m[2] }));
+}
+
+export interface CmisCommittee {
+  id: number;
+  name: string;
+  url: string;
+}
+
+/** Committees linked from a list page (Norwich's Committees.aspx, a Birmingham category page). */
+export function parseCmisCommittees(html: string, pageUrl: string): CmisCommittee[] {
+  const out = new Map<number, CmisCommittee>();
+  for (const a of anchors(html)) {
+    const m = a.href.match(/ViewCMIS_CommitteeDetails\/.*?\/id\/(\d+)\//i);
+    if (!m || !a.text) continue;
+    const id = Number(m[1]);
+    const url = absolute(a.href, pageUrl);
+    if (url && !out.has(id)) out.set(id, { id, name: a.text, url });
+  }
+  return [...out.values()];
+}
+
+/** Pages that group committees (Birmingham's Committee/CityCouncil.aspx), skipping archive pages. */
+export function cmisCategoryLinks(html: string, pageUrl: string): string[] {
+  const out = new Set<string>();
+  for (const a of anchors(html)) {
+    if (!/\/Committee\/[^/?#]+\.aspx$/i.test(a.href.split("?")[0]) || /OLD|Pre15|Archive/i.test(a.href)) continue;
+    const url = absolute(a.href, pageUrl);
+    if (url) out.add(url);
+  }
+  return [...out];
+}
+
+export interface CmisMeeting {
+  id: number;
+  committeeId: number;
+  date: string;
+  startTime: string | null;
+  venue: string | null;
+  status: string | null;
+  cancelled: boolean;
+  url: string;
+}
+
+/** "11 March 2026 - 17:30 : TBC" to an ISO date and a time. */
+export function parseCmisWhen(text: string): { date: string; time: string | null } | null {
+  const m = text.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})(?:\s*-\s*(\d{1,2}:\d{2}))?/);
+  const month = m && MONTHS[m[2].toLowerCase()];
+  if (!m || !month) return null;
+  return { date: `${m[3]}-${month}-${m[1].padStart(2, "0")}`, time: m[4] ? m[4].padStart(5, "0") : null };
+}
+
+/** A committee page's meeting table. */
+export function parseCmisMeetings(html: string, pageUrl: string): CmisMeeting[] {
+  const out = new Map<number, CmisMeeting>();
+  for (const row of html.split(/<tr\b/i).slice(1)) {
+    const link = row.match(/<a\b[^>]*?href\s*=\s*["']([^"']*ViewMeetingPublic[^"']*?Meeting\/(\d+)\/Committee\/(\d+)[^"']*)["'][^>]*>([\s\S]*?)<\/a>/i);
+    if (!link) continue;
+    const when = parseCmisWhen(plain(link[4]));
+    const url = absolute(link[1], pageUrl);
+    if (!when || !url) continue;
+    const venue = row.match(/MeetingVenueDetails[^>]*>([\s\S]*?)<\/a>/i)?.[1];
+    const status = plain(row).match(/\b(Occurred|Scheduled|Cancelled|Canceled|Postponed|Deferred|Adjourned)\b/i)?.[1] ?? null;
+    const venueText = venue ? plain(venue) : null;
+    const cancelled = /cancel/i.test(status ?? "") || /not be convened|cancelled|canceled/i.test(venueText ?? "");
+    const id = Number(link[2]);
+    out.set(id, { id, committeeId: Number(link[3]), date: when.date, startTime: when.time, venue: venueText, status: status ? status[0].toUpperCase() + status.slice(1).toLowerCase() : null, cancelled, url });
+  }
+  return [...out.values()];
+}
+
+/** Links to the next pages of a paged table (`...ChangePage=5`), for the committee meeting grid. */
+export function cmisPageLinks(html: string, pageUrl: string): string[] {
+  const out = new Set<string>();
+  for (const a of anchors(html)) {
+    if (!/gridMeetingsChangePage=\d+/i.test(a.href)) continue;
+    const url = absolute(a.href, pageUrl);
+    if (url) out.add(url);
+  }
+  return [...out];
+}
+
+export interface CmisPerson {
+  id: number;
+  name: string;
+  url: string;
+}
+
+/** The councillors page: one link per councillor, "Councillor Jane Smith". */
+export function parseCmisPeople(html: string, pageUrl: string): CmisPerson[] {
+  const out = new Map<number, CmisPerson>();
+  for (const a of anchors(html)) {
+    const m = a.href.match(/ViewCMIS_Person\/.*?\/id\/(\d+)\//i);
+    if (!m || !a.text) continue;
+    const id = Number(m[1]);
+    const url = absolute(a.href, pageUrl);
+    if (url && !out.has(id)) out.set(id, { id, name: a.text.replace(/^(Councillor|Cllr\.?|Alderman|Mayor|Dr\.?)\s+/i, "").trim(), url });
+  }
+  return [...out.values()];
+}
+
+export interface CmisProfile {
+  party: string | null;
+  ward: string | null;
+}
+
+/** A councillor's own page: "Party: Conservative Ward: Edgbaston Email: ..." */
+export function parseCmisProfile(html: string): CmisProfile {
+  const text = plain(html);
+  const m = text.match(/Party:\s*(.*?)\s+Ward:\s*(.*?)\s+(?:Email:|Biography:|Telephone:|Phone:|Contact|Role|General)/i);
+  const clean = (s: string | undefined) => (s && s.trim() && !/^(none|n\/a|-)$/i.test(s.trim()) ? s.trim() : null);
+  return { party: clean(m?.[1]), ward: clean(m?.[2]) };
+}

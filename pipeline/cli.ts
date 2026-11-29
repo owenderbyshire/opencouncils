@@ -51,6 +51,7 @@ import { planningRegisterJob } from "./jobs/planning-register";
 import { arcusJob } from "./jobs/arcus";
 import { consultationsJob } from "./jobs/consultations";
 import { valeJob } from "./jobs/vale";
+import { cmisJob } from "./jobs/cmis";
 import { issuesJob } from "./jobs/issues";
 import { alertsJob } from "./jobs/alerts";
 import { regroundJob } from "./jobs/summaries";
@@ -105,6 +106,7 @@ const JOBS: Record<string, Job> = {
   arcus: arcusJob,
   consultations: consultationsJob,
   vale: valeJob,
+  cmis: cmisJob,
   issues: issuesJob,
   alerts: alertsJob,
   reground: regroundJob,
