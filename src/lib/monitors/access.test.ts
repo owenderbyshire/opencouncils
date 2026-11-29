@@ -57,3 +57,18 @@ describe("summaryOrder", () => {
     expect(summaryOrder(councils, held, new Set(["b"])).map((c) => c.id)).toEqual(["b", "d", "a", "c"]);
   });
 });
+
+describe("early same-day alerts", async () => {
+  const { earlyAlertsUntil, earlyAlertsFree } = await import("./access");
+  it("runs three calendar months", () => {
+    expect(earlyAlertsUntil(new Date("2027-01-15T09:00:00Z")).toISOString()).toBe("2027-04-15T09:00:00.000Z");
+    expect(earlyAlertsUntil(new Date("2026-11-30T09:00:00Z")).toISOString()).toBe("2027-02-28T09:00:00.000Z");
+  });
+  it("covers only listed readers, until the end date", () => {
+    const early = { from: "2027-01-15T09:00:00.000Z", until: "2027-04-15T09:00:00.000Z", ids: ["a"] };
+    expect(earlyAlertsFree(early, "a", new Date("2027-03-01T00:00:00Z"))).toBe(true);
+    expect(earlyAlertsFree(early, "b", new Date("2027-03-01T00:00:00Z"))).toBe(false);
+    expect(earlyAlertsFree(early, "a", new Date("2027-04-16T00:00:00Z"))).toBe(false);
+    expect(earlyAlertsFree(null, "a", new Date("2027-03-01T00:00:00Z"))).toBe(false);
+  });
+});

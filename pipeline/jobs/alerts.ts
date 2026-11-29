@@ -25,8 +25,8 @@ import { absUrl } from "../../src/i18n/config";
 import { SITE } from "../../src/lib/site";
 import { itemKey, itemsMatching, planKey, plansMatching, plansNear, type ItemHit, type PlanHit } from "../lib/alerts";
 import type { Job, JobContext } from "../lib/job";
-import { liveMonitorReaders } from "../lib/monitors";
-import { MONITORS_PAID } from "../../src/lib/monitors/access";
+import { earlyAlerts, liveMonitorReaders } from "../lib/monitors";
+import { earlyAlertsFree, MONITORS_PAID } from "../../src/lib/monitors/access";
 import { C, dayMonth, esc, SANS, SERIF, sectionHead } from "./digest";
 
 type Lang = "en" | "cy";
@@ -212,9 +212,12 @@ export const alertsJob: Job = {
       .select()
       .from(subscribers)
       .where(and(eq(subscribers.status, "active"), eq(subscribers.instant, true)));
-    // With MONITORS_PAID=1, same-day alerts are for readers with a paid monitor; everyone keeps the Saturday email.
+    // With MONITORS_PAID=1, same-day alerts are for readers with a paid monitor, and for three months
+    // for readers who already had them when the switch went on. Everyone keeps the Saturday email.
     const paying = MONITORS_PAID ? await liveMonitorReaders(ctx) : null;
-    const readers = paying ? asked.filter((r) => paying.has(r.id)) : asked;
+    const early = MONITORS_PAID ? await earlyAlerts(ctx, asked.map((r) => r.id)) : null;
+    const now = new Date();
+    const readers = paying ? asked.filter((r) => paying.has(r.id) || earlyAlertsFree(early, r.id, now)) : asked;
     if (paying) ctx.stats.heldForMonitor = asked.length - readers.length;
     const monthAgo = new Date(Date.now() - 30 * 86_400_000);
     // Readers often share words and councils: match each combination once per run.
