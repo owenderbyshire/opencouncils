@@ -24,6 +24,8 @@ import { absUrl } from "../../src/i18n/config";
 import { SITE } from "../../src/lib/site";
 import { itemsMatching, plansMatching, type ItemHit, type PlanHit } from "../lib/alerts";
 import type { Job, JobContext } from "../lib/job";
+import { monitorCouncilsByReader } from "../lib/monitors";
+import { formatDate } from "../../src/i18n/format";
 
 type Lang = "en" | "cy";
 
@@ -139,6 +141,22 @@ async function coming(ctx: JobContext, council: string, to: string): Promise<Com
   ];
 }
 
+/** A decision on a council's forward plan. */
+export type Planned = { title: string; due: string; monthOnly: boolean; makers: string; isKey: boolean | null; url: string };
+
+/** Decisions a council's forward plan says are due in the eight weeks after `to`. For readers with a council monitor. */
+async function planned(ctx: JobContext, council: string, to: string): Promise<Planned[]> {
+  return [
+    ...(await ctx.db.execute<Planned>(sql`
+      select title, due::text as due, due_month_only as "monthOnly", makers, is_key as "isKey", url
+      from planned_decisions
+      where council_id = ${council} and listed and taken_item_id is null
+        and due between ${addDays(to, 1)}::date and ${addDays(to, 56)}::date
+      order by due, is_key desc nulls last, title limit 8
+    `)),
+  ];
+}
+
 async function topicHits(ctx: JobContext, topic: string, councils: string[], since: Date, to: string): Promise<TopicHit[]> {
   const scope = councils.length ? sql`and i.council_id in (${sql.join(councils.map((c) => sql`${c}`), sql`, `)})` : sql``;
   return [
@@ -168,6 +186,12 @@ const L = {
     none: "No new meeting summaries this week.",
     coming: "Coming up",
     comingNone: "No main meetings in the next fortnight.",
+    planned: "Decisions planned",
+    plannedNote: "From the council's forward plan: decisions it expects to take in the next eight weeks. Dates can move. Part of your council monitor.",
+    due: (d: string) => `Due ${d}`,
+    key: "Key decision: one the council says will spend or save a large sum, or have a big effect on people in two or more wards.",
+    keyShort: "Key decision",
+    by: (who: string) => `Decided by ${who}`,
     read: "Read what was decided",
     items: (n: number) => `${n} ${n === 1 ? "item" : "items"}`,
     topics: "Your subjects",
@@ -197,6 +221,12 @@ const L = {
     none: "Dim crynodebau cyfarfod newydd yr wythnos hon.",
     coming: "I ddod",
     comingNone: "Dim prif gyfarfodydd yn ystod y pythefnos nesaf.",
+    planned: "Penderfyniadau a gynlluniwyd",
+    plannedNote: "O flaenraglen y cyngor: penderfyniadau y mae'n disgwyl eu gwneud yn yr wyth wythnos nesaf. Gall dyddiadau newid. Rhan o'ch monitor cyngor.",
+    due: (d: string) => `I'w benderfynu ${d}`,
+    key: "Penderfyniad allweddol: un y mae'r cyngor yn dweud y bydd yn gwario neu'n arbed swm mawr, neu'n cael effaith fawr ar bobl mewn dwy ward neu fwy.",
+    keyShort: "Penderfyniad allweddol",
+    by: (who: string) => `I'w benderfynu gan ${who}`,
     read: "Darllen beth a benderfynwyd",
     items: (n: number) => `${n} ${n === 1 ? "eitem" : "eitem"}`,
     topics: "Eich pynciau",
@@ -242,6 +272,8 @@ export interface DigestCouncil {
   name: string;
   decided: Decided[];
   coming: Coming[];
+  /** Only for councils in the reader's council monitor. */
+  planned?: Planned[];
 }
 
 export function compose(
@@ -309,6 +341,24 @@ ${overview ? `<p style="margin:6px 0 0;font-size:15px;line-height:1.55;color:${C
 <td valign="top" width="190" style="font-size:14px;color:${C.ink2};padding:2px 12px 2px 0">${esc(when)}</td>
 <td valign="top" style="font-size:15px;padding:2px 0"><a href="${esc(url)}" style="color:${C.ink};font-weight:600;text-decoration:none">${esc(committee(m))}</a></td>
 </tr></table></td></tr>`);
+    }
+    // Left out when the forward plan has nothing, so a council whose plan isn't read never looks as if it plans nothing.
+    if (c.planned?.length) {
+      rows.push(sectionHead(l.planned, l.plannedNote));
+      t.push("", l.planned, l.plannedNote, "");
+      if (c.planned.some((p) => p.isKey)) {
+        rows.push(`<tr><td style="padding:6px 32px 0;font-size:13px;line-height:1.5;color:${C.ink3}">${esc(l.key)}</td></tr>`);
+        t.push(l.key, "");
+      }
+      for (const p of c.planned) {
+        const when = l.due(p.monthOnly ? formatDate(lang, p.due, "month") : dayMonth(lang, p.due));
+        const meta = [when, p.makers ? l.by(p.makers) : "", p.isKey ? l.keyShort : ""].filter(Boolean).join(". ");
+        t.push(p.title, meta, p.url, "");
+        rows.push(`<tr><td style="padding:0 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid ${C.rule}"><tr><td style="padding:12px 0 14px">
+<p style="margin:0"><a href="${esc(p.url)}" style="font-size:16px;font-weight:600;color:${C.ink};text-decoration:none">${esc(p.title)}</a></p>
+<p style="margin:4px 0 0;font-size:14px;color:${C.ink2}">${esc(meta)}</p>
+</td></tr></table></td></tr>`);
+      }
     }
     t.push("");
   }
@@ -445,6 +495,9 @@ export const digestJob: Job = {
     if (!readers.length) return;
     const consults = await newConsultations(ctx, since);
     const councilCache = new Map<string, DigestCouncil>();
+    // Readers with a council monitor (only while MONITORS_PAID=1) also get the forward plan for its councils.
+    const monitored = await monitorCouncilsByReader(ctx);
+    const plannedCache = new Map<string, Planned[]>();
     const topicCache = new Map<string, TopicHit[]>();
     for (const r of readers) {
       const lang: Lang = r.lang === "cy" ? "cy" : "en";
@@ -454,7 +507,12 @@ export const digestJob: Job = {
         if (!def) continue;
         if (!councilCache.has(id))
           councilCache.set(id, { id, name: "", decided: await decided(ctx, id, since, to), coming: await coming(ctx, id, to) });
-        councils.push({ ...councilCache.get(id)!, name: lang === "cy" ? def.nameCy : def.nameEn });
+        const extra: Partial<DigestCouncil> = {};
+        if (monitored.get(r.id)?.includes(id)) {
+          if (!plannedCache.has(id)) plannedCache.set(id, await planned(ctx, id, to));
+          extra.planned = plannedCache.get(id);
+        }
+        councils.push({ ...councilCache.get(id)!, ...extra, name: lang === "cy" ? def.nameCy : def.nameEn });
       }
       const topics = [];
       for (const slug of r.topics) {

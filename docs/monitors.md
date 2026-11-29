@@ -10,7 +10,7 @@ The free Saturday email stays open to anyone. A paid monitor adds:
 
 1. Every meeting of the monitored councils summarised. The summaries job takes monitored councils first, inside the same monthly cap (`SUMMARY_MONTHLY_BUDGET_GBP`, £60). If monitors outgrow the cap, raising it is Owen's decision.
 2. Same-day alerts (the `instant` choice on /follow). With the switch on they go only to readers with a live monitor.
-3. Forward plans of key decisions for the monitored councils in the email (to come).
+3. Decisions on the forward plan for the monitored councils, due in the next eight weeks, in the Saturday email. Left out when the plan has nothing, so a council whose plan isn't read never looks as if it plans nothing.
 
 ## How it works
 
@@ -31,6 +31,4 @@ The free Saturday email stays open to anyone. A paid monitor adds:
 
 ## Still to do
 
-- The /follow page still has Welsh-only wording (postcodes, planning) to tidy.
-- Forward plans in the email for monitored councils.
 - Readers who already chose same-day alerts before the switch goes on: Owen decides whether they keep them free for a while, as on OpenSenedd.

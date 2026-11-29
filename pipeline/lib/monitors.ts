@@ -30,3 +30,14 @@ export async function councilsMonitored(ctx: JobContext, now = new Date()): Prom
   if (!MONITORS_PAID) return new Set();
   return new Set((await states(ctx)).flatMap((m) => monitoredCouncils(m, now)));
 }
+
+/** For each reader with a live monitor, the councils it covers. */
+export async function monitorCouncilsByReader(ctx: JobContext, now = new Date()): Promise<Map<string, string[]>> {
+  if (!MONITORS_PAID) return new Map();
+  const out = new Map<string, string[]>();
+  for (const m of await states(ctx)) {
+    const councils = monitoredCouncils(m, now);
+    if (councils.length) out.set(m.subscriberId, councils);
+  }
+  return out;
+}
