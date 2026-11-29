@@ -198,7 +198,9 @@
   "west-dunbartonshire",
   "broadland",
   "eastbourne",
-  "lewes"
+  "lewes",
+  "tendring",
+  "elmbridge"
  ],
  "councils": {
   "aberdeen-city": {
@@ -983,10 +985,10 @@
    "checked": "2026-11-29"
   },
   "elmbridge": {
-   "platform": "unknown",
-   "base": null,
+   "platform": "moderngov",
+   "base": "https://mygov.elmbridge.gov.uk",
    "website": "http://www.elmbridge.gov.uk",
-   "feedOk": false,
+   "feedOk": true,
    "checked": "2026-11-29"
   },
   "enfield": {
@@ -2407,10 +2409,10 @@
    "checked": "2026-11-29"
   },
   "tendring": {
-   "platform": "unknown",
-   "base": null,
+   "platform": "moderngov",
+   "base": "https://tdcdemocracy.tendringdc.gov.uk",
    "website": "http://www.tendringdc.gov.uk",
-   "feedOk": false,
+   "feedOk": true,
    "checked": "2026-11-29"
   },
   "test-valley": {
