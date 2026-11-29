@@ -15,7 +15,7 @@ import { councilsFor } from "../lib/councils";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
 import { COUNCILS_AT_ONCE, mapLimit } from "../lib/util";
-import { committeeRole, parseCommitteesByUser, parseCouncillorsByWard } from "../sources/moderngov";
+import { committeeRole, parseCommittees, parseCommitteesByUser, parseCouncillorsByWard, type UserCommittee } from "../sources/moderngov";
 
 export const councillorsJob: Job = {
   name: "councillors",
@@ -37,8 +37,31 @@ export const councillorsJob: Job = {
       }
       const share = sharedFilter(council.id);
       const everyone = parseCouncillorsByWard(r.text);
-      const list = share ? everyone.filter((c) => share.councillor(c.workAddress)) : everyone;
-      if (share) ctx.log(`${council.id}: ${list.length} of ${everyone.length} councillors on the shared site are this council's`);
+      // Memberships read while splitting a shared site are kept, so each councillor's committees are read once.
+      const preread = new Map<number, UserCommittee[]>();
+      let list = everyone;
+      if (share) {
+        // Work addresses do not tell a pair of councils apart, so a councillor goes to the council whose committees they sit on.
+        const titles = new Map<number, string>();
+        const gc = await fetchText(webServiceUrl(council.moderngovBase, "GetCommittees"), { accept: "text/xml" });
+        if (gc.ok) for (const c of parseCommittees(gc.text)) titles.set(c.id, `${c.category ?? ""} ${c.title}`);
+        const chosen = new Set<number>();
+        let unknown = 0;
+        await mapLimit(everyone, 2, async (c) => {
+          const m = await fetchText(webServiceUrl(council.moderngovBase, "GetCommitteesByUser", { lUserId: c.id }), { accept: "text/xml" });
+          let verdict: "own" | "other" | "unknown" = "unknown";
+          if (m.ok) {
+            const mine = parseCommitteesByUser(m.text).filter((x) => !x.expired);
+            preread.set(c.id, mine);
+            verdict = share.vote(mine.map((x) => titles.get(x.committeeId) ?? ""));
+          }
+          if (verdict === "unknown" && share.councillor(c.workAddress)) verdict = "own";
+          if (verdict === "own") chosen.add(c.id);
+          else if (verdict === "unknown") unknown++;
+        });
+        list = everyone.filter((c) => chosen.has(c.id));
+        ctx.log(`${council.id}: ${list.length} of ${everyone.length} councillors on the shared site are this council's (${unknown} could not be placed and are left out)`);
+      }
       if (!list.length) {
         ctx.warn(`${council.id}: GetCouncillorsByWard returned nobody`);
         failed.push(`${council.id}: GetCouncillorsByWard returned nobody`);
@@ -102,14 +125,18 @@ export const councillorsJob: Job = {
       );
       let membershipFailures = 0;
       await mapLimit(list, 2, async (c) => {
-        const m = await fetchText(webServiceUrl(council.moderngovBase, "GetCommitteesByUser", { lUserId: c.id }), {
-          accept: "text/xml",
-        });
-        if (!m.ok) {
-          membershipFailures++;
-          return;
+        let user = preread.get(c.id);
+        if (!user) {
+          const m = await fetchText(webServiceUrl(council.moderngovBase, "GetCommitteesByUser", { lUserId: c.id }), {
+            accept: "text/xml",
+          });
+          if (!m.ok) {
+            membershipFailures++;
+            return;
+          }
+          user = parseCommitteesByUser(m.text);
         }
-        const rows = parseCommitteesByUser(m.text)
+        const rows = user
           .filter((x) => !x.expired && known.has(x.committeeId))
           .map((x) => ({
             councilId: council.id,
