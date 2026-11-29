@@ -101,6 +101,27 @@ export function findSystems(html: string, pageUrl: string): { moderngov: string[
   };
 }
 
+const LINK_WORDS = /(committee|council-meetings|democra|councillors|agendas|minutes|decision|meetings)/i;
+
+/** Up to three same-site links about meetings or democracy: the next page to read when the home page names no system. */
+export function candidateLinks(html: string, pageUrl: string): string[] {
+  const host = new URL(pageUrl).hostname.replace(/^www\./, "");
+  const root = host.split(".").slice(-3).join(".");
+  const out: string[] = [];
+  for (const m of html.matchAll(/<a[^>]+href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    let url: URL;
+    try {
+      url = new URL(m[1].replace(/&amp;/g, "&"), pageUrl);
+    } catch {
+      continue;
+    }
+    if (!/^https?:$/.test(url.protocol)) continue;
+    if (!LINK_WORDS.test(url.pathname + " " + m[2].replace(/<[^>]+>/g, " "))) continue;
+    if (url.hostname.endsWith(root) || /moderngov|cmis|modgov|democra/i.test(url.hostname)) out.push(url.toString());
+  }
+  return [...new Set(out)].slice(0, 3);
+}
+
 /** Addresses ModernGov sites usually sit at, for a council domain like woking.gov.uk. */
 export function guesses(website: string | null, c: RegisterEntry): string[] {
   const out: string[] = [];
@@ -127,7 +148,7 @@ async function looksLikeModernGov(base: string): Promise<boolean> {
   return r.ok && /mgCommitteeDetails|ModernGov|mgListCommittees/i.test(r.text);
 }
 
-export async function censusOne(c: RegisterEntry, known?: CensusEntry): Promise<CensusEntry> {
+export async function censusOne(c: RegisterEntry, known?: CensusEntry, heldBy?: Map<string, string>): Promise<CensusEntry> {
   const checked = new Date().toISOString().slice(0, 10);
   // A base set by hand is kept; only its feed is checked again.
   if (known?.via === "manual" && known.base) {
@@ -143,8 +164,27 @@ export async function censusOne(c: RegisterEntry, known?: CensusEntry): Promise<
   let systems = { moderngov: [] as string[], cmis: [] as string[], democracy: [] as string[] };
   if (website) {
     const home = await fetchText(website, { retries: 1, timeoutMs: 25_000 });
-    if (home.ok) systems = findSystems(home.text, home.url);
-    else notes.push(`home page: ${home.error.slice(0, 60)}`);
+    if (home.ok) {
+      systems = findSystems(home.text, home.url);
+      // Nothing named on the home page: read the meetings or democracy pages it links to (census-probe, 29 November 2026).
+      if (!systems.moderngov.length && !systems.cmis.length) {
+        for (const link of candidateLinks(home.text, home.url)) {
+          const page = await fetchText(link, { retries: 0, timeoutMs: 15_000 });
+          if (!page.ok) continue;
+          const more = findSystems(page.text, page.url);
+          systems = {
+            moderngov: [...new Set([...systems.moderngov, ...more.moderngov])],
+            cmis: [...new Set([...systems.cmis, ...more.cmis])],
+            democracy: [...new Set([...systems.democracy, ...more.democracy])],
+          };
+        }
+      }
+      // A base another council already holds is not taken (a county's system linked from a district's page), unless it is this council's county.
+      if (heldBy) {
+        const free = (b: string) => !heldBy.has(b) || heldBy.get(b) === c.county;
+        systems = { moderngov: systems.moderngov.filter(free), cmis: systems.cmis.filter(free), democracy: systems.democracy.filter(free) };
+      }
+    } else notes.push(`home page: ${home.error.slice(0, 60)}`);
   } else notes.push("no website from GOV.UK");
 
   // Democracy subdomains are often ModernGov even when the home page links to a landing page.
@@ -200,7 +240,9 @@ export const censusJob: Job = {
       while (i < todo.length && Date.now() < deadline) {
         const c = todo[i++];
         try {
-          state[c.id] = await censusOne(c, state[c.id]);
+          const heldBy = new Map<string, string>();
+          for (const [id, e] of Object.entries(state)) if (e.base && id !== c.id) heldBy.set(e.base, id);
+          state[c.id] = await censusOne(c, state[c.id], heldBy);
           ctx.count(`platform ${state[c.id].platform}${state[c.id].feedOk ? " (feed ok)" : ""}`);
         } catch (err) {
           ctx.warn(`${c.id}: ${err instanceof Error ? err.message : String(err)}`);
