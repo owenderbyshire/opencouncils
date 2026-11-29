@@ -7,7 +7,8 @@ export async function revalidateSite(tags: string[]) {
   const site = process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL;
   const secret = process.env.REVALIDATE_SECRET;
   if (!site || !secret || /localhost|127\.0\.0\.1/.test(site)) {
-    console.log(`revalidate: skipped (${tags.length} tags)`);
+    const missing = [!site && "SITE_URL", !secret && "REVALIDATE_SECRET"].filter(Boolean).join(" and ");
+    console.log(`revalidate: skipped (${tags.length} tags${missing ? `; ${missing} not set, so the site refreshes only as its caches expire` : ""})`);
     return;
   }
   // Collapse per-item tags when there are many, to keep the request small.

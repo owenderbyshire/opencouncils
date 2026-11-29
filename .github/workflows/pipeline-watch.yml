@@ -1,0 +1,41 @@
+# Opens an issue when the daily data run has failed on two nights in a row, so a silent failure reaches a person.
+# Only the daily scheduled run counts (the six-hourly history run succeeds quickly and would hide it).
+# One open issue at a time: a later check adds a comment instead. Closing the issue re-arms it.
+name: Watch the data pipeline
+
+on:
+  schedule:
+    - cron: "30 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Check the last two daily runs
+        run: |
+          set -euo pipefail
+          # The last two finished daily runs that came from the schedule.
+          runs=$(gh api "repos/$REPO/actions/workflows/pipeline.yml/runs?event=schedule&status=completed&per_page=40" \
+            --jq '[.workflow_runs[] | select(.display_title == "Data pipeline (daily)") | {id, conclusion, url: .html_url, at: .created_at}] | .[0:2]')
+          echo "$runs"
+          failed=$(echo "$runs" | jq '[.[] | select(.conclusion != "success")] | length')
+          total=$(echo "$runs" | jq 'length')
+          if [ "$total" -lt 2 ] || [ "$failed" -lt 2 ]; then echo "Fine: fewer than two failed nights."; exit 0; fi
+          body=$(printf 'The daily data run has failed on its last two scheduled runs.\n\n%s\n\nOpen the runs and read the warnings and errors. A council that cannot be read keeps its last good data with its date. Close this issue when fixed; it opens again if two more nights fail.\n' \
+            "$(echo "$runs" | jq -r '.[] | "- \(.at): \(.url)"')")
+          existing=$(gh api "repos/$REPO/issues?state=open&labels=pipeline-failing&per_page=1" --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh api "repos/$REPO/issues/$existing/comments" -f body="$body"
+          else
+            gh api "repos/$REPO/labels" -f name=pipeline-failing -f color=b60205 >/dev/null 2>&1 || true
+            gh api "repos/$REPO/issues" -f title="Daily data run has failed two nights in a row" -f body="$body" -f "labels[]=pipeline-failing"
+          fi

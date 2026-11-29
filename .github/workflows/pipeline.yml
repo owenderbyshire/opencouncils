@@ -3,6 +3,9 @@
 # backfill: job "backfill", args "--council cardiff --from 2022-05-01").
 name: Data pipeline
 
+# The title tells the daily run from the six-hourly history run, so the watch workflow can look at the daily one alone.
+run-name: ${{ github.event_name == 'schedule' && (github.event.schedule == '45 */6 * * *' && 'Data pipeline (history)' || 'Data pipeline (daily)') || 'Data pipeline' }}
+
 on:
   schedule:
     - cron: "15 5 * * *" # 05:15 UTC: the daily run
