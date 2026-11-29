@@ -129,19 +129,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
               ))}
             </div>
           </fieldset>
-          <div>
-            <label htmlFor="postcode" className="block font-semibold">
-              {t.postcode}
-            </label>
-            <p className="text-small text-ink-2">{t.postcodeHint}</p>
-            <input
-              id="postcode"
-              name="postcode"
-              defaultValue={current?.postcode ?? ""}
-              autoComplete="postal-code"
-              className="mt-2 w-44 rounded border border-rule-strong bg-bg px-3 py-2 uppercase"
-            />
-          </div>
+          {/* Planning applications near a postcode are a Welsh-only feature (WALES_ONLY in src/proxy.ts), so the field is left out. */}
           <div>
             <label htmlFor="keywords" className="block font-semibold">
               {t.keywords}

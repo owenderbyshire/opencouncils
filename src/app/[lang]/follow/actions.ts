@@ -43,7 +43,7 @@ function choices(form: FormData) {
   const seen = new Set<string>();
   const keywords = words.filter((w) => !seen.has(w.toLowerCase()) && seen.add(w.toLowerCase())).slice(0, 10);
   return {
-    councils: [...new Set(councils)].slice(0, 22),
+    councils: [...new Set(councils)].slice(0, 50),
     topics: [...new Set(topics)].slice(0, 12),
     keywords,
     // Fewer than three letters would match far too much.
