@@ -458,6 +458,31 @@ export const subscribers = pgTable(
   (t) => [uniqueIndex("subscribers_email_idx").on(t.email)],
 );
 
+/**
+ * Paid council monitors (src/lib/monitors/access.ts). One row per reader of
+ * the weekly email who pays, or was given a monitor by hand. Nothing here
+ * takes effect until MONITORS_PAID=1. Holds no card details: Stripe keeps
+ * those, and only its customer and subscription ids are stored.
+ */
+export const monitors = pgTable(
+  "monitors",
+  {
+    subscriberId: text("subscriber_id").primaryKey(),
+    /** A plan id from src/lib/monitors/plans.ts. */
+    plan: text("plan").notNull(),
+    /** The councils this monitor covers, at most the plan's limit. */
+    councils: text("councils").array().notNull().default(sql`'{}'::text[]`),
+    status: text("status").notNull().default("active"), // active | past_due | cancelled | granted
+    stripeCustomerId: text("stripe_customer_id"),
+    stripeSubscriptionId: text("stripe_subscription_id"),
+    /** Paid up to this moment. For a monitor given by hand, when it ends (null: no end). */
+    paidUntil: ts("paid_until"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("monitors_subscription_idx").on(t.stripeSubscriptionId)],
+);
+
 /** What each reader has already been sent an instant alert about, so nothing is sent twice. */
 export const alertLog = pgTable(
   "alert_log",

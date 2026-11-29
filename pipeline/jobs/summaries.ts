@@ -56,6 +56,7 @@ import { splitSentences, summaryMismatches, type MeetingSummaryContent } from ".
 import { formatDate } from "../../src/i18n/format";
 import { welshCommitteeName } from "../../src/lib/committees";
 import { recordCouncilsFor } from "../lib/councils";
+import { councilsMonitored } from "../lib/monitors";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { isSpendLimit, notifyOwner, OUT_OF_CREDIT, SPEND_LIMIT } from "../lib/notify";
 import { nameKeys } from "../lib/text";
@@ -64,6 +65,13 @@ import { isDeclarationsItem } from "../sources/moderngov";
 import { groundedPair, prepareSource, withStandAloneOpening } from "../lib/grounding";
 import { rightWayRound } from "../lib/language";
 import { fixWelsh } from "../lib/welsh-fixes";
+
+/** The order councils take their turn in a run: monitored councils first, then those with the fewest summaries. */
+export function summaryOrder<T extends { id: string }>(councils: T[], heldBy: ReadonlyMap<string, number>, monitored: ReadonlySet<string>): T[] {
+  return [...councils].sort(
+    (a, b) => Number(monitored.has(b.id)) - Number(monitored.has(a.id)) || (heldBy.get(a.id) ?? 0) - (heldBy.get(b.id) ?? 0),
+  );
+}
 
 export const SUMMARY_PROMPT_VERSION = "council-1";
 /** The fast model by default: about a penny a meeting, so every meeting can have one. */
@@ -626,10 +634,13 @@ export const summariesJob: Job = {
     ctx.log(spendingNote(month, atStart));
     let outOfCredit = false;
 
-    // Councils with the fewest summaries go first, so every council gets its turn.
+    // Councils someone pays to monitor go first (only while MONITORS_PAID=1), then
+    // the councils with the fewest summaries, so every council gets its turn.
+    const monitored = await councilsMonitored(ctx);
+    if (monitored.size) ctx.log(`${monitored.size} monitored councils go first`);
     const held = await ctx.db.execute<{ c: string; n: number }>(sql`select council_id as c, count(*)::int as n from summaries group by 1`);
     const heldBy = new Map(held.map((r) => [r.c, Number(r.n)]));
-    const councils = [...recordCouncilsFor(ctx)].sort((a, b) => (heldBy.get(a.id) ?? 0) - (heldBy.get(b.id) ?? 0));
+    const councils = summaryOrder([...recordCouncilsFor(ctx)], heldBy, monitored);
     for (const council of councils) {
       if (outOfCredit || budgetReached) break;
       const welsh = council.nation === "Wales";
