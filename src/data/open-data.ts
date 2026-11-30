@@ -1,7 +1,9 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { ukToday } from "@/i18n/format";
+import { withoutPastWatch, type CouncilBriefContent } from "@/lib/council-brief";
 import { isCalendarDate } from "@/lib/params";
+import type { TopicBriefContent } from "@/lib/topic-brief";
 import { SITE } from "@/lib/site";
 import { roleRows } from "./cabinets";
 import { forwardPlanCoverage, FRESH_DAYS, RECENT_DAYS } from "./forward-plans";
@@ -199,4 +201,73 @@ export async function apiPlannedCoverage(): Promise<ApiList> {
   cacheTag("meetings");
   const list = (await forwardPlanCoverage()).map((c) => ({ council: c.councilId, shown: c.shown, reason: c.gap, read: c.readOn, listed: c.listed }));
   return { total: list.length, page: 1, pageSize: list.length, rows: list };
+}
+
+/**
+ * The monthly overviews written by AI (pipeline/jobs/council-briefs.ts, topic-briefs.ts): the latest per council or
+ * topic, as the site shows them. Stored text only: nothing is written when this is read. Each point has English and
+ * Welsh text and the ids of the sources it rests on; every row says it is AI-written. Cost and model are not served.
+ */
+export const BRIEF_LABEL = {
+  en: "Written by AI from council records and official web pages, checked against the sources each point cites.",
+  cy: "Wedi'i ysgrifennu gan AI o gofnodion cynghorau a thudalennau gwe swyddogol, ac wedi'i wirio yn erbyn y ffynonellau y mae pob pwynt yn eu nodi.",
+} as const;
+
+export interface ApiBrief {
+  kind: "council" | "topic";
+  /** The council id or topic slug. */
+  id: string;
+  /** The month the overview covers, "2026-11". */
+  month: string;
+  writtenAt: string;
+  aiWritten: true;
+  label: typeof BRIEF_LABEL;
+  languages: ("en" | "cy")[];
+  page: string;
+  content: unknown;
+}
+
+type BriefLike = { sources?: { kind: string; councilId?: string | null; meetingId?: number | null; url?: string | null }[] };
+const withLinks = (c: BriefLike, councilId?: string): unknown => ({
+  ...c,
+  sources: (c.sources ?? []).map((s) => {
+    const cid = councilId ?? s.councilId;
+    return { ...s, page: s.meetingId && cid ? `${SITE.url}/${cid}/meetings/${s.meetingId}` : null };
+  }),
+});
+// Both languages are served where every point has Welsh text.
+const langs = (c: Record<string, unknown>): ("en" | "cy")[] => {
+  const pts = Object.values(c).flatMap((v) => (Array.isArray(v) ? v : v && typeof v === "object" && "en" in v ? [v] : []));
+  const points = pts.filter((p): p is { en: string; cy?: string } => !!p && typeof p === "object" && "en" in p);
+  return points.length && points.every((p) => p.cy && p.cy.trim()) ? ["en", "cy"] : ["en"];
+};
+
+export async function apiCouncilBriefs(council: string | null): Promise<ApiBrief[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("councils");
+  const today = ukToday();
+  const list = await rows<{ councilId: string; month: string; createdAt: string; content: CouncilBriefContent }>(sql`
+    select distinct on (council_id) council_id as "councilId", month, created_at::text as "createdAt", content
+    from council_briefs where (${council}::text is null or council_id = ${council}) order by council_id, month desc`);
+  return list.map((b) => {
+    const content = withoutPastWatch(b.content, today);
+    return {
+      kind: "council", id: b.councilId, month: b.month, writtenAt: b.createdAt, aiWritten: true, label: BRIEF_LABEL,
+      languages: langs(content as unknown as Record<string, unknown>), page: `${SITE.url}/${b.councilId}`, content: withLinks(content, b.councilId),
+    };
+  });
+}
+
+export async function apiTopicBriefs(topic: string | null): Promise<ApiBrief[]> {
+  "use cache";
+  cacheLife("pipeline");
+  cacheTag("topics");
+  const list = await rows<{ topic: string; month: string; createdAt: string; content: TopicBriefContent }>(sql`
+    select distinct on (topic) topic, month, created_at::text as "createdAt", content
+    from topic_briefs where (${topic}::text is null or topic = ${topic}) order by topic, month desc`);
+  return list.map((b) => ({
+    kind: "topic", id: b.topic, month: b.month, writtenAt: b.createdAt, aiWritten: true, label: BRIEF_LABEL,
+    languages: langs(b.content as unknown as Record<string, unknown>), page: `${SITE.url}/topics/${b.topic}`, content: withLinks(b.content),
+  }));
 }

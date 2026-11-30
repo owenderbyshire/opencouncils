@@ -13,11 +13,15 @@
  *   /api/v1/consultations
  *   /api/v1/cabinets                          ?council=&topic=   who holds what: leaders, Cabinet members, committee chairs
  *   /api/v1/planned-decisions                 ?council=&topic=&from=&executive=1&page=   decisions councils plan to take
+ *   /api/v1/council-briefs                    ?council=   the latest AI-written monthly overview of each council
+ *   /api/v1/topic-briefs                      ?topic=     the latest AI-written monthly overview of each topic
  *   /api/v1/planned-decisions/coverage        which councils' lists can be read, and when each last was
  */
 import type { NextRequest } from "next/server";
 import {
   apiCabinets,
+  apiCouncilBriefs,
+  apiTopicBriefs,
   apiCommittees,
   apiConsultations,
   apiCouncillors,
@@ -110,6 +114,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
         "/api/v1/cabinets?council={id}&topic={topic}",
         "/api/v1/planned-decisions?council={id}&topic={topic}&from=YYYY-MM-DD&executive=1&page=1",
         "/api/v1/planned-decisions/coverage",
+        "/api/v1/council-briefs?council={id}",
+        "/api/v1/topic-briefs?topic={topic}",
         "/api/v1/compare/council-tax-2026-27",
         "/api/v1/compare/visitor-levy",
       ],
@@ -165,6 +171,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
     if (council && !liveCouncil(council)) return notFound(`council ${council}`);
     if (topic && !TOPIC_BY_SLUG.has(topic)) return notFound(`topic ${topic}`);
     return list(await apiPlannedDecisions(council, topic, q.get("from"), q.get("executive") === "1", page, size), "planned-decisions");
+  }
+  if (a === "council-briefs" || a === "topic-briefs") {
+    if (b) return notFound(path.join("/"));
+    const council = a === "council-briefs" ? q.get("council") : null;
+    const topic = a === "topic-briefs" ? q.get("topic") : null;
+    if (council && !liveCouncil(council)) return notFound(`council ${council}`);
+    if (topic && !TOPIC_BY_SLUG.has(topic)) return notFound(`topic ${topic}`);
+    const rows = a === "council-briefs" ? await apiCouncilBriefs(council) : await apiTopicBriefs(topic);
+    return json({ licence: LICENCE, source: SITE.url, total: rows.length, rows });
   }
   if (a === "cabinets") {
     const council = q.get("council");
