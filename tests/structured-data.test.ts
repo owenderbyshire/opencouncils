@@ -7,7 +7,7 @@ vi.mock("next/root-params", () => ({ lang: async () => "en" }));
 describe("structured data", () => {
   it("describes the site in each language", async () => {
     const { siteStructuredData } = await import("@/lib/structured-data");
-    for (const locale of ["en"] as const) {
+    for (const locale of ["en"] as Array<"en" | "cy">) {
       const graph = (siteStructuredData(locale)["@graph"] as Record<string, unknown>[])[0];
       expect(graph["@type"]).toBe("WebSite");
       expect(graph.inLanguage).toBe(locale === "cy" ? "cy-GB" : "en-GB");
