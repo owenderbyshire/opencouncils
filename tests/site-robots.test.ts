@@ -11,10 +11,11 @@ describe("robots.txt", () => {
     expect(everyone).toEqual({ userAgent: "*", allow: "/", disallow: ["/api/"] });
   });
 
-  it("asks crawlers that train AI models to keep out of the whole site", () => {
-    const training = rules.find((rule) => agents(rule).includes("GPTBot"));
-    expect(training?.disallow).toBe("/");
-    expect(agents(training!)).toEqual(expect.arrayContaining(["ClaudeBot", "CCBot", "Google-Extended", "Applebot-Extended"]));
+  it("names no AI crawler, so each follows the general rule", () => {
+    const named = rules.flatMap(agents);
+    for (const agent of ["GPTBot", "ClaudeBot", "CCBot", "Google-Extended", "Applebot-Extended", "Bytespider", "Meta-ExternalAgent"]) {
+      expect(named).not.toContain(agent);
+    }
   });
 
   it("never names a search engine or an assistant fetching a page for someone", () => {

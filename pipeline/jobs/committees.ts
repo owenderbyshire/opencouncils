@@ -11,8 +11,8 @@ import { webServiceUrl, welshCommitteeListUrl } from "../../src/lib/official-url
 import { councilsFor } from "../lib/councils";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
+import { eachCouncil } from "../lib/each-council";
 import { committeeKind, parseCommittees, parseWelshCommitteeNames } from "../sources/moderngov";
-import { COUNCILS_AT_ONCE, mapLimit } from "../lib/util";
 
 export const committeesJob: Job = {
   name: "committees",
@@ -25,7 +25,7 @@ export const committeesJob: Job = {
   description: "Committees of each council, from its ModernGov web service",
   async run(ctx) {
     const failed: string[] = [];
-    await mapLimit(councilsFor(ctx), COUNCILS_AT_ONCE, async (council) => {
+    await eachCouncil(ctx, councilsFor(ctx), async (council) => {
       const r = await fetchText(webServiceUrl(council.moderngovBase, "GetCommittees"), { accept: "text/xml" });
       if (!r.ok) {
         ctx.warn(`${council.id}: committees could not be fetched (${r.error})`);

@@ -3,6 +3,11 @@ import { Suspense } from "react";
 import { FollowArt } from "@/components/illustrations";
 import { PageHeader } from "@/components/page-header";
 import { BlockSkeleton } from "@/components/skeleton";
+import { BriefingPanel } from "@/components/briefing-panel";
+import { MonitorPanel } from "@/components/monitor-panel";
+import { getBriefingAccount } from "@/data/briefings";
+import { BRIEFING_PAYMENTS } from "@/lib/briefings/stripe";
+import { getMonitor } from "@/data/monitors";
 import { getSubscriber } from "@/data/subscribers";
 import { type Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
@@ -13,6 +18,9 @@ import { checkEmailToken, emailToken } from "@/lib/email/token";
 import { pageMetadata } from "@/lib/metadata";
 import { param, type SearchParams } from "@/lib/params";
 import { TOPICS, topicName } from "@/lib/topics";
+import { monitorMessages } from "@/i18n/messages/monitors";
+import { MONITORS_PAID } from "@/lib/monitors/access";
+import { MONITOR_PAYMENTS } from "@/lib/monitors/stripe";
 import { saveChoicesAction, subscribeAction } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,6 +58,8 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
   const preCouncil = param(sp, "council");
   const chosenCouncils = new Set(current?.councils ?? (preCouncil ? [preCouncil] : []));
   const chosenTopics = new Set(current?.topics ?? []);
+  const monitor = MONITOR_PAYMENTS && current?.status === "active" ? await getMonitor(u) : null;
+  const briefings = BRIEFING_PAYMENTS && current?.status === "active" ? await getBriefingAccount(u) : null;
   const stop = current ? `/api/email/stop?u=${encodeURIComponent(u)}&t=${emailToken("digest", u)}&lang=${locale}` : null;
 
   return (
@@ -123,19 +133,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
               ))}
             </div>
           </fieldset>
-          <div>
-            <label htmlFor="postcode" className="block font-semibold">
-              {t.postcode}
-            </label>
-            <p className="text-small text-ink-2">{t.postcodeHint}</p>
-            <input
-              id="postcode"
-              name="postcode"
-              defaultValue={current?.postcode ?? ""}
-              autoComplete="postal-code"
-              className="mt-2 w-44 rounded border border-rule-strong bg-bg px-3 py-2 uppercase"
-            />
-          </div>
+          {/* Planning applications near a postcode are a Welsh-only feature (WALES_ONLY in src/proxy.ts), so the field is left out. */}
           <div>
             <label htmlFor="keywords" className="block font-semibold">
               {t.keywords}
@@ -154,7 +152,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
               <input type="checkbox" name="instant" defaultChecked={current?.instant ?? false} className="mt-1.5" />
               {t.instant}
             </label>
-            <p className="ml-6 max-w-[62ch] text-small text-ink-2">{t.instantHint}</p>
+            <p className="ml-6 max-w-[62ch] text-small text-ink-2">{MONITORS_PAID ? monitorMessages[locale].instantHint : t.instantHint}</p>
           </div>
           <div>
             <button type="submit" className="button">
@@ -169,6 +167,12 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
           </div>
         </form>
       )}
+      {MONITOR_PAYMENTS && current?.status === "active" && !status ? (
+        <MonitorPanel locale={locale} u={u} t={tok} following={current.councils} monitor={monitor} status={param(sp, "monitor")} />
+      ) : null}
+      {briefings && current?.status === "active" && !status ? (
+        <BriefingPanel locale={locale} u={u} t={tok} following={current.councils} account={briefings} soon={Boolean(process.env.GITHUB_DISPATCH_TOKEN)} status={param(sp, "briefing")} />
+      ) : null}
     </div>
   );
 }

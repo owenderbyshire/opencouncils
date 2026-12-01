@@ -25,6 +25,8 @@ import { absUrl } from "../../src/i18n/config";
 import { SITE } from "../../src/lib/site";
 import { itemKey, itemsMatching, planKey, plansMatching, plansNear, type ItemHit, type PlanHit } from "../lib/alerts";
 import type { Job, JobContext } from "../lib/job";
+import { earlyAlerts, liveMonitorReaders, watchedTopicsByReader } from "../lib/monitors";
+import { earlyAlertsFree, MONITORS_PAID } from "../../src/lib/monitors/access";
 import { C, dayMonth, esc, SANS, SERIF, sectionHead } from "./digest";
 
 type Lang = "en" | "cy";
@@ -34,9 +36,9 @@ const MAX_ENTRIES = 25;
 
 const L = {
   en: {
-    site: "OpenCouncil",
-    subjectOne: (what: string) => `New on OpenCouncil: ${what}`,
-    subjectMany: (n: number) => `${n} new matches on OpenCouncil`,
+    site: "OpenCouncils",
+    subjectOne: (what: string) => `New on OpenCouncils: ${what}`,
+    subjectMany: (n: number) => `${n} new matches on OpenCouncils`,
     title: "New for you",
     words: (w: string) => `“${w}”`,
     onAgenda: "On the agenda",
@@ -47,14 +49,14 @@ const L = {
     councils: "Your councils",
     councilRead: "Read what was decided",
     topics: "Your subjects",
-    why: "You get these alerts because you asked for them on OpenCouncil. Agendas and minutes are checked every morning, planning applications three times a day.",
+    why: "You get these alerts because you asked for them on OpenCouncils. Agendas and minutes are checked every morning.",
     change: "Change what you get",
     stop: "Stop all emails",
   },
   cy: {
-    site: "OpenCouncil",
-    subjectOne: (what: string) => `Newydd ar OpenCouncil: ${what}`,
-    subjectMany: (n: number) => `${n} o bethau newydd ar OpenCouncil`,
+    site: "OpenCouncils",
+    subjectOne: (what: string) => `Newydd ar OpenCouncils: ${what}`,
+    subjectMany: (n: number) => `${n} o bethau newydd ar OpenCouncils`,
     title: "Newydd i chi",
     words: (w: string) => `“${w}”`,
     onAgenda: "Ar yr agenda",
@@ -65,7 +67,7 @@ const L = {
     councils: "Eich cynghorau",
     councilRead: "Darllen beth a benderfynwyd",
     topics: "Eich pynciau",
-    why: "Rydych chi'n cael y rhybuddion hyn am i chi ofyn amdanyn nhw ar OpenCouncil. Mae agendâu a chofnodion yn cael eu gwirio bob bore, a cheisiadau cynllunio dair gwaith y dydd.",
+    why: "Rydych chi'n cael y rhybuddion hyn am i chi ofyn amdanyn nhw ar OpenCouncils. Mae agendâu a chofnodion yn cael eu gwirio bob bore.",
     change: "Newid beth rydych chi'n ei gael",
     stop: "Stopio pob e-bost",
   },
@@ -206,10 +208,26 @@ export const alertsJob: Job = {
   async run(ctx) {
     const dryRun = ctx.args["dry-run"] === true || !canSend();
     if (dryRun) ctx.log("dry run: no emails will be sent (needs RESEND_API_KEY and ALERTS_FROM)");
-    const readers = await ctx.db
+    const asked = await ctx.db
       .select()
       .from(subscribers)
       .where(and(eq(subscribers.status, "active"), eq(subscribers.instant, true)));
+    // With MONITORS_PAID=1, same-day alerts are for readers with a paid monitor, and for three months
+    // for readers who already had them when the switch went on. Everyone keeps the Saturday email.
+    const paying = MONITORS_PAID ? await liveMonitorReaders(ctx) : null;
+    const early = MONITORS_PAID ? await earlyAlerts(ctx, asked.map((r) => r.id)) : null;
+    const now = new Date();
+    const askedFor = paying ? asked.filter((r) => paying.has(r.id) || earlyAlertsFree(early, r.id, now)) : asked;
+    if (paying) ctx.stats.heldForMonitor = asked.length - askedFor.length;
+    // A topic watch brings same-day alerts on its subject from every council, whether or not the reader ticked "as soon as something matches".
+    const watching = await watchedTopicsByReader(ctx, now);
+    const watchersOnly = watching.size
+      ? (await ctx.db.select().from(subscribers).where(eq(subscribers.status, "active"))).filter(
+          (r) => watching.has(r.id) && !askedFor.some((a) => a.id === r.id),
+        )
+      : [];
+    const readers = [...askedFor, ...watchersOnly];
+    const onlyWatch = new Set(watchersOnly.map((r) => r.id));
     const monthAgo = new Date(Date.now() - 30 * 86_400_000);
     // Readers often share words and councils: match each combination once per run.
     const cache = new Map<string, Promise<unknown>>();
@@ -241,20 +259,25 @@ export const alertsJob: Job = {
         return out;
       };
       const sections: Section[] = [];
-      for (const word of r.keywords) {
+      for (const slug of watching.get(r.id) ?? []) {
+        if (!TOPIC_BY_SLUG.has(slug)) continue;
+        const items = take(await once(`t|${slug}|all|${since.toISOString().slice(0, 13)}`, () => topicDecisions(ctx, slug, [], since)), itemKey);
+        if (items.length) sections.push({ kind: "topic", slug, items });
+      }
+      for (const word of onlyWatch.has(r.id) ? [] : r.keywords) {
         const scope = [...councils].sort().join(",");
         const sinceKey = since.toISOString().slice(0, 13);
         const items = take(await once(`i|${word.toLowerCase()}|${scope}|${itemsFrom}`, () => itemsMatching(ctx, word, councils, itemsFrom)), itemKey);
         const plans = take(await once(`p|${word.toLowerCase()}|${scope}|${sinceKey}`, () => plansMatching(ctx, word, councils, since)), planKey);
         if (items.length || plans.length) sections.push({ kind: "word", word, items, plans });
       }
-      if (r.postcode && r.lat !== null && r.lng !== null) {
+      if (!onlyWatch.has(r.id) && r.postcode && r.lat !== null && r.lng !== null) {
         const plans = take(await plansNear(ctx, r.lat, r.lng, since), planKey);
         if (plans.length) sections.push({ kind: "near", postcode: r.postcode, plans });
       }
-      const summaries = take(await newSummaries(ctx, councils, since), (m) => `summary:${m.councilId}:${m.meetingId}`);
+      const summaries = onlyWatch.has(r.id) ? [] : take(await newSummaries(ctx, councils, since), (m) => `summary:${m.councilId}:${m.meetingId}`);
       if (summaries.length) sections.push({ kind: "councils", summaries });
-      for (const slug of r.topics) {
+      for (const slug of onlyWatch.has(r.id) ? [] : r.topics) {
         if (!TOPIC_BY_SLUG.has(slug)) continue;
         const items = take(await topicDecisions(ctx, slug, councils, since), itemKey);
         if (items.length) sections.push({ kind: "topic", slug, items });

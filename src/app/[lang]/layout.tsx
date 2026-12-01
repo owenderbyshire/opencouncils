@@ -8,6 +8,7 @@ import { absUrl, htmlLang, SERVED_LOCALES } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
 import { getLocale } from "@/i18n/server";
 import { BETA_BANNER_SCRIPT } from "@/lib/beta-banner";
+import { jsonLd, siteStructuredData } from "@/lib/structured-data";
 import { THEME_SCRIPT } from "@/lib/theme";
 
 export async function generateStaticParams() {
@@ -40,6 +41,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: BETA_BANNER_SCRIPT }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(siteStructuredData(locale)) }} />
       </head>
       <body>
         <a href="#main" className="skip-link">

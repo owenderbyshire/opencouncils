@@ -1,0 +1,1 @@
+ALTER TABLE "monitors" ADD COLUMN "topics" text[] DEFAULT '{}'::text[] NOT NULL;
