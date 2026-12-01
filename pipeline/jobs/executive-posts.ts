@@ -21,9 +21,10 @@ import { councillors, executivePosts, sourceReads } from "../../src/db/schema";
 import { isExecutivePost } from "../../src/lib/cabinet";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
+import { eachCouncil } from "../lib/each-council";
 import { recordRead, refusalOutcome } from "../lib/reads";
 import { permission } from "../lib/robots";
-import { argString, COUNCILS_AT_ONCE, mapLimit } from "../lib/util";
+import { argString } from "../lib/util";
 import { execPostsUrl, execPostUrl, isModernGovPage, parseExecPost, parseExecPostList } from "../sources/moderngov-pages";
 import { parseValeCabinet, VALE_CABINET_URL } from "../sources/vale-cabinet";
 import { valeId } from "./vale";
@@ -101,7 +102,7 @@ export const executivePostsJob: Job = {
     const list = RECORD_COUNCILS.filter((c: CouncilConfig) => !only || c.id === only);
     if (only && !list.length) throw new Error(`No active council called "${only}"`);
     const trouble: string[] = [];
-    await mapLimit(list, COUNCILS_AT_ONCE, async (council) => {
+    await eachCouncil(ctx, list, async (council) => {
       // A site that was closed to the pipeline or refused it is asked again after a few days, not every day.
       const [last] = await ctx.db
         .select({ outcome: sourceReads.outcome, checkedAt: sourceReads.checkedAt })

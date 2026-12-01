@@ -26,8 +26,9 @@ import { webServiceUrl } from "../../src/lib/official-urls";
 import { councilsFor } from "../lib/councils";
 import { fetchBytes, fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
+import { eachCouncil } from "../lib/each-council";
 import { pdfText } from "../lib/pdf";
-import { addDays, argNumber, argString, COUNCILS_AT_ONCE, dateWindows, mapLimit, sha1, today } from "../lib/util";
+import { addDays, argNumber, argString, dateWindows, mapLimit, sha1, today } from "../lib/util";
 import {
   attendanceStatus,
   isoToUk,
@@ -52,7 +53,7 @@ export const meetingsJob: Job = {
     const to = argString(ctx.args, "to") ?? addDays(today(), 56);
     let failures = 0;
     let requests = 0;
-    await mapLimit(councilsFor(ctx), COUNCILS_AT_ONCE, async (council) => {
+    await eachCouncil(ctx, councilsFor(ctx), async (council) => {
       const active = await ctx.db
         .select({ id: committees.id })
         .from(committees)
@@ -118,7 +119,7 @@ export const meetingDetailsJob: Job = {
     let total = 0;
     let sampleFailure = "";
     let sampleNotPdf = "";
-    await mapLimit(councilsFor(ctx), COUNCILS_AT_ONCE, async (council) => {
+    await eachCouncil(ctx, councilsFor(ctx), async (council) => {
       const known = new Set(
         (await ctx.db.select({ id: councillors.id }).from(councillors).where(eq(councillors.councilId, council.id))).map(
           (c) => c.id,

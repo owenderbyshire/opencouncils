@@ -24,9 +24,10 @@ import { isExecutiveMaker } from "../../src/lib/forward-plan";
 import { councilsFor } from "../lib/councils";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
+import { eachCouncil } from "../lib/each-council";
 import { recordRead, refusalOutcome } from "../lib/reads";
 import { mayRead, permission } from "../lib/robots";
-import { addDays, COUNCILS_AT_ONCE, mapLimit, sha1, today } from "../lib/util";
+import { addDays, sha1, today } from "../lib/util";
 import { forthcomingKeyUrl, forthcomingUrl, isKeyType, issueUrl, parseDecisionTableIds, parseForthcoming, parseIssue, type ForthcomingDecision } from "../sources/moderngov-pages";
 
 /** The council's pages for single matters read in one run, per council. */
@@ -51,7 +52,7 @@ export const forwardPlansJob: Job = {
     const force = ctx.args.force === true || typeof ctx.args.council === "string";
     const trouble: string[] = [];
     const now = today();
-    await mapLimit(councilsFor(ctx), COUNCILS_AT_ONCE, async (council) => {
+    await eachCouncil(ctx, councilsFor(ctx), async (council) => {
       const base = council.moderngovBase;
       const [last] = await ctx.db
         .select({ outcome: sourceReads.outcome, checkedAt: sourceReads.checkedAt })

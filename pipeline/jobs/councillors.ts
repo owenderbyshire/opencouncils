@@ -14,7 +14,8 @@ import { webServiceUrl } from "../../src/lib/official-urls";
 import { councilsFor } from "../lib/councils";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
-import { COUNCILS_AT_ONCE, mapLimit } from "../lib/util";
+import { eachCouncil } from "../lib/each-council";
+import { mapLimit } from "../lib/util";
 import { committeeRole, parseCommittees, parseCommitteesByUser, parseCouncillorsByWard, type UserCommittee } from "../sources/moderngov";
 
 export const councillorsJob: Job = {
@@ -28,7 +29,7 @@ export const councillorsJob: Job = {
   description: "Councillors, wards and committee membership, from each council's ModernGov web service",
   async run(ctx) {
     const failed: string[] = [];
-    await mapLimit(councilsFor(ctx), COUNCILS_AT_ONCE, async (council) => {
+    await eachCouncil(ctx, councilsFor(ctx), async (council) => {
       const r = await fetchText(webServiceUrl(council.moderngovBase, "GetCouncillorsByWard"), { accept: "text/xml" });
       if (!r.ok) {
         ctx.warn(`${council.id}: councillors could not be fetched (${r.error})`);
