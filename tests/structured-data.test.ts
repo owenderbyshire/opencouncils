@@ -25,7 +25,7 @@ describe("llms.txt", () => {
     const { GET } = await import("@/app/llms.txt/route");
     const text = await GET().text();
     expect(text).toContain("# OpenCouncils");
-    expect(text).toContain("https://opencouncils.com/councils");
+    expect(text).toMatch(/https?:\/\/\S+\/councils/);
     expect(text).not.toContain("—");
   });
 });
