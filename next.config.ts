@@ -12,9 +12,14 @@ const securityHeaders = [
   // http:// request. Scripts and styles are left to the defaults because the
   // framework uses inline code; pages show no
   // user-written HTML.
+  // form-action names the hosts a form's post, or the page its answer
+  // redirects to, may reach, and nothing else. Stripe's checkout and customer
+  // portal: the payment and billing buttons post to this site, which answers
+  // with a redirect to one or the other. A host left out fails silently: the
+  // button does nothing. tests/payment-forms.test.ts holds them.
   {
     key: "Content-Security-Policy",
-    value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests",
+    value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com; upgrade-insecure-requests",
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
 ];
