@@ -46,24 +46,23 @@ export default async function HomePage() {
             {NATIONS.map((n) => {
               const all = councilsIn(n);
               return (
-                <li key={n} className="grid items-center gap-x-4 gap-y-1 sm:grid-cols-[11rem_1fr_auto]">
+                <li key={n} className="grid items-center gap-x-4 gap-y-1 sm:grid-cols-[11rem_minmax(0,1fr)_8rem]">
                   <Link href={href(locale, `/councils?nation=${nationSlug(n)}`)} className="font-semibold">
                     {n}
                   </Link>
-                  {/* Bar length is the number of councils; the label beside it gives the figure, so colour carries nothing alone. */}
+                  {/* Bar length is the number of councils; the label beside it gives the figure, so colour carries nothing alone.
+                      Every row shares the same fixed columns, so the bars are measured against the same track at every width. */}
                   <div className="h-3 rounded-sm bg-surface-2" aria-hidden="true">
                     <div className="h-3 rounded-sm bg-accent" style={{ width: `${(all.length / max) * 100}%` }} />
                   </div>
-                  <p className="text-small text-ink-2 tabular-nums">
-                    {t.index.count.replace("{n}", formatNumber(locale, all.length))}
-                    {n === "England" ? (
-                      <span className="block text-meta">
-                        {KINDS.filter((k) => councilsIn(n, k).length)
-                          .map((k) => `${formatNumber(locale, councilsIn(n, k).length)} ${t.kindsCount[k]}`)
-                          .join(", ")}
-                      </span>
-                    ) : null}
-                  </p>
+                  <p className="text-small text-ink-2 tabular-nums">{t.index.count.replace("{n}", formatNumber(locale, all.length))}</p>
+                  {n === "England" ? (
+                    <p className="text-meta text-ink-2 tabular-nums sm:col-span-2 sm:col-start-2">
+                      {KINDS.filter((k) => councilsIn(n, k).length)
+                        .map((k) => `${formatNumber(locale, councilsIn(n, k).length)} ${t.kindsCount[k]}`)
+                        .join(", ")}
+                    </p>
+                  ) : null}
                 </li>
               );
             })}
