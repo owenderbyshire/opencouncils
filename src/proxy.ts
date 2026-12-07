@@ -13,6 +13,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { CY_ORIGIN } from "@/i18n/config";
+import { rememberFirstSource } from "@/lib/remember-source";
 
 const CY_HOST = CY_ORIGIN ? new URL(CY_ORIGIN).host : null;
 /**
@@ -23,6 +24,12 @@ const CY_HOST = CY_ORIGIN ? new URL(CY_ORIGIN).host : null;
 const WALES_ONLY = /^\/(planning|consultations|performance|elections|cabinets|issues)(\/|$)|^\/[a-z0-9-]+\/(planning|performance|money|area|issues)(\/|$)/;
 
 export function proxy(req: NextRequest): NextResponse {
+  const res = route(req);
+  rememberFirstSource(req, res);
+  return res;
+}
+
+function route(req: NextRequest): NextResponse {
   const { pathname, search } = req.nextUrl;
   if (pathname.startsWith("/api/")) return NextResponse.next();
   const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase();

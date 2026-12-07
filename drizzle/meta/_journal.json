@@ -169,6 +169,13 @@
       "when": 1795990798004,
       "tag": "0023_briefings",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796642069572,
+      "tag": "0024_acquisition",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { recordStep, requestSource, sourceMetadata } from "@/data/acquisition";
+import { afterResponse } from "@/lib/after-response";
+import { sendConversion } from "@/lib/conversion-events";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { subscribers } from "@/db/schema";
@@ -23,7 +26,9 @@ export async function POST(req: Request) {
   const [row] = await getDb().select({ email: subscribers.email }).from(subscribers).where(eq(subscribers.id, reader.id));
   if (!row) return back();
   const { credits, pence } = PACKS[pack];
-  const meta = { site: STRIPE_SITE, kind: CREDITS_KIND, subscriberId: reader.id, credits: String(credits) };
+  const source = await requestSource();
+  const ua = req.headers.get("user-agent");
+  const meta = { site: STRIPE_SITE, kind: CREDITS_KIND, subscriberId: reader.id, credits: String(credits), ...sourceMetadata(source) };
   const page = back().headers.get("location")!.replace(/#briefings$/, "");
   const s = await stripe().checkout.sessions.create({
     mode: "payment",
@@ -45,6 +50,9 @@ export async function POST(req: Request) {
     locale: locale === "cy" ? "auto" : "en-GB",
     success_url: `${page}&briefing=bought#briefings`,
     cancel_url: `${page}&briefing=stopped#briefings`,
+  });
+  afterResponse(async () => {
+    if (await recordStep("checkout", "briefings", s.id, source)) await sendConversion("Checkout", source, ua);
   });
   return NextResponse.redirect(s.url!, 303);
 }
