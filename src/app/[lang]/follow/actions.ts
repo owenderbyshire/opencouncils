@@ -2,7 +2,11 @@
 
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { recordStep, requestSource } from "@/data/acquisition";
+import { afterResponse } from "@/lib/after-response";
+import { sendConversion } from "@/lib/conversion-events";
 import { getDb } from "@/db";
 import { subscribers } from "@/db/schema";
 import { href, isLocale, type Locale } from "@/i18n/config";
@@ -147,6 +151,14 @@ export async function subscribeAction(form: FormData) {
   if (!sent.ok) {
     console.error(`confirmation email: ${sent.error}`);
     back("error=send");
+  }
+  if (!existing) {
+    // Where this new reader first came from, for judging adverts (src/data/acquisition.ts). Tags only, never the address.
+    const source = await requestSource();
+    const ua = (await headers()).get("user-agent");
+    afterResponse(async () => {
+      if (await recordStep("signup", "weekly", id, source)) await sendConversion("Sign up", source, ua);
+    });
   }
   back("sent=1");
 }

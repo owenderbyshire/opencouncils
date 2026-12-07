@@ -8,6 +8,8 @@ import { STRIPE_SITE, syncSubscription, type Synced } from "@/lib/monitors/sync"
 import { getDb } from "@/db";
 import { briefingCredits } from "@/db/schema";
 import { purchaseOf } from "@/lib/briefings/stripe";
+import { recordStep, sourceOfMetadata } from "@/data/acquisition";
+import { sendConversion } from "@/lib/conversion-events";
 
 /**
  * Stripe webhook for council monitors and briefing credits. Set the endpoint
@@ -40,6 +42,12 @@ export async function POST(req: Request) {
     }
     if (s.mode === "subscription" && s.subscription)
       synced = await syncSubscription(await stripe().subscriptions.retrieve(typeof s.subscription === "string" ? s.subscription : s.subscription.id));
+    // Where the buyer first came from (the `src` the Checkout carried). One row per session, so Stripe's retries add nothing.
+    const product = bought ? "briefings" : s.mode === "subscription" && s.metadata?.site === STRIPE_SITE ? "monitor" : null;
+    if (product && s.payment_status !== "unpaid") {
+      const source = sourceOfMetadata(s.metadata);
+      if (await recordStep("paid", product, s.id, source)) await sendConversion("Paid", source, null);
+    }
   } else if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
     synced = await syncSubscription(event.data.object);
   }

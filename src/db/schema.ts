@@ -486,6 +486,33 @@ export const monitors = pgTable(
 );
 
 /**
+ * Where the people behind each weekly email sign-up, checkout and payment first came from (src/lib/first-source.ts), so
+ * adverts can be judged by conversions (Owen, 7 December 2026). One row per step: `ref` is the subscriber's id or the
+ * Stripe Checkout session id, never an email address. Rows without a known source keep the step with empty source
+ * fields, so totals stay whole.
+ */
+export const acquisition = pgTable(
+  "acquisition",
+  {
+    id: serial("id").primaryKey(),
+    /** signup (weekly email), checkout (a Checkout opened), paid. */
+    stage: text("stage").notNull(),
+    /** weekly, monitor, briefings. */
+    product: text("product").notNull(),
+    ref: text("ref").notNull(),
+    utmSource: text("utm_source"),
+    utmMedium: text("utm_medium"),
+    utmCampaign: text("utm_campaign"),
+    utmContent: text("utm_content"),
+    referrerHost: text("referrer_host"),
+    landingPath: text("landing_path"),
+    firstSeen: date("first_seen"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("acquisition_stage_ref_idx").on(t.stage, t.ref), index("acquisition_created_idx").on(t.createdAt)],
+);
+
+/**
  * Briefing credits for paid briefings, as a ledger keyed by reader: +n for a
  * purchase or a refund, -1 for an order. A reader's balance is the sum.
  * Purchases are financial records, so rows stay if the reader stops.

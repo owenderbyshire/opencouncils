@@ -40,6 +40,17 @@ export default async function AboutPage() {
           <Status locale={locale} />
         </Suspense>
       </Section>
+      <Section id="source" title={t.sourceTitle} className="border-t border-rule">
+        <div className="prose-read">
+          {t.sourceBody.map((p, j) => (
+            <p key={j}>{p}</p>
+          ))}
+          <p>
+            {/* A plain link: the opt-out sets a cookie and answers with its own short page. */}
+            <a href={`/api/site/no-source?lang=${locale}`}>{t.sourceOptOut}</a>
+          </p>
+        </div>
+      </Section>
       <Section id="contact" title={t.contactTitle} className="border-t border-rule">
         <p className="prose-read">
           <Rich text={t.contactBody} values={{ email: SITE.contactEmail }} links={{ email: `mailto:${SITE.contactEmail}` }} />
