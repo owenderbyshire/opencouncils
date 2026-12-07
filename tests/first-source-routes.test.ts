@@ -3,6 +3,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { GET as noSource } from "@/app/api/site/no-source/route";
 import { rememberFirstSource } from "@/lib/remember-source";
 import { readSource, SOURCE_COOKIE } from "@/lib/first-source";
+import { SITE } from "@/lib/site";
+
+/** The site's own host, wherever the tests run (CI may set NEXT_PUBLIC_SITE_URL). */
+const HOST = new URL(SITE.url).host;
 
 /** What the proxy answers, with the first source remembered as src/proxy.ts does after routing. */
 function proxy(req: NextRequest, ...rest: unknown[]) {
@@ -14,7 +18,7 @@ function proxy(req: NextRequest, ...rest: unknown[]) {
 const event = undefined;
 
 function visit(path: string, headers: Record<string, string> = {}) {
-  return new NextRequest(new URL(path, "https://opencouncils.com"), { headers: { host: "opencouncils.com", ...headers } });
+  return new NextRequest(new URL(path, `https://${HOST}`), { headers: { host: HOST, ...headers } });
 }
 
 describe("the proxy remembers where a visitor first came from", () => {
