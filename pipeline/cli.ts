@@ -129,7 +129,7 @@ const SEQUENCES: Record<string, string[]> = {
   // History: `pnpm pipeline backfill --council cardiff --from 2022-05-01`.
   // Safe to run again: meetings already settled are skipped.
   backfill: ["seed", "committees", "councillors", "meetings", "meeting-details", "summaries", "index"],
-  // Every six hours: one more council's meeting history, then older planning applications.
+  // Every six hours: more councils' meeting history, as many as fit in four hours (pipeline/jobs/history.ts).
   "history-runs": ["history"],
 };
 

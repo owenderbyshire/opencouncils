@@ -27,6 +27,9 @@
  * days and previews of upcoming ones; older meetings wait, and the run logs
  * how many. --repair and --meeting aren't limited.
  *
+ * A past meeting the history run read without its reports gets no summary
+ * (pipeline/lib/history-marks.ts). --repair and --meeting aren't limited.
+ *
  * When the grounding check removes an overview's opening sentence, the rest
  * can start mid-thought ("It granted…"): a plain opening naming the body and
  * month takes its place, in both languages (withStandAloneOpening).
@@ -57,6 +60,7 @@ import { formatDate } from "../../src/i18n/format";
 import { welshCommitteeName } from "../../src/lib/committees";
 import { recordCouncilsFor } from "../lib/councils";
 import { councilsMonitored } from "../lib/monitors";
+import { historyReadBefore } from "../lib/history-marks";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { isSpendLimit, notifyOwner, OUT_OF_CREDIT, SPEND_LIMIT } from "../lib/notify";
 import { nameKeys } from "../lib/text";
@@ -520,12 +524,15 @@ async function spending(ctx: JobContext, month: string): Promise<Spending> {
 /** A council's meetings that get summaries and have none yet: from the window's days, and older (none older without a window). */
 async function withoutSummary(ctx: JobContext, councilId: string, days: number | null): Promise<{ recent: number; older: number }> {
   const cutoff = days === null ? sql`'-infinity'::date` : sql`current_date - ${days}::int`;
+  // Past meetings read without their reports get no summary, so they are not counted as waiting for one.
+  const before = await historyReadBefore(ctx, councilId);
   const r = await ctx.db.execute<{ recent: number; older: number }>(sql`
     select count(*) filter (where m.date >= ${cutoff})::int as recent, count(*) filter (where m.date < ${cutoff})::int as older
     from meetings m
     join committees c on c.council_id = m.council_id and c.id = m.committee_id
     left join summaries s on s.council_id = m.council_id and s.meeting_id = m.id and s.prompt_version = ${SUMMARY_PROMPT_VERSION}
-    where m.council_id = ${councilId} and ${SUMMARISED} and s.id is null`);
+    where m.council_id = ${councilId} and ${SUMMARISED} and s.id is null
+      ${before ? sql`and m.date >= ${before}::date` : sql``}`);
   return { recent: Number(r[0]?.recent ?? 0), older: Number(r[0]?.older ?? 0) };
 }
 
@@ -653,6 +660,9 @@ export const summariesJob: Job = {
         failedChanged = true;
         ctx.count("failedPence", Math.round(pence));
       };
+      // Past meetings the history run read without their reports (Owen, 13 December 2026) get no summary: one written
+      // from minutes alone, years on, is not worth its cost. A repair and --meeting aren't limited.
+      const before = repair || only ? null : await historyReadBefore(ctx, council.id);
       // Meetings of summarised committees with minutes, without a summary for this prompt version, newest first.
       const todo = await ctx.db.execute<{ id: number; date: string; committee: string; committeeCy: string | null; hash: string | null }>(sql`
         select m.id, m.date::text as date, c.name_en as committee, c.name_cy as "committeeCy", s.input_hash as hash
@@ -667,6 +677,8 @@ export const summariesJob: Job = {
               ? sql`-- One meeting asked for by --meeting: written again even if it has a summary.`
               : sql`-- No summary yet, or the meeting's record has changed since it was written.
                 and (s.id is null or m.detail_fetched_at > s.created_at)
+                ${before ? sql`-- Nothing the history run read without its reports.
+                  and m.date >= ${before}::date` : sql``}
                 ${recent ? sql`-- Recent meetings only, until RECENT_ONLY lapses.
                   and m.date >= current_date - ${recent.days}::int` : sql``}`}
           ${only ? sql`and m.id = ${only}` : sql``}

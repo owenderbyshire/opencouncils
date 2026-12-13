@@ -9,7 +9,7 @@ run-name: ${{ github.event_name == 'schedule' && (github.event.schedule == '45 *
 on:
   schedule:
     - cron: "15 5 * * *" # 05:15 UTC: the daily run
-    - cron: "45 */6 * * *" # every six hours: one more council's meeting history
+    - cron: "45 */6 * * *" # every six hours: more councils' meeting history, for up to four hours
   workflow_dispatch:
     inputs:
       job:

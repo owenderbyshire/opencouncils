@@ -7,7 +7,11 @@
  *           skipped when its record hasn't changed.
  *
  *   pnpm pipeline meetings [--council cardiff] [--from 2022-05-01 --to 2026-10-31]
- *   pnpm pipeline meeting-details [--council cardiff] [--from ...] [--to ...] [--meeting 12345]
+ *   pnpm pipeline meeting-details [--council cardiff] [--from ...] [--to ...] [--meeting 12345] [--skip-reports]
+ *
+ * --skip-reports keeps everything in the meeting's record, the links to its
+ * papers included, and downloads no report: the history run reads past
+ * meetings this way (pipeline/jobs/history.ts).
  *
  * For a backfill, run `meetings` with a wide window first, then
  * `meeting-details` with the same window.
@@ -115,6 +119,7 @@ export const meetingDetailsJob: Job = {
     const to = argString(ctx.args, "to") ?? today();
     const from = argString(ctx.args, "from") ?? addDays(to, -90);
     const only = argNumber(ctx.args, "meeting");
+    const skipReports = ctx.args["skip-reports"] === true;
     let failures = 0;
     let total = 0;
     let sampleFailure = "";
@@ -173,7 +178,7 @@ export const meetingDetailsJob: Job = {
 
         // Text of agenda reports, for meetings that get a summary once their minutes are out.
         const docText = new Map<number, { text: string; pages: number }>();
-        if (summarised && (m.minutesPublished || m.decisionsPublished)) {
+        if (summarised && !skipReports && (m.minutesPublished || m.decisionsPublished)) {
           const existing = new Set(
             (
               await ctx.db
