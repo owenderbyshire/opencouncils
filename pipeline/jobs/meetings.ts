@@ -11,7 +11,9 @@
  *
  * --skip-reports keeps everything in the meeting's record, the links to its
  * papers included, and downloads no report: the history run reads past
- * meetings this way (pipeline/jobs/history.ts).
+ * meetings this way (pipeline/jobs/history.ts). --stop-at <time in
+ * milliseconds> asks for no more meetings after that moment and ends as
+ * StoppedForTime, so a caller with a clock can keep to it.
  *
  * For a backfill, run `meetings` with a wide window first, then
  * `meeting-details` with the same window.
@@ -42,6 +44,14 @@ import {
   resolvedText,
   SUMMARISED_KINDS,
 } from "../sources/moderngov";
+
+/** Thrown by meeting-details when --stop-at passed before every meeting was asked for: what was read is kept. */
+export class StoppedForTime extends PartialFailure {
+  constructor(message: string) {
+    super(message);
+    this.name = "StoppedForTime";
+  }
+}
 
 export const meetingsJob: Job = {
   name: "meetings",
@@ -120,6 +130,8 @@ export const meetingDetailsJob: Job = {
     const from = argString(ctx.args, "from") ?? addDays(to, -90);
     const only = argNumber(ctx.args, "meeting");
     const skipReports = ctx.args["skip-reports"] === true;
+    const stopAt = argNumber(ctx.args, "stop-at");
+    let notReached = 0;
     let failures = 0;
     let total = 0;
     let sampleFailure = "";
@@ -156,6 +168,11 @@ export const meetingDetailsJob: Job = {
       let refusals = 0;
 
       await mapLimit(todo, 2, async (row) => {
+        // Out of time (--stop-at): no more meetings are asked for, and the run says how many were left.
+        if (stopAt && Date.now() > stopAt) {
+          notReached++;
+          return;
+        }
         const r = await fetchText(webServiceUrl(council.moderngovBase, "GetMeeting", { lMeetingId: row.id }), {
           accept: "text/xml",
         });
@@ -339,6 +356,7 @@ export const meetingDetailsJob: Job = {
     if (sampleFailure) ctx.stats.sampleDocFailure = sampleFailure.slice(0, 300);
     if (sampleNotPdf) ctx.stats.sampleNotPdf = sampleNotPdf.slice(0, 300);
     if (failures > total / 4) throw new PartialFailure(`${failures} of ${total} meetings could not be read`);
+    if (notReached) throw new StoppedForTime(`${notReached} of ${total} meetings not reached before the time was spent`);
   },
 };
 

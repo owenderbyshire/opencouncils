@@ -3,7 +3,7 @@ import { ACTIVE_COUNCILS } from "../../data/curated/councils";
 import { historyReadBefore, noReportsKey } from "../lib/history-marks";
 import { PartialFailure, type JobContext } from "../lib/job";
 import { PIPELINE_RELAY_HOSTS } from "../../src/lib/relay-hosts";
-import { ASIDE_KEY, HISTORY_AT_ONCE, HISTORY_FROM, HISTORY_TRIES, HISTORY_MINUTES, nextRelayWindow, nextWindow, runHistory, throughRelay, WINDOW_DAYS, type HistoryDeps, type WindowResult } from "./history";
+import { ASIDE_KEY, HISTORY_AT_ONCE, HISTORY_FROM, HISTORY_GRACE_MINUTES, HISTORY_TRIES, HISTORY_MINUTES, nextRelayWindow, nextWindow, runHistory, throughRelay, WINDOW_DAYS, type HistoryDeps, type WindowResult } from "./history";
 
 describe("a relayed council's history, a quarter at a time", () => {
   it("reads the quarter before the earliest date read, and stops at HISTORY_FROM", () => {
@@ -38,7 +38,7 @@ describe("a relayed council's history, a quarter at a time", () => {
 });
 
 /** A job context that keeps its state in memory, and a clock the test moves. */
-function setUp(councils: HistoryDeps["councils"], opts: { held?: string[]; earliest?: Record<string, string>; minutesPerWindow?: number; fail?: (council: string, from: string) => WindowResult | Error | null } = {}) {
+function setUp(councils: HistoryDeps["councils"], opts: { held?: string[]; earliest?: Record<string, string>; minutesPerWindow?: number; noCommittees?: string[]; fail?: (council: string, from: string, stopAt: number, now: number) => WindowResult | Error | null } = {}) {
   const state = new Map<string, unknown>();
   const logs: string[] = [];
   const warnings: string[] = [];
@@ -62,14 +62,15 @@ function setUp(councils: HistoryDeps["councils"], opts: { held?: string[]; earli
     councils,
     held: async () => new Set(opts.held ?? []),
     earliestRead: async (c) => opts.earliest?.[c] ?? null,
-    read: async (council, from, to) => {
+    committees: async (c) => (opts.noCommittees?.includes(c) ? 0 : 12),
+    read: async (council, from, to, stopAt) => {
       running++;
       most = Math.max(most, running);
       await Promise.resolve();
       reads.push({ council, from, to });
       clock += (opts.minutesPerWindow ?? 0) * 60_000;
       running--;
-      const bad = opts.fail?.(council, from) ?? null;
+      const bad = opts.fail?.(council, from, stopAt, clock) ?? null;
       if (bad instanceof Error) throw bad;
       return bad ?? { failed: null };
     },
@@ -204,6 +205,54 @@ describe("the history run", () => {
     expect(t.state.get("history-tries-flaky")).toBe(0);
     expect((t.state.get("history-done-2021-11") as string[]).sort()).toEqual(["flaky", "leeds"]);
     expect(t.state.get(ASIDE_KEY) ?? {}).toEqual({});
+  });
+
+  it("never counts a council with no committees held as read, forgets what an earlier run recorded, and sets it aside", async () => {
+    const relayed = { id: "empty", moderngovBase: `https://${relayHost}` };
+    const t = setUp([relayed, plain("none"), plain("leeds")], { noCommittees: ["empty", "none"], earliest: { leeds: "2026-10-27" } });
+    // An earlier run "read" the relayed council's quarters with no committee to ask about, down to the start.
+    t.state.set("history-relay-empty", HISTORY_FROM);
+    for (let run = 0; run < HISTORY_TRIES; run++) await expect(runHistory(t.ctx, t.deps)).rejects.toThrow(/no committees held/);
+    expect(t.reads.every((r) => r.council === "leeds")).toBe(true);
+    expect(t.state.get("history-relay-empty")).toBe("");
+    expect(t.state.has(noReportsKey("none"))).toBe(false);
+    expect(Object.keys(t.state.get(ASIDE_KEY) as object).sort()).toEqual(["empty", "none"]);
+    expect(t.state.get("history-done-2021-11")).toEqual(["leeds"]);
+    // Once its committees are held and someone asks for it, it is read from the right place.
+    t.deps.committees = async () => 12;
+    t.ctx.args.council = "none";
+    await runHistory(t.ctx, t.deps);
+    const read = t.reads.filter((r) => r.council === "none");
+    expect(read[0].to).toBe("2026-11-15");
+    expect(read.at(-1)?.from).toBe(HISTORY_FROM);
+    expect(t.state.get(ASIDE_KEY)).toEqual({ empty: expect.stringContaining("no committees held") });
+  });
+
+  it("gives a window ten minutes past the run's time, then keeps what was read without counting the window or blaming the site", async () => {
+    let first = true;
+    const t = setUp([plain("slow")], {
+      earliest: { slow: "2026-10-27" },
+      minutesPerWindow: 300,
+      // The stand-in reader says it ran out of time when the clock has passed the moment it was given.
+      fail: (_c, _from, stopAt, now) => (first && now > stopAt ? ((first = false), { failed: null, outOfTime: true }) : null),
+    });
+    const start = t.deps.now();
+    await runHistory(t.ctx, t.deps);
+    expect(t.reads).toHaveLength(1);
+    expect(t.stats.windowsCutShort).toBe(1);
+    expect(t.state.has("history-relay-slow")).toBe(false);
+    expect(t.state.has("history-tries-slow")).toBe(false);
+    expect(t.logs.some((l) => /slow: time spent part way/.test(l))).toBe(true);
+    // The moment handed to the reader is the run's time plus the grace.
+    let seen = 0;
+    t.deps.read = async (_c, _f, _t, stopAt) => ((seen = stopAt), { failed: null });
+    t.ctx.args.minutes = "30";
+    const again = t.deps.now();
+    await runHistory(t.ctx, t.deps);
+    expect(seen).toBe(again + (30 + HISTORY_GRACE_MINUTES) * 60_000);
+    expect(again).toBeGreaterThan(start);
+    // The same window was asked for again, and this time it counts.
+    expect(t.state.get("history-relay-slow")).toBe(HISTORY_FROM);
   });
 
   it("reads only the council asked for with --council", async () => {
