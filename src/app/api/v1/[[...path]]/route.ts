@@ -8,6 +8,8 @@
  *   /api/v1/councils/{id}/meetings/{meeting}  agenda, minutes, decisions, papers, attendance, summary
  *   /api/v1/councils/{id}/councillors
  *   /api/v1/councils/{id}/committees
+ *   /api/v1/meetings                          ?council=&from=&to=&changedSince=&after=&size=   every meeting in full, for copying the lot
+ *   /api/v1/coverage                          what is held for each council: meetings, from when, councillors
  *   /api/v1/decisions                         ?council=&topic=&from=&page=
  *   /api/v1/planning                          ?authority=&from=&page=
  *   /api/v1/consultations
@@ -24,10 +26,12 @@ import {
   apiTopicBriefs,
   apiCommittees,
   apiConsultations,
+  apiCoverage,
   apiCouncillors,
   apiDecisions,
   apiMeeting,
   apiMeetings,
+  apiMeetingsExport,
   apiPlannedCoverage,
   apiPlannedDecisions,
   apiPlanning,
@@ -37,6 +41,7 @@ import { issueBySlug } from "@data/curated/compare-decisions";
 import { apiCompare } from "@/data/compare-decisions";
 import { PLANNING_AUTHORITIES } from "@data/curated/planning-authorities";
 import { liveCouncil, LIVE_COUNCILS } from "@/lib/councils";
+import { exportSize } from "@/lib/meetings-export";
 import { isId } from "@/lib/route";
 import { SITE } from "@/lib/site";
 import { TOPIC_BY_SLUG } from "@/lib/topics";
@@ -108,6 +113,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
         "/api/v1/councils/{id}/meetings/{meetingId}",
         "/api/v1/councils/{id}/councillors",
         "/api/v1/councils/{id}/committees",
+        "/api/v1/meetings?council={id}&from=YYYY-MM-DD&to=YYYY-MM-DD&changedSince=YYYY-MM-DDTHH:MM:SSZ&after={cursor}&size=100",
+        "/api/v1/coverage",
         "/api/v1/decisions?council={id}&topic={topic}&from=YYYY-MM-DD&page=1",
         "/api/v1/planning?authority={id}&from=YYYY-MM-DD&page=1",
         "/api/v1/consultations",
@@ -128,7 +135,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
         total: LIVE_COUNCILS.length,
         page: 1,
         pageSize: LIVE_COUNCILS.length,
-        rows: LIVE_COUNCILS.map((x) => ({ id: x.id, name: x.nameEn, nameCy: x.nameCy, website: x.website, records: x.recordsUrl, page: `${SITE.url}/${x.id}` })),
+        rows: LIVE_COUNCILS.map((x) => ({ id: x.id, name: x.nameEn, nameCy: x.nameCy, nation: x.nation, gss: x.gss, website: x.website, records: x.recordsUrl, page: `${SITE.url}/${x.id}` })),
       };
       return list(data, "councils");
     }
@@ -143,6 +150,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
     if (c === "councillors") return list(await apiCouncillors(council.id), `${council.id}-councillors`);
     if (c === "committees") return list(await apiCommittees(council.id), `${council.id}-committees`);
     return notFound(path.join("/"));
+  }
+  if (a === "meetings") {
+    if (b) return notFound(path.join("/"));
+    const council = q.get("council");
+    if (council && !liveCouncil(council)) return notFound(`council ${council}`);
+    const data = await apiMeetingsExport(council, q.get("from"), q.get("to"), q.get("after"), exportSize(q.get("size")), q.get("changedSince"));
+    return json({
+      licence: LICENCE,
+      source: SITE.url,
+      total: data.total,
+      pageSize: data.pageSize,
+      // The next page starts after the last meeting on this one. Null on the last page.
+      next: data.after ? `${req.nextUrl.pathname}?${new URLSearchParams({ ...Object.fromEntries(q), after: data.after })}` : null,
+      rows: data.rows,
+    });
+  }
+  if (a === "coverage") {
+    if (b) return notFound(path.join("/"));
+    return list(await apiCoverage(), "coverage");
   }
   if (a === "compare") {
     const issue = b ? issueBySlug(b) : undefined;
