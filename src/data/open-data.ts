@@ -2,6 +2,9 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { ukToday } from "@/i18n/format";
 import { withoutPastWatch, type CouncilBriefContent } from "@/lib/council-brief";
+import { LIVE_COUNCILS, liveCouncil } from "@/lib/councils";
+import { CALENDAR_DAYS, changedMoment, cursorOf, cutPage, parseCursor } from "@/lib/meetings-export";
+import { meetingUrl } from "@/lib/official-urls";
 import { isCalendarDate } from "@/lib/params";
 import type { TopicBriefContent } from "@/lib/topic-brief";
 import { SITE } from "@/lib/site";
@@ -66,6 +69,118 @@ export async function apiMeeting(council: string, id: number): Promise<Row | nul
     from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
     where m.council_id = ${council} and m.id = ${id}`);
   return m;
+}
+
+export interface ApiMeetingsExport {
+  total: number;
+  pageSize: number;
+  /** The cursor to ask for the next page with (`after=`), or null on the last page. */
+  after: string | null;
+  rows: Row[];
+}
+
+/**
+ * Every meeting held, in full, for a copy job to read from start to end (Edau UK's): the same record as
+ * /councils/{id}/meetings/{meeting} gives, a page at a time, with the council's id, this site's page and the council's
+ * own page for the meeting. In council and id order, cut by a cursor (src/lib/meetings-export.ts).
+ *
+ * With `changedSince`, only what has been written since that moment, so a nightly copy stays small: a meeting whose
+ * agenda, minutes, decisions or attendance were read anew (the pipeline stamps a meeting only when its record
+ * differs), one with a new summary, and every meeting dated from a week before that day on, since a calendar entry
+ * (time, place, cancelled) carries no stamp. A meeting taken away is not in it: a copy job still reads the whole list
+ * from time to time.
+ *
+ * Not kept in the cache on purpose: a page can hold two megabytes of minutes and is read once a night by one
+ * reader, so a stored copy of each page would cost more than the query. The route's own cache header still lets the
+ * CDN answer a repeat within a quarter of an hour.
+ */
+export async function apiMeetingsExport(council: string | null, from: string | null, to: string | null, after: string | null, size: number, changedSince: string | null = null): Promise<ApiMeetingsExport> {
+  const f = dateOr(from, "2000-01-01");
+  const t = dateOr(to, "2100-01-01");
+  const live = council ? [council] : LIVE_COUNCILS.map((c) => c.id);
+  const cursor = parseCursor(after);
+  const since = changedMoment(changedSince);
+  const where = sql`m.council_id in ${live} and m.date between ${f}::date and ${t}::date ${
+    since
+      ? sql`and (m.detail_fetched_at >= ${since}::timestamptz
+          or m.date >= (${since}::timestamptz at time zone 'Europe/London')::date - ${CALENDAR_DAYS}::int
+          or exists (select 1 from summaries s where s.council_id = m.council_id and s.meeting_id = m.id and s.created_at >= ${since}::timestamptz))`
+      : sql``
+  }`;
+  const [found, n] = await Promise.all([
+    rows<Row & { council: string; id: number }>(sql`
+      select m.council_id as council, m.id, m.date::text as date, m.start_time as "startTime", c.id as "committeeId", c.name_en as "committee", c.kind as "committeeKind",
+        m.location, m.cancelled, m.agenda_published as "agendaPublished", m.minutes_published as "minutesPublished",
+        m.source_url as "sourceUrl", m.recording_url as "recordingUrl",
+        coalesce((select json_agg(json_build_object(
+          'id', a.id, 'number', a.number, 'title', a.title, 'minute', a.minutes,
+          'decision', (select d.text from decisions d where d.council_id = a.council_id and d.agenda_item_id = a.id),
+          'documents', coalesce((select json_agg(json_build_object('title', x.title, 'url', x.url) order by x.id)
+            from documents x where x.council_id = a.council_id and x.agenda_item_id = a.id), '[]'::json)
+        ) order by a.seq) from agenda_items a where a.council_id = m.council_id and a.meeting_id = m.id), '[]'::json) as items,
+        (select s.content from summaries s where s.council_id = m.council_id and s.meeting_id = m.id order by s.created_at desc limit 1) as summary,
+        coalesce((select json_agg(json_build_object('councillorId', a.councillor_id, 'status', a.status, 'role', a.role))
+          from attendance a where a.council_id = m.council_id and a.meeting_id = m.id), '[]'::json) as attendance
+      from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
+      where ${where} ${cursor ? sql`and (m.council_id, m.id) > (${cursor.council}, ${cursor.id})` : sql``}
+      order by m.council_id, m.id limit ${size}`),
+    one<{ n: number }>(sql`
+      select count(*)::int as n from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id where ${where}`),
+  ]);
+  const page = cutPage(found, size);
+  const out = page.rows.map((m) => {
+    const site = liveCouncil(m.council);
+    return {
+      ...m,
+      // The council's own page for the meeting: the one it was read from, or its ModernGov page.
+      sourceUrl: m.sourceUrl ?? (site ? meetingUrl(site, m.id) : null),
+      page: `${SITE.url}/${m.council}/meetings/${m.id}`,
+    };
+  });
+  const last = out[out.length - 1];
+  return { total: n?.n ?? 0, pageSize: size, after: page.more && last ? cursorOf(last) : null, rows: out };
+}
+
+/**
+ * What is held for each council shown here: how many meetings, from when, how many carry an agenda or minutes, and
+ * how many councillors. A council with nothing held has noughts and no dates, so a reader can tell a gap from a
+ * quiet month.
+ */
+export async function apiCoverage(): Promise<ApiList> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("meetings", "councillors");
+  const today = ukToday();
+  const [held, people] = await Promise.all([
+    rows<{ council: string; meetings: number; heldFrom: string | null; latest: string | null; withAgenda: number; withMinutes: number }>(sql`
+      select m.council_id as council, count(*)::int as meetings, min(m.date)::text as "heldFrom",
+        (max(m.date) filter (where m.date <= ${today}::date))::text as latest,
+        (count(*) filter (where exists (select 1 from agenda_items a where a.council_id = m.council_id and a.meeting_id = m.id)))::int as "withAgenda",
+        (count(*) filter (where m.minutes_published))::int as "withMinutes"
+      from meetings m group by m.council_id`),
+    rows<{ council: string; councillors: number }>(sql`
+      select council_id as council, (count(*) filter (where current))::int as councillors from councillors group by council_id`),
+  ]);
+  const heldBy = new Map(held.map((h) => [h.council, h]));
+  const peopleBy = new Map(people.map((p) => [p.council, p.councillors]));
+  const list = LIVE_COUNCILS.map((c) => {
+    const h = heldBy.get(c.id);
+    return {
+      council: c.id,
+      name: c.nameEn,
+      nation: c.nation,
+      gss: c.gss,
+      system: c.system,
+      meetings: h?.meetings ?? 0,
+      heldFrom: h?.heldFrom ?? null,
+      latest: h?.latest ?? null,
+      withAgenda: h?.withAgenda ?? 0,
+      withMinutes: h?.withMinutes ?? 0,
+      councillors: peopleBy.get(c.id) ?? 0,
+      page: `${SITE.url}/${c.id}`,
+    };
+  });
+  return { total: list.length, page: 1, pageSize: list.length, rows: list };
 }
 
 export async function apiCouncillors(council: string): Promise<ApiList> {
