@@ -5,8 +5,12 @@ export const walesMessages = defineMessages({
   en: {
     compare: {
       title: "Councils compared",
-      lede: "How Wales's councils compare: how busy and well attended their meetings are, and what kind of places they serve. Select a column heading to sort.",
+      lede: "How many councillors each council has, how many meetings it held in the last year and how well its councillors attended. Select a column heading to sort.",
       council: "Council",
+      nation: "Nation",
+      all: "All",
+      nationCol: "Nation",
+      others: "{n} councils. The rest are listed in [all UK councils](all).",
       veryFew: "Very few",
       perThousand: "{n} per 1,000 homes",
       cols: {
@@ -24,7 +28,7 @@ export const walesMessages = defineMessages({
       },
       notes: {
         councillors: "Councillors on the council now.",
-        meetings: "Meetings held in the last 12 months. Shown only where OpenCouncils holds the council's meetings for the whole year.",
+        meetings: "Meetings held in the last 12 months. Shown only where we hold the council's meetings for the whole year.",
         attendance: "Of the meetings councillors were expected at as members in the last 12 months, the share they attended. Sending a substitute counts as an absence; attending as someone else's substitute isn't counted. Not shown for the Vale of Glamorgan, whose minutes don't record absences. Councils record attendance in different ways, so small differences mean little.",
         decisions: "Decisions recorded in the minutes of meetings in the last 12 months.",
         bandD: "Average Band D council tax this year, including the police and community councils. StatsWales.",
@@ -77,7 +81,7 @@ export const walesMessages = defineMessages({
     },
     latest: {
       title: "Latest council business",
-      lede: "What councils across Wales have dealt with most recently, newest first, and the meetings coming up. Choose a council or a topic to narrow it down.",
+      lede: "What councils have dealt with most recently, newest first, and the meetings coming up. Choose a council or a topic to narrow it down.",
       business: "Business",
       coming: "Coming up",
       decidedOnly: "Only items with a decision",
@@ -98,8 +102,8 @@ export const walesMessages = defineMessages({
     },
     topics: {
       title: "Topics",
-      lede: "What councils across Wales are dealing with, by subject. Items are sorted into topics by the words in their titles and decisions, so a few may be in the wrong place.",
-      items: "{n} items in the last 12 months, from the meetings OpenCouncils holds",
+      lede: "What councils are dealing with, by subject. Items are sorted into topics by the words in their titles and decisions, so a few may be in the wrong place.",
+      items: "{n} items in the last 12 months, from the meetings we hold",
       councils: "across {n} councils",
       latest: "Latest",
       byCouncil: "By council, last 12 months",
@@ -152,6 +156,10 @@ export const walesMessages = defineMessages({
       title: "Cymharu cynghorau",
       lede: "Sut mae cynghorau Cymru yn cymharu: pa mor brysur yw eu cyfarfodydd a faint sy'n dod iddyn nhw, a pha fath o leoedd maen nhw'n eu gwasanaethu. Dewiswch bennawd colofn i drefnu.",
       council: "Cyngor",
+      nation: "Gwlad",
+      all: "Y cyfan",
+      nationCol: "Gwlad",
+      others: "{n} o gynghorau. Mae'r gweddill yn [holl gynghorau'r DU](all).",
       veryFew: "Ychydig iawn",
       perThousand: "{n} fesul 1,000 o gartrefi",
       cols: {

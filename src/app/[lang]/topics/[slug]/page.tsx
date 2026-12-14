@@ -6,7 +6,6 @@ import { FilterForm } from "@/components/filter-form";
 import { TopicPlannedBlock } from "@/components/planned";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CompareLinks } from "@/components/compare-links";
 import { FollowLinks } from "@/components/follow-links";
 import { ItemRowView } from "@/components/item-row";
 import { PageHeader, Section } from "@/components/page-header";
@@ -167,9 +166,6 @@ async function ByCouncil({ locale, params }: { locale: Locale; params: Params })
     <>
       <Section id="by-council" title={t.byCouncil} className="border-t border-rule">
         <p className="-mt-1 mb-3 text-meta text-ink-2">{t.byCouncilNote}</p>
-        <div className="mb-4">
-          <CompareLinks locale={locale} topic={topic.slug} />
-        </div>
         {rows.length ? (
           <table className="data-table">
             <thead>
