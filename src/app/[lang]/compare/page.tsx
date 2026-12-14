@@ -101,7 +101,7 @@ async function Table({ locale, searchParams }: { locale: Locale; searchParams: P
         ))}
       </div>
       <div className="overflow-x-auto border-t border-rule">
-        <table className="data-table min-w-[36rem]">
+        <table className="data-table w-full">
           <thead>
             <tr>
               <th scope="col">
@@ -109,7 +109,11 @@ async function Table({ locale, searchParams }: { locale: Locale; searchParams: P
                   {t.council}
                 </Link>
               </th>
-              {!nation ? <th scope="col">{t.nationCol}</th> : null}
+              {!nation ? (
+                <th scope="col" className="hidden sm:table-cell">
+                  {t.nationCol}
+                </th>
+              ) : null}
               {COLS.map((col) => (
                 <th key={col} scope="col" className="text-right" aria-sort={sort === col ? "descending" : undefined}>
                   <Link href={link({ sort: col })} className={sort === col ? "font-semibold" : ""} scroll={false}>
@@ -125,7 +129,7 @@ async function Table({ locale, searchParams }: { locale: Locale; searchParams: P
                 <th scope="row" className="text-left font-medium">
                   <Link href={href(locale, `/${r.id}`)}>{r.name}</Link>
                 </th>
-                {!nation ? <td className="text-ink-2">{r.nation}</td> : null}
+                {!nation ? <td className="hidden text-ink-2 sm:table-cell">{r.nation}</td> : null}
                 {COLS.map((col) => (
                   <td key={col} className="text-right tabular-nums">
                     {(col === "meetings" || col === "attendance") && r.partial && r.values[col] == null ? (
