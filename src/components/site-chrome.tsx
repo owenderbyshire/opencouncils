@@ -13,6 +13,7 @@ import { SidebarShell } from "./sidebar-shell";
 import { ThemeSwitch } from "./theme-switch";
 import { Icon, type IconName } from "./icons";
 import { TileLogo } from "./tile-logo";
+import { EdauUkBand } from "./edau-uk-band";
 
 /** The lockup (docs/family-design.md): the tile and the wordmark on one line, centred on each other. */
 function Wordmark({ locale, large = false }: { locale: Locale; large?: boolean }) {
@@ -231,6 +232,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
   const f = t.footer;
   return (
     <footer className="mt-16 border-t border-rule bg-surface">
+      <EdauUkBand locale={locale} />
       <div className="container-page grid gap-8 py-10 text-small text-ink-2 md:grid-cols-[1fr_auto]">
         <div className="max-w-[60ch] space-y-3">
           <p className="flex items-center gap-2 font-serif text-h4 font-semibold text-ink">
@@ -264,8 +266,9 @@ export function SiteFooter({ locale }: { locale: Locale }) {
 }
 
 /**
- * OpenCouncils stands alone (decided 13 November 2026): no Open family list
- * and no Edau link, only the publisher and a light link to the Welsh sister site.
+ * No Open family list, only the publisher and a light link to the Welsh sister
+ * site (decided 13 November 2026). Edau UK has its own band at the top of the
+ * footer (the owner, 14 December 2026).
  */
 export function FamilyFooter({ locale }: { locale: Locale }) {
   const f = common[locale].footer;

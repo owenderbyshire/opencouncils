@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { EDAU_UK_WEEK_SIGNUP } from "./src/lib/edau-uk";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -16,10 +17,11 @@ const securityHeaders = [
   // redirects to, may reach, and nothing else. Stripe's checkout and customer
   // portal: the payment and billing buttons post to this site, which answers
   // with a redirect to one or the other. A host left out fails silently: the
-  // button does nothing. tests/payment-forms.test.ts holds them.
+  // button does nothing. tests/payment-forms.test.ts holds them. Edau UK: the
+  // footer's Monday email form posts straight to its sign-up (src/lib/edau-uk.ts).
   {
     key: "Content-Security-Policy",
-    value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com; upgrade-insecure-requests",
+    value: `object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com ${new URL(EDAU_UK_WEEK_SIGNUP).origin}; upgrade-insecure-requests`,
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
 ];
