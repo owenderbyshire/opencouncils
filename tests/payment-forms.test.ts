@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import nextConfig from "../next.config";
+import { EDAU_UK_WEEK_SIGNUP } from "../src/lib/edau-uk";
 
 /*
  * The payment and billing buttons (council monitors, topic watch, briefings) are plain forms that post to this site,
@@ -38,7 +39,13 @@ describe("the payment forms and the content security policy", () => {
     expect(await formAction()).toContain("https://billing.stripe.com");
   });
 
-  it("lets forms reach this site and those two Stripe pages, and nowhere else", async () => {
-    expect(await formAction()).toEqual(["'self'", "https://checkout.stripe.com", "https://billing.stripe.com"]);
+  it("lets the footer's Monday email form post to Edau UK", async () => {
+    expect(source("src/components/edau-uk-band.tsx")).toContain("action={EDAU_UK_WEEK_SIGNUP}");
+    expect(EDAU_UK_WEEK_SIGNUP).toBe("https://edau.uk/api/week-email/subscribe");
+    expect(await formAction()).toContain("https://edau.uk");
+  });
+
+  it("lets forms reach this site, those two Stripe pages and Edau UK, and nowhere else", async () => {
+    expect(await formAction()).toEqual(["'self'", "https://checkout.stripe.com", "https://billing.stripe.com", "https://edau.uk"]);
   });
 });
