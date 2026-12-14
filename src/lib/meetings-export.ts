@@ -18,10 +18,24 @@ export const EXPORT_PAGE_CHARS = 2_000_000;
 
 export type Cursor = { council: string; id: number };
 
-/** The cursor in an `after` parameter ("cardiff/1234"), or null when it is missing or not one. */
+/** The ids a meeting can have: the column is a 32-bit whole number, and some councils' ids have ten digits. */
+const MIN_ID = -2_147_483_648;
+const MAX_ID = 2_147_483_647;
+
+/** The cursor in an `after` parameter ("cardiff/1234"), or null when it is missing or not one. It holds any id the column can. */
 export function parseCursor(after: string | null | undefined): Cursor | null {
-  const m = /^([a-z0-9-]{1,80})\/(\d{1,9})$/.exec(after ?? "");
-  return m ? { council: m[1], id: Number(m[2]) } : null;
+  const m = /^([a-z0-9-]{1,80})\/(-?\d{1,10})$/.exec(after ?? "");
+  if (!m) return null;
+  const id = Number(m[2]);
+  return id >= MIN_ID && id <= MAX_ID ? { council: m[1], id } : null;
+}
+
+/**
+ * Whether an `after` parameter was given and is not a cursor. The list refuses it: read as "no cursor" it would send
+ * the first page again, and a copy job following `next` would go round for ever.
+ */
+export function badCursor(after: string | null | undefined): boolean {
+  return after != null && after !== "" && parseCursor(after) === null;
 }
 
 export function cursorOf(row: { council: string; id: number }): string {
