@@ -133,7 +133,7 @@ async function Table({ locale, searchParams }: { locale: Locale; searchParams: P
                 {COLS.map((col) => (
                   <td key={col} className="text-right tabular-nums">
                     {(col === "meetings" || col === "attendance") && r.partial && r.values[col] == null ? (
-                      <span className="text-small whitespace-nowrap text-ink-3">{t.waiting}</span>
+                      <span className="text-small text-ink-3">{t.waiting}</span>
                     ) : (
                       show(col, r.values[col])
                     )}
