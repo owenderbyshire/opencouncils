@@ -41,7 +41,7 @@ import { issueBySlug } from "@data/curated/compare-decisions";
 import { apiCompare } from "@/data/compare-decisions";
 import { PLANNING_AUTHORITIES } from "@data/curated/planning-authorities";
 import { liveCouncil, LIVE_COUNCILS } from "@/lib/councils";
-import { exportSize } from "@/lib/meetings-export";
+import { badCursor, exportSize } from "@/lib/meetings-export";
 import { isId } from "@/lib/route";
 import { SITE } from "@/lib/site";
 import { TOPIC_BY_SLUG } from "@/lib/topics";
@@ -155,6 +155,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
     if (b) return notFound(path.join("/"));
     const council = q.get("council");
     if (council && !liveCouncil(council)) return notFound(`council ${council}`);
+    // An `after` that is not a cursor is an error, never the first page again (a copy job would go round for ever).
+    if (badCursor(q.get("after"))) return json({ error: "Bad request: `after` is not a cursor from this list. Follow `next` as it was sent." }, 400);
     const data = await apiMeetingsExport(council, q.get("from"), q.get("to"), q.get("after"), exportSize(q.get("size")), q.get("changedSince"));
     return json({
       licence: LICENCE,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedMoment, cursorOf, cutPage, EXPORT_PAGE, EXPORT_PAGE_MAX, exportSize, parseCursor } from "@/lib/meetings-export";
+import { badCursor, changedMoment, cursorOf, cutPage, EXPORT_PAGE, EXPORT_PAGE_MAX, exportSize, parseCursor } from "@/lib/meetings-export";
 
 describe("the bulk list of meetings", () => {
   it("reads a cursor and refuses anything that is not one", () => {
@@ -8,6 +8,23 @@ describe("the bulk list of meetings", () => {
     for (const bad of [null, undefined, "", "cardiff", "cardiff/", "/12", "cardiff/12a", "Cardiff/12", "cardiff/12/3", "cardiff/1; drop table meetings"]) {
       expect(parseCursor(bad)).toBeNull();
     }
+  });
+
+  // Found on 14 December 2026: Vale of Glamorgan's meeting ids have ten digits, the cursor took nine, and a copy job
+  // following `next` was sent back to the first page for two hours.
+  it("carries every id a meeting can have, so the page after it is the next one", () => {
+    for (const id of [-2_147_483_648, -1, 0, 1, 999_999_999, 1_005_514_913, 2_147_483_647]) {
+      expect(parseCursor(cursorOf({ council: "vale-of-glamorgan", id }))).toEqual({ council: "vale-of-glamorgan", id });
+    }
+    for (const bad of ["vale-of-glamorgan/2147483648", "vale-of-glamorgan/-2147483649", "vale-of-glamorgan/99999999999", "vale-of-glamorgan/--1", "vale-of-glamorgan/1-"]) expect(parseCursor(bad)).toBeNull();
+  });
+
+  it("names an `after` that is not a cursor, so it is refused and never read as the first page", () => {
+    expect(badCursor(null)).toBe(false);
+    expect(badCursor("")).toBe(false);
+    expect(badCursor("cardiff/1234")).toBe(false);
+    expect(badCursor("vale-of-glamorgan/1007754345")).toBe(false);
+    for (const bad of ["40000", "cardiff", "cardiff/12a", "cardiff/99999999999", "Cardiff/12"]) expect(badCursor(bad)).toBe(true);
   });
 
   it("keeps the page size inside its limits", () => {
