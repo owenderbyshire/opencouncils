@@ -10,11 +10,11 @@ export const forwardPlanMessages = defineMessages({
   en: {
     title: "What is coming to Cabinet",
     lede: "Decisions that councils have said their Cabinet (the leader and senior councillors) and other bodies plan to take, from each council's own published list, soonest first.",
-    description: "Decisions Welsh councils have said they plan to take, from each council's own published list of forthcoming decisions, soonest first, with a calendar feed.",
+    description: "Decisions councils have said they plan to take, from each council's own published list of forthcoming decisions, soonest first, with a calendar feed.",
     figures: {
       soon: "Cabinet decisions due in the next 28 days",
       all: "Cabinet decisions on councils' lists now",
-      councils: "councils whose list OpenCouncils can read",
+      councils: "councils whose list we can read",
       councilsValue: "{n} of {total}",
       key: "Cabinet decisions the council marks as key",
     },

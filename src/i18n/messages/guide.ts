@@ -1,6 +1,6 @@
 /**
- * "How councils work": a plain guide to Welsh local government, and a
- * glossary. General and accurate for all 22 councils; where councils differ,
+ * "How councils work": a plain guide to local government across the UK, and a
+ * glossary. General and accurate for every council; where councils differ,
  * it says "most" or "many" and points to the council's own website.
  */
 import { defineMessages } from "../server";
@@ -29,25 +29,25 @@ export const guideMessages = defineMessages<{
 }>({
   en: {
     title: "How councils work",
-    lede: "A short guide to Welsh councils: what they do, who decides, how meetings work, and how you can have your say.",
+    lede: "A short guide to councils in the UK: what they do, who decides, how meetings work, and how you can have your say.",
     contents: "On this page",
     sections: [
       {
         id: "what",
         title: "What your council does",
         paras: [
-          "Wales has 22 councils, sometimes called local authorities. Each one runs most of the local public services in its area: schools, social care for children and adults, bin collections and recycling, local roads and parking, planning, housing and homelessness, libraries and leisure, licensing, and environmental health.",
-          "Some things are run by others. The NHS in Wales is run by health boards. Trunk roads and motorways are the Welsh Government's. Police and fire services have their own authorities. In a national park, the national park authority deals with planning. Wales also has over 700 community and town councils, which are smaller and separate.",
-          "Councils are paid for mostly by money from the Welsh Government, and by council tax. Business rates are collected by councils but pooled across Wales and shared out by the Welsh Government as part of that money.",
+          "The UK has about 380 principal councils, sometimes called local authorities. Between them they run most local public services: schools, social care for children and adults, bin collections and recycling, local roads and parking, planning, housing and homelessness, libraries and leisure, licensing, and environmental health. Scotland and Wales have one tier of councils. Much of England has two, a county council and a district council, each running different services. Northern Ireland's 11 councils do less: schools, social care and roads are run by other bodies there.",
+          "Some things are run by others. The NHS, motorways and trunk roads are run nationally. Police and fire services have their own authorities. In a national park, the national park authority deals with planning. In parts of England, a combined authority, often led by an elected mayor, runs transport and regeneration across several councils. Parish, town and community councils are smaller and separate.",
+          "Councils are paid for by grants from the UK, Scottish or Welsh Government or the Northern Ireland Executive, by council tax (domestic rates in Northern Ireland), by business rates and by fees and charges. How much each part pays for differs a lot between nations and councils.",
         ],
       },
       {
         id: "who",
         title: "Who decides",
         paras: [
-          "Councillors are elected by the people of each ward to represent them. Welsh council elections are held every five years; the next are in May 2027. People aged 16 and over can vote, including foreign citizens who live in Wales legally.",
-          "Every Welsh council is run by a leader and a cabinet. The councillors choose a leader, usually from the largest party or group. The leader picks a cabinet of up to ten councillors, each responsible for an area such as education or housing. The cabinet makes most of the big day-to-day decisions.",
-          "All the councillors together form the full Council. It sets the budget and council tax each year, agrees the council's main plans and its constitution, and chooses the leader.",
+          "Councillors are elected by the people of each ward or division to represent them. Most councils elect all their councillors every four or five years; some English councils elect a third or a half at a time. Scotland, Wales and Northern Ireland all hold council elections in May 2027. Who can vote, and from what age, differs between the nations.",
+          "Most councils in England and Wales are run by a leader and a cabinet. The councillors choose a leader, usually from the largest party or group, and the leader picks a cabinet of up to ten councillors, each responsible for an area such as education or housing. A few English councils have a directly elected mayor instead of a leader. Others, and the councils in Scotland and Northern Ireland, make decisions through committees of councillors.",
+          "All the councillors together form the full Council. It sets the budget and council tax each year, agrees the council's main plans and its rules, and chooses the leader.",
           "Council staff, called officers, give advice, write the reports councillors read, and make many routine decisions themselves under powers the council gives them. These are called delegated decisions.",
         ],
       },
@@ -55,15 +55,15 @@ export const guideMessages = defineMessages<{
         id: "scrutiny",
         title: "Keeping decisions in check",
         paras: [
-          "Councillors who are not in the cabinet sit on scrutiny committees. These question cabinet members and officers, look into how services are working, and make recommendations. If they think a cabinet decision is wrong, they can call it in before it takes effect and ask the cabinet to think again.",
-          "A governance and audit committee checks the council's finances and how it manages risk. A standards committee deals with how councillors behave. Councillors must follow a code of conduct, and anyone can complain about a councillor or about a service to the Public Services Ombudsman for Wales.",
+          "In councils with a cabinet, councillors who are not in it sit on scrutiny committees. These question cabinet members and officers, look into how services are working, and make recommendations. If they think a cabinet decision is wrong, they can call it in before it takes effect and ask the cabinet to think again. Councils run by committees have their own ways of reviewing decisions.",
+          "An audit committee checks the council's finances and how it manages risk. Councillors must follow a code of conduct, and a standards committee or the council's monitoring officer deals with complaints about how they behave. Each nation has an ombudsman who looks into complaints about council services.",
         ],
       },
       {
         id: "meetings",
         title: "How meetings work",
         paras: [
-          "About a week before a meeting, the council publishes an agenda: the list of items, with a report for each one written by officers. Reports usually end with recommendations, which are what officers suggest councillors decide.",
+          "A few days to a week before a meeting, the council publishes an agenda: the list of items, with a report for each one written by officers. Reports usually end with recommendations, which are what officers suggest councillors decide.",
           "At the meeting, councillors discuss each item and decide, often by voting. Most meetings are open to the public, and many are broadcast online. A few items are discussed in private when they involve confidential information, such as someone's personal details or a contract being negotiated. These are often called Part II or exempt items.",
           "Afterwards the council publishes minutes. The minutes are the official record of what was decided, usually written as 'RESOLVED that...'. They don't record everything that was said.",
         ],
@@ -72,20 +72,20 @@ export const guideMessages = defineMessages<{
         id: "interests",
         title: "Declarations of interest",
         paras: [
-          "At the start of each meeting, councillors must say if they have an interest in anything on the agenda: for example a job, a property, a club they belong to, or a family member affected.",
-          "A personal interest is one they must declare but which doesn't stop them taking part. A prejudicial interest is one a reasonable person would think strong enough to affect their judgement. A councillor with a prejudicial interest usually leaves the room for that item and takes no part in the decision, unless the council's standards committee has given them a dispensation.",
+          "At the start of each meeting, councillors must say if they have an interest in anything on the agenda: for example a job, a property, a club they belong to, or a family member affected. The rules, and their names, differ between the nations.",
+          "Some interests must be declared but don't stop a councillor taking part. Others are strong enough that a reasonable person would think they affect the councillor's judgement: in England these include disclosable pecuniary interests, and in Wales they are called prejudicial interests. A councillor with an interest like that usually leaves the room for that item and takes no part in the decision, unless they have been given a dispensation.",
         ],
       },
       {
         id: "have-your-say",
         title: "Have your say",
         paras: [
-          "Contact your councillors. They represent everyone in their ward, whether or not you voted for them. Find them with your postcode on OpenCouncils, then email or phone them. Say what the issue is, where, and what you would like them to do.",
-          "Go to a meeting, or watch it. Meetings are listed on OpenCouncils and on the council's website, with the time and place. Every council must broadcast meetings of the full Council, and many also broadcast the Cabinet and planning committee.",
+          "Contact your councillors. They represent everyone in their ward, whether or not you voted for them. Find them with your postcode, then email or phone them. Say what the issue is, where, and what you would like them to do.",
+          "Go to a meeting, or watch it. Meetings are listed here and on the council's website, with the time and place. Most meetings are open to the public, and many councils broadcast them online.",
           "Speak at a planning committee. Most councils let people who support or object to a planning application speak at the committee meeting that decides it, if they register in advance. Check the council's website for the deadline.",
-          "Ask a question or start a petition. Every Welsh council must have a petition scheme, and many let members of the public ask questions at full Council meetings. Each council must publish a public participation strategy explaining how people can take part.",
+          "Ask a question or start a petition. Most councils accept petitions, and many let members of the public ask questions at full Council meetings. The council's constitution says how.",
           "Respond to consultations. Councils consult on budgets, school changes, local plans and more. Consultations are listed on each council's website.",
-          "If something has gone wrong, complain to the council first. If you're not satisfied with the answer, you can go to the Public Services Ombudsman for Wales.",
+          "If something has gone wrong, complain to the council first. If you're not satisfied with the answer, you can go to the ombudsman for your nation: the Local Government and Social Care Ombudsman in England, the Scottish Public Services Ombudsman, the Public Services Ombudsman for Wales or the Northern Ireland Public Services Ombudsman.",
         ],
       },
     ],
@@ -97,26 +97,26 @@ export const guideMessages = defineMessages<{
       { id: "resolved", term: "Resolved", def: "The word minutes use for a decision: 'RESOLVED that the report be approved' means the meeting decided to approve it." },
       { id: "recommendation", term: "Recommendation", def: "What a report suggests councillors decide. Councillors can accept, change or reject it." },
       { id: "full-council", term: "Full Council", def: "A meeting of all the council's councillors. It sets the budget and council tax and makes the biggest decisions." },
-      { id: "cabinet", term: "Cabinet", def: "The leader and a small group of senior councillors who make most major decisions. Sometimes called the executive." },
+      { id: "cabinet", term: "Cabinet", def: "In councils run this way, the leader or mayor and a small group of senior councillors who make most major decisions. Sometimes called the executive." },
       { id: "leader", term: "Leader", def: "The councillor chosen by the full Council to lead it, usually from the largest party or group." },
       { id: "cabinet-member", term: "Cabinet member", def: "A councillor in the cabinet responsible for an area such as education, housing or finance. Sometimes called a portfolio holder." },
-      { id: "scrutiny", term: "Scrutiny committee", def: "A committee of councillors outside the cabinet that examines the cabinet's decisions and how services are run, and makes recommendations." },
+      { id: "scrutiny", term: "Scrutiny committee", def: "In councils with a cabinet, a committee of councillors outside it that examines the cabinet's decisions and how services are run, and makes recommendations." },
       { id: "call-in", term: "Call-in", def: "When scrutiny councillors ask for a cabinet decision to be reviewed before it takes effect." },
       { id: "officer", term: "Officer", def: "A member of council staff. Officers write reports, give advice and carry out decisions." },
       { id: "delegated", term: "Delegated decision", def: "A decision made by an officer or a single cabinet member under powers the council has given them, without a committee meeting." },
       { id: "part-ii", term: "Part II or exempt item", def: "An item discussed in private because it involves confidential information, such as personal details or commercial terms." },
       { id: "quorum", term: "Quorum", def: "The minimum number of councillors who must be present for a meeting to make decisions." },
       { id: "motion", term: "Motion", def: "A proposal put to a meeting for a decision. A notice of motion is one a councillor gives notice of in advance." },
-      { id: "personal-interest", term: "Personal interest", def: "A link between a councillor and an agenda item that they must declare, but which doesn't stop them taking part." },
-      { id: "prejudicial-interest", term: "Prejudicial interest", def: "An interest strong enough that the councillor should leave the room and take no part in that decision, unless the standards committee has given them a dispensation." },
+      { id: "personal-interest", term: "Personal interest", def: "A link between a councillor and an agenda item that they must declare, but which doesn't stop them taking part. The name used in Wales; other nations have their own terms." },
+      { id: "prejudicial-interest", term: "Prejudicial interest", def: "The Welsh name for an interest strong enough that the councillor should leave the room and take no part in that decision, unless they have a dispensation. In England the nearest is a disclosable pecuniary interest." },
       { id: "ward", term: "Ward", def: "The area a councillor is elected to represent. Larger wards elect two or more councillors." },
-      { id: "ldp", term: "Local development plan", def: "The council's long-term plan for land use: where new homes, jobs and services can go." },
+      { id: "ldp", term: "Local plan", def: "The council's long-term plan for land use: where new homes, jobs and services can go. Called a local development plan in Scotland, Wales and Northern Ireland." },
       { id: "s106", term: "Section 106 agreement", def: "An agreement with a developer to pay for or provide things a development needs, such as affordable homes, play areas or school places." },
-      { id: "band-d", term: "Band D", def: "The middle council tax band, used to compare council tax between councils. Other bands pay a set fraction more or less." },
+      { id: "band-d", term: "Band D", def: "The middle council tax band in England, Scotland and Wales, used to compare council tax between councils. Other bands pay a set fraction more or less." },
       { id: "revenue-capital", term: "Revenue and capital", def: "Revenue spending pays for running services day to day. Capital spending pays for things that last, such as buildings and roads." },
-      { id: "ombudsman", term: "Public Services Ombudsman for Wales", def: "An independent office that investigates complaints about public services in Wales, and about councillors breaking the code of conduct." },
-      { id: "community-council", term: "Community and town councils", def: "The smallest level of local government, covering a town or village. They are separate from the county or county borough council." },
-      { id: "participation", term: "Public participation strategy", def: "A document every Welsh council must publish, setting out how people can find out about and take part in its decisions." },
+      { id: "ombudsman", term: "Ombudsman", def: "An independent office that investigates complaints about councils once their own complaints process is finished. Each nation has its own." },
+      { id: "community-council", term: "Parish, town and community councils", def: "The smallest level of local government, covering a town or village. They are separate from the principal council. Scotland's community councils speak for their area but run no services." },
+      { id: "participation", term: "Constitution", def: "The council's rulebook: who decides what, how meetings run, and how the public can ask questions or present petitions." },
     ],
     termLink: "What is this?",
   },

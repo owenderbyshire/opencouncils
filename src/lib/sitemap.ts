@@ -1,4 +1,3 @@
-import { ISSUES } from "@data/curated/compare-decisions";
 import { SHOW_ISSUES } from "@/lib/features";
 import type { MetadataRoute } from "next";
 import { absUrl, EN_ORIGIN } from "@/i18n/config";
@@ -43,7 +42,6 @@ export function walesPaths(): string[] {
     "/topics",
     ...TOPICS.map((t) => `/topics/${t.slug}`),
     "/compare",
-    ...ISSUES.map((i) => `/compare/${i.slug}`),
     "/performance",
     "/consultations",
     "/elections",

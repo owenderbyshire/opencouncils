@@ -3,34 +3,35 @@ import { defineMessages } from "../server";
 export const aboutMessages = defineMessages({
   en: {
     title: "About OpenCouncils",
-    lede: "OpenCouncils makes Welsh councils' public records easy to follow. It is independent, free and run on public data.",
+    lede: "We make the public records of the UK's councils easy to follow: who runs each council, what it is deciding and what the watchdogs say. Independent, free and run on public data.",
     sections: [
       {
         title: "Where the information comes from",
         body: [
-          "Every council in Wales publishes its meetings, agendas, reports and minutes. Most use a system called ModernGov, which also offers the same information as open data. OpenCouncils reads that data every day.",
-          "Councillors, wards, committees, meeting dates, attendance and the papers for each meeting come straight from the council. Nothing is estimated. If the council hasn't published something, OpenCouncils says so.",
-          "Two things are read from pages on a council's own website instead: the posts its Cabinet members hold, where the open data doesn't give them, and its list of the decisions it plans to take. OpenCouncils reads these only where the council's website allows automated readers, and says which councils are left out.",
+          "Every council publishes its meetings, agendas, reports and minutes. Many use a committee system such as ModernGov or CMIS, which also offers the same information as open data. We read that data every day.",
+          "Councillors, wards, committees, meeting dates, attendance and the papers for each meeting come straight from the council. Nothing is estimated. If the council hasn't published something, we say so.",
+          "Two things are read from pages on a council's own website instead: the posts its Cabinet members hold, where the open data doesn't give them, and its list of the decisions it plans to take. We read these only where the council's website allows automated readers.",
         ],
       },
       {
         title: "How the summaries are written",
         body: [
-          "Councils don't publish a word-for-word record of what is said in meetings. Instead they publish minutes: a short official record of what each meeting decided. Once the minutes are out, OpenCouncils uses AI to explain each decision and the reasons given for it in plain English and Welsh. Before then, for the main meetings, it explains what the reports on the agenda propose, and says plainly that nothing has been decided yet.",
+          "Councils don't publish a word-for-word record of what is said in meetings. Instead they publish minutes: a short official record of what each meeting decided. Once the minutes are out, we use AI to explain each decision and the reasons given for it in plain English. Before then, for the main meetings, the summary explains what the reports on the agenda propose, and says plainly that nothing has been decided yet.",
           "The AI is given only that meeting's minutes and reports. It is told to state a decision only when the minutes record one, and every item links to the documents it was written from. Any sentence with a number or a name that can't be found in those papers is removed automatically. Summaries can still contain mistakes, so the official papers are always one click away.",
-          "Summaries cover meetings of the full Council, the Cabinet, scrutiny committees and planning committees back to May 2022, where OpenCouncils holds them, and other committees' meetings from the last year. There is a monthly spending limit, so a few meetings may wait for a summary.",
+          "Summaries cover the main meetings, such as the full Council, the Cabinet or main decision-making committees, scrutiny and planning, and other committees' meetings from the last year. There is a monthly spending limit, so some meetings wait for a summary.",
         ],
       },
       {
         title: "Declarations of interest",
         body: [
-          "When councillors declare an interest at a meeting, the minutes record it. OpenCouncils reads those declarations from the minutes and links each one to the councillor when the name matches exactly one councillor.",
+          "When councillors declare an interest at a meeting, the minutes record it. We read those declarations from the minutes and link each one to the councillor when the name matches exactly one councillor.",
         ],
       },
       {
         title: "Which councils are covered",
         body: [
-          "OpenCouncils covers all 22 Welsh councils, but not every part of every council's record is complete yet. Meeting history goes back to May 2022 for some councils and only a few weeks for others. Some councils' websites block downloads of their reports, so their summaries rest on the minutes alone. Where a council's councillors or meetings haven't loaded, its pages say so.",
+          "We list every principal council in England, Scotland, Wales and Northern Ireland. Councils whose records we read in full have pages for their councillors, committees, meetings and papers. The rest have a short page from the official register of councils until we connect them.",
+          "Not every part of every council's record is complete yet. Meeting history goes back several years for some councils and only a few weeks for others. Some councils' websites block downloads of their reports, so their summaries rest on the minutes alone. Where a council's councillors or meetings haven't loaded, its pages say so.",
         ],
       },
     ],
@@ -43,7 +44,7 @@ export const aboutMessages = defineMessages({
     neverRun: "The daily update hasn't run yet.",
     sourceTitle: "Where visitors came from",
     sourceBody: [
-      "OpenCouncils sets no cookies for reading. When you arrive from an advert or from a link on another site, we keep one small cookie for 90 days that says only where you came from: the advert's campaign tags, the name of the site that sent you, the first page you opened and the day. It holds nothing about you and no identifier. If you then sign up for the weekly email, start a monitor or buy briefing credits, we save that with the sign-up or payment, so we can tell which adverts and sites bring people who use OpenCouncils. It is never shared and never used to show you adverts.",
+      "We set no cookies for reading. When you arrive from an advert or from a link on another site, we keep one small cookie for 90 days that says only where you came from: the advert's campaign tags, the name of the site that sent you, the first page you opened and the day. It holds nothing about you and no identifier. If you then sign up for the weekly email, start a monitor or buy briefing credits, we save that with the sign-up or payment, so we can tell which adverts and sites bring people who use OpenCouncils. It is never shared and never used to show you adverts.",
       "If you'd rather we didn't, you can opt out with one click. The cookie then says only that you opted out, and nothing is saved.",
     ],
     sourceOptOut: "Opt out of this cookie",
@@ -79,7 +80,8 @@ export const aboutMessages = defineMessages({
       {
         title: "Pa gynghorau sydd wedi'u cynnwys",
         body: [
-          "Mae OpenCouncils yn ymdrin â phob un o 22 cyngor Cymru, ond nid yw pob rhan o gofnod pob cyngor yn gyflawn eto. Mae hanes cyfarfodydd yn mynd yn ôl i fis Mai 2022 ar gyfer rhai cynghorau a dim ond ychydig wythnosau ar gyfer eraill. Mae gwefannau rhai cynghorau'n rhwystro lawrlwytho eu hadroddiadau, felly mae eu crynodebau'n seiliedig ar y cofnodion yn unig. Lle nad yw cynghorwyr neu gyfarfodydd cyngor wedi'u llwytho, mae ei dudalennau'n dweud hynny.",
+          "Rydyn ni'n rhestru pob prif gyngor yng Nghymru, Lloegr, yr Alban a Gogledd Iwerddon. Mae gan y cynghorau rydyn ni'n darllen eu cofnodion yn llawn dudalennau i'w cynghorwyr, eu pwyllgorau, eu cyfarfodydd a'u papurau. Mae gan y gweddill dudalen fer o gofrestr swyddogol y cynghorau nes i ni eu cysylltu.",
+          "Nid yw pob rhan o gofnod pob cyngor yn gyflawn eto. Mae hanes cyfarfodydd yn mynd yn ôl sawl blwyddyn ar gyfer rhai cynghorau a dim ond ychydig wythnosau ar gyfer eraill. Mae gwefannau rhai cynghorau'n rhwystro lawrlwytho eu hadroddiadau, felly mae eu crynodebau'n seiliedig ar y cofnodion yn unig. Lle nad yw cynghorwyr neu gyfarfodydd cyngor wedi'u llwytho, mae ei dudalennau'n dweud hynny.",
         ],
       },
     ],
