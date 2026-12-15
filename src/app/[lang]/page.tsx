@@ -275,7 +275,7 @@ async function Week({ locale }: { locale: Locale }) {
         <ol className="mt-2 grid grid-cols-7 items-end gap-1.5">
           {days.map((d) => (
             <li key={d.date} className="text-center">
-              <span className="visually-hidden">{t.weekDay.replace("{day}", formatDate(locale, d.date, "weekday")).replace("{n}", formatNumber(locale, d.n))}</span>
+              <span className="visually-hidden">{(d.n === 1 ? t.weekDayOne : t.weekDay).replace("{day}", formatDate(locale, d.date, "weekday")).replace("{n}", formatNumber(locale, d.n))}</span>
               <span aria-hidden="true" className="block text-small font-semibold num">
                 {formatNumber(locale, d.n)}
               </span>

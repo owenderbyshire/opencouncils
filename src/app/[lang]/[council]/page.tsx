@@ -158,10 +158,11 @@ async function RunsLine({ locale, councilId }: { locale: Locale; councilId: stri
 }
 
 /**
- * The council's last 12 months at a glance: how often it met, how much it
- * decided, how often councillors turned up, and a bar for each topic it took
- * most business on. Counted from the council's own records; nothing here is
- * written by AI.
+ * The council's last 12 months at a glance: how often it met, how many
+ * meetings are explained here, how often councillors turned up, and a bar for
+ * each topic it took most business on. Counted from the council's own
+ * records; nothing here is written by AI. The council's register of formal
+ * decisions is left out: most councils keep none, and a nought would mislead.
  */
 async function YearGlance({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
@@ -180,7 +181,6 @@ async function YearGlance({ locale, params }: { locale: Locale; params: Params }
         <Figures
           items={[
             { value: formatNumber(locale, a.meetings), label: t.yearMeetings },
-            { value: formatNumber(locale, a.decisions), label: t.yearDecisions },
             ...(a.summarised ? [{ value: formatNumber(locale, a.summarised), label: t.yearSummarised }] : []),
             ...(a.attendance !== null ? [{ value: formatPercent(locale, a.attendance), label: t.yearAttendance }] : []),
           ]}
