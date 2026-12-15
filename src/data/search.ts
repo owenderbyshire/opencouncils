@@ -234,6 +234,51 @@ export async function weekAheadAcross(limit = 10): Promise<WeekMeeting[]> {
   return picked.sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? "99").localeCompare(b.startTime ?? "99") || a.councilId.localeCompare(b.councilId));
 }
 
+export interface FortnightOverview {
+  /** Decisions with a plain summary in the last 14 days. */
+  decisions: number;
+  councils: number;
+  /** The same decisions by topic, most first. A decision under two topics counts under both. */
+  topics: Array<{ topic: string; n: number }>;
+}
+
+/** The home page's overview: how much councils decided in the last fortnight, and on what. */
+export async function fortnightOverview(): Promise<FortnightOverview> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("meetings");
+  const today = ukToday();
+  const recent = sql`i.date <= ${today} and i.date > ${today}::date - 14
+    and coalesce(i.headline_en, '') <> '' and coalesce(i.decided_en, '') <> '' and i.title !~* ${ROUTINE_TITLE_SQL}`;
+  const [total, topics] = await Promise.all([
+    rows<{ decisions: number; councils: number }>(sql`
+      select count(*)::int as decisions, count(distinct i.council_id)::int as councils from search_items i where ${recent}
+    `),
+    rows<{ topic: string; n: number }>(sql`
+      select t as topic, count(*)::int as n from search_items i, unnest(i.topics) t where ${recent} group by t order by n desc, t
+    `),
+  ]);
+  return { decisions: total[0]?.decisions ?? 0, councils: total[0]?.councils ?? 0, topics };
+}
+
+/** How many full Council and Cabinet meetings are due on each of the next seven days. */
+export async function weekDayCounts(): Promise<Array<{ date: string; n: number }>> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("meetings");
+  const today = ukToday();
+  return rows<{ date: string; n: number }>(sql`
+    select d::date::text as date, count(m.id)::int as n
+    from generate_series(${today}::date, ${today}::date + 6, interval '1 day') d
+    left join (
+      select m.id, m.council_id, m.date from meetings m
+      join committees c on c.council_id = m.council_id and c.id = m.committee_id and c.kind in ('council', 'cabinet')
+      where not m.cancelled and m.date >= ${today} and m.date < ${today}::date + 7
+    ) m on m.date = d::date
+    group by d order by d
+  `);
+}
+
 export interface TopicStat {
   topic: string;
   items: number;
