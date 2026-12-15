@@ -6,7 +6,7 @@ import { Figures } from "@/components/figures";
 import { FilterForm } from "@/components/filter-form";
 import { PageHeader, Section } from "@/components/page-header";
 import { queryString } from "@/components/pagination";
-import { partsFrom, SeatsBar } from "@/components/seats";
+import { partsFrom, SeatsBar, type SeatPart } from "@/components/seats";
 import { ListSkeleton } from "@/components/skeleton";
 import { allCabinets, type CouncilCabinet } from "@/data/cabinets";
 import { PORTFOLIO_TOPIC_RULES } from "@data/curated/portfolio-topics";
@@ -120,7 +120,7 @@ function Summary({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
       </p>
       {leaders.length > 1 ? (
         <div className="mt-5 max-w-[44rem]">
-          <SeatsBar locale={locale} parts={partsFrom(locale, leaders.map((l) => ({ partyId: l.partyId, seats: 1 })), t.leadersOther)} label={t.leadersBar} compact />
+          <SeatsBar locale={locale} parts={byCount(partsFrom(locale, leaders.map((l) => ({ partyId: l.partyId, seats: 1 })), t.leadersOther))} label={t.leadersBar} compact />
         </div>
       ) : null}
       {read.length ? (
@@ -131,6 +131,9 @@ function Summary({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
     </div>
   );
 }
+
+/** Largest party first, as the sentence above the bar reads; the mixed "other" group stays last. */
+const byCount = (parts: SeatPart[]) => [...parts].sort((a, b) => Number(a.key === "other") - Number(b.key === "other") || b.seats - a.seats);
 
 const councilLink = (locale: Locale, council: string, topic?: string) => href(locale, "/cabinets") + queryString({ council, topic });
 

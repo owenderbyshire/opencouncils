@@ -43,7 +43,7 @@ export const cabinetMessages = defineMessages({
     councilNoMembers: "The council's committee list gives no members for its Cabinet.",
     noPortfolio: "No portfolio in the council's records",
     portfolioUnread: "Portfolio not shown: the council's page could not be read",
-    postsStale: "Portfolios are left out: the council's pages for them have not been readable since {date}.",
+    postsStale: "Some portfolios are left out: the council's pages for them have not been readable since {date}.",
     cabinetPageStale: "The council's Cabinet page was last read on {date} and could not be read since, so its Cabinet is left out.",
     cabinetPageUnread: "The council's Cabinet page has not been read yet.",
     portfoliosMissingAll: "The council's records name its Cabinet members but give no portfolios for them.",
