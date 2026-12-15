@@ -57,7 +57,7 @@ export interface ItemFilter {
  * the database can leave them out.
  */
 export const ROUTINE_TITLE_SQL =
-  "^\\s*(item\\s+)?(\\d{1,3}[a-z]?(\\.\\d+)?[.):]?\\s*[-–:]?\\s*)?(apolog|ymddiheur|attendance and apologies|accept declarations|declarations? of|disclosures? of|datgan|minutes?\\y|cofnod|urgent (items|business|matters)|any other business|exclusion of|gwahardd|date of (the )?next|matters arising|welcome|croeso|to (approve|confirm|receive|sign)\\y.*\\y(minutes|record)\\y)";
+  "^\\s*(item\\s+)?(\\d{1,3}[a-z]?(\\.\\d+)?[.):]?\\s*[-–:]?\\s*)?(apolog|ymddiheur|attendance and apologies|accept declarations|to receive (any )?declarations?|any (other )?items? (of business )?(that|which) the chair|declarations? of|disclosures? of|datgan|minutes?\\y|cofnod|urgent (items|business|matters)|any other business|exclusion of|gwahardd|date of (the )?next|matters arising|welcome|croeso|to (approve|confirm|receive|sign)\\y.*\\y(minutes|record)\\y)";
 
 function filterSql(f: ItemFilter) {
   return sql`
