@@ -1,47 +1,16 @@
 # Pages to picture (see scripts/pictures.mjs). Changing this file on a working branch starts the Pictures run.
+https://opencouncils-git-claude-project-thread-53s68x-datblygu.vercel.app
+/
+/manchester
+/birmingham
+/city-of-edinburgh
+/belfast
+/cardiff
+/sheffield
+/kent
+/cornwall
+/anglesey
 https://www.opencouncils.com
 /
-/councils
-/councils/aberdeen-city
 /manchester
-/manchester/meetings -> ^/manchester/meetings/\d+
-/manchester/councillors -> ^/manchester/councillors/\d+
-/manchester/committees -> ^/manchester/committees/\d+
-/manchester/wards
-/topics -> ^/topics/[a-z-]+$
-/latest
-/compare
-/reorganisation
-/find
-/follow
-/forward-plans
-/search?q=housing
-/data
-/guide
-/about
-https://opencouncil.wales
-/
-/cardiff
-/cardiff/meetings -> ^/cardiff/meetings/\d+
-/cardiff/councillors -> ^/cardiff/councillors/\d+
-/cardiff/committees -> ^/cardiff/committees/\d+
-/cardiff/wards
-/cardiff/money
-/cardiff/performance
-/cardiff/area
-/cardiff/planning
-/topics -> ^/topics/[a-z-]+$
-/latest
-/compare -> ^/compare/[a-z0-9-]+$
-/find
-/follow
-/forward-plans
-/planning
-/consultations
-/elections
-/cabinets
-/issues
-/search?q=housing
-/data
-/guide
-/about
+/city-of-edinburgh
