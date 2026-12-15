@@ -6,6 +6,7 @@ import { Figures } from "@/components/figures";
 import { FilterForm } from "@/components/filter-form";
 import { PageHeader, Section } from "@/components/page-header";
 import { queryString } from "@/components/pagination";
+import { partsFrom, SeatsBar, type SeatPart } from "@/components/seats";
 import { ListSkeleton } from "@/components/skeleton";
 import { allCabinets, type CouncilCabinet } from "@/data/cabinets";
 import { PORTFOLIO_TOPIC_RULES } from "@data/curated/portfolio-topics";
@@ -117,6 +118,11 @@ function Summary({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
         {leaders.length ? fill(t.lead, { n: formatNumber(locale, leaders.length), list: formatList(locale, parts) }) : t.leadNone}
         {leaders.length && unnamed.length ? ` ${unnamed.length <= 5 ? fill(t.leadMissing, { councils: formatList(locale, unnamed, { places: true }) }) : fill(t.leadMissingMany, { n: formatNumber(locale, unnamed.length) })}` : ""}
       </p>
+      {leaders.length > 1 ? (
+        <div className="mt-5 max-w-[44rem]">
+          <SeatsBar locale={locale} parts={byCount(partsFrom(locale, leaders.map((l) => ({ partyId: l.partyId, seats: 1 })), t.leadersOther))} label={t.leadersBar} compact />
+        </div>
+      ) : null}
       {read.length ? (
         <p className="mt-2 text-meta text-ink-2">
           {read[0] === read.at(-1) ? fill(t.readOnDay, { date: formatDate(locale, read[0]) }) : fill(t.readBetween, { from: formatDate(locale, read[0]), to: formatDate(locale, read.at(-1)) })}
@@ -126,12 +132,17 @@ function Summary({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
   );
 }
 
+/** Largest party first, as the sentence above the bar reads; the mixed "other" group stays last. */
+const byCount = (parts: SeatPart[]) => [...parts].sort((a, b) => Number(a.key === "other") - Number(b.key === "other") || b.seats - a.seats);
+
 const councilLink = (locale: Locale, council: string, topic?: string) => href(locale, "/cabinets") + queryString({ council, topic });
 
 /** Every council's leader: the first eight, the rest one click away. */
 function Leaders({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
   const t = cabinetMessages[locale];
-  const sorted = [...all].sort((a, b) => sortName(locale, a.councilId).localeCompare(sortName(locale, b.councilId), locale));
+  // Councils whose records name a leader come first, so the open rows always say something.
+  const named = (c: CouncilCabinet) => (c.members.some((m) => m.role === "leader") ? 0 : 1);
+  const sorted = [...all].sort((a, b) => named(a) - named(b) || sortName(locale, a.councilId).localeCompare(sortName(locale, b.councilId), locale));
   const table = (list: CouncilCabinet[], head: boolean) => (
     <table className="data-table data-table-stack">
       <thead className={head ? undefined : "visually-hidden"}>

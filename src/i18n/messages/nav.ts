@@ -29,6 +29,7 @@ export const navMessages = defineMessages<{
         items: [
           { path: "/councils", label: "All UK councils" },
           { path: "/find", label: "Find your councillors" },
+          { path: "/cabinets", label: "Leaders and Cabinets" },
           { path: "/reorganisation", label: "Councils being reorganised" },
           { path: "/compare", label: "Compare councils" },
         ],
@@ -74,6 +75,7 @@ export const navMessages = defineMessages<{
         items: [
           { path: "/councils", label: "All UK councils" },
           { path: "/find", label: "Find your councillors" },
+          { path: "/cabinets", label: "Leaders and Cabinets" },
           { path: "/reorganisation", label: "Councils being reorganised" },
           { path: "/compare", label: "Compare councils" },
         ],

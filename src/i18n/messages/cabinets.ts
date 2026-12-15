@@ -9,8 +9,8 @@ import { defineMessages } from "../server";
 export const cabinetMessages = defineMessages({
   en: {
     title: "Who holds what",
-    lede: "Who leads each of Wales's 22 councils, and which senior councillor in its Cabinet is in charge of each subject (a portfolio), in the council's own words.",
-    description: "The leader, Cabinet members and their portfolios, and the chairs of scrutiny and planning committees, for all 22 Welsh councils, from the councils' own records.",
+    lede: "Who leads each council, and which senior councillor in its Cabinet is in charge of each subject (a portfolio), in the council's own words.",
+    description: "The leader, Cabinet members and their portfolios, and the chairs of scrutiny and planning committees, for councils across the UK, from the councils' own records.",
     figures: {
       members: "Cabinet members, leaders included",
       leaders: "councils whose records name a leader",
@@ -31,7 +31,9 @@ export const cabinetMessages = defineMessages({
     leadMissingMany: "The records of {n} councils do not name a leader.",
     leadNone: "No council's records name its leader in a form OpenCouncils can read yet.",
     choose: "Choose a council to see its Cabinet in full, or a topic to see who leads on it in every council.",
-    leadersTitle: "Leaders of the 22 councils",
+    leadersTitle: "Council leaders",
+    leadersBar: "Council leaders by party",
+    leadersOther: "Independent, local group or no party recorded",
     leadersAll: "Show all {n} councils",
     cols: { council: "Council", leader: "Leader", name: "Name", portfolio: "Post, in the council's words" },
     leaderUnknown: "Not named in the council's records",
@@ -41,7 +43,7 @@ export const cabinetMessages = defineMessages({
     councilNoMembers: "The council's committee list gives no members for its Cabinet.",
     noPortfolio: "No portfolio in the council's records",
     portfolioUnread: "Portfolio not shown: the council's page could not be read",
-    postsStale: "Portfolios are left out: the council's pages for them have not been readable since {date}.",
+    postsStale: "Some portfolios are left out: the council's pages for them have not been readable since {date}.",
     cabinetPageStale: "The council's Cabinet page was last read on {date} and could not be read since, so its Cabinet is left out.",
     cabinetPageUnread: "The council's Cabinet page has not been read yet.",
     portfoliosMissingAll: "The council's records name its Cabinet members but give no portfolios for them.",
@@ -98,7 +100,7 @@ export const cabinetMessages = defineMessages({
     topicBlock: {
       title: "Who leads on this",
       lede: "Cabinet members whose portfolio is named for this topic.",
-      showAll: "Show all {n} across Wales",
+      showAll: "Show all {n} across the UK",
     },
   },
   cy: {
@@ -126,6 +128,8 @@ export const cabinetMessages = defineMessages({
     leadNone: "Does dim un cyngor â'i gofnodion yn enwi'r arweinydd mewn ffurf y gall OpenCouncils ei darllen eto.",
     choose: "Dewiswch gyngor i weld ei Gabinet yn llawn, neu bwnc i weld pwy sy'n arwain arno ym mhob cyngor.",
     leadersTitle: "Arweinwyr y 22 cyngor",
+    leadersBar: "Arweinwyr cynghorau fesul plaid",
+    leadersOther: "Annibynnol, grŵp lleol neu ddim plaid wedi'i chofnodi",
     leadersAll: "Dangos pob un o'r {n} cyngor",
     cols: { council: "Cyngor", leader: "Arweinydd", name: "Enw", portfolio: "Swydd, yng ngeiriau'r cyngor" },
     leaderUnknown: "Heb ei enwi yng nghofnodion y cyngor",
