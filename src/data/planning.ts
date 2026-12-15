@@ -82,6 +82,33 @@ export interface AuthorityStats {
   collectionStart: string | null;
 }
 
+export interface AuthorityGlance {
+  /** Received in the last six months. */
+  received: number;
+  approved: number;
+  refused: number;
+  waiting: number;
+  /** Withdrawn, referred, or with no outcome on the register. */
+  rest: number;
+}
+
+/** What one authority received in the last six months and where those applications have got to. Null with none. */
+export async function authorityGlance(authority: string): Promise<AuthorityGlance | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("planning");
+  const today = ukToday();
+  const r = await one<AuthorityGlance>(sql`
+    select count(*)::int as received,
+      count(*) filter (where s = 'approved')::int as approved,
+      count(*) filter (where s = 'refused')::int as refused,
+      count(*) filter (where s = 'waiting')::int as waiting,
+      count(*) filter (where s not in ('approved', 'refused', 'waiting'))::int as rest
+    from (select ${STATUS} as s from planning_applications p where p.authority = ${authority} and p.start_date > ${today}::date - 183) x
+  `).catch(() => null);
+  return r && r.received > 0 ? r : null;
+}
+
 /** For each authority with data: applications received in the last six months, how many await a decision, and the newest. */
 export async function authorityStats(): Promise<AuthorityStats[]> {
   "use cache";

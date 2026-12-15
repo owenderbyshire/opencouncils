@@ -4,23 +4,21 @@ import { Suspense } from "react";
 import { PageHeader, Section } from "@/components/page-header";
 import { ApplicationItem, Stages } from "@/components/planning";
 import { BlockSkeleton } from "@/components/skeleton";
-import { applicationsNear, authorityStats, NEAR_DISTANCES, NEAR_PERIODS, NEAR_SHOW, NEAR_TYPES, recentAtCommittee } from "@/data/planning";
+import { applicationsNear, authorityStats, NEAR_DISTANCES, NEAR_PERIODS, NEAR_SHOW, NEAR_TYPES } from "@/data/planning";
 import { lookupPostcode, normalisePostcode } from "@/data/postcode";
-import { PLANNING_AUTHORITIES } from "@data/curated/planning-authorities";
+import { COVERED_REGISTERS, coveredRegister } from "@data/curated/planning-coverage";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { planningMessages } from "@/i18n/messages/planning";
-import { plansMessages } from "@/i18n/messages/plans";
 import { getLocale } from "@/i18n/server";
-import { liveCouncil } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { oneOf, param, type SearchParams } from "@/lib/params";
+import { authorityInfo } from "@/lib/planning-coverage";
 
 /*
- * Planning applications for all of Wales: near a postcode, by authority, and
- * those that went to a planning committee. Data from UK PlanIt via
- * pipeline/jobs/planning.ts.
+ * Planning applications from the councils whose registers OpenCouncils reads (data/curated/planning-coverage.ts):
+ * near a postcode, and what each council has received. The Welsh site's map, tables and plans stay unrouted here.
  */
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,47 +33,22 @@ export default async function PlanningPage({ searchParams }: PageProps<"/[lang]/
   return (
     <div className="container-page">
       <PageHeader title={t.title} lede={t.lede}>
-        <Suspense fallback={null}>
-          <Coverage locale={locale} />
-        </Suspense>
+        <p className="mt-3 max-w-[62ch] text-small text-ink-2">{t.coverage.replace("{n}", formatNumber(locale, COVERED_REGISTERS.length))}</p>
       </PageHeader>
-      <p className="-mt-2 mb-6 flex flex-wrap gap-x-6 gap-y-1">
-        <Link href={href(locale, "/planning/map")} className="font-semibold">
-          {t.map.link}
-        </Link>
-        <Link href={href(locale, "/planning/league")} className="font-semibold">
-          {t.league.link}
-        </Link>
-        <Link href={href(locale, "/planning/plans")} className="font-semibold">
-          {plansMessages[locale].link}
-        </Link>
-      </p>
       <Section id="near" title={t.nearTitle} className="border-t border-rule">
         <Suspense fallback={<BlockSkeleton lines={4} label={common[locale].words.loading} />}>
           <Near locale={locale} searchParams={searchParams as Promise<SearchParams>} />
         </Suspense>
       </Section>
-      <Section id="how" title={t.howTitle} className="border-t border-rule">
-        <Stages locale={locale} />
-        <p className="mt-4 max-w-[62ch] text-small text-ink-2">{t.whatCounts}</p>
-      </Section>
       <Suspense fallback={<BlockSkeleton lines={8} label={common[locale].words.loading} />}>
-        <Committee locale={locale} />
-        <Authorities locale={locale} />
+        <Covered locale={locale} />
       </Suspense>
+      <Section id="how" title={t.howTitle} className="border-t border-rule">
+        <Stages locale={locale} nation="england" />
+        <p className="mt-4 max-w-[62ch] text-small text-ink-2">{t.whatCountsEngland}</p>
+      </Section>
     </div>
   );
-}
-
-async function Coverage({ locale }: { locale: Locale }) {
-  const t = planningMessages[locale];
-  const n = (await authorityStats()).filter((s) => !s.stale).length;
-  return <p className="mt-3 max-w-[62ch] text-small text-ink-2">{t.coverage.replace("{n}", formatNumber(locale, n))}</p>;
-}
-
-function authorityHref(id: string) {
-  const a = PLANNING_AUTHORITIES.find((x) => x.id === id);
-  return a?.councilId && liveCouncil(a.councilId) ? `/${a.councilId}/planning` : `/planning/${id}`;
 }
 
 async function Near({ locale, searchParams }: { locale: Locale; searchParams: Promise<SearchParams> }) {
@@ -145,9 +118,8 @@ async function Near({ locale, searchParams }: { locale: Locale; searchParams: Pr
   ]);
   const open = list.filter((a) => a.status === "waiting").length;
   // The council's register may be missing or out of date: say so, so "none near you" isn't misread.
-  const own = PLANNING_AUTHORITIES.find((a) => a.councilId === r.councilId);
-  const ownStats = own ? stats.find((x) => x.authority === own.id) : undefined;
-  const gap = !own ? null : !ownStats ? t.noDataAuthority : ownStats.stale && ownStats.latest ? t.staleAuthority.replace("{date}", formatDate(locale, ownStats.latest)) : null;
+  const ownStats = stats.find((x) => x.authority === r.councilId);
+  const gap = !coveredRegister(r.councilId) ? t.notCovered : !ownStats ? t.noDataAuthority : ownStats.stale && ownStats.latest ? t.staleAuthority.replace("{date}", formatDate(locale, ownStats.latest)) : null;
   const within = t.near.km.replace("{n}", formatNumber(locale, km));
   const when = show === "waiting" ? t.near.anyTime : t.near.inLast.replace("{n}", String(months));
   return (
@@ -183,65 +155,43 @@ async function Near({ locale, searchParams }: { locale: Locale; searchParams: Pr
   );
 }
 
-async function Committee({ locale }: { locale: Locale }) {
-  const t = planningMessages[locale];
-  const list = await recentAtCommittee(8);
-  if (!list.length) return null;
-  return (
-    <Section id="committee" title={t.committeeTitle} className="border-t border-rule">
-      <p className="-mt-1 mb-2 max-w-[62ch] text-small text-ink-2">{t.committeeLede}</p>
-      <ul className="rows">
-        {list.map((a) => (
-          <ApplicationItem key={a.id} locale={locale} a={a} />
-        ))}
-      </ul>
-    </Section>
-  );
-}
-
-async function Authorities({ locale }: { locale: Locale }) {
+/** One bar for each council covered: what it received in six months, with the part still waiting marked. */
+async function Covered({ locale }: { locale: Locale }) {
   const t = planningMessages[locale];
   const stats = new Map((await authorityStats()).map((s) => [s.authority, s]));
-  const list = [...PLANNING_AUTHORITIES].sort((a, b) =>
-    (locale === "cy" ? a.nameCy : a.nameEn).localeCompare(locale === "cy" ? b.nameCy : b.nameEn, locale),
-  );
+  const list = COVERED_REGISTERS.flatMap((r) => {
+    const a = authorityInfo(locale, r.id);
+    return a ? [{ a, s: stats.get(r.id) }] : [];
+  }).sort((x, y) => x.a.name.localeCompare(y.a.name, locale));
+  const max = Math.max(1, ...list.map((x) => x.s?.recent ?? 0));
+  const pct = (n: number) => `${Math.min(100, (n / max) * 100)}%`;
   return (
-    <Section id="authorities" title={t.authoritiesTitle} className="border-t border-rule">
-      <p className="-mt-1 mb-4 max-w-[62ch] text-small text-ink-2">{t.authoritiesLede}</p>
-      <div className="overflow-x-auto">
-        <table className="data-table min-w-[40rem]">
-          <thead>
-            <tr>
-              <th scope="col">{t.cols.authority}</th>
-              <th scope="col" className="text-right">
-                {t.cols.recent}
-              </th>
-              <th scope="col" className="text-right">
-                {t.cols.open}
-              </th>
-              <th scope="col">{t.cols.latest}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((a) => {
-              const s = stats.get(a.id);
-              const stale = s?.stale;
-              return (
-                <tr key={a.id}>
-                  <th scope="row" className="text-left font-medium">
-                    <Link href={href(locale, authorityHref(a.id))}>{locale === "cy" ? a.nameCy : a.nameEn}</Link>
-                  </th>
-                  <td className="text-right num">{s ? formatNumber(locale, s.recent) : "–"}</td>
-                  <td className="text-right num">{s && !stale ? formatNumber(locale, s.waiting) : "–"}</td>
-                  <td className={stale || !s ? "text-ink-2" : undefined}>
-                    {!s ? t.noData : s.latest ? (stale ? t.stale.replace("{date}", formatDate(locale, s.latest)) : formatDate(locale, s.latest)) : "–"}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+    <Section id="covered" title={t.covered.title} className="border-t border-rule">
+      <p className="-mt-1 mb-4 max-w-[62ch] text-small text-ink-2">{t.covered.lede}</p>
+      <ul className="rows">
+        {list.map(({ a, s }) => (
+          <li key={a.id} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[16rem_minmax(0,1fr)]">
+            <p className="font-semibold">
+              <Link href={href(locale, a.path)}>{a.name}</Link>
+            </p>
+            <div className="self-center">
+              {s ? (
+                <div className="relative h-5 rounded-sm bg-surface" aria-hidden="true">
+                  <div className="absolute inset-y-0 left-0 rounded-sm bg-accent" style={{ width: pct(s.recent) }} />
+                  {!s.stale ? <div className="absolute inset-y-0 left-0 rounded-sm bg-[var(--accent-strong)]" style={{ width: pct(Math.min(s.waiting, s.recent)) }} /> : null}
+                </div>
+              ) : null}
+              <p className={`mt-1 text-small ${s && !s.stale ? "" : "text-ink-2"}`}>
+                {!s
+                  ? t.covered.none
+                  : s.stale && s.latest
+                    ? t.covered.figuresStale.replace("{recent}", formatNumber(locale, s.recent)).replace("{date}", formatDate(locale, s.latest))
+                    : t.covered.figures.replace("{recent}", formatNumber(locale, s.recent)).replace("{waiting}", formatNumber(locale, s.waiting))}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }

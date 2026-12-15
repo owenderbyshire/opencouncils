@@ -13,6 +13,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { CY_ORIGIN } from "@/i18n/config";
+import { planningRouted } from "@/lib/planning-routes";
 import { rememberFirstSource } from "@/lib/remember-source";
 
 const CY_HOST = CY_ORIGIN ? new URL(CY_ORIGIN).host : null;
@@ -20,7 +21,8 @@ const CY_HOST = CY_ORIGIN ? new URL(CY_ORIGIN).host : null;
  * Sections copied from opencouncil.wales that only make sense for Wales
  * (planning, LDPs, consultations, StatsWales performance, 2027 Welsh
  * elections, and the one-decision tables under /compare, which hold only Welsh
- * councils). Their pages stay in the code, unrouted.
+ * councils). Their pages stay in the code, unrouted, except the planning pages
+ * of councils whose registers OpenCouncils reads itself (planningRouted).
  */
 const WALES_ONLY = /^\/(planning|consultations|performance|elections|issues)(\/|$)|^\/compare\/[^/]+|^\/[a-z0-9-]+\/(planning|performance|money|area|issues)(\/|$)/;
 
@@ -40,7 +42,7 @@ function route(req: NextRequest): NextResponse {
     url.pathname = pathname.slice(3) || "/";
     return NextResponse.redirect(url, 308);
   }
-  if (WALES_ONLY.test(pathname)) {
+  if (WALES_ONLY.test(pathname) && !planningRouted(pathname)) {
     const url = req.nextUrl.clone();
     url.pathname = "/en/not-covered";
     return NextResponse.rewrite(url);
