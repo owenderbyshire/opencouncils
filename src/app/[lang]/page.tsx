@@ -196,7 +196,7 @@ async function Recent({ locale }: { locale: Locale }) {
       <p className="-mt-2 text-meta text-ink-2">{t.recentAi}</p>
       <div className="rows">
         {rows.map((r) => (
-          <ItemRowView key={`${r.councilId}-${r.agendaItemId}`} locale={locale} row={r} />
+          <ItemRowView key={`${r.councilId}-${r.agendaItemId}`} locale={locale} row={r} brief />
         ))}
       </div>
     </>

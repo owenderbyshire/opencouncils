@@ -134,6 +134,15 @@ export async function latestItems(f: ItemFilter & { page?: number; limit?: numbe
  * and business on a subject (housing, schools, the budget) before the running
  * of the council itself. Only items with a plain summary, never raw minutes.
  */
+/**
+ * Full Council and Cabinet first, then a decision one Cabinet member takes
+ * alone (councils file those under the Cabinet too), then scrutiny and planning.
+ */
+const KIND_RANK = sql`case
+  when i.committee_kind not in ('council', 'cabinet') then 2
+  when k.name_en ~* '\\y(member|portfolio holder|individual|delegated|officer)\\y' then 1
+  else 0 end`;
+
 export async function recentDecisionsAcross(limit = 8): Promise<ItemRow[]> {
   "use cache";
   cacheLife("hours");
@@ -142,15 +151,15 @@ export async function recentDecisionsAcross(limit = 8): Promise<ItemRow[]> {
   return rows<ItemRow>(sql`
     with ranked as (
       select i.*,
-        case when i.committee_kind in ('council', 'cabinet') then 0 else 1 end as kind_rank,
+        ${KIND_RANK} as kind_rank,
         row_number() over (
           partition by i.council_id
           order by
-            case when i.committee_kind in ('council', 'cabinet') then 0 else 1 end,
+            ${KIND_RANK},
             case when i.topics <@ array['council-running']::text[] then 1 else 0 end,
             i.date desc, i.meeting_id desc, i.agenda_item_id
         ) as rn
-      from search_items i
+      from search_items i join committees k on k.council_id = i.council_id and k.id = i.committee_id
       where i.date <= ${today} and i.date > ${today}::date - 14
         and i.committee_kind in ('council', 'cabinet', 'scrutiny', 'planning')
         and coalesce(i.headline_en, '') <> '' and coalesce(i.decided_en, '') <> ''
@@ -191,7 +200,7 @@ export async function weekAheadAcross(limit = 10): Promise<WeekMeeting[]> {
       coalesce((select array_agg(x.title order by x.seq) from (
         select a.title, a.seq from agenda_items a
         where a.council_id = m.council_id and a.meeting_id = m.id and a.title !~* ${ROUTINE_TITLE_SQL}
-        order by a.seq limit 3) x), '{}') as agenda
+        order by a.seq limit 12) x), '{}') as agenda
     from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
     where m.date >= ${today} and m.date < ${today}::date + 7 and not m.cancelled
       and c.kind in ('council', 'cabinet')
@@ -199,12 +208,25 @@ export async function weekAheadAcross(limit = 10): Promise<WeekMeeting[]> {
         and a.title !~* ${ROUTINE_TITLE_SQL})
     order by m.council_id, m.date, m.start_time nulls last
   `);
-  return list
+  const ready = list
     .filter((m) => !isNotAMeeting(m.committeeEn))
     .map(({ agenda, ...m }) => ({ ...m, items: agenda.filter((t) => !isRoutineItem(t)).map(tidyTitle) }))
-    .filter((m) => m.items.length)
-    .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? "99").localeCompare(b.startTime ?? "99") || a.councilId.localeCompare(b.councilId))
+    .filter((m) => m.items.length);
+  // Most of a week's meetings fall on two or three days. A few from each day,
+  // fullest agenda first, so the list covers the week.
+  const days = new Map<string, typeof ready>();
+  for (const m of ready) days.set(m.date, [...(days.get(m.date) ?? []), m]);
+  const perDay = Math.max(2, Math.ceil(limit / 4));
+  const picked = [...days.keys()]
+    .sort()
+    .flatMap((d) =>
+      days
+        .get(d)!
+        .sort((a, b) => b.items.length - a.items.length || a.councilId.localeCompare(b.councilId))
+        .slice(0, perDay),
+    )
     .slice(0, limit);
+  return picked.sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? "99").localeCompare(b.startTime ?? "99") || a.councilId.localeCompare(b.councilId));
 }
 
 export interface TopicStat {

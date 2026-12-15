@@ -28,11 +28,14 @@ export function ItemRowView({
   row,
   showCouncil = true,
   showTopics = true,
+  brief = false,
 }: {
   locale: Locale;
   row: ItemRow;
   showCouncil?: boolean;
   showTopics?: boolean;
+  /** Cut the decision to three lines, for lists where the row is a way in and the meeting page holds the rest. */
+  brief?: boolean;
 }) {
   const t = walesMessages[locale];
   const c = councilConfig(row.councilId);
@@ -62,7 +65,7 @@ export function ItemRowView({
           <Snippet text={row.snippet} />
         </p>
       ) : decided.text ? (
-        <p className="mt-1 max-w-[72ch] text-small" lang={decided.lang}>
+        <p className={`mt-1 max-w-[72ch] text-small${brief ? " line-clamp-3" : ""}`} lang={decided.lang}>
           <span className="font-semibold">{t.item.decided}: </span>
           {decided.text}
         </p>
