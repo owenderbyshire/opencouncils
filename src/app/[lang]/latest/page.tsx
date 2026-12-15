@@ -169,7 +169,7 @@ async function Business({
       {rows.length ? (
         <div className="rows">
           {rows.map((r) => (
-            <ItemRowView key={`${r.councilId}-${r.agendaItemId}`} locale={locale} row={r} showCouncil={!council} />
+            <ItemRowView key={`${r.councilId}-${r.agendaItemId}`} locale={locale} row={r} showCouncil={!council} brief={!all} />
           ))}
         </div>
       ) : (
