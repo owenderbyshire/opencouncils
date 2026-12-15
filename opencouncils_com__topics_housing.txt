@@ -1,0 +1,663 @@
+https://www.opencouncils.com/topics/housing
+
+Skip to content
+OpenCouncils
+
+Every council in the UK
+
+Councils
+All UK councils
+Find your councillors
+Leaders and Cabinets
+Councils being reorganised
+Compare councils
+Decisions
+Latest business
+Topics
+Search
+Follow
+Alerts and weekly email
+How councils work
+About
+About OpenCouncils
+Open data
+Dark mode
+
+Beta OpenCouncils reads the councils' own data every day, but if something looks wrong please tell us at feedback@datblygu.cymru.
+
+Search every council
+Topics
+Housing
+Council homes, social and affordable housing, homelessness and private renting.
+What councils do
+
+Councils must help people who are homeless or about to lose their home, find temporary places to stay, and plan for new affordable homes. Some councils own and manage council housing; in others, housing associations do.
+
+Who decides
+
+The councillor in charge of housing leads, with big decisions at the Cabinet or a housing committee. Housing plans and rent levels for council homes go to the Cabinet, a committee or the full Council.
+
+Having a say
+
+If you're at risk of losing your home, contact the council's housing options team as early as possible: the law says it must help. For wider issues, contact your councillors.
+
+By council, last 12 months
+
+How many agenda items on this topic each council dealt with, and how many had a decision recorded.
+
+Council	Items	With a decision
+Tower Hamlets	107	86
+Fareham	92	81
+Wokingham	87	44
+City of Edinburgh	82	4
+Bassetlaw	80	65
+Guildford	75	54
+South Kesteven	74	36
+City of Lincoln	70	54
+Charnwood	69	65
+Sheffield	68	63
+Uttlesford	67	22
+Dartford	60	38
+Arun	60	49
+City of Bristol	58	54
+City of London	55	35
+Somerset	54	23
+Bedford	53	47
+Stroud	52	32
+Islington	50	38
+Slough	50	43
+Cornwall	49	35
+Broxtowe	49	27
+Greenwich	49	44
+Bury	48	7
+Croydon	48	19
+Southend-on-Sea	47	44
+Rhondda Cynon Taf	47	47
+Harrow	47	44
+Rother	47	45
+Southwark	46	38
+Brent	45	40
+Hinckley and Bosworth	45	41
+Crawley	44	39
+Dover	44	20
+Swale	44	42
+Vale of Glamorgan	44	23
+Maidstone	43	36
+Woking	43	15
+North West Leicestershire	43	34
+Winchester	42	37
+Sandwell	40	29
+Redditch	40	27
+Burnley	39	29
+Blackburn with Darwen	38	24
+Barnet	37	31
+Lewisham	37	21
+Wigan	37	33
+Sevenoaks	37	34
+Runnymede	36	24
+Belfast	36	18
+Eastleigh	36	29
+Manchester	36	8
+Kensington and Chelsea	36	26
+Ashford	35	35
+Cardiff	35	30
+Hertsmere	35	34
+Rotherham	34	30
+St Albans	34	33
+Tendring	34	34
+Thanet	34	19
+Thurrock	33	29
+Ealing	33	32
+Preston	33	29
+Tandridge	32	16
+Oxford	32	3
+Darlington	32	26
+Portsmouth	32	21
+Mansfield	32	22
+Argyll and Bute	31	14
+Ashfield	30	29
+Kirklees	30	23
+Hackney	30	20
+Aberdeenshire	29	16
+Leicester	29	26
+Gosport	29	24
+Liverpool	29	26
+Stockton-on-Tees	29	29
+Wirral	29	24
+Pembrokeshire	28	21
+Bromsgrove	28	22
+Broadland	28	20
+Westmorland and Furness	28	27
+Shropshire	27	20
+Reading	27	24
+Buckinghamshire	26	22
+Swindon	26	19
+Salford	26	4
+Gateshead	26	24
+North Tyneside	26	23
+Chichester	26	15
+Westminster	26	16
+Melton	25	22
+Chesterfield	25	21
+Gwynedd	25	20
+Epping Forest	25	12
+Enfield	25	8
+Hounslow	25	21
+Peterborough	25	24
+Sutton	25	23
+Gravesham	25	10
+Harlow	24	22
+Bradford	24	24
+Hammersmith and Fulham	24	22
+West Lancashire	24	21
+Swansea	23	16
+Waltham Forest	23	6
+Tamworth	23	22
+Southampton	23	17
+Merton	23	18
+Northumberland	22	11
+Redbridge	22	11
+Brentwood	22	16
+Tunbridge Wells	22	16
+High Peak	22	14
+Lewes	22	10
+Staffordshire Moorlands	22	15
+Cumberland	21	18
+Horsham	21	18
+Doncaster	20	15
+Rochdale	20	20
+North Lincolnshire	20	16
+Basingstoke and Deane	20	19
+South Norfolk	19	19
+Three Rivers	19	17
+Carmarthenshire	19	17
+Blackpool	19	6
+Eastbourne	18	9
+Kingston upon Thames	18	15
+South Cambridgeshire	18	15
+Maldon	18	17
+Watford	18	17
+Haringey	17	12
+Bracknell Forest	17	16
+Exeter	16	9
+The Scottish Borders	16	16
+Conwy	16	12
+Spelthorne	16	0
+South Ribble	15	13
+Lincolnshire	15	14
+Gloucester	15	13
+Hastings	15	15
+Middlesbrough	15	10
+Erewash	15	15
+Test Valley	14	13
+Gedling	14	13
+Telford and Wrekin	13	11
+Chorley	13	11
+Calderdale	13	13
+Bolton	13	0
+South Oxfordshire	13	12
+Ribble Valley	13	13
+Derbyshire Dales	12	12
+North Hertfordshire	12	11
+Isles of Scilly	12	10
+Powys	12	5
+Havant	12	11
+East Dunbartonshire	12	0
+Stratford-on-Avon	12	8
+Wakefield	12	11
+Broxbourne	11	6
+Rushmoor	11	11
+East Sussex	11	9
+Hyndburn	11	10
+Surrey Heath	10	10
+Adur	10	8
+Wolverhampton	10	7
+Gloucestershire	10	9
+Tameside	9	0
+Mid Sussex	9	8
+Epsom and Ewell	9	5
+Solihull	9	6
+Lancashire	8	8
+Blaenau Gwent	7	7
+Kings Lynn and West Norfolk	7	4
+Merthyr Tydfil	7	4
+Bexley	7	7
+Vale of White Horse	7	6
+Neath Port Talbot	7	4
+Rochford	7	7
+Newport	6	3
+Monmouthshire	6	1
+Kent	6	6
+Oldham	6	4
+East Hampshire	6	6
+Rutland	5	5
+Worthing	5	5
+Derbyshire	5	5
+Hampshire	5	4
+St. Helens	5	3
+Hart	5	3
+Torfaen	5	1
+Hillingdon	4	3
+Herefordshire	4	3
+Stoke-on-Trent	4	2
+Ceredigion	4	3
+Cambridge	4	0
+Newcastle-under-Lyme	3	3
+Lichfield	3	2
+Wyre	2	1
+Warwickshire	2	2
+Malvern Hills	2	2
+Staffordshire	1	1
+Worcestershire	1	1
+Who leads on this
+
+Cabinet members whose portfolio is named for this topic.
+
+Ashfield
+Vicki Heslop
+Deputy Leader and Executive Lead for Strategic Housing and Climate Change
+Ashford
+Noel Ovenden
+Leader of the Council & Cabinet Member for Finance and Resource (with Special Responsibility for Housing & Homelessness)
+Ashford
+Linda Harman
+Cabinet Member for Planning, Housing Delivery & Communication
+Barnet
+Ross Houston
+Deputy Leader and Cabinet Member for Homes and Regeneration
+
+Show all 100 across the UK
+
+Planned decisions
+
+Decisions on this topic that councils have said they plan to take.
+
+Conwy, Tuesday, 15 December 2026
+Youth five-year strategic plan
+Gedling, Thursday, 17 December 2026
+Approval to Submit a Designated Protected Area (DPA) Waiver for Shared Ownership Affordable Housing Schemes
+Gedling, Thursday, 17 December 2026
+Five Year Housing Land Supply Assessment 2026
+
+Show all 43
+
+Follow
+Feed of decisions
+
+Paste the feed address into a feed reader, or into a feed-to-email service to get updates by email.
+
+Latest business
+Council
+All councils
+Aberdeenshire
+Adur
+Anglesey
+Argyll and Bute
+Arun
+Ashfield
+Ashford
+Barnet
+Basingstoke and Deane
+Bassetlaw
+Bedford
+Belfast
+Bexley
+Birmingham
+Blackburn with Darwen
+Blackpool
+Blaenau Gwent
+Bolton
+Bracknell Forest
+Bradford
+Brent
+Brentwood
+Bridgend
+Broadland
+Bromsgrove
+Broxbourne
+Broxtowe
+Buckinghamshire
+Burnley
+Bury
+Caerphilly
+Calderdale
+Cardiff
+Carmarthenshire
+Castle Point
+Ceredigion
+Charnwood
+Chesterfield
+Chichester
+Chorley
+City of Bristol
+City of Edinburgh
+City of Lincoln
+City of London
+Conwy
+Cornwall
+Crawley
+Croydon
+Cumberland
+Darlington
+Dartford
+Denbighshire
+Derbyshire
+Derbyshire Dales
+Doncaster
+Dover
+Ealing
+East Dunbartonshire
+East Hampshire
+East Sussex
+Eastbourne
+Eastleigh
+Enfield
+Epping Forest
+Epsom and Ewell
+Erewash
+Exeter
+Fareham
+Flintshire
+Gateshead
+Gedling
+Gloucester
+Gloucestershire
+Gosport
+Gravesham
+Greenwich
+Guildford
+Gwynedd
+Hackney
+Hammersmith and Fulham
+Hampshire
+Haringey
+Harlow
+Harrow
+Hart
+Hastings
+Havant
+Herefordshire
+Hertfordshire
+Hertsmere
+High Peak
+Hinckley and Bosworth
+Horsham
+Hounslow
+Hyndburn
+Isles of Scilly
+Islington
+Kensington and Chelsea
+Kent
+Kings Lynn and West Norfolk
+Kingston upon Thames
+Kirklees
+Lancashire
+Leicester
+Lewes
+Lewisham
+Lichfield
+Lincolnshire
+Liverpool
+Maidstone
+Maldon
+Malvern Hills
+Manchester
+Mansfield
+Melton
+Merthyr Tydfil
+Merton
+Mid Sussex
+Middlesbrough
+Midlothian
+Monmouthshire
+Moray
+Neath Port Talbot
+Newcastle-under-Lyme
+Newport
+North Hertfordshire
+North Lincolnshire
+North Tyneside
+North Warwickshire
+North West Leicestershire
+Northumberland
+Norwich
+Oxford
+Pembrokeshire
+Peterborough
+Portsmouth
+Powys
+Preston
+Reading
+Redbridge
+Redditch
+Rhondda Cynon Taf
+Ribble Valley
+Rochdale
+Rochford
+Rother
+Rotherham
+Runnymede
+Rushcliffe
+Rushmoor
+Rutland
+Salford
+Sandwell
+Sevenoaks
+Sheffield
+Shropshire
+Slough
+Somerset
+South Cambridgeshire
+South Derbyshire
+South Kesteven
+South Norfolk
+South Oxfordshire
+South Ribble
+Southampton
+Southend-on-Sea
+Southwark
+Spelthorne
+St Albans
+St. Helens
+Staffordshire
+Staffordshire Moorlands
+Stockton-on-Tees
+Stoke-on-Trent
+Stroud
+Surrey Heath
+Sutton
+Swale
+Swansea
+Swindon
+Tameside
+Tamworth
+Tandridge
+Telford and Wrekin
+Tendring
+Test Valley
+Thanet
+The Scottish Borders
+Three Rivers
+Thurrock
+Torbay
+Torfaen
+Tower Hamlets
+Tunbridge Wells
+Uttlesford
+Vale of Glamorgan
+Vale of White Horse
+Wakefield
+Waltham Forest
+Warwick
+Warwickshire
+Watford
+West Dunbartonshire
+West Lancashire
+West Sussex
+Westminster
+Westmorland and Furness
+Wigan
+Winchester
+Wirral
+Woking
+Wokingham
+Wolverhampton
+Worcestershire
+Worthing
+Wrexham
+Wyre
+Show
+
+Harrow, Cabinet, 15 December 2026
+
+Warmer Homes London: Social Housing Fund – direct award to SBS under the CHIC Healthy Homes Framework and approval of associated specialist retrofit consultancy services
+
+Harrow, Cabinet, 15 December 2026
+
+Housing and Regeneration
+
+Wolverhampton, Scrutiny Board, 15 December 2026
+
+Building New and Better Homes - Housing Revenue Account Business Plan 2027-2028 including Rent and Service charges
+
+Liverpool, Cabinet, 15 December 2026
+
+HMO Licensing and Planning Alignment
+
+Tower Hamlets, Strategic Development Committee, 15 December 2026
+
+Mayor's Accelerated Housing Programme (MAHP): Affordable Housing Equalisation Strategy
+
+Belfast, Planning Committee, 15 December 2026
+
+Housing Land Availability Summary Report and Employment Land Monitor Report
+
+Belfast, Planning Committee, 15 December 2026
+
+LA04/2025/0175/F - Demolition of 195 Kingsway (Dunmurry Inn) and erection of 19 no. apartments (social housing) to include 2no. ground floor retail units, with associated communal open space, landscaping, parking and associated works - 195 Kingsway
+
+Barnet, Cabinet, 15 December 2026
+
+Homelessness and Rough Sleeping Strategy Action Plan Update
+
+City of Edinburgh, Policy and Sustainability Committee, 15 December 2026
+
+Social Housing Carbon Credit Retrofit Pilot
+
+Exeter, Executive, 15 December 2026
+
+Housing Rents & Service Charges 2027/28
+
+City of Lincoln, Executive, 15 December 2026
+
+Housing Performance Monitoring Report Quarter 2 - 2026/27
+
+City of Lincoln, Executive, 15 December 2026
+
+Creation of a Safety and Compliance Board and Summary Governance for Housing Landlord Services
+
+City of Lincoln, Executive, 15 December 2026
+
+Quality Housing
+
+Chesterfield, Cabinet, 15 December 2026
+
+Cabinet Member for Housing
+
+Wigan, Housing Advisory Panel, 15 December 2026
+
+Verbal Update from Tenant Representatives
+
+Wigan, Housing Advisory Panel, 15 December 2026
+
+Housing Revenue Account Rent Setting 2027/28
+
+Wigan, Housing Advisory Panel, 15 December 2026
+
+Tenancy Agreement Review
+
+Merton, Cabinet, 15 December 2026
+
+Housing Management Arrangements for Merton Council Housing and Temporary Accommodation
+
+Merton, Cabinet, 15 December 2026
+
+Renters' Rights Act 2025 – Housing Enforcement Policy and Civil Penalty Policy
+
+Cambridge, Cabinet, 15 December 2026
+
+Update on the Council’s Housing Delivery Programme
+
+Cambridge, Cabinet, 15 December 2026
+
+All Member and Forum on Homelessness and Rough Sleeping 6:30pm to 7:30pm
+
+Rotherham, Cabinet, 14 December 2026
+
+Council housing rents and charges for 2027/28
+
+City of Bristol, Strategy and Resources Policy Committee, 14 December 2026
+
+Housing Revenue Account (HRA) Rent and Service Charges 2027/8
+
+Conwy, Senior Employment Committee, 14 December 2026
+
+Recruitment of the Post of Interim Head of Housing, Planning and Place
+
+Haringey, Housing, Planning and Development Scrutiny Panel, 14 December 2026
+
+Housing Revenue Account Business Plan and Budget 2026/27 Proposals
+
+Middlesbrough, Place Scrutiny Panel, 14 December 2026
+
+Control of Private Rented Housing and Ensuring Neighbourhood Quality - Review Progress and Future Direction
+
+Sheffield, Finance and Performance Policy Committee, 14 December 2026
+
+2027/28 Housing Revenue Account Budget Update
+
+Gravesham, Cabinet, 14 December 2026
+
+Housing Tenancy Fraud
+
+Slough, Cabinet, 14 December 2026
+
+Update on Improvement Programme for Social Housing
+
+Cardiff, Community & Adult Services Scrutiny Committee, 14 December 2026
+
+Update on the Housing with Care Scheme Llys Y Goetre
+Page 1 of 745
+Next
+This week across the UK, in your inbox
+
+A free email every Monday: what the UK's parliaments did last week, with a link to every record.
+
+Email address
+Sign me up
+Leave this empty
+
+Edau UK, from DC Group, sends it. Your address is used for this email only, and every email has a link to stop it. Privacy notice
+
+Edau UK
+
+Follow any topic across the UK
+
+Westminster
+Holyrood
+Stormont
+Senedd
+
+See Edau UK for teams
+
+OpenCouncils
+
+OpenCouncils is an independent project. It is not run or endorsed by any council or government.
+
+Contains public sector information licensed under the Open Government Licence v3.0. Other content: All rights reserved, except where the open data page says otherwise.
+
+Get email alerts
+About OpenCouncils
+Contact
+
+Published by DC Group. For Welsh councils in more depth, in English and Welsh, see OpenCouncil.
