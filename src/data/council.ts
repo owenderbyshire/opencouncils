@@ -102,6 +102,47 @@ export async function recentlySummarised(councilId: string | null, limit = 6): P
   `);
 }
 
+/** The meetings most readers follow: full Council, Cabinet, scrutiny and planning. Licensing panels and the like come after them. */
+const MAIN = sql`c.kind in ('council', 'cabinet', 'scrutiny', 'planning')`;
+
+/**
+ * A council's overview lists its main meetings first: summarised meetings of
+ * full Council, Cabinet, scrutiny and planning from the last four months, and
+ * other committees only to fill the list. Newest first.
+ */
+export async function recentlyDecided(councilId: string, limit = 8): Promise<MeetingRow[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("meetings");
+  const today = ukToday();
+  const list = await rows<MeetingRow>(sql`
+    select ${meetingColumns(today)} from meetings m ${MEETING_JOINS}
+    where m.council_id = ${councilId} and s.content is not null and coalesce(s.content->>'mode', 'minutes') = 'minutes'
+    order by (${MAIN} and m.date > ${today}::date - 120) desc, m.date desc, m.id desc
+    limit ${limit}
+  `);
+  return list.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+}
+
+/** The next meetings of full Council, Cabinet, scrutiny and planning in the coming eight weeks, then other committees to fill the list. Soonest first. */
+export async function comingUp(councilId: string, limit = 6): Promise<MeetingRow[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("meetings");
+  const today = ukToday();
+  const list = await rows<MeetingRow>(sql`
+    select ${meetingColumns(today)} from meetings m ${MEETING_JOINS}
+    where m.council_id = ${councilId} and m.date >= ${today} and m.cancelled = false
+    order by (${MAIN} and m.date < ${today}::date + 56) desc, m.date, m.start_time nulls last, m.id
+    limit ${limit + 10}
+  `);
+  // Weekly lists of applications and the like are in the calendar but aren't meetings.
+  return list
+    .filter((m) => !isNotAMeeting(m.committeeEn))
+    .slice(0, limit)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? "99").localeCompare(b.startTime ?? "99") || a.id - b.id);
+}
+
 export type MeetingWhen = "upcoming" | "past";
 
 export async function listMeetings(

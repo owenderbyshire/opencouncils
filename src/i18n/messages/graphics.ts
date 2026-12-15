@@ -11,7 +11,7 @@ export const graphicsMessages = defineMessages({
       vacant: "No councillor listed",
       vacantOne: "One seat has no councillor on the council's list, because it is empty or the list is out of date.",
       vacantMany: "{n} seats have no councillor on the council's list, because they are empty or the list is out of date.",
-      source: "From the council's own list of councillors. Local groups keep the council's own name for them.",
+      source: "From the council's own list of councillors.",
     },
     control: {
       title: "Who runs each council",
