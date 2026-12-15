@@ -1,17 +1,19 @@
 /**
- * Planning applications read directly from the Arcus registers of Anglesey,
- * Wrexham and Carmarthenshire (pipeline/sources/arcus.ts), alongside UK
- * PlanIt. Each run asks for applications received in the past three weeks
+ * Planning applications read directly from councils' Arcus registers
+ * (pipeline/sources/arcus.ts): Anglesey, Wrexham and Carmarthenshire,
+ * alongside UK PlanIt, and the English councils whose own websites link to
+ * one. A register is read only where its robots.txt allows it. Each run asks for applications received in the past three weeks
  * (six months on an authority's first run) and for any changed in the past
  * four days, which brings in decisions. Rows use PlanIt's names
  * ("Anglesey/FPL/2026/232") so the two sources never duplicate, and a value
  * the register lacks keeps the one PlanIt gave.
  *
- *   pnpm pipeline arcus [--authority anglesey] [--restart] [--dry]
+ *   pnpm pipeline arcus [--authority anglesey] [--country england] [--restart] [--dry]
  */
 import type { Job, JobContext } from "../lib/job";
 import { PartialFailure } from "../lib/job";
 import { fetchText } from "../lib/http";
+import { permission, type Permission } from "../lib/robots";
 import { argString } from "../lib/util";
 import type { Application } from "../sources/planit";
 import { idoxAppState, idoxAppType, postcodeIn } from "../sources/idox";
@@ -21,7 +23,10 @@ import { locate } from "./idox";
 import { saveApplications } from "./planning";
 
 interface ArcusAuthority {
+  /** The council's id. */
   id: string;
+  country: "wales" | "england";
+  /** UK PlanIt's name for the area, which starts each application's name. */
   planitName: string;
   /** The site, including its path prefix. */
   site: string;
@@ -34,6 +39,7 @@ interface ArcusAuthority {
 export const ARCUS_AUTHORITIES: ArcusAuthority[] = [
   {
     id: "anglesey",
+    country: "wales",
     planitName: "Anglesey",
     site: "https://planning-public-register.anglesey.gov.wales/prIoA",
     page: "/s/register-view?language=en_GB&c__r=Arcus_BE_Public_Register",
@@ -41,6 +47,7 @@ export const ARCUS_AUTHORITIES: ArcusAuthority[] = [
   },
   {
     id: "wrexham",
+    country: "wales",
     planitName: "Wrexham",
     site: "https://register.wrexham.gov.uk/pr",
     page: "/s/register-view?c__r=Arcus_BE_Public_Register&language=en_GB",
@@ -48,12 +55,41 @@ export const ARCUS_AUTHORITIES: ArcusAuthority[] = [
   },
   {
     id: "carmarthenshire",
+    country: "wales",
     planitName: "Carmarthenshire",
     site: "https://carmarthenshire.my.site.com/en",
     page: "/s",
     record: "/s/planning-application/",
   },
+  // England: each address is the one the council's own planning pages linked to on 15 December 2026. "/s/detail/" is the
+  // address every such site answers for a record; the two with their own page were seen in their published links.
+  // Milton Keynes is left out: its own pages still link to its older register.
+  { id: "ashford", country: "england", planitName: "Ashford", site: "https://ashfordboroughcouncil.my.site.com/pr", page: "/s/register-view?c__r=Arcus_BE_Public_Register", record: "/s/planning-application/" },
+  { id: "bracknell-forest", country: "england", planitName: "Bracknell", site: "https://publicaccess.bracknell-forest.gov.uk", page: "/s/register-view?c__r=Arcus_BE_Public_Register", record: "/s/detail/" },
+  { id: "bromley", country: "england", planitName: "Bromley", site: "https://planningaccess.bromley.gov.uk/pr", page: "/s/register-view?c__r=Arcus_BE_Public_Register", record: "/s/detail/" },
+  { id: "burnley", country: "england", planitName: "Burnley", site: "https://burnleycouncil.my.site.com/pr", page: "/s/register-view?c__r=Arcus_BE_Public_Register", record: "/s/detail/" },
+  { id: "cumberland", country: "england", planitName: "Allerdale", site: "https://cumberlandcouncil.my.site.com/pr3", page: "/s/register-view?c__r=Arcus_BE_Public_Register", record: "/s/detail/" },
+  { id: "epping-forest", country: "england", planitName: "Epping Forest", site: "https://eppingforestdc.my.site.com/pr", page: "/s/register-view?c__r=Arcus_BE_Public_Register", record: "/s/detail/" },
+  { id: "erewash", country: "england", planitName: "Erewash", site: "https://planning.erewash.gov.uk/pr", page: "/s/register-view?c__r=Arcus_BE_Public_Register", record: "/s/detail/" },
+  { id: "folkestone-and-hythe", country: "england", planitName: "Shepway", site: "https://folkestonehythedc.my.site.com/PR3", page: "/s/be-register-view?c__r=Arcus_BE_Public_Register", record: "/s/detail/" },
+  { id: "haringey", country: "england", planitName: "Haringey", site: "https://londonboroughofharingey.my.site.com/pr", page: "/s/register-view?c__r=Arcus_BE_Public_Register", record: "/s/planning-application/" },
+  { id: "havant", country: "england", planitName: "Havant", site: "https://service.havant.gov.uk/pr", page: "/s/register-view?c__r=Arcus_BE_Public_Register", record: "/s/detail/" },
+  { id: "manchester", country: "england", planitName: "Manchester", site: "https://arcusbe.manchester.gov.uk/pr", page: "/s/register-view?c__r=Arcus_BE_Public_Register", record: "/s/detail/" },
+  { id: "reading", country: "england", planitName: "Reading", site: "https://publicregister.reading.gov.uk/pr", page: "/s/register-view?c__r=Arcus_BE_Public_Register", record: "/s/detail/" },
+  { id: "rochdale", country: "england", planitName: "Rochdale", site: "https://account.rochdale.gov.uk/pr", page: "/s/register-view?c__r=Arcus_BE_Public_Register", record: "/s/detail/" },
+  { id: "salford", country: "england", planitName: "Salford", site: "https://salfordcitycouncil.my.site.com/pr", page: "/s/register-view?c__r=Arcus_BE_Public_Register", record: "/s/detail/" },
 ];
+
+/** Whether the register's robots.txt lets the pipeline read the page and the data address a read uses. */
+export async function arcusPermission(a: ArcusAuthority): Promise<Permission> {
+  let answer: Permission = "allowed";
+  for (const url of [`${a.site}${a.page}`, `${a.site}/s/sfsites/aura`]) {
+    const p = await permission(url);
+    if (p === "closed") return "closed";
+    if (p === "unknown") answer = "unknown";
+  }
+  return answer;
+}
 
 const DAY = 86_400_000;
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -190,12 +226,19 @@ export const arcusJob: Job = {
       sources: [{ table: "planning_applications" }, { table: "pipeline_state", where: "key = 'planning-coverage'", expr: "value::text" }],
     },
   ],
-  description: "Planning applications read directly from Anglesey's, Wrexham's and Carmarthenshire's registers",
+  description: "Planning applications read directly from councils' Arcus registers, where robots.txt allows",
   async run(ctx) {
     const only = argString(ctx.args, "authority");
+    const country = argString(ctx.args, "country");
     const problems: string[] = [];
     const started = (await ctx.getState<Record<string, string>>("arcus-started")) ?? {};
-    for (const a of ARCUS_AUTHORITIES.filter((x) => !only || x.id === only)) {
+    for (const a of ARCUS_AUTHORITIES.filter((x) => (!only || x.id === only) && (!country || x.country === country))) {
+      const may = await arcusPermission(a);
+      if (may !== "allowed") {
+        ctx.log(`${a.id}: left alone, its robots.txt ${may === "closed" ? "asks us to stay out" : "couldn't be read"}`);
+        ctx.count("left alone (robots.txt)", 1);
+        continue;
+      }
       const firstRun = !started[a.id] || ctx.args.restart === true;
       const got = await readAuthority(ctx, a, firstRun, problems);
       if (!got) continue;
