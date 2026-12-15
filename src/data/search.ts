@@ -185,27 +185,32 @@ export interface WeekMeeting {
 }
 
 /**
- * Full Council and Cabinet meetings in the next seven days whose agenda is
- * out, soonest first, one a council. Read lean (a few agenda titles each), as
- * hundreds of councils meet in a week.
+ * Full Council and Cabinet meetings in the next seven days, one a council,
+ * each with its first items on a subject (housing, schools, the budget).
+ * Prayers, announcements and public questions say nothing about a meeting,
+ * so only items the index files under a topic are shown, and a meeting with
+ * none is left out.
  */
 export async function weekAheadAcross(limit = 10): Promise<WeekMeeting[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("meetings");
   const today = ukToday();
-  const list = await rows<Omit<WeekMeeting, "items"> & { agenda: string[] }>(sql`
+  const list = await rows<Omit<WeekMeeting, "items"> & { agenda: string[]; n: number }>(sql`
+    with per as (
+      select i.council_id, i.meeting_id, count(*)::int as n, (array_agg(i.title order by i.agenda_item_id))[1:6] as agenda
+      from search_items i
+      where i.date >= ${today} and i.date < ${today}::date + 7 and i.committee_kind in ('council', 'cabinet')
+        and cardinality(i.topics) > 0 and not (i.topics <@ array['council-running']::text[])
+        and i.title !~* ${ROUTINE_TITLE_SQL}
+      group by i.council_id, i.meeting_id
+    )
     select distinct on (m.council_id) m.council_id as "councilId", m.id as "meetingId", m.date::text as date,
-      m.start_time as "startTime", c.name_en as "committeeEn", c.name_cy as "committeeCy", c.kind,
-      coalesce((select array_agg(x.title order by x.seq) from (
-        select a.title, a.seq from agenda_items a
-        where a.council_id = m.council_id and a.meeting_id = m.id and a.title !~* ${ROUTINE_TITLE_SQL}
-        order by a.seq limit 12) x), '{}') as agenda
-    from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
-    where m.date >= ${today} and m.date < ${today}::date + 7 and not m.cancelled
-      and c.kind in ('council', 'cabinet')
-      and exists (select 1 from agenda_items a where a.council_id = m.council_id and a.meeting_id = m.id
-        and a.title !~* ${ROUTINE_TITLE_SQL})
+      m.start_time as "startTime", c.name_en as "committeeEn", c.name_cy as "committeeCy", c.kind, p.agenda, p.n
+    from per p
+      join meetings m on m.council_id = p.council_id and m.id = p.meeting_id
+      join committees c on c.council_id = m.council_id and c.id = m.committee_id
+    where not m.cancelled
     order by m.council_id, m.date, m.start_time nulls last
   `);
   const ready = list
@@ -222,7 +227,7 @@ export async function weekAheadAcross(limit = 10): Promise<WeekMeeting[]> {
     .flatMap((d) =>
       days
         .get(d)!
-        .sort((a, b) => b.items.length - a.items.length || a.councilId.localeCompare(b.councilId))
+        .sort((a, b) => b.n - a.n || a.councilId.localeCompare(b.councilId))
         .slice(0, perDay),
     )
     .slice(0, limit);
