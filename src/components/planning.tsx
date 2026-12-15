@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { SplitBar } from "@/components/charts";
 import { FilterGroup, Pagination } from "@/components/pagination";
-import { authorityStats, listApplications, PLANNING_PAGE, type ApplicationRow, type PlanningFilter } from "@/data/planning";
+import { authorityGlance, authorityStats, listApplications, PLANNING_PAGE, type ApplicationRow, type PlanningFilter } from "@/data/planning";
 import { href, type Locale } from "@/i18n/config";
-import { formatDate } from "@/i18n/format";
+import { formatDate, formatNumber } from "@/i18n/format";
 import { planningMessages } from "@/i18n/messages/planning";
 import type { PlanningStatus } from "@/lib/planning-status";
 
@@ -124,9 +125,10 @@ export async function ApplicationList({
 }
 
 /** The four stages of a planning application, as a numbered strip. */
-export function Stages({ locale, current }: { locale: Locale; current?: 0 | 1 | 2 | 3 }) {
+export function Stages({ locale, current, nation = "wales" }: { locale: Locale; current?: 0 | 1 | 2 | 3; nation?: "wales" | "england" }) {
   const t = planningMessages[locale];
-  const stages = [t.stages.received, t.stages.consultation, t.stages.decision, t.stages.after];
+  // Who hears an appeal differs by nation.
+  const stages = [t.stages.received, t.stages.consultation, t.stages.decision, nation === "england" ? t.stages.afterEngland : t.stages.after];
   return (
     <ol className="grid gap-4 md:grid-cols-4">
       {stages.map((s, i) => {
@@ -153,5 +155,28 @@ export function Stages({ locale, current }: { locale: Locale; current?: 0 | 1 | 
         );
       })}
     </ol>
+  );
+}
+
+/** An authority's last six months in one sentence and one bar, above its list of applications. */
+export async function PlanningGlance({ locale, authority, name }: { locale: Locale; authority: string; name: string }) {
+  const g = await authorityGlance(authority);
+  if (!g) return null;
+  const t = planningMessages[locale].glance;
+  const n = (v: number) => formatNumber(locale, v);
+  return (
+    <div className="mb-8 max-w-[52rem]">
+      <p className="max-w-[62ch] text-read">{t.sentence.replace("{name}", name).replace("{received}", n(g.received)).replace("{waiting}", n(g.waiting))}</p>
+      <div className="mt-4">
+        <SplitBar
+          parts={[
+            { key: "approved", label: t.approved, value: g.approved, text: n(g.approved) },
+            { key: "refused", label: t.refused, value: g.refused, text: n(g.refused) },
+            { key: "waiting", label: t.waiting, value: g.waiting, text: n(g.waiting) },
+          ]}
+        />
+      </div>
+      {g.rest > 0 ? <p className="mt-3 text-small text-ink-2">{t.rest.replace("{n}", n(g.rest))}</p> : null}
+    </div>
   );
 }

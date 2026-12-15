@@ -19,7 +19,7 @@ import type { Application } from "../sources/planit";
 import { idoxAppState, idoxAppType, postcodeIn } from "../sources/idox";
 import { ARCUS_FIELDS, ARCUS_OBJECT, arcusQuery, arcusRecords, auraBody, auraContext, onOrAfter, type ArcusRecord, type AuraContext, type AuraReply } from "../sources/arcus";
 import { sql } from "drizzle-orm";
-import { locate } from "./idox";
+import { locate, UK_BOX, WALES_BOX } from "./idox";
 import { saveApplications } from "./planning";
 
 interface ArcusAuthority {
@@ -262,7 +262,7 @@ export const arcusJob: Job = {
         }
         ctx.count(`${a.id} closed without outcome`, closed.length);
       }
-      await locate(ctx, got.apps);
+      await locate(ctx, got.apps, a.country === "england" ? UK_BOX : WALES_BOX);
       await saveApplications(ctx, got.apps, { fill: true });
       if (firstRun && got.apps.length) {
         const coverage = (await ctx.getState<Record<string, string>>("planning-coverage")) ?? {};
