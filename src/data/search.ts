@@ -127,6 +127,86 @@ export async function latestItems(f: ItemFilter & { page?: number; limit?: numbe
   return { rows: list, total: count?.n ?? 0 };
 }
 
+/**
+ * The home page's lead: what councils decided in the last fortnight, in plain
+ * words. One item a council, so one long meeting or one busy council doesn't
+ * fill the list. Full Council and Cabinet come before scrutiny and planning,
+ * and business on a subject (housing, schools, the budget) before the running
+ * of the council itself. Only items with a plain summary, never raw minutes.
+ */
+export async function recentDecisionsAcross(limit = 8): Promise<ItemRow[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("meetings");
+  const today = ukToday();
+  return rows<ItemRow>(sql`
+    with ranked as (
+      select i.*,
+        case when i.committee_kind in ('council', 'cabinet') then 0 else 1 end as kind_rank,
+        row_number() over (
+          partition by i.council_id
+          order by
+            case when i.committee_kind in ('council', 'cabinet') then 0 else 1 end,
+            case when i.topics <@ array['council-running']::text[] then 1 else 0 end,
+            i.date desc, i.meeting_id desc, i.agenda_item_id
+        ) as rn
+      from search_items i
+      where i.date <= ${today} and i.date > ${today}::date - 14
+        and i.committee_kind in ('council', 'cabinet', 'scrutiny', 'planning')
+        and coalesce(i.headline_en, '') <> '' and coalesce(i.decided_en, '') <> ''
+        and i.title !~* ${ROUTINE_TITLE_SQL}
+    )
+    select ${ITEM_COLUMNS} from ranked i ${ITEM_JOINS}
+    where i.rn = 1
+    order by i.kind_rank, i.date desc, i.council_id
+    limit ${limit}
+  `);
+}
+
+export interface WeekMeeting {
+  councilId: string;
+  meetingId: number;
+  date: string;
+  startTime: string | null;
+  committeeEn: string;
+  committeeCy: string | null;
+  kind: CommitteeKind;
+  /** The first items of business, routine ones left out. */
+  items: string[];
+}
+
+/**
+ * Full Council and Cabinet meetings in the next seven days whose agenda is
+ * out, soonest first, one a council. Read lean (a few agenda titles each), as
+ * hundreds of councils meet in a week.
+ */
+export async function weekAheadAcross(limit = 10): Promise<WeekMeeting[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("meetings");
+  const today = ukToday();
+  const list = await rows<Omit<WeekMeeting, "items"> & { agenda: string[] }>(sql`
+    select distinct on (m.council_id) m.council_id as "councilId", m.id as "meetingId", m.date::text as date,
+      m.start_time as "startTime", c.name_en as "committeeEn", c.name_cy as "committeeCy", c.kind,
+      coalesce((select array_agg(x.title order by x.seq) from (
+        select a.title, a.seq from agenda_items a
+        where a.council_id = m.council_id and a.meeting_id = m.id and a.title !~* ${ROUTINE_TITLE_SQL}
+        order by a.seq limit 3) x), '{}') as agenda
+    from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
+    where m.date >= ${today} and m.date < ${today}::date + 7 and not m.cancelled
+      and c.kind in ('council', 'cabinet')
+      and exists (select 1 from agenda_items a where a.council_id = m.council_id and a.meeting_id = m.id
+        and a.title !~* ${ROUTINE_TITLE_SQL})
+    order by m.council_id, m.date, m.start_time nulls last
+  `);
+  return list
+    .filter((m) => !isNotAMeeting(m.committeeEn))
+    .map(({ agenda, ...m }) => ({ ...m, items: agenda.filter((t) => !isRoutineItem(t)).map(tidyTitle) }))
+    .filter((m) => m.items.length)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? "99").localeCompare(b.startTime ?? "99") || a.councilId.localeCompare(b.councilId))
+    .slice(0, limit);
+}
+
 export interface TopicStat {
   topic: string;
   items: number;

@@ -17,7 +17,7 @@ import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi } from "@/components/outside";
 import { BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { councilCabinet } from "@/data/cabinets";
-import { councilFacts, hasMeetings, recentlySummarised, upcomingMeetings } from "@/data/council";
+import { comingUp, councilFacts, hasMeetings, recentlyDecided } from "@/data/council";
 import { forwardPlanCoverage } from "@/data/forward-plans";
 import { href, type Locale } from "@/i18n/config";
 import { formatNumber } from "@/i18n/format";
@@ -32,6 +32,9 @@ import { Chamber, chamberGroups } from "@/components/chamber";
 import { graphicsMessages } from "@/i18n/messages/graphics";
 import { seatsNow } from "@/data/elections";
 import { electionFor } from "@data/curated/elections";
+import { largestGroup } from "@/lib/largest-group";
+import { partyName } from "@/lib/parties";
+import { ukMessages } from "@/i18n/messages/uk";
 
 type Params = Promise<{ council: string }>;
 
@@ -94,6 +97,9 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
           <OfficialLink c={c} text={t.officialSite} />
         </p>
       )}
+      <Suspense fallback={null}>
+        <RunsLine locale={locale} councilId={c.id} />
+      </Suspense>
     </PageHeader>
   );
 }
@@ -108,6 +114,38 @@ async function Seats({ locale, params }: { locale: Locale; params: Params }) {
     <Section id="chamber" icon="council" title={graphicsMessages[locale].chamber.title} className="border-t border-rule">
       <Chamber locale={locale} name={councilName(locale, c)} groups={groups} />
     </Section>
+  );
+}
+
+/**
+ * Who runs the council, in a line: the largest group among its current
+ * councillors and whether it has a majority, then the leader. Both from the
+ * council's own records; each part is left out when they don't give it.
+ */
+async function RunsLine({ locale, councilId }: { locale: Locale; councilId: string }) {
+  const t = ukMessages[locale].council;
+  const [seats, cabinet] = await Promise.all([seatsNow(), councilCabinet(councilId)]);
+  const top = largestGroup(rowsFor(seats, councilId));
+  const leader = cabinet?.leaderKnown ? cabinet.members.find((m) => m.role === "leader") : undefined;
+  if (!top && !leader) return null;
+  const group = !top
+    ? null
+    : (top.partyId === "ind" ? (top.majority ? t.indMajority : t.indLargest) : top.majority ? t.groupMajority : t.groupLargest)
+        .replace("{party}", partyName(locale, top.partyId, top.label))
+        .replace("{n}", formatNumber(locale, top.seats))
+        .replace("{total}", formatNumber(locale, top.total));
+  const leaderParty = leader && (leader.partyId || leader.partyLabel) ? partyName(locale, leader.partyId, leader.partyLabel) : null;
+  return (
+    <p className="mt-2 max-w-[62ch] text-small">
+      {group}
+      {group && leader ? " " : ""}
+      {leader ? (
+        <>
+          {t.leaderIs} <Link href={href(locale, `/${councilId}/councillors/${leader.councillorId}`)}>{leader.name}</Link>
+          {leaderParty ? ` (${leaderParty})` : ""}.
+        </>
+      ) : null}
+    </p>
   );
 }
 
@@ -149,7 +187,7 @@ async function WhoAndWhat({ locale, params }: { locale: Locale; params: Params }
 async function Body({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
   const t = councilMessages[locale].overview;
-  const [upcoming, recent, loadedMeetings] = await Promise.all([upcomingMeetings(c.id, 6), recentlySummarised(c.id, 8), hasMeetings(c.id)]);
+  const [upcoming, recent, loadedMeetings] = await Promise.all([comingUp(c.id, 6), recentlyDecided(c.id, 8), hasMeetings(c.id)]);
   return (
     <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <Section id="recent" icon="decisions" title={t.recent} className="border-t border-rule">
