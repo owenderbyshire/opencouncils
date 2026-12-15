@@ -3,10 +3,11 @@ import { committeeName } from "@/lib/committees";
 import Link from "next/link";
 import { Suspense } from "react";
 import { FilterForm } from "@/components/filter-form";
+import { Fortnight } from "@/components/fortnight";
 import { ItemRowView } from "@/components/item-row";
 import { PageHeader, Section } from "@/components/page-header";
 import { Pagination, queryString } from "@/components/pagination";
-import { ListSkeleton } from "@/components/skeleton";
+import { BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { PAGE_SIZE } from "@/data/db";
 import { latestItems, MAIN_KINDS, mainMeetingsAhead, type MainKind } from "@/data/search";
 import { href, type Locale } from "@/i18n/config";
@@ -15,6 +16,7 @@ import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { forwardPlanMessages } from "@/i18n/messages/forward-plans";
 import { Rich } from "@/i18n/rich";
+import { ukMessages } from "@/i18n/messages/uk";
 import { walesMessages } from "@/i18n/messages/wales";
 import { getLocale } from "@/i18n/server";
 import { councilConfig, councilShort, liveCouncil } from "@/lib/councils";
@@ -57,6 +59,8 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
   const topicRaw = param(sp, "topic");
   const topic = topicRaw && TOPIC_BY_SLUG.has(topicRaw) ? topicRaw : undefined;
   const decided = param(sp, "decided") === "1";
+  // The list opens on what was decided, in plain words. Every agenda line, raw, is one tap away.
+  const all = param(sp, "all") === "1";
   const page = pageParam(sp);
   const kind = oneOf(sp, "kind", MAIN_KINDS);
   const period = oneOf(sp, "period", ["month"] as const) ?? "week";
@@ -67,6 +71,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
       council,
       topic: view === "business" ? topic : undefined,
       decided: decided ? "1" : undefined,
+      all: view === "business" && all ? "1" : undefined,
       kind: view === "coming" ? kind : undefined,
       period: view === "coming" && period === "month" ? "month" : undefined,
       ...o,
@@ -97,13 +102,14 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
           hidden={{
             view: view === "business" ? undefined : view,
             decided: decided ? "1" : undefined,
+            all: view === "business" && all ? "1" : undefined,
             kind: view === "coming" ? kind : undefined,
             period: view === "coming" && period === "month" ? "month" : undefined,
           }}
         />
       </div>
       {view === "business" ? (
-        <Business locale={locale} council={council} topic={topic} decided={decided} page={page} link={link} />
+        <Business locale={locale} council={council} topic={topic} decided={decided} all={all} page={page} link={link} />
       ) : (
         <Coming locale={locale} council={council} kind={kind} period={period} link={link} />
       )}
@@ -116,6 +122,7 @@ async function Business({
   council,
   topic,
   decided,
+  all,
   page,
   link,
 }: {
@@ -123,32 +130,46 @@ async function Business({
   council?: string;
   topic?: string;
   decided: boolean;
+  all: boolean;
   page: number;
   link: (o: Record<string, string | undefined>) => string;
 }) {
   const t = walesMessages[locale].latest;
-  const { rows, total } = await latestItems({ council, topic, decidedOnly: decided, noRoutine: true, page });
+  const { rows, total } = await latestItems({ council, topic, decidedOnly: decided, plainOnly: !all, noRoutine: true, page });
   return (
+    <>
+      {!council && !topic && !all && page === 1 ? (
+        <Section id="fortnight" icon="latest" title={ukMessages[locale].home.fortnightTitle} className="mt-6 border-t border-rule">
+          <div className="max-w-[44rem]">
+            <Suspense fallback={<BlockSkeleton />}>
+              <Fortnight locale={locale} />
+            </Suspense>
+          </div>
+        </Section>
+      ) : null}
     <Section
       id="business"
-      title={t.business}
+      title={all ? t.allItems : t.business}
       className="mt-6 border-t border-rule"
       aside={
         <span className="flex gap-2 text-small">
-          <Link href={link({ decided: undefined })} className="chip" aria-current={!decided ? "page" : undefined} scroll={false}>
-            {t.allItems}
+          <Link href={link({ all: undefined, decided: undefined })} className="chip" aria-current={!all ? "page" : undefined} scroll={false}>
+            {t.plain}
           </Link>
-          <Link href={link({ decided: "1" })} className="chip" aria-current={decided ? "page" : undefined} scroll={false}>
-            {t.decidedOnly}
+          <Link href={link({ all: "1", decided: undefined })} className="chip" aria-current={all ? "page" : undefined} scroll={false}>
+            {t.allItems}
           </Link>
         </span>
       }
     >
-      <p className="-mt-2 mb-2 text-small text-ink-2 num">{total === 1 ? t.countOne : t.count.replace("{n}", formatNumber(locale, total))}</p>
+      <p className="-mt-2 mb-2 text-small text-ink-2 num">
+        {total === 1 ? t.countOne : t.count.replace("{n}", formatNumber(locale, total))}
+        {all ? "" : `. ${ukMessages[locale].home.recentAi}`}
+      </p>
       {rows.length ? (
         <div className="rows">
           {rows.map((r) => (
-            <ItemRowView key={`${r.councilId}-${r.agendaItemId}`} locale={locale} row={r} showCouncil={!council} />
+            <ItemRowView key={`${r.councilId}-${r.agendaItemId}`} locale={locale} row={r} showCouncil={!council} brief={!all} />
           ))}
         </div>
       ) : (
@@ -160,9 +181,10 @@ async function Business({
         page={page}
         total={total}
         pageSize={PAGE_SIZE}
-        params={{ council, topic, decided: decided ? "1" : undefined }}
+        params={{ council, topic, decided: decided ? "1" : undefined, all: all ? "1" : undefined }}
       />
     </Section>
+    </>
   );
 }
 

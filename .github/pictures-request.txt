@@ -1,16 +1,8 @@
 # Pages to picture (see scripts/pictures.mjs). Changing this file on a working branch starts the Pictures run.
-https://opencouncils-git-claude-project-thread-53s68x-datblygu.vercel.app
-/
-/manchester
-/birmingham
-/city-of-edinburgh
-/belfast
-/cardiff
-/sheffield
-/kent
-/cornwall
-/anglesey
 https://www.opencouncils.com
-/
+/cabinets
+/cabinets?topic=housing
+/cabinets?council=manchester
+/topics/housing
 /manchester
-/city-of-edinburgh
+/cardiff

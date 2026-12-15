@@ -49,6 +49,7 @@ function navItems(locale: Locale) {
 /** Each sidebar link's icon, from the family's line set. */
 const NAV_ICONS: Record<string, IconName> = {
   "/councils": "council",
+  "/cabinets": "party",
   "/reorganisation": "compare",
   "/find": "find",
   "/#councils": "council",
