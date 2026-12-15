@@ -1,0 +1,52 @@
+# Pictures of live pages, or of a preview, for review before a change is merged: each page at desktop and phone
+# width, with its text. Started by changing .github/pictures-request.txt on a working branch (or by hand). The
+# pictures go to the branch review-runs/<run id>, which is deleted after three days. No secrets and no database:
+# the pages are opened signed out, as any visitor's browser would open them (scripts/pictures.mjs).
+name: Pictures
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/pictures-request.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pictures-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install a browser
+        run: |
+          npm install --prefix /tmp/pw playwright@1.49.1
+          cd /tmp/pw && npx playwright install --with-deps chromium
+      - name: Take the pictures
+        env:
+          PLAYWRIGHT_FROM: /tmp/pw/node_modules/playwright/index.js
+        run: node scripts/pictures.mjs .github/pictures-request.txt /tmp/review-out
+      - name: Publish to review-runs/${{ github.run_id }}
+        run: |
+          cd /tmp/review-out
+          git init -q -b review
+          git add -A
+          git -c user.name="pictures" -c user.email="pictures@users.noreply.github.com" commit -qm "Pictures from run ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/review-runs/${{ github.run_id }}
+      - name: Delete pictures older than three days
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cutoff=$(date -u -d '3 days ago' +%s)
+          gh api "repos/${{ github.repository }}/git/matching-refs/heads/review-runs/" --jq '.[] | "\(.ref) \(.object.sha)"' | while read -r ref sha; do
+            when=$(gh api "repos/${{ github.repository }}/git/commits/$sha" --jq '.committer.date')
+            if [ "$(date -u -d "$when" +%s)" -lt "$cutoff" ]; then gh api -X DELETE "repos/${{ github.repository }}/git/${ref}" || true; fi
+          done
