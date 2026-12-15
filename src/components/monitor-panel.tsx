@@ -123,7 +123,9 @@ export function MonitorPanel({
         <div className="mt-6 space-y-6">
           <p className="max-w-[62ch]">
             {(live.status === "granted"
-              ? m.grantedLine
+              ? live.source === "edau"
+                ? m.edauLine
+                : m.grantedLine
               : live.status === "cancelled"
                 ? m.cancelledLine
                 : live.status === "past_due"

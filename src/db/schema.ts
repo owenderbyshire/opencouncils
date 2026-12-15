@@ -477,6 +477,8 @@ export const monitors = pgTable(
     status: text("status").notNull().default("active"), // active | past_due | cancelled | granted
     stripeCustomerId: text("stripe_customer_id"),
     stripeSubscriptionId: text("stripe_subscription_id"),
+    /** "edau" for a monitor included with an Edau UK plan (src/lib/edau-members.ts); null for Stripe or a hand grant. */
+    source: text("source"),
     /** Paid up to this moment. For a monitor given by hand, when it ends (null: no end). */
     paidUntil: ts("paid_until"),
     createdAt: ts("created_at").notNull().defaultNow(),
