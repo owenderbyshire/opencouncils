@@ -34,6 +34,8 @@ describe("agenda items", () => {
       "Recommendations to Council",
       "Cabinet Key Decisions",
       "Questions from Members of the Public to Cabinet",
+      "Any items which the Chair has decided are urgent (Part I)",
+      "To receive declarations of interest and the nature of such interests under the Council's Code of Conduct",
     ])
       expect(isRoutineItem(t), t).toBe(true);
     for (const t of [
