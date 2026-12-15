@@ -1,0 +1,161 @@
+https://opencouncil.wales/data
+
+Skip to content
+OpenCouncil
+
+What Wales's 22 councils decide
+
+Councils
+Find your councillors
+All 22 councils
+Council services across Wales
+Compare councils
+Councillors by party
+Decisions
+Latest business
+Topics
+Search
+Planning
+Planning applications
+Planning decisions by authority
+Local development plans
+Have your say
+Council elections 2027
+Consultations
+Alerts and weekly email
+How councils work
+About
+About OpenCouncil
+Open data
+Cymraeg
+Dark mode
+
+Beta OpenCouncil reads the councils' own data every day, but if something looks wrong please tell us at feedback@datblygu.cymru.
+
+Search every council
+Open data
+Everything OpenCouncil collects is free to download: meetings, decisions, councillors, planning applications and consultations from all 22 councils. The licence below says what you may reuse.
+
+Edau puts council records beside Senedd records, contracts and other public bodies, so you can follow a subject across all of them. See Edau's plans
+
+Download
+
+Spreadsheet files (CSV) of the latest records. Each file opens in Excel, Numbers or Google Sheets.
+
+The 22 councils, with links to their sites
+The latest 1,000 decisions across Wales
+The latest 1,000 planning applications
+Consultations, open and recently closed
+Who holds what: every council's leader, Cabinet members and committee chairs
+Decisions councils have said they plan to take
+For one council
+
+Choose a council for its meetings, councillors and committees.
+
+Anglesey	Meetings	Councillors	Committees
+Blaenau Gwent	Meetings	Councillors	Committees
+Bridgend	Meetings	Councillors	Committees
+Caerphilly	Meetings	Councillors	Committees
+Cardiff	Meetings	Councillors	Committees
+Carmarthenshire	Meetings	Councillors	Committees
+Ceredigion	Meetings	Councillors	Committees
+Conwy	Meetings	Councillors	Committees
+Denbighshire	Meetings	Councillors	Committees
+Flintshire	Meetings	Councillors	Committees
+Gwynedd	Meetings	Councillors	Committees
+Merthyr Tydfil	Meetings	Councillors	Committees
+Monmouthshire	Meetings	Councillors	Committees
+Neath Port Talbot	Meetings	Councillors	Committees
+Newport	Meetings	Councillors	Committees
+Pembrokeshire	Meetings	Councillors	Committees
+Powys	Meetings	Councillors	Committees
+Rhondda Cynon Taf	Meetings	Councillors	Committees
+Swansea	Meetings	Councillors	Committees
+Torfaen	Meetings	Councillors	Committees
+Vale of Glamorgan	Meetings	Councillors	Committees
+Wrexham	Meetings	Councillors	Committees
+API
+
+A read-only web API that returns JSON. No key or sign-up needed. Lists come 100 rows a page (up to 1,000 with ?size=1000); add ?format=csv for a spreadsheet instead.
+
+Address	What it gives
+/api/v1/councils	The 22 councils
+/api/v1/councils/cardiff/meetings?from=2026-01-01	A council's meetings, newest first
+/api/v1/councils/cardiff/meetings/{id}	One meeting: agenda, minutes, recorded decisions, papers, attendance and summary
+/api/v1/councils/cardiff/councillors	A council's councillors, current and former
+/api/v1/councils/cardiff/councillors/{id}	One councillor: the committees they sit on and their role there, and declarations of interest read from the minutes by AI
+/api/v1/councils/cardiff/committees	A council's committees
+/api/v1/decisions?council=cardiff&topic=housing	Recorded and summarised decisions, by council and topic
+/api/v1/planning?authority=cardiff&from=2026-09-01	Planning applications by authority
+/api/v1/planning?changedSince=2026-11-01	Planning applications changed since a date or time, for keeping a copy up to date
+/api/v1/planning/coverage	The 25 planning authorities: how many applications are held for each, from when, and the newest received
+/api/v1/consultations	Consultations
+/api/v1/cabinets?council=cardiff&topic=housing	Leaders, Cabinet members with their portfolios, and committee chairs, by council and topic
+/api/v1/planned-decisions?council=swansea&executive=1	Decisions councils plan to take, from their published lists; executive=1 keeps the Cabinet's
+/api/v1/planned-decisions/coverage	Which councils' lists of planned decisions can be read, and when each last was
+Licence
+
+Council records are public sector information, published under the Open Government Licence v3.0. The plain-language summaries are written by OpenCouncil with the help of AI and are free to reuse. Please credit "OpenCouncil" and link to the page the data came from. Planning applications are collected by UK PlanIt from each authority's register; no licence is stated for them, so they are All rights reserved.
+
+Fair use
+
+Responses are cached for 15 minutes, so there's no need to ask more often. If you plan to download everything regularly, or you build something with it, we'd like to hear about it: get in touch.
+
+Accuracy
+
+Every record comes from a council's own published papers and links back to them. Councils sometimes correct their papers; the data follows within a day. Summaries can contain mistakes, so check anything important against the minutes.
+
+OpenCouncil
+
+OpenCouncil is an independent project. It is not run or endorsed by any council or by the Welsh Government.
+
+Contains public sector information licensed under the Open Government Licence v3.0. Other content: All rights reserved, except where the open data page says otherwise.
+
+Get email alerts
+About OpenCouncil
+Contact
+Wales this week, in your inbox
+
+A free email every Monday: what happened in Welsh public life, checked against the records.
+
+Email address
+Sign me up
+Leave this empty
+
+Edau, run by Datblygu Cymru, sends it. Your address is used for this email only, and every email has a link to stop it. Privacy notice
+
+Edau
+
+Follow anything across every source
+
+Senedd
+Councils
+Contracts
+Charities
+Public bodies
+
+See Edau's plans
+
+Following Westminster, Holyrood and Stormont too? See Edau UK
+
+Part of the Edau family
+OpenSenedd
+What the Senedd debates and decides
+OpenCouncil
+What Wales's 22 councils decide
+OpenCharity
+Every charity in Wales
+OpenEconomy
+The Welsh economy in figures
+OpenHealth
+How the NHS in Wales is doing
+OpenTransport
+How transport in Wales is doing
+OpenEducation
+Every school and college in Wales
+OpenNature
+The state of nature in Wales, on a map
+
+Data from Edau, Datblygu Cymru's store of Welsh public data.
+
+Published by Datblygu Cymru.

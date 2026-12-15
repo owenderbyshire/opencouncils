@@ -1,0 +1,135 @@
+https://opencouncil.wales/compare
+
+Skip to content
+OpenCouncil
+
+What Wales's 22 councils decide
+
+Councils
+Find your councillors
+All 22 councils
+Council services across Wales
+Compare councils
+Councillors by party
+Decisions
+Latest business
+Topics
+Search
+Planning
+Planning applications
+Planning decisions by authority
+Local development plans
+Have your say
+Council elections 2027
+Consultations
+Alerts and weekly email
+How councils work
+About
+About OpenCouncil
+Open data
+Cymraeg
+Dark mode
+
+Beta OpenCouncil reads the councils' own data every day, but if something looks wrong please tell us at feedback@datblygu.cymru.
+
+Search every council
+Councils compared
+How Wales's councils compare: how busy and well attended their meetings are, and what kind of places they serve. Select a column heading to sort.
+
+One decision, every council: Council tax 2026-27, Visitor levy, Second homes premium
+
+Council	Councillors	Meetings	Attendance	Band D council tax	Budget per person	Welsh speakers	Most deprived	Rural
+Anglesey	35	78	82%	£2,261	£3,637	55%	5%	80%
+Blaenau Gwent	33	83	83%	£2,531	£3,641	6%	20%	9%
+Bridgend	51	102	87%	£2,478	£3,383	9%	7%	20%
+Caerphilly	69	298	74%	£2,083	£3,327	10%	11%	20%
+Cardiff	79	176	88%	£2,013	£3,159	12%	17%	2%
+Carmarthenshire	75	249	84%	£2,351	£3,360	40%	5%	49%
+Ceredigion	38	91	86%	£2,419	£3,541	46%	2%	76%
+Conwy	55	121	85%	£2,473	£3,406	26%	6%	27%
+Denbighshire	48	86	87%	£2,339	£3,644	23%	12%	52%
+Flintshire	66	132	83%	£2,376	£3,060	12%	7%	29%
+Gwynedd	69	166	85%	£2,469	£3,853	65%	4%	79%
+Merthyr Tydfil	30	89	86%	£2,594	£3,661	9%	17%	8%
+Monmouthshire	46	174	91%	£2,416	£2,888	9%	0%	47%
+Neath Port Talbot	60	224	81%	£2,541	£3,715	14%	17%	23%
+Newport	51	218	77%	£2,088	£3,409	8%	18%	12%
+Pembrokeshire	60	205	87%	£2,166	£3,198	18%	6%	76%
+Powys	68	283	84%	£2,352	£3,391	16%	1%	87%
+Rhondda Cynon Taf	74	153	85%	£2,289	£3,588	12%	13%	6%
+Swansea	75	207	79%	£2,238	£3,380	11%	13%	13%
+Torfaen	40	151	67%	£2,156	£3,330	8%	8%	8%
+Vale of Glamorgan	53	114	–	£2,232	£3,140	11%	9%	17%
+Wrexham	56	107	78%	£2,309	£3,069	12%	5%	32%
+What the columns mean
+Councillors
+Councillors on the council now.
+Meetings
+Meetings held in the last 12 months. Shown only where OpenCouncil holds the council's meetings for the whole year.
+Attendance
+Of the meetings councillors were expected at as members in the last 12 months, the share they attended. Sending a substitute counts as an absence; attending as someone else's substitute isn't counted. Not shown for the Vale of Glamorgan, whose minutes don't record absences. Councils record attendance in different ways, so small differences mean little.
+Band D council tax
+Average Band D council tax this year, including the police and community councils. StatsWales. Read via Edau.
+Budget per person
+What the council plans to spend on its services this year, per person living in the area. StatsWales. Read via Edau.
+Welsh speakers
+Average share of people aged 3 and over able to speak Welsh across the area's neighbourhoods, Census 2021. This can differ from the council-wide census figure by up to a point.
+Most deprived
+Share of the area's neighbourhoods among the 10% most deprived in Wales (Welsh Index of Multiple Deprivation 2025). One in ten would be average.
+Rural
+Share of neighbourhoods classed as rural in the ONS 2021 Rural Urban Classification: rural towns and their fringes, villages, hamlets and open countryside.
+
+OpenCouncil
+
+OpenCouncil is an independent project. It is not run or endorsed by any council or by the Welsh Government.
+
+Contains public sector information licensed under the Open Government Licence v3.0. Other content: All rights reserved, except where the open data page says otherwise.
+
+Get email alerts
+About OpenCouncil
+Contact
+Wales this week, in your inbox
+
+A free email every Monday: what happened in Welsh public life, checked against the records.
+
+Email address
+Sign me up
+Leave this empty
+
+Edau, run by Datblygu Cymru, sends it. Your address is used for this email only, and every email has a link to stop it. Privacy notice
+
+Edau
+
+Follow anything across every source
+
+Senedd
+Councils
+Contracts
+Charities
+Public bodies
+
+See Edau's plans
+
+Following Westminster, Holyrood and Stormont too? See Edau UK
+
+Part of the Edau family
+OpenSenedd
+What the Senedd debates and decides
+OpenCouncil
+What Wales's 22 councils decide
+OpenCharity
+Every charity in Wales
+OpenEconomy
+The Welsh economy in figures
+OpenHealth
+How the NHS in Wales is doing
+OpenTransport
+How transport in Wales is doing
+OpenEducation
+Every school and college in Wales
+OpenNature
+The state of nature in Wales, on a map
+
+Data from Edau, Datblygu Cymru's store of Welsh public data.
+
+Published by Datblygu Cymru.

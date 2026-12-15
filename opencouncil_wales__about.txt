@@ -1,0 +1,154 @@
+https://opencouncil.wales/about
+
+Skip to content
+OpenCouncil
+
+What Wales's 22 councils decide
+
+Councils
+Find your councillors
+All 22 councils
+Council services across Wales
+Compare councils
+Councillors by party
+Decisions
+Latest business
+Topics
+Search
+Planning
+Planning applications
+Planning decisions by authority
+Local development plans
+Have your say
+Council elections 2027
+Consultations
+Alerts and weekly email
+How councils work
+About
+About OpenCouncil
+Open data
+Cymraeg
+Dark mode
+
+Beta OpenCouncil reads the councils' own data every day, but if something looks wrong please tell us at feedback@datblygu.cymru.
+
+Search every council
+About OpenCouncil
+OpenCouncil makes Welsh councils' public records easy to follow. It is independent, free and run on public data.
+Where the information comes from
+
+Every council in Wales publishes its meetings, agendas, reports and minutes. Most use a system called ModernGov, which also offers the same information as open data. OpenCouncil reads that data every day.
+
+Councillors, wards, committees, meeting dates, attendance and the papers for each meeting come straight from the council. Nothing is estimated. If the council hasn't published something, OpenCouncil says so.
+
+Two things are read from pages on a council's own website instead: the posts its Cabinet members hold, where the open data doesn't give them, and its list of the decisions it plans to take. OpenCouncil reads these only where the council's website allows automated readers, and says which councils are left out.
+
+How the summaries are written
+
+Councils don't publish a word-for-word record of what is said in meetings. Instead they publish minutes: a short official record of what each meeting decided. Once the minutes are out, OpenCouncil uses AI to explain each decision and the reasons given for it in plain English and Welsh. Before then, for the main meetings, it explains what the reports on the agenda propose, and says plainly that nothing has been decided yet.
+
+The AI is given only that meeting's minutes and reports. It is told to state a decision only when the minutes record one, and every item links to the documents it was written from. Any sentence with a number or a name that can't be found in those papers is removed automatically. Summaries can still contain mistakes, so the official papers are always one click away.
+
+Summaries cover meetings of the full Council, the Cabinet, scrutiny committees and planning committees back to May 2022, where OpenCouncil holds them, and other committees' meetings from the last year. There is a monthly spending limit, so a few meetings may wait for a summary.
+
+Declarations of interest
+
+When councillors declare an interest at a meeting, the minutes record it. OpenCouncil reads those declarations from the minutes and links each one to the councillor when the name matches exactly one councillor.
+
+Which councils are covered
+
+OpenCouncil covers all 22 Welsh councils, but not every part of every council's record is complete yet. Meeting history goes back to May 2022 for some councils and only a few weeks for others. Some councils' websites block downloads of their reports, so their summaries rest on the minutes alone. Where a council's councillors or meetings haven't loaded, its pages say so.
+
+Data status
+
+When each part of the daily update last ran.
+
+Update	Last run	Result
+seed	14 Dec 2026	Completed
+committees	14 Dec 2026	Completed with gaps
+councillors	14 Dec 2026	Completed with gaps
+meetings	15 Dec 2026	Completed
+meeting-details	15 Dec 2026	Completed
+vale	15 Dec 2026	Completed with gaps
+executive-posts	15 Dec 2026	Completed with gaps
+forward-plans	15 Dec 2026	Completed with gaps
+summaries	15 Dec 2026	Completed
+welsh-fixes	15 Dec 2026	Completed
+index	15 Dec 2026	Completed
+issues	15 Dec 2026	Completed
+topic-briefs	15 Dec 2026	Completed
+council-briefs	15 Dec 2026	Completed
+council-papers	15 Dec 2026	Completed with gaps
+places	15 Dec 2026	Completed
+ldp	15 Dec 2026	Completed
+ldp-areas	15 Dec 2026	Completed
+ldp-watch	15 Dec 2026	Completed
+council-data	15 Dec 2026	Completed
+performance	15 Dec 2026	Completed
+watchdogs	15 Dec 2026	Completed
+planning-official	15 Dec 2026	Completed
+consultations	15 Dec 2026	Completed
+by-elections	15 Dec 2026	Completed
+alerts	15 Dec 2026	Completed
+digest	15 Dec 2026	Completed
+checks	15 Dec 2026	Completed with gaps
+council-status	15 Dec 2026	Completed
+probe	15 Dec 2026	Completed
+Contact
+
+Spotted a mistake, or want your council covered sooner? Email feedback@datblygu.cymru.
+
+OpenCouncil
+
+OpenCouncil is an independent project. It is not run or endorsed by any council or by the Welsh Government.
+
+Contains public sector information licensed under the Open Government Licence v3.0. Other content: All rights reserved, except where the open data page says otherwise.
+
+Get email alerts
+About OpenCouncil
+Contact
+Wales this week, in your inbox
+
+A free email every Monday: what happened in Welsh public life, checked against the records.
+
+Email address
+Sign me up
+Leave this empty
+
+Edau, run by Datblygu Cymru, sends it. Your address is used for this email only, and every email has a link to stop it. Privacy notice
+
+Edau
+
+Follow anything across every source
+
+Senedd
+Councils
+Contracts
+Charities
+Public bodies
+
+See Edau's plans
+
+Following Westminster, Holyrood and Stormont too? See Edau UK
+
+Part of the Edau family
+OpenSenedd
+What the Senedd debates and decides
+OpenCouncil
+What Wales's 22 councils decide
+OpenCharity
+Every charity in Wales
+OpenEconomy
+The Welsh economy in figures
+OpenHealth
+How the NHS in Wales is doing
+OpenTransport
+How transport in Wales is doing
+OpenEducation
+Every school and college in Wales
+OpenNature
+The state of nature in Wales, on a map
+
+Data from Edau, Datblygu Cymru's store of Welsh public data.
+
+Published by Datblygu Cymru.

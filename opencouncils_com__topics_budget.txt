@@ -1,0 +1,665 @@
+https://www.opencouncils.com/topics/budget
+
+Skip to content
+OpenCouncils
+
+Every council in the UK
+
+Councils
+All UK councils
+Find your councillors
+Councils being reorganised
+Compare councils
+Decisions
+Latest business
+Topics
+Search
+Follow
+Alerts and weekly email
+How councils work
+About
+About OpenCouncils
+Open data
+Dark mode
+
+Beta OpenCouncils reads the councils' own data every day, but if something looks wrong please tell us at feedback@datblygu.cymru.
+
+Search every council
+Topics
+Budget and council tax
+How the council raises and spends its money, including council tax and savings.
+What councils do
+
+Each council sets a budget every year: how much to spend on each service and how much council tax to charge. Council tax (domestic rates in Northern Ireland) pays for part of it; most of the rest comes from government grants and business rates.
+
+Who decides
+
+The Cabinet, or a finance committee where the council has no cabinet, proposes the budget, usually in the winter. The full Council agrees it and sets council tax by early March.
+
+Having a say
+
+Most councils run a budget consultation in the autumn or early winter. Your councillors vote on the final budget, so tell them what matters to you.
+
+By council, last 12 months
+
+How many agenda items on this topic each council dealt with, and how many had a decision recorded.
+
+Council	Items	With a decision
+Sheffield	136	123
+City of Bristol	95	77
+Wirral	92	78
+City of Edinburgh	90	9
+Bedford	89	85
+Cornwall	86	72
+Carmarthenshire	84	79
+City of London	81	21
+Ribble Valley	78	47
+Manchester	77	20
+Westmorland and Furness	69	60
+Burnley	69	50
+Harrow	68	56
+South Ribble	68	52
+Pembrokeshire	67	59
+Somerset	67	36
+Swansea	64	45
+Derbyshire	64	57
+Vale of Glamorgan	63	37
+Wokingham	63	54
+Rotherham	62	58
+Buckinghamshire	61	45
+Salford	60	6
+Bromsgrove	60	38
+Darlington	58	50
+Slough	58	48
+Rochdale	57	48
+Hampshire	57	35
+Hertsmere	56	54
+Argyll and Bute	56	16
+Gwynedd	54	25
+Gateshead	54	49
+Blackburn with Darwen	53	45
+Aberdeenshire	52	23
+Neath Port Talbot	52	17
+East Sussex	50	37
+Stroud	50	37
+Powys	50	30
+The Scottish Borders	49	33
+Bradford	49	48
+Kensington and Chelsea	49	32
+Lancashire	49	44
+Charnwood	48	44
+Cumberland	48	37
+Sandwell	48	32
+Crawley	48	38
+Staffordshire Moorlands	47	40
+High Peak	46	39
+Tower Hamlets	46	43
+Fareham	46	43
+Maidstone	45	28
+Bassetlaw	45	45
+Southend-on-Sea	44	37
+Thurrock	44	35
+North Hertfordshire	44	29
+Redditch	44	30
+Hammersmith and Fulham	43	38
+Chesterfield	43	39
+North West Leicestershire	43	33
+Hounslow	43	37
+Brent	43	30
+Greenwich	42	38
+Conwy	42	31
+Warwickshire	42	14
+Wakefield	42	35
+Broxtowe	41	34
+Shropshire	41	33
+Barnet	40	31
+Bracknell Forest	40	25
+Cardiff	40	23
+Peterborough	39	35
+Dartford	39	27
+Arun	39	25
+Bolton	39	0
+Eastleigh	39	38
+Three Rivers	38	27
+Redbridge	38	17
+Southwark	38	26
+South Kesteven	38	23
+Merton	38	29
+Lincolnshire	38	33
+Croydon	38	28
+South Norfolk	38	38
+Runnymede	37	28
+Stockton-on-Tees	37	29
+Hinckley and Bosworth	37	23
+Woking	36	14
+City of Lincoln	36	24
+Oxford	36	4
+Portsmouth	36	10
+Rhondda Cynon Taf	36	33
+Rother	36	30
+West Lancashire	35	33
+Blaenau Gwent	35	35
+Winchester	35	31
+Ealing	34	31
+Ceredigion	34	21
+Hyndburn	34	26
+Tunbridge Wells	34	31
+Chichester	34	26
+Swindon	34	24
+Thanet	34	10
+Ashfield	33	29
+South Oxfordshire	33	28
+Gloucestershire	33	28
+Broadland	33	25
+Waltham Forest	33	10
+Chorley	33	28
+Kent	33	28
+Wigan	32	26
+Staffordshire	32	25
+Exeter	32	9
+Lewisham	32	16
+Bexley	31	21
+North Lincolnshire	31	25
+Tendring	30	30
+Test Valley	30	25
+Melton	30	26
+Adur	30	23
+Rushmoor	30	20
+Horsham	30	25
+Calderdale	30	28
+Hackney	29	17
+Liverpool	29	26
+Middlesbrough	29	19
+Basingstoke and Deane	29	26
+Kingston upon Thames	28	15
+Newport	28	6
+Guildford	28	26
+Merthyr Tydfil	28	15
+Islington	28	21
+Herefordshire	28	9
+Maldon	28	18
+Bury	27	7
+Enfield	26	9
+Tamworth	26	19
+Lewes	26	12
+St Albans	26	19
+Derbyshire Dales	26	24
+Preston	25	17
+Epping Forest	25	14
+Epsom and Ewell	25	5
+Gloucester	25	23
+Hastings	25	23
+Leicester	25	20
+Southampton	25	12
+Tameside	25	0
+West Sussex	25	21
+Sevenoaks	24	23
+Tandridge	24	7
+Swale	24	17
+Vale of White Horse	24	20
+Sutton	23	19
+Westminster	23	10
+Gravesham	22	12
+Reading	22	19
+Erewash	22	21
+Spelthorne	22	4
+Surrey Heath	22	17
+Mansfield	22	15
+Eastbourne	22	10
+East Hampshire	22	20
+Blackpool	22	9
+Uttlesford	21	16
+Doncaster	21	13
+Gedling	21	20
+Kirklees	21	14
+Ashford	21	20
+Hart	21	7
+Dover	20	10
+Torfaen	20	1
+Brentwood	19	15
+South Cambridgeshire	19	9
+Telford and Wrekin	19	18
+Worcestershire	19	4
+Havant	19	17
+Watford	19	14
+Northumberland	18	5
+Rochford	18	11
+East Dunbartonshire	18	0
+Rutland	17	15
+Worthing	16	16
+Haringey	16	6
+Mid Sussex	15	14
+Belfast	15	12
+Harlow	14	12
+St. Helens	14	2
+North Tyneside	14	13
+Wolverhampton	14	6
+Lichfield	13	1
+Gosport	13	12
+Isles of Scilly	13	13
+Kings Lynn and West Norfolk	12	12
+Broxbourne	12	8
+Monmouthshire	11	1
+Newcastle-under-Lyme	8	3
+Wyre	7	7
+Stratford-on-Avon	7	4
+Oldham	7	7
+Solihull	5	3
+Hillingdon	3	3
+Stoke-on-Trent	3	0
+Cambridge	2	0
+Rushcliffe	1	1
+Malvern Hills	1	1
+Hertfordshire	1	0
+Who leads on this
+
+Cabinet members whose portfolio is named for this topic.
+
+Ashford
+Noel Ovenden
+Leader of the Council & Cabinet Member for Finance and Resource (with Special Responsibility for Housing & Homelessness)
+Barnet
+Simon Radford
+Cabinet Member for Financial Sustainability
+Basingstoke and Deane
+Gavin James
+Co-Leader and Cabinet Member for Finance and Property
+Bassetlaw
+Alan Rhodes
+Cabinet Member for Corporate & Financial Services
+
+Show all 89 across Wales
+
+Planned decisions
+
+Decisions on this topic that councils have said they plan to take.
+
+Conwy, Thursday, 17 December 2026
+Level of Council Tax discount for second homes and holiday homes and long term unoccupied and unfurnished properties for 2025/26
+Tendring, Friday, 18 December 2026
+Fees and charges for 2027/28 for the Governance Directorate for Legal and Democratic & Election Services
+Telford and Wrekin, Tuesday, 5 January 2027
+2026/27 Financial Monitoring Report
+
+Show all 48
+
+Follow
+Feed of decisions
+
+Paste the feed address into a feed reader, or into a feed-to-email service to get updates by email.
+
+Latest business
+Council
+All councils
+Aberdeenshire
+Adur
+Anglesey
+Argyll and Bute
+Arun
+Ashfield
+Ashford
+Barnet
+Basingstoke and Deane
+Bassetlaw
+Bedford
+Belfast
+Bexley
+Birmingham
+Blackburn with Darwen
+Blackpool
+Blaenau Gwent
+Bolton
+Bracknell Forest
+Bradford
+Brent
+Brentwood
+Bridgend
+Broadland
+Bromsgrove
+Broxbourne
+Broxtowe
+Buckinghamshire
+Burnley
+Bury
+Caerphilly
+Calderdale
+Cardiff
+Carmarthenshire
+Castle Point
+Ceredigion
+Charnwood
+Chesterfield
+Chichester
+Chorley
+City of Bristol
+City of Edinburgh
+City of Lincoln
+City of London
+Conwy
+Cornwall
+Crawley
+Croydon
+Cumberland
+Darlington
+Dartford
+Denbighshire
+Derbyshire
+Derbyshire Dales
+Doncaster
+Dover
+Ealing
+East Dunbartonshire
+East Hampshire
+East Sussex
+Eastbourne
+Eastleigh
+Enfield
+Epping Forest
+Epsom and Ewell
+Erewash
+Exeter
+Fareham
+Flintshire
+Gateshead
+Gedling
+Gloucester
+Gloucestershire
+Gosport
+Gravesham
+Greenwich
+Guildford
+Gwynedd
+Hackney
+Hammersmith and Fulham
+Hampshire
+Haringey
+Harlow
+Harrow
+Hart
+Hastings
+Havant
+Herefordshire
+Hertfordshire
+Hertsmere
+High Peak
+Hinckley and Bosworth
+Horsham
+Hounslow
+Hyndburn
+Isles of Scilly
+Islington
+Kensington and Chelsea
+Kent
+Kings Lynn and West Norfolk
+Kingston upon Thames
+Kirklees
+Lancashire
+Leicester
+Lewes
+Lewisham
+Lichfield
+Lincolnshire
+Liverpool
+Maidstone
+Maldon
+Malvern Hills
+Manchester
+Mansfield
+Melton
+Merthyr Tydfil
+Merton
+Mid Sussex
+Middlesbrough
+Midlothian
+Monmouthshire
+Moray
+Neath Port Talbot
+Newcastle-under-Lyme
+Newport
+North Hertfordshire
+North Lincolnshire
+North Tyneside
+North Warwickshire
+North West Leicestershire
+Northumberland
+Norwich
+Oxford
+Pembrokeshire
+Peterborough
+Portsmouth
+Powys
+Preston
+Reading
+Redbridge
+Redditch
+Rhondda Cynon Taf
+Ribble Valley
+Rochdale
+Rochford
+Rother
+Rotherham
+Runnymede
+Rushcliffe
+Rushmoor
+Rutland
+Salford
+Sandwell
+Sevenoaks
+Sheffield
+Shropshire
+Slough
+Somerset
+South Cambridgeshire
+South Derbyshire
+South Kesteven
+South Norfolk
+South Oxfordshire
+South Ribble
+Southampton
+Southend-on-Sea
+Southwark
+Spelthorne
+St Albans
+St. Helens
+Staffordshire
+Staffordshire Moorlands
+Stockton-on-Tees
+Stoke-on-Trent
+Stroud
+Surrey Heath
+Sutton
+Swale
+Swansea
+Swindon
+Tameside
+Tamworth
+Tandridge
+Telford and Wrekin
+Tendring
+Test Valley
+Thanet
+The Scottish Borders
+Three Rivers
+Thurrock
+Torbay
+Torfaen
+Tower Hamlets
+Tunbridge Wells
+Uttlesford
+Vale of Glamorgan
+Vale of White Horse
+Wakefield
+Waltham Forest
+Warwick
+Warwickshire
+Watford
+West Dunbartonshire
+West Lancashire
+West Sussex
+Westminster
+Westmorland and Furness
+Wigan
+Winchester
+Wirral
+Woking
+Wokingham
+Wolverhampton
+Worcestershire
+Worthing
+Wrexham
+Wyre
+Show
+
+Rhondda Cynon Taf, Llwydcoed Crematorium Joint Committee, 15 December 2026
+
+2026/27 Budget Monitoring Update (AS AT 30TH November 2026)
+
+Rhondda Cynon Taf, Governance and Audit Committee, 15 December 2026
+
+2026/27 Mid-Year Treasury Management Stewardship Report
+
+Harrow, Cabinet, 15 December 2026
+
+Revenue & Capital Budget Monitoring Report Q2 2026-27
+
+Harrow, Cabinet, 15 December 2026
+
+Fees and Charges 2027-28
+
+Harrow, Cabinet, 15 December 2026
+
+Draft Capital Programme 2027-28 to 2029-30
+
+Harrow, Cabinet, 15 December 2026
+
+Draft Revenue Budget 2027-28 and draft Medium-Term Financial Strategy to 2029-30
+
+Harrow, Cabinet, 15 December 2026
+
+Calculation of the Council Tax Base for 2027-2028
+
+Harrow, Cabinet, 15 December 2026
+
+Treasury Management Mid-Year Report 2026/27
+
+Wolverhampton, Scrutiny Board, 15 December 2026
+
+Our Future Council - Delivering Our Services - Performance and Budget Monitoring 2026 - 2027
+
+Argyll and Bute, Audit and Scrutiny Committee, 15 December 2026
+
+Treasury Management Strategy and Annual Investment Strategy - Mid-year Review Report 2026-27
+
+Wakefield, Cabinet, 15 December 2026
+
+Highway Maintenance Capital Programme
+
+Wakefield, Cabinet, 15 December 2026
+
+Treasury Management Mid-Year Report for the period ending 30 September 2026
+
+Wakefield, Cabinet, 15 December 2026
+
+Initial Budget Proposals
+
+Bracknell Forest, Cabinet, 15 December 2026
+
+Capital Programme 2027/28
+
+Bracknell Forest, Cabinet, 15 December 2026
+
+Revenue Budget 2027/28
+
+Cornwall, Budget Development Overview and Scrutiny Committee, 15 December 2026
+
+Medium Term Financial Plan 2027-2031, Draft Budget 2027/28 and Revised Council Tax Support Scheme
+
+Cornwall, Budget Development Overview and Scrutiny Committee, 15 December 2026
+
+Budget Consultation and Engagement Plan
+
+Westmorland and Furness, Cabinet, 15 December 2026
+
+Local Council Tax Reduction Scheme 2027/28
+
+Westmorland and Furness, Cabinet, 15 December 2026
+
+2027-2031 Provisional Medium Term Financial Plan and 2027/28 Budget Consultation
+
+Westmorland and Furness, Cabinet, 15 December 2026
+
+2026/27 Quarter 2 Revenue and Capital Budget Monitoring Report
+
+Hampshire, HIWFRA Audit and Governance Committee, 15 December 2026
+
+Treasury Management Mid-Year Report 2026/27
+
+Rushmoor, HIWFRA Audit and Governance Committee, 15 December 2026
+
+Treasury Management Mid-Year Report 2026/27
+
+City of Bristol, Area Committee 4: Central, Ashley, Lawrence Hill, and Easton, 15 December 2026
+
+Stage 2 Transport Submission Budget - Josh Learner, Local Transport Manager
+
+Hampshire, Hampshire and Isle of Wight Fire and Rescue Authority, 15 December 2026
+
+Budget Update Q2
+
+Hampshire, Hampshire and Isle of Wight Fire and Rescue Authority, 15 December 2026
+
+Budget Update Q2 - Exempt Appendix
+
+Barnet, Cabinet, 15 December 2026
+
+Business Planning 2027-2032 (Medium Term Financial Strategy)
+
+Haringey, Adults & Health Scrutiny Panel, 15 December 2026
+
+Budget 2027/28 recommendations
+
+Carmarthenshire, Dyfed Pension Fund Committee, 15 December 2026
+
+Budget Monitoring and Cash Position as at 30 September 2026
+
+Sheffield, Education, Children and Families Policy Committee, 15 December 2026
+
+26/27 Q2 Budget Monitoring Report
+
+Powys, Cabinet, 15 December 2026
+
+Treasury Management Quarter 2 Report
+Page 1 of 1,134
+Next
+This week across the UK, in your inbox
+
+A free email every Monday: what the UK's parliaments did last week, with a link to every record.
+
+Email address
+Sign me up
+Leave this empty
+
+Edau UK, from DC Group, sends it. Your address is used for this email only, and every email has a link to stop it. Privacy notice
+
+Edau UK
+
+Follow any topic across the UK
+
+Westminster
+Holyrood
+Stormont
+Senedd
+
+See Edau UK for teams
+
+OpenCouncils
+
+OpenCouncils is an independent project. It is not run or endorsed by any council or government.
+
+Contains public sector information licensed under the Open Government Licence v3.0. Other content: All rights reserved, except where the open data page says otherwise.
+
+Get email alerts
+About OpenCouncils
+Contact
+
+Published by DC Group. For Welsh councils in more depth, in English and Welsh, see OpenCouncil.

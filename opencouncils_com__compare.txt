@@ -1,0 +1,295 @@
+https://www.opencouncils.com/compare
+
+Skip to content
+OpenCouncils
+
+Every council in the UK
+
+Councils
+All UK councils
+Find your councillors
+Councils being reorganised
+Compare councils
+Decisions
+Latest business
+Topics
+Search
+Follow
+Alerts and weekly email
+How councils work
+About
+About OpenCouncils
+Open data
+Dark mode
+
+Beta OpenCouncils reads the councils' own data every day, but if something looks wrong please tell us at feedback@datblygu.cymru.
+
+Search every council
+Councils compared
+How many councillors each council has, how many meetings it held in the last year and how well its councillors attended. Select a column heading to sort.
+Nation
+All
+England
+Scotland
+Wales
+Northern Ireland
+Council	Nation	Councillors	Meetings	Attendance
+Aberdeenshire	Scotland	69	216	88%
+Adur	England	29	47	88%
+Anglesey	Wales	–	Under a year	Under a year
+Argyll and Bute	Scotland	36	179	75%
+Arun	England	54	71	85%
+Ashfield	England	34	53	76%
+Ashford	England	47	58	79%
+Barnet	England	63	108	92%
+Basingstoke and Deane	England	54	65	83%
+Bassetlaw	England	48	78	73%
+Bedford	England	47	167	85%
+Belfast	Northern Ireland	59	120	90%
+Bexley	England	45	92	88%
+Birmingham	England	101	377	–
+Blackburn with Darwen	England	51	176	84%
+Blackpool	England	42	109	90%
+Blaenau Gwent	Wales	33	83	83%
+Bolton	England	60	197	–
+Bracknell Forest	England	40	114	85%
+Bradford	England	89	175	88%
+Brent	England	57	122	88%
+Brentwood	England	39	50	87%
+Bridgend	Wales	–	Under a year	Under a year
+Broadland	England	47	71	73%
+Bromsgrove	England	31	63	87%
+Broxbourne	England	30	33	86%
+Broxtowe	England	44	62	77%
+Buckinghamshire	England	97	234	84%
+Burnley	England	45	134	82%
+Bury	England	51	144	88%
+Caerphilly	Wales	–	Under a year	Under a year
+Calderdale	England	54	139	87%
+Cardiff	Wales	79	175	88%
+Carmarthenshire	Wales	75	248	84%
+Castle Point	England	39	82	–
+Ceredigion	Wales	38	91	86%
+Charnwood	England	52	89	88%
+Chesterfield	England	40	120	72%
+Chichester	England	36	67	78%
+Chorley	England	42	64	91%
+City of Bristol	England	70	222	88%
+City of Edinburgh	Scotland	62	199	93%
+City of Lincoln	England	33	82	83%
+City of London	England	125	319	68%
+Conwy	Wales	55	121	86%
+Cornwall	England	87	218	89%
+Crawley	England	36	124	94%
+Croydon	England	71	155	91%
+Cumberland	England	46	174	84%
+Darlington	England	50	102	80%
+Dartford	England	42	57	75%
+Denbighshire	Wales	–	Under a year	Under a year
+Derbyshire	England	64	82	82%
+Derbyshire Dales	England	34	64	76%
+Doncaster	England	56	92	83%
+Dover	England	32	173	84%
+Ealing	England	70	127	92%
+East Dunbartonshire	Scotland	22	51	–
+East Hampshire	England	43	61	78%
+East Sussex	England	50	159	87%
+Eastbourne	England	27	45	84%
+Eastleigh	England	39	71	77%
+Enfield	England	63	152	90%
+Epping Forest	England	54	88	81%
+Epsom and Ewell	England	34	65	79%
+Erewash	England	47	76	76%
+Exeter	England	39	144	74%
+Fareham	England	32	126	87%
+Flintshire	Wales	–	Under a year	Under a year
+Gateshead	England	65	134	82%
+Gedling	England	41	63	84%
+Gloucester	England	39	59	83%
+Gloucestershire	England	55	112	85%
+Gosport	England	28	49	92%
+Gravesham	England	39	78	83%
+Greenwich	England	55	129	84%
+Guildford	England	48	117	69%
+Gwynedd	Wales	69	164	84%
+Hackney	England	57	168	82%
+Hammersmith and Fulham	England	50	118	89%
+Hampshire	England	78	136	83%
+Haringey	England	57	Under a year	Under a year
+Harlow	England	33	52	84%
+Harrow	England	55	122	92%
+Hart	England	33	53	85%
+Hastings	England	32	63	85%
+Havant	England	36	58	88%
+Herefordshire	England	53	100	87%
+Hertfordshire	England	78	128	86%
+Hertsmere	England	39	91	85%
+High Peak	England	100	242	75%
+Hinckley and Bosworth	England	34	58	80%
+Horsham	England	47	67	80%
+Hounslow	England	62	119	89%
+Hyndburn	England	35	52	79%
+Isles of Scilly	England	16	33	74%
+Islington	England	51	115	86%
+Kensington and Chelsea	England	50	175	92%
+Kent	England	81	157	88%
+Kings Lynn and West Norfolk	England	55	Under a year	Under a year
+Kingston upon Thames	England	48	119	86%
+Kirklees	England	69	126	86%
+Lancashire	England	84	118	90%
+Leicester	England	55	175	82%
+Lewes	England	41	54	78%
+Lewisham	England	55	122	85%
+Lichfield	England	47	61	82%
+Lincolnshire	England	70	178	87%
+Liverpool	England	85	182	83%
+Maidstone	England	49	105	82%
+Maldon	England	31	76	76%
+Malvern Hills	England	31	Under a year	Under a year
+Manchester	England	96	215	86%
+Mansfield	England	37	124	76%
+Melton	England	28	49	86%
+Merthyr Tydfil	Wales	30	89	85%
+Merton	England	57	82	95%
+Mid Sussex	England	48	56	87%
+Middlesbrough	England	47	155	74%
+Midlothian	Scotland	18	47	–
+Monmouthshire	Wales	46	143	87%
+Moray	Scotland	26	82	–
+Neath Port Talbot	Wales	60	216	81%
+Newcastle-under-Lyme	England	44	Under a year	Under a year
+Newport	Wales	51	218	77%
+North Hertfordshire	England	50	103	84%
+North Lincolnshire	England	43	189	86%
+North Tyneside	England	61	109	82%
+North Warwickshire	England	34	Under a year	Under a year
+North West Leicestershire	England	38	80	87%
+Northumberland	England	69	160	80%
+Norwich	England	39	138	–
+Oxford	England	48	88	88%
+Pembrokeshire	Wales	60	203	87%
+Peterborough	England	60	102	82%
+Portsmouth	England	42	150	83%
+Powys	Wales	68	278	84%
+Preston	England	48	89	83%
+Reading	England	48	91	90%
+Redbridge	England	63	132	90%
+Redditch	England	27	76	77%
+Rhondda Cynon Taf	Wales	74	152	85%
+Ribble Valley	England	40	68	86%
+Rochdale	England	60	128	78%
+Rochford	England	39	46	79%
+Rother	England	38	65	86%
+Rotherham	England	59	144	80%
+Runnymede	England	40	79	78%
+Rushcliffe	England	44	Under a year	Under a year
+Rushmoor	England	78	65	80%
+Rutland	England	27	61	82%
+Salford	England	60	199	72%
+Sandwell	England	73	189	84%
+Sevenoaks	England	54	93	81%
+Sheffield	England	84	225	88%
+Shropshire	England	74	113	84%
+Slough	England	41	90	80%
+Somerset	England	110	210	78%
+South Cambridgeshire	England	45	88	78%
+South Derbyshire	England	36	92	–
+South Kesteven	England	56	104	80%
+South Norfolk	England	46	58	77%
+South Oxfordshire	England	36	67	76%
+South Ribble	England	50	65	86%
+Southampton	England	51	113	89%
+Southend-on-Sea	England	51	104	89%
+Southwark	England	62	117	90%
+Spelthorne	England	39	103	78%
+St Albans	England	56	76	85%
+St. Helens	England	48	80	82%
+Staffordshire	England	61	139	77%
+Staffordshire Moorlands	England	100	242	75%
+Stockton-on-Tees	England	56	135	83%
+Stoke-on-Trent	England	44	Under a year	Under a year
+Stroud	England	51	53	81%
+Surrey Heath	England	34	78	86%
+Sutton	England	55	92	92%
+Swale	England	47	125	75%
+Swansea	Wales	75	207	79%
+Swindon	England	57	113	87%
+Tameside	England	57	126	78%
+Tamworth	England	30	67	78%
+Tandridge	England	42	76	87%
+Telford and Wrekin	England	54	68	82%
+Tendring	England	48	74	82%
+Test Valley	England	43	66	83%
+Thanet	England	56	84	81%
+The Scottish Borders	Scotland	33	166	84%
+Three Rivers	England	39	74	85%
+Thurrock	England	49	97	89%
+Torbay	England	36	Under a year	Under a year
+Torfaen	Wales	40	146	67%
+Tower Hamlets	England	46	174	91%
+Tunbridge Wells	England	39	74	81%
+Uttlesford	England	39	77	77%
+Vale of Glamorgan	Wales	53	114	–
+Vale of White Horse	England	38	58	80%
+Wakefield	England	63	104	82%
+Waltham Forest	England	60	117	89%
+Warwick	England	–	97	–
+Warwickshire	England	57	144	85%
+Watford	England	37	55	88%
+West Dunbartonshire	Scotland	22	96	–
+West Lancashire	England	44	59	88%
+West Sussex	England	70	105	87%
+Westminster	England	54	160	94%
+Westmorland and Furness	England	65	149	83%
+Wigan	England	75	73	80%
+Winchester	England	45	83	85%
+Wirral	England	66	138	85%
+Woking	England	29	73	83%
+Wokingham	England	54	156	88%
+Wolverhampton	England	60	Under a year	Under a year
+Worcestershire	England	57	Under a year	Under a year
+Worthing	England	37	60	84%
+Wrexham	Wales	–	Under a year	Under a year
+Wyre	England	50	Under a year	Under a year
+
+217 councils. The rest are listed in all UK councils.
+
+What the columns mean
+Councillors
+Councillors on the council now.
+Meetings
+Meetings held in the last 12 months. Shown only where we hold the council's meetings for the whole year.
+Attendance
+Of the meetings councillors were expected at as members in the last 12 months, the share they attended. Sending a substitute counts as an absence; attending as someone else's substitute isn't counted. Not shown for the Vale of Glamorgan, whose minutes don't record absences. Councils record attendance in different ways, so small differences mean little.
+This week across the UK, in your inbox
+
+A free email every Monday: what the UK's parliaments did last week, with a link to every record.
+
+Email address
+Sign me up
+Leave this empty
+
+Edau UK, from DC Group, sends it. Your address is used for this email only, and every email has a link to stop it. Privacy notice
+
+Edau UK
+
+Follow any topic across the UK
+
+Westminster
+Holyrood
+Stormont
+Senedd
+
+See Edau UK for teams
+
+OpenCouncils
+
+OpenCouncils is an independent project. It is not run or endorsed by any council or government.
+
+Contains public sector information licensed under the Open Government Licence v3.0. Other content: All rights reserved, except where the open data page says otherwise.
+
+Get email alerts
+About OpenCouncils
+Contact
+
+Published by DC Group. For Welsh councils in more depth, in English and Welsh, see OpenCouncil.

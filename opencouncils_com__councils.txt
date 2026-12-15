@@ -1,0 +1,488 @@
+https://www.opencouncils.com/councils
+
+Skip to content
+OpenCouncils
+
+Every council in the UK
+
+Councils
+All UK councils
+Find your councillors
+Councils being reorganised
+Compare councils
+Decisions
+Latest business
+Topics
+Search
+Follow
+Alerts and weekly email
+How councils work
+About
+About OpenCouncils
+Open data
+Dark mode
+
+Beta OpenCouncils reads the councils' own data every day, but if something looks wrong please tell us at feedback@datblygu.cymru.
+
+Search every council
+All UK councils
+Every principal council in the UK, from the official register of local authorities. Filter by nation or type of council.
+Nation
+All
+England
+Scotland
+Wales
+Northern Ireland
+Type
+All
+Unitary councils
+County councils
+District councils
+Metropolitan districts
+London boroughs
+City of London
+
+382 councils
+
+Council	Type	Nation	Population	Records
+Aberdeen City	Scottish unitary authority	Scotland	229,060	Register only
+Aberdeenshire	Scottish unitary authority	Scotland	260,780	Connected
+Adur	Non-metropolitan district	England	64,187	Connected
+Amber Valley	Non-metropolitan district	England	128,829	Register only
+Angus	Scottish unitary authority	Scotland	115,820	Register only
+Antrim and Newtownabbey	NI district	Northern Ireland	143,756	Register only
+Ards and North Down	NI district	Northern Ireland	162,056	Register only
+Argyll and Bute	Scottish unitary authority	Scotland	85,430	Connected
+Armagh City, Banbridge and Craigavon	NI district	Northern Ireland	217,232	Register only
+Arun	Non-metropolitan district	England	161,123	Connected
+Ashfield	Non-metropolitan district	England	128,337	Connected
+Ashford	Non-metropolitan district	England	131,018	Connected
+Babergh	Non-metropolitan district	England	92,735	Register only
+Barking and Dagenham	London borough	England	214,107	Register only
+Barnet	London borough	England	399,007	Connected
+Barnsley	Metropolitan district	England	248,071	Register only
+Basildon	Non-metropolitan district	England	187,558	Register only
+Basingstoke and Deane	Non-metropolitan district	England	177,760	Connected
+Bassetlaw	Non-metropolitan district	England	118,280	Connected
+Bath and North East Somerset	Unitary authority	England	196,357	Register only
+Bedford	Unitary authority	England	174,687	Connected
+Belfast	NI district	Northern Ireland	342,560	Connected
+Bexley	London borough	England	249,301	Connected
+Birmingham	Metropolitan district	England	1,140,525	Connected
+Blaby	Non-metropolitan district	England	101,950	Register only
+Blackburn with Darwen	Unitary authority	England	150,030	Connected
+Blackpool	Unitary authority	England	138,381	Connected
+Blaenau Gwent	Welsh unitary authority	Wales	70,020	Connected
+Bolsover	Non-metropolitan district	England	81,305	Register only
+Bolton	Metropolitan district	England	288,248	Connected
+Boston	Non-metropolitan district	England	70,837	Register only
+Bournemouth, Christchurch and Poole	Unitary authority	England	396,989	Register only
+Bracknell Forest	Unitary authority	England	124,165	Connected
+Bradford	Metropolitan district	England	542,128	Connected
+Braintree	Non-metropolitan district	England	153,091	Register only
+Breckland	Non-metropolitan district	England	141,255	Register only
+Brent	London borough	England	327,753	Connected
+Brentwood	Non-metropolitan district	England	77,242	Connected
+Bridgend	Welsh unitary authority	Wales	147,539	Connected
+Brighton and Hove	Unitary authority	England	291,738	Register only
+Broadland	Non-metropolitan district	England	131,931	Connected
+Bromley	London borough	England	332,752	Register only
+Bromsgrove	Non-metropolitan district	England	100,569	Connected
+Broxbourne	Non-metropolitan district	England	97,592	Connected
+Broxtowe	Non-metropolitan district	England	114,627	Connected
+Buckinghamshire	Unitary authority	England	547,060	Connected
+Burnley	Non-metropolitan district	England	89,344	Connected
+Bury	Metropolitan district	England	190,708	Connected
+Caerphilly	Welsh unitary authority	Wales	181,731	Connected
+Calderdale	Metropolitan district	England	211,439	Connected
+Cambridge	Non-metropolitan district	England	125,063	Register only
+Cambridgeshire	County	England	657,204	Register only
+Camden	London borough	England	279,516	Register only
+Cannock Chase	Non-metropolitan district	England	101,484	Register only
+Canterbury	Non-metropolitan district	England	166,762	Register only
+Cardiff	Welsh unitary authority	Wales	369,202	Connected
+Carmarthenshire	Welsh unitary authority	Wales	190,073	Connected
+Castle Point	Non-metropolitan district	England	90,524	Connected
+Causeway Coast and Glens	NI district	Northern Ireland	144,943	Register only
+Central Bedfordshire	Unitary authority	England	294,096	Register only
+Ceredigion	Welsh unitary authority	Wales	72,895	Connected
+Charnwood	Non-metropolitan district	England	188,416	Connected
+Chelmsford	Non-metropolitan district	England	179,549	Register only
+Cheltenham	Non-metropolitan district	England	116,043	Register only
+Cherwell	Non-metropolitan district	England	151,846	Register only
+Cheshire East	Unitary authority	England	386,667	Register only
+Cheshire West and Chester	Unitary authority	England	343,823	Register only
+Chesterfield	Non-metropolitan district	England	104,930	Connected
+Chichester	Non-metropolitan district	England	121,508	Connected
+Chorley	Non-metropolitan district	England	118,870	Connected
+City of Bristol	Unitary authority	England	465,866	Connected
+City of Edinburgh	Scottish unitary authority	Scotland	527,620	Connected
+City of Lincoln	Non-metropolitan district	England	100,049	Connected
+City of London	City corporation	England	10,938	Connected
+Clackmannanshire	Scottish unitary authority	Scotland	51,290	Register only
+Colchester	Non-metropolitan district	England	197,200	Register only
+Conwy	Welsh unitary authority	Wales	118,184	Connected
+Cornwall	Unitary authority	England	573,299	Connected
+Cotswold	Non-metropolitan district	England	90,264	Register only
+County Durham	Unitary authority	England	533,149	Register only
+Coventry	Metropolitan district	England	379,387	Register only
+Crawley	Non-metropolitan district	England	112,474	Connected
+Croydon	London borough	England	388,563	Connected
+Cumberland	Unitary authority	England	274,396	Connected
+Dacorum	Non-metropolitan district	England	155,457	Register only
+Darlington	Unitary authority	England	107,402	Connected
+Dartford	Non-metropolitan district	England	114,051	Connected
+Denbighshire	Welsh unitary authority	Wales	96,664	Connected
+Derby	Unitary authority	England	256,814	Register only
+Derbyshire	County	England	807,183	Connected
+Derbyshire Dales	Non-metropolitan district	England	72,422	Connected
+Derry City and Strabane	NI district	Northern Ireland	151,109	Register only
+Devon	County	England	810,716	Register only
+Doncaster	Metropolitan district	England	312,785	Connected
+Dorset Council	Unitary authority	England	379,791	Register only
+Dover	Non-metropolitan district	England	118,514	Connected
+Dudley	Metropolitan district	England	322,363	Register only
+Dumfries and Galloway	Scottish unitary authority	Scotland	148,290	Register only
+Dundee City	Scottish unitary authority	Scotland	148,820	Register only
+Ealing	London borough	England	340,341	Connected
+East Ayrshire	Scottish unitary authority	Scotland	121,600	Register only
+East Cambridgeshire	Non-metropolitan district	England	90,172	Register only
+East Devon	Non-metropolitan district	England	148,080	Register only
+East Dunbartonshire	Scottish unitary authority	Scotland	108,750	Connected
+East Hampshire	Non-metropolitan district	England	123,838	Connected
+East Hertfordshire	Non-metropolitan district	England	151,786	Register only
+East Lindsey	Non-metropolitan district	England	142,030	Register only
+East Lothian	Scottish unitary authority	Scotland	107,900	Register only
+East Renfrewshire	Scottish unitary authority	Scotland	96,060	Register only
+East Riding of Yorkshire	Unitary authority	England	343,201	Register only
+East Staffordshire	Non-metropolitan district	England	120,923	Register only
+East Suffolk	Non-metropolitan district	England	250,373	Register only
+East Sussex	County	England	558,852	Connected
+Eastbourne	Non-metropolitan district	England	103,324	Connected
+Eastleigh	Non-metropolitan district	England	135,520	Connected
+Eilean Siar	Scottish unitary authority	Scotland	26,500	Register only
+Elmbridge
+Ends 31 March 2027
+	Non-metropolitan district	England	137,215	Register only
+Enfield	London borough	England	333,587	Connected
+Epping Forest	Non-metropolitan district	England	132,175	Connected
+Epsom and Ewell
+Ends 31 March 2027
+	Non-metropolitan district	England	81,003	Connected
+Erewash	Non-metropolitan district	England	115,332	Connected
+Essex	County	England	1,497,759	Register only
+Exeter	Non-metropolitan district	England	133,333	Connected
+Falkirk	Scottish unitary authority	Scotland	160,560	Register only
+Fareham	Non-metropolitan district	England	116,338	Connected
+Fenland	Non-metropolitan district	England	102,080	Register only
+Fermanagh and Omagh	NI district	Northern Ireland	117,337	Register only
+Fife	Scottish unitary authority	Scotland	374,130	Register only
+Flintshire	Welsh unitary authority	Wales	156,847	Connected
+Folkestone and Hythe	Non-metropolitan district	England	113,320	Register only
+Forest of Dean	Non-metropolitan district	England	87,107	Register only
+Fylde	Non-metropolitan district	England	81,211	Register only
+Gateshead	Metropolitan district	England	201,950	Connected
+Gedling	Non-metropolitan district	England	118,239	Connected
+Glasgow City	Scottish unitary authority	Scotland	635,640	Register only
+Gloucester	Non-metropolitan district	England	129,709	Connected
+Gloucestershire	County	England	640,650	Connected
+Gosport	Non-metropolitan district	England	84,679	Connected
+Gravesham	Non-metropolitan district	England	106,890	Connected
+Great Yarmouth	Non-metropolitan district	England	99,198	Register only
+Greenwich	London borough	England	289,034	Connected
+Guildford
+Ends 31 March 2027
+	Non-metropolitan district	England	150,352	Connected
+Gwynedd	Welsh unitary authority	Wales	125,171	Connected
+Hackney	London borough	England	280,941	Connected
+Halton	Unitary authority	England	129,759	Register only
+Hammersmith and Fulham	London borough	England	183,544	Connected
+Hampshire	County	England	1,389,206	Connected
+Harborough	Non-metropolitan district	England	95,537	Register only
+Haringey	London borough	England	266,357	Connected
+Harlow	Non-metropolitan district	England	87,280	Connected
+Harrow	London borough	England	252,338	Connected
+Hart	Non-metropolitan district	England	97,608	Connected
+Hartlepool	Unitary authority	England	93,836	Register only
+Hastings	Non-metropolitan district	England	92,554	Connected
+Havant	Non-metropolitan district	England	126,339	Connected
+Havering	London borough	England	260,651	Register only
+Herefordshire	Unitary authority	England	193,615	Connected
+Hertfordshire	County	England	1,195,672	Connected
+Hertsmere	Non-metropolitan district	England	105,471	Connected
+High Peak	Non-metropolitan district	England	92,633	Connected
+Highland	Scottish unitary authority	Scotland	235,430	Register only
+Hillingdon	London borough	England	309,014	Register only
+Hinckley and Bosworth	Non-metropolitan district	England	113,666	Connected
+Horsham	Non-metropolitan district	England	145,474	Connected
+Hounslow	London borough	England	271,767	Connected
+Huntingdonshire	Non-metropolitan district	England	178,985	Register only
+Hyndburn	Non-metropolitan district	England	81,133	Connected
+Inverclyde	Scottish unitary authority	Scotland	77,060	Register only
+Ipswich	Non-metropolitan district	England	135,979	Register only
+Isle of Anglesey	Welsh unitary authority	Wales	70,440	Connected
+Isle of Wight	Unitary authority	England	142,296	Register only
+Isles of Scilly	Unitary authority	England	2,226	Connected
+Islington	London borough	England	248,115	Connected
+Kensington and Chelsea	London borough	England	156,864	Connected
+Kent	County	England	1,589,057	Connected
+Kings Lynn and West Norfolk	Non-metropolitan district	England	151,245	Connected
+Kingston upon Hull	Unitary authority	England	259,126	Register only
+Kingston upon Thames	London borough	England	179,142	Connected
+Kirklees	Metropolitan district	England	441,290	Connected
+Knowsley	Metropolitan district	England	152,452	Register only
+Lambeth	London borough	England	321,813	Register only
+Lancashire	County	England	1,227,076	Connected
+Lancaster	Non-metropolitan district	England	148,119	Register only
+Leeds	Metropolitan district	England	798,786	Register only
+Leicester	Unitary authority	England	354,036	Connected
+Leicestershire	County	England	713,085	Register only
+Lewes	Non-metropolitan district	England	103,525	Connected
+Lewisham	London borough	England	305,309	Connected
+Lichfield	Non-metropolitan district	England	105,637	Connected
+Lincolnshire	County	England	766,333	Connected
+Lisburn and Castlereagh	NI district	Northern Ireland	146,452	Register only
+Liverpool	Metropolitan district	England	500,474	Connected
+Luton	Unitary authority	England	213,528	Register only
+Maidstone	Non-metropolitan district	England	173,132	Connected
+Maldon	Non-metropolitan district	England	65,401	Connected
+Malvern Hills	Non-metropolitan district	England	79,445	Connected
+Manchester	Metropolitan district	England	555,741	Connected
+Mansfield	Non-metropolitan district	England	109,351	Connected
+Medway	Unitary authority	England	279,142	Register only
+Melton	Non-metropolitan district	England	51,394	Connected
+Merthyr Tydfil	Welsh unitary authority	Wales	60,424	Connected
+Merton	London borough	England	206,453	Connected
+Mid and East Antrim	NI district	Northern Ireland	139,443	Register only
+Mid Devon	Non-metropolitan district	England	83,290	Register only
+Mid Suffolk	Non-metropolitan district	England	104,857	Register only
+Mid Sussex	Non-metropolitan district	England	152,142	Connected
+Mid Ulster	NI district	Northern Ireland	148,953	Register only
+Middlesbrough	Unitary authority	England	141,285	Connected
+Midlothian	Scottish unitary authority	Scotland	93,150	Connected
+Milton Keynes	Unitary authority	England	270,203	Register only
+Mole Valley
+Ends 31 March 2027
+	Non-metropolitan district	England	87,547	Register only
+Monmouthshire	Welsh unitary authority	Wales	95,164	Connected
+Moray	Scottish unitary authority	Scotland	95,710	Connected
+Neath Port Talbot	Welsh unitary authority	Wales	144,386	Connected
+New Forest	Non-metropolitan district	England	179,649	Register only
+Newark and Sherwood	Non-metropolitan district	England	123,127	Register only
+Newcastle upon Tyne	Metropolitan district	England	306,824	Register only
+Newcastle-under-Lyme	Non-metropolitan district	England	129,610	Connected
+Newham	London borough	England	355,266	Register only
+Newport	Welsh unitary authority	Wales	156,447	Connected
+Newry, Mourne and Down	NI district	Northern Ireland	181,669	Register only
+Norfolk	County	England	914,039	Register only
+North Ayrshire	Scottish unitary authority	Scotland	134,250	Register only
+North Devon	Non-metropolitan district	England	98,170	Register only
+North East Derbyshire	Non-metropolitan district	England	102,216	Register only
+North East Lincolnshire	Unitary authority	England	159,364	Register only
+North Hertfordshire	Non-metropolitan district	England	133,463	Connected
+North Kesteven	Non-metropolitan district	England	118,149	Register only
+North Lanarkshire	Scottish unitary authority	Scotland	341,140	Register only
+North Lincolnshire	Unitary authority	England	172,748	Connected
+North Norfolk	Non-metropolitan district	England	105,167	Register only
+North Northamptonshire	Unitary authority	England	350,448	Register only
+North Somerset	Unitary authority	England	215,574	Register only
+North Tyneside	Metropolitan district	England	208,871	Connected
+North Warwickshire	Non-metropolitan district	England	65,452	Connected
+North West Leicestershire	Non-metropolitan district	England	104,809	Connected
+North Yorkshire	Unitary authority	England	620,610	Register only
+Northumberland	Unitary authority	England	323,820	Connected
+Norwich	Non-metropolitan district	England	142,177	Connected
+Nottingham	Unitary authority	England	337,098	Register only
+Nottinghamshire	County	England	833,377	Register only
+Nuneaton and Bedworth	Non-metropolitan district	England	130,373	Register only
+Oadby and Wigston	Non-metropolitan district	England	57,313	Register only
+Oldham	Metropolitan district	England	237,628	Register only
+Orkney Islands	Scottish unitary authority	Scotland	22,400	Register only
+Oxford	Non-metropolitan district	England	151,584	Connected
+Oxfordshire	County	England	696,880	Register only
+Pembrokeshire	Welsh unitary authority	Wales	126,751	Connected
+Pendle	Non-metropolitan district	England	92,145	Register only
+Perth and Kinross	Scottish unitary authority	Scotland	151,910	Register only
+Peterborough	Unitary authority	England	202,626	Connected
+Plymouth	Unitary authority	England	262,839	Register only
+Portsmouth	Unitary authority	England	214,692	Connected
+Powys	Welsh unitary authority	Wales	133,030	Connected
+Preston	Non-metropolitan district	England	144,147	Connected
+Reading	Unitary authority	England	160,337	Connected
+Redbridge	London borough	England	305,658	Connected
+Redcar and Cleveland	Unitary authority	England	137,228	Register only
+Redditch	Non-metropolitan district	England	85,568	Connected
+Reigate and Banstead
+Ends 31 March 2027
+	Non-metropolitan district	England	149,243	Register only
+Renfrewshire	Scottish unitary authority	Scotland	179,390	Register only
+Rhondda Cynon Taff	Welsh unitary authority	Wales	241,873	Connected
+Ribble Valley	Non-metropolitan district	England	62,026	Connected
+Richmond upon Thames	London borough	England	198,141	Register only
+Rochdale	Metropolitan district	England	223,659	Connected
+Rochford	Non-metropolitan district	England	87,627	Connected
+Rossendale	Non-metropolitan district	England	71,432	Register only
+Rother	Non-metropolitan district	England	96,716	Connected
+Rotherham	Metropolitan district	England	264,984	Connected
+Rugby	Non-metropolitan district	England	110,650	Register only
+Runnymede
+Ends 31 March 2027
+	Non-metropolitan district	England	90,327	Connected
+Rushcliffe	Non-metropolitan district	England	121,416	Connected
+Rushmoor	Non-metropolitan district	England	94,387	Connected
+Rutland	Unitary authority	England	40,476	Connected
+Salford	Metropolitan district	England	262,697	Connected
+Sandwell	Metropolitan district	England	329,042	Connected
+Sefton	Metropolitan district	England	275,899	Register only
+Sevenoaks	Non-metropolitan district	England	121,387	Connected
+Sheffield	Metropolitan district	England	589,214	Connected
+Shetland Islands	Scottish unitary authority	Scotland	22,870	Register only
+Shropshire	Unitary authority	England	325,415	Connected
+Slough	Unitary authority	England	149,577	Connected
+Solihull	Metropolitan district	England	217,487	Register only
+Somerset	Unitary authority	England	563,851	Connected
+South Ayrshire	Scottish unitary authority	Scotland	112,140	Register only
+South Cambridgeshire	Non-metropolitan district	England	160,904	Connected
+South Derbyshire	Non-metropolitan district	England	109,516	Connected
+South Gloucestershire	Unitary authority	England	287,816	Register only
+South Hams	Non-metropolitan district	England	87,946	Register only
+South Holland	Non-metropolitan district	England	95,857	Register only
+South Kesteven	Non-metropolitan district	England	143,225	Connected
+South Lanarkshire	Scottish unitary authority	Scotland	320,820	Register only
+South Norfolk	Non-metropolitan district	England	143,066	Connected
+South Oxfordshire	Non-metropolitan district	England	143,782	Connected
+South Ribble	Non-metropolitan district	England	111,086	Connected
+South Staffordshire	Non-metropolitan district	England	112,369	Register only
+South Tyneside	Metropolitan district	England	151,133	Register only
+Southampton	Unitary authority	England	252,872	Connected
+Southend-on-Sea	Unitary authority	England	182,773	Connected
+Southwark	London borough	England	320,017	Connected
+Spelthorne
+Ends 31 March 2027
+	Non-metropolitan district	England	99,873	Connected
+St Albans	Non-metropolitan district	England	149,317	Connected
+St. Helens	Metropolitan district	England	181,095	Connected
+Stafford	Non-metropolitan district	England	137,858	Register only
+Staffordshire	County	England	883,172	Connected
+Staffordshire Moorlands	Non-metropolitan district	England	98,427	Connected
+Stevenage	Non-metropolitan district	England	88,104	Register only
+Stirling	Scottish unitary authority	Scotland	94,080	Register only
+Stockport	Metropolitan district	England	294,197	Register only
+Stockton-on-Tees	Unitary authority	England	197,419	Connected
+Stoke-on-Trent	Unitary authority	England	256,622	Connected
+Stratford-on-Avon	Non-metropolitan district	England	132,402	Register only
+Stroud	Non-metropolitan district	England	120,903	Connected
+Suffolk	County	England	761,246	Register only
+Sunderland	Metropolitan district	England	277,846	Register only
+Surrey
+Ends 31 March 2027
+	County	England	1,199,870	Register only
+Surrey Heath
+Ends 31 March 2027
+	Non-metropolitan district	England	89,204	Connected
+Sutton	London borough	England	207,707	Connected
+Swale	Non-metropolitan district	England	151,015	Connected
+Swansea	Welsh unitary authority	Wales	246,563	Connected
+Swindon	Unitary authority	England	222,881	Connected
+Tameside	Metropolitan district	England	227,117	Connected
+Tamworth	Non-metropolitan district	England	76,864	Connected
+Tandridge
+Ends 31 March 2027
+	Non-metropolitan district	England	88,542	Connected
+Teignbridge	Non-metropolitan district	England	135,039	Register only
+Telford and Wrekin	Unitary authority	England	181,322	Connected
+Tendring	Non-metropolitan district	England	147,353	Connected
+Test Valley	Non-metropolitan district	England	127,163	Connected
+Tewkesbury	Non-metropolitan district	England	96,624	Register only
+Thanet	Non-metropolitan district	England	141,458	Connected
+The Scottish Borders	Scottish unitary authority	Scotland	115,240	Connected
+The Vale of Glamorgan	Welsh unitary authority	Wales	135,295	Connected
+Three Rivers	Non-metropolitan district	England	93,966	Connected
+Thurrock	Unitary authority	England	175,531	Connected
+Tonbridge and Malling	Non-metropolitan district	England	132,571	Register only
+Torbay	Unitary authority	England	136,218	Connected
+Torfaen	Welsh unitary authority	Wales	94,832	Connected
+Torridge	Non-metropolitan district	England	68,719	Register only
+Tower Hamlets	London borough	England	331,969	Connected
+Trafford	Metropolitan district	England	237,579	Register only
+Tunbridge Wells	Non-metropolitan district	England	118,939	Connected
+Uttlesford	Non-metropolitan district	England	92,759	Connected
+Vale of White Horse	Non-metropolitan district	England	137,910	Connected
+Wakefield	Metropolitan district	England	351,592	Connected
+Walsall	Metropolitan district	England	286,716	Register only
+Waltham Forest	London borough	England	276,940	Connected
+Wandsworth	London borough	England	329,735	Register only
+Warrington	Unitary authority	England	209,397	Register only
+Warwick	Non-metropolitan district	England	144,909	Connected
+Warwickshire	County	England	583,786	Connected
+Watford	Non-metropolitan district	England	96,623	Connected
+Waverley
+Ends 31 March 2027
+	Non-metropolitan district	England	126,556	Register only
+Wealden	Non-metropolitan district	England	162,733	Register only
+Welwyn Hatfield	Non-metropolitan district	England	123,893	Register only
+West Berkshire	Unitary authority	England	158,465	Register only
+West Devon	Non-metropolitan district	England	56,139	Register only
+West Dunbartonshire	Scottish unitary authority	Scotland	88,340	Connected
+West Lancashire	Non-metropolitan district	England	114,496	Connected
+West Lindsey	Non-metropolitan district	England	96,186	Register only
+West Lothian	Scottish unitary authority	Scotland	183,820	Register only
+West Northamptonshire	Unitary authority	England	406,733	Register only
+West Oxfordshire	Non-metropolitan district	England	111,758	Register only
+West Suffolk	Non-metropolitan district	England	177,302	Register only
+West Sussex	County	England	867,635	Connected
+Westminster	London borough	England	269,848	Connected
+Westmorland and Furness	Unitary authority	England	225,385	Connected
+Wigan	Metropolitan district	England	330,712	Connected
+Wiltshire	Unitary authority	England	504,070	Register only
+Winchester	Non-metropolitan district	England	125,925	Connected
+Windsor and Maidenhead	Unitary authority	England	151,273	Register only
+Wirral	Metropolitan district	England	324,336	Connected
+Woking
+Ends 31 March 2027
+	Non-metropolitan district	England	100,008	Connected
+Wokingham	Unitary authority	England	173,945	Connected
+Wolverhampton	Metropolitan district	England	264,407	Connected
+Worcester	Non-metropolitan district	England	100,265	Register only
+Worcestershire	County	England	598,070	Connected
+Worthing	Non-metropolitan district	England	110,727	Connected
+Wrexham	Welsh unitary authority	Wales	136,055	Connected
+Wychavon	Non-metropolitan district	England	131,084	Register only
+Wyre	Non-metropolitan district	England	113,067	Connected
+Wyre Forest	Non-metropolitan district	England	101,139	Register only
+York	Unitary authority	England	211,012	Register only
+
+Source: mySociety's UK local authority register, built from official ONS, OS and government registers. Population figures are 2020 estimates.
+
+This week across the UK, in your inbox
+
+A free email every Monday: what the UK's parliaments did last week, with a link to every record.
+
+Email address
+Sign me up
+Leave this empty
+
+Edau UK, from DC Group, sends it. Your address is used for this email only, and every email has a link to stop it. Privacy notice
+
+Edau UK
+
+Follow any topic across the UK
+
+Westminster
+Holyrood
+Stormont
+Senedd
+
+See Edau UK for teams
+
+OpenCouncils
+
+OpenCouncils is an independent project. It is not run or endorsed by any council or government.
+
+Contains public sector information licensed under the Open Government Licence v3.0. Other content: All rights reserved, except where the open data page says otherwise.
+
+Get email alerts
+About OpenCouncils
+Contact
+
+Published by DC Group. For Welsh councils in more depth, in English and Welsh, see OpenCouncil.

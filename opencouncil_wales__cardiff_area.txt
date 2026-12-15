@@ -1,0 +1,171 @@
+https://opencouncil.wales/cardiff/area
+
+Skip to content
+OpenCouncil
+
+What Wales's 22 councils decide
+
+Councils
+Find your councillors
+All 22 councils
+Council services across Wales
+Compare councils
+Councillors by party
+Decisions
+Latest business
+Topics
+Search
+Planning
+Planning applications
+Planning decisions by authority
+Local development plans
+Have your say
+Council elections 2027
+Consultations
+Alerts and weekly email
+How councils work
+About
+About OpenCouncil
+Open data
+Cymraeg
+Dark mode
+
+Beta OpenCouncil reads the councils' own data every day, but if something looks wrong please tell us at feedback@datblygu.cymru.
+
+Search every council
+Cardiff Council
+Overview
+Meetings
+Councillors
+Committees
+Planning
+How it's doing
+Money
+Your area
+Cardiff Council: the area
+What kind of place the council serves, told through its 218 neighbourhoods of about 1,600 people each: town and country, Welsh speakers, deprivation and second homes. Hover over or tap a neighbourhood to see its name.
+Why this matters
+
+Councils decide where money and services go. Knowing which neighbourhoods are most deprived, where Welsh is spoken and where second homes are concentrated helps you judge their decisions on schools, housing, transport and council tax.
+
+Town and country
+
+Of its 218 neighbourhoods: 214 in towns and cities of 10,000 people or more, 3 in rural towns or their fringes, and 1 in villages, hamlets or open countryside. The last two together count as rural in the ONS 2021 Rural Urban Classification.
+
+Across Wales, 16% of neighbourhoods are villages or countryside.
+
+Town and country
+Town or city (10,000 people or more)
+Rural town or its fringe
+Village, hamlet or open countryside
+Welsh speakers
+
+In the 2021 census, across this area's neighbourhoods, an average of about 12% of people aged three or over said they could speak Welsh. Across Wales it was about 18%.
+
+In none of its neighbourhoods do 40% or more speak Welsh.
+
+The highest share is in Canton 6, at 34.7%.
+
+Share who can speak Welsh
+Under 10%
+10 to 20%
+20 to 40%
+40 to 60%
+60% or more
+Deprivation
+
+The Welsh Government ranks every neighbourhood in Wales, from the most deprived (1) to the least deprived (1,917). It looks at income, jobs, health, education, housing, access to services, safety and the local environment. It describes places, not people: not everyone in a deprived area is poor, and many people on low incomes live elsewhere.
+
+37 of the neighbourhoods here are among the 10% most deprived in Wales, and 41 are among the 10% least deprived. If deprivation were spread evenly, you would expect about 22 of each.
+
+The most deprived is Ely 5, ranked 3 of 1,917. The least deprived is Pentyrch and St Fagans 2, ranked 1,916.
+
+Better or worse than the middle of Wales
+
+The rank of the middle neighbourhood here on each measure. Dots to the left of the line are more deprived than the middle of Wales; dots to the right are less deprived.
+
+← More deprived
+Less deprived →
+Income
+Jobs
+Health
+Education
+Access to services
+Housing
+Community safety
+Local environment
+
+Compared with the rest of Wales, it does worst on the local environment and best on access to services.
+
+Deprivation rank
+10% most deprived
+10 to 20%
+20 to 30%
+30 to 50%
+Less deprived half
+About these figures
+
+Each neighbourhood (a Lower layer Super Output Area, the smallest area most official statistics are published for) belongs to one council area. A council area's figure for Welsh speakers is the average of its neighbourhoods, which have similar numbers of people.
+
+The maps are read from DataMapWales, the Welsh Government's map service, and checked once a month for updates. Last read 26 November 2026.
+
+Neighbourhood boundaries and names, 2021
+Welsh Index of Multiple Deprivation 2025
+Census 2021: people aged 3 and over able to speak Welsh
+ONS 2021 Rural Urban Classification
+Second homes on the council tax list, March 2023
+
+OpenCouncil
+
+OpenCouncil is an independent project. It is not run or endorsed by any council or by the Welsh Government.
+
+Contains public sector information licensed under the Open Government Licence v3.0. Other content: All rights reserved, except where the open data page says otherwise.
+
+Get email alerts
+About OpenCouncil
+Contact
+Wales this week, in your inbox
+
+A free email every Monday: what happened in Welsh public life, checked against the records.
+
+Email address
+Sign me up
+Leave this empty
+
+Edau, run by Datblygu Cymru, sends it. Your address is used for this email only, and every email has a link to stop it. Privacy notice
+
+Edau
+
+Follow anything across every source
+
+Senedd
+Councils
+Contracts
+Charities
+Public bodies
+
+See Edau's plans
+
+Following Westminster, Holyrood and Stormont too? See Edau UK
+
+Part of the Edau family
+OpenSenedd
+What the Senedd debates and decides
+OpenCouncil
+What Wales's 22 councils decide
+OpenCharity
+Every charity in Wales
+OpenEconomy
+The Welsh economy in figures
+OpenHealth
+How the NHS in Wales is doing
+OpenTransport
+How transport in Wales is doing
+OpenEducation
+Every school and college in Wales
+OpenNature
+The state of nature in Wales, on a map
+
+Data from Edau, Datblygu Cymru's store of Welsh public data.
+
+Published by Datblygu Cymru.

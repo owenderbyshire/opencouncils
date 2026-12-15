@@ -1,0 +1,322 @@
+https://www.opencouncils.com/data
+
+Skip to content
+OpenCouncils
+
+Every council in the UK
+
+Councils
+All UK councils
+Find your councillors
+Councils being reorganised
+Compare councils
+Decisions
+Latest business
+Topics
+Search
+Follow
+Alerts and weekly email
+How councils work
+About
+About OpenCouncils
+Open data
+Dark mode
+
+Beta OpenCouncils reads the councils' own data every day, but if something looks wrong please tell us at feedback@datblygu.cymru.
+
+Search every council
+Open data
+Everything OpenCouncils collects is free to download: meetings, decisions and councillors from every council whose records we read. The licence below says what you may reuse.
+Download
+
+Spreadsheet files (CSV) of the latest records. Each file opens in Excel, Numbers or Google Sheets.
+
+The councils we read, with links to their sites
+The latest 1,000 decisions
+The latest 1,000 planning applications
+Consultations, open and recently closed
+Who holds what: every council's leader, Cabinet members and committee chairs
+Decisions councils have said they plan to take
+For one council
+
+Choose a council for its meetings, councillors and committees.
+
+Aberdeenshire	Meetings	Councillors	Committees
+Adur	Meetings	Councillors	Committees
+Anglesey	Meetings	Councillors	Committees
+Argyll and Bute	Meetings	Councillors	Committees
+Arun	Meetings	Councillors	Committees
+Ashfield	Meetings	Councillors	Committees
+Ashford	Meetings	Councillors	Committees
+Barnet	Meetings	Councillors	Committees
+Basingstoke and Deane	Meetings	Councillors	Committees
+Bassetlaw	Meetings	Councillors	Committees
+Bedford	Meetings	Councillors	Committees
+Belfast	Meetings	Councillors	Committees
+Bexley	Meetings	Councillors	Committees
+Birmingham	Meetings	Councillors	Committees
+Blackburn with Darwen	Meetings	Councillors	Committees
+Blackpool	Meetings	Councillors	Committees
+Blaenau Gwent	Meetings	Councillors	Committees
+Bolton	Meetings	Councillors	Committees
+Bracknell Forest	Meetings	Councillors	Committees
+Bradford	Meetings	Councillors	Committees
+Brent	Meetings	Councillors	Committees
+Brentwood	Meetings	Councillors	Committees
+Bridgend	Meetings	Councillors	Committees
+Broadland	Meetings	Councillors	Committees
+Bromsgrove	Meetings	Councillors	Committees
+Broxbourne	Meetings	Councillors	Committees
+Broxtowe	Meetings	Councillors	Committees
+Buckinghamshire	Meetings	Councillors	Committees
+Burnley	Meetings	Councillors	Committees
+Bury	Meetings	Councillors	Committees
+Caerphilly	Meetings	Councillors	Committees
+Calderdale	Meetings	Councillors	Committees
+Cardiff	Meetings	Councillors	Committees
+Carmarthenshire	Meetings	Councillors	Committees
+Castle Point	Meetings	Councillors	Committees
+Ceredigion	Meetings	Councillors	Committees
+Charnwood	Meetings	Councillors	Committees
+Chesterfield	Meetings	Councillors	Committees
+Chichester	Meetings	Councillors	Committees
+Chorley	Meetings	Councillors	Committees
+City of Bristol	Meetings	Councillors	Committees
+City of Edinburgh	Meetings	Councillors	Committees
+City of Lincoln	Meetings	Councillors	Committees
+City of London	Meetings	Councillors	Committees
+Conwy	Meetings	Councillors	Committees
+Cornwall	Meetings	Councillors	Committees
+Crawley	Meetings	Councillors	Committees
+Croydon	Meetings	Councillors	Committees
+Cumberland	Meetings	Councillors	Committees
+Darlington	Meetings	Councillors	Committees
+Dartford	Meetings	Councillors	Committees
+Denbighshire	Meetings	Councillors	Committees
+Derbyshire	Meetings	Councillors	Committees
+Derbyshire Dales	Meetings	Councillors	Committees
+Doncaster	Meetings	Councillors	Committees
+Dover	Meetings	Councillors	Committees
+Ealing	Meetings	Councillors	Committees
+East Dunbartonshire	Meetings	Councillors	Committees
+East Hampshire	Meetings	Councillors	Committees
+East Sussex	Meetings	Councillors	Committees
+Eastbourne	Meetings	Councillors	Committees
+Eastleigh	Meetings	Councillors	Committees
+Enfield	Meetings	Councillors	Committees
+Epping Forest	Meetings	Councillors	Committees
+Epsom and Ewell	Meetings	Councillors	Committees
+Erewash	Meetings	Councillors	Committees
+Exeter	Meetings	Councillors	Committees
+Fareham	Meetings	Councillors	Committees
+Flintshire	Meetings	Councillors	Committees
+Gateshead	Meetings	Councillors	Committees
+Gedling	Meetings	Councillors	Committees
+Gloucester	Meetings	Councillors	Committees
+Gloucestershire	Meetings	Councillors	Committees
+Gosport	Meetings	Councillors	Committees
+Gravesham	Meetings	Councillors	Committees
+Greenwich	Meetings	Councillors	Committees
+Guildford	Meetings	Councillors	Committees
+Gwynedd	Meetings	Councillors	Committees
+Hackney	Meetings	Councillors	Committees
+Hammersmith and Fulham	Meetings	Councillors	Committees
+Hampshire	Meetings	Councillors	Committees
+Haringey	Meetings	Councillors	Committees
+Harlow	Meetings	Councillors	Committees
+Harrow	Meetings	Councillors	Committees
+Hart	Meetings	Councillors	Committees
+Hastings	Meetings	Councillors	Committees
+Havant	Meetings	Councillors	Committees
+Herefordshire	Meetings	Councillors	Committees
+Hertfordshire	Meetings	Councillors	Committees
+Hertsmere	Meetings	Councillors	Committees
+High Peak	Meetings	Councillors	Committees
+Hinckley and Bosworth	Meetings	Councillors	Committees
+Horsham	Meetings	Councillors	Committees
+Hounslow	Meetings	Councillors	Committees
+Hyndburn	Meetings	Councillors	Committees
+Isles of Scilly	Meetings	Councillors	Committees
+Islington	Meetings	Councillors	Committees
+Kensington and Chelsea	Meetings	Councillors	Committees
+Kent	Meetings	Councillors	Committees
+Kings Lynn and West Norfolk	Meetings	Councillors	Committees
+Kingston upon Thames	Meetings	Councillors	Committees
+Kirklees	Meetings	Councillors	Committees
+Lancashire	Meetings	Councillors	Committees
+Leicester	Meetings	Councillors	Committees
+Lewes	Meetings	Councillors	Committees
+Lewisham	Meetings	Councillors	Committees
+Lichfield	Meetings	Councillors	Committees
+Lincolnshire	Meetings	Councillors	Committees
+Liverpool	Meetings	Councillors	Committees
+Maidstone	Meetings	Councillors	Committees
+Maldon	Meetings	Councillors	Committees
+Malvern Hills	Meetings	Councillors	Committees
+Manchester	Meetings	Councillors	Committees
+Mansfield	Meetings	Councillors	Committees
+Melton	Meetings	Councillors	Committees
+Merthyr Tydfil	Meetings	Councillors	Committees
+Merton	Meetings	Councillors	Committees
+Mid Sussex	Meetings	Councillors	Committees
+Middlesbrough	Meetings	Councillors	Committees
+Midlothian	Meetings	Councillors	Committees
+Monmouthshire	Meetings	Councillors	Committees
+Moray	Meetings	Councillors	Committees
+Neath Port Talbot	Meetings	Councillors	Committees
+Newcastle-under-Lyme	Meetings	Councillors	Committees
+Newport	Meetings	Councillors	Committees
+North Hertfordshire	Meetings	Councillors	Committees
+North Lincolnshire	Meetings	Councillors	Committees
+North Tyneside	Meetings	Councillors	Committees
+North Warwickshire	Meetings	Councillors	Committees
+North West Leicestershire	Meetings	Councillors	Committees
+Northumberland	Meetings	Councillors	Committees
+Norwich	Meetings	Councillors	Committees
+Oxford	Meetings	Councillors	Committees
+Pembrokeshire	Meetings	Councillors	Committees
+Peterborough	Meetings	Councillors	Committees
+Portsmouth	Meetings	Councillors	Committees
+Powys	Meetings	Councillors	Committees
+Preston	Meetings	Councillors	Committees
+Reading	Meetings	Councillors	Committees
+Redbridge	Meetings	Councillors	Committees
+Redditch	Meetings	Councillors	Committees
+Rhondda Cynon Taf	Meetings	Councillors	Committees
+Ribble Valley	Meetings	Councillors	Committees
+Rochdale	Meetings	Councillors	Committees
+Rochford	Meetings	Councillors	Committees
+Rother	Meetings	Councillors	Committees
+Rotherham	Meetings	Councillors	Committees
+Runnymede	Meetings	Councillors	Committees
+Rushcliffe	Meetings	Councillors	Committees
+Rushmoor	Meetings	Councillors	Committees
+Rutland	Meetings	Councillors	Committees
+Salford	Meetings	Councillors	Committees
+Sandwell	Meetings	Councillors	Committees
+Sevenoaks	Meetings	Councillors	Committees
+Sheffield	Meetings	Councillors	Committees
+Shropshire	Meetings	Councillors	Committees
+Slough	Meetings	Councillors	Committees
+Somerset	Meetings	Councillors	Committees
+South Cambridgeshire	Meetings	Councillors	Committees
+South Derbyshire	Meetings	Councillors	Committees
+South Kesteven	Meetings	Councillors	Committees
+South Norfolk	Meetings	Councillors	Committees
+South Oxfordshire	Meetings	Councillors	Committees
+South Ribble	Meetings	Councillors	Committees
+Southampton	Meetings	Councillors	Committees
+Southend-on-Sea	Meetings	Councillors	Committees
+Southwark	Meetings	Councillors	Committees
+Spelthorne	Meetings	Councillors	Committees
+St Albans	Meetings	Councillors	Committees
+St. Helens	Meetings	Councillors	Committees
+Staffordshire	Meetings	Councillors	Committees
+Staffordshire Moorlands	Meetings	Councillors	Committees
+Stockton-on-Tees	Meetings	Councillors	Committees
+Stoke-on-Trent	Meetings	Councillors	Committees
+Stroud	Meetings	Councillors	Committees
+Surrey Heath	Meetings	Councillors	Committees
+Sutton	Meetings	Councillors	Committees
+Swale	Meetings	Councillors	Committees
+Swansea	Meetings	Councillors	Committees
+Swindon	Meetings	Councillors	Committees
+Tameside	Meetings	Councillors	Committees
+Tamworth	Meetings	Councillors	Committees
+Tandridge	Meetings	Councillors	Committees
+Telford and Wrekin	Meetings	Councillors	Committees
+Tendring	Meetings	Councillors	Committees
+Test Valley	Meetings	Councillors	Committees
+Thanet	Meetings	Councillors	Committees
+The Scottish Borders	Meetings	Councillors	Committees
+Three Rivers	Meetings	Councillors	Committees
+Thurrock	Meetings	Councillors	Committees
+Torbay	Meetings	Councillors	Committees
+Torfaen	Meetings	Councillors	Committees
+Tower Hamlets	Meetings	Councillors	Committees
+Tunbridge Wells	Meetings	Councillors	Committees
+Uttlesford	Meetings	Councillors	Committees
+Vale of Glamorgan	Meetings	Councillors	Committees
+Vale of White Horse	Meetings	Councillors	Committees
+Wakefield	Meetings	Councillors	Committees
+Waltham Forest	Meetings	Councillors	Committees
+Warwick	Meetings	Councillors	Committees
+Warwickshire	Meetings	Councillors	Committees
+Watford	Meetings	Councillors	Committees
+West Dunbartonshire	Meetings	Councillors	Committees
+West Lancashire	Meetings	Councillors	Committees
+West Sussex	Meetings	Councillors	Committees
+Westminster	Meetings	Councillors	Committees
+Westmorland and Furness	Meetings	Councillors	Committees
+Wigan	Meetings	Councillors	Committees
+Winchester	Meetings	Councillors	Committees
+Wirral	Meetings	Councillors	Committees
+Woking	Meetings	Councillors	Committees
+Wokingham	Meetings	Councillors	Committees
+Wolverhampton	Meetings	Councillors	Committees
+Worcestershire	Meetings	Councillors	Committees
+Worthing	Meetings	Councillors	Committees
+Wrexham	Meetings	Councillors	Committees
+Wyre	Meetings	Councillors	Committees
+API
+
+A read-only web API that returns JSON. No key or sign-up needed. Lists come 100 rows a page (up to 1,000 with ?size=1000); add ?format=csv for a spreadsheet instead.
+
+Address	What it gives
+/api/v1/councils	The councils we read
+/api/v1/councils/cardiff/meetings?from=2026-01-01	A council's meetings, newest first
+/api/v1/councils/cardiff/meetings/{id}	One meeting: agenda, minutes, recorded decisions, papers, attendance and summary
+/api/v1/councils/cardiff/councillors	A council's councillors, current and former
+/api/v1/councils/cardiff/committees	A council's committees
+/api/v1/meetings?council=cardiff	Every meeting in full, a page at a time, for copying the whole record. Each page gives the address of the next
+/api/v1/coverage	What we hold for each council: how many meetings, from when, and how many councillors
+/api/v1/decisions?council=cardiff&topic=housing	Recorded and summarised decisions, by council and topic
+/api/v1/planning?authority=cardiff&from=2026-09-01	Planning applications by authority
+/api/v1/consultations	Consultations
+/api/v1/cabinets?council=cardiff&topic=housing	Leaders, Cabinet members with their portfolios, and committee chairs, by council and topic
+/api/v1/planned-decisions?council=swansea&executive=1	Decisions councils plan to take, from their published lists; executive=1 keeps the Cabinet's
+/api/v1/planned-decisions/coverage	Which councils' lists of planned decisions can be read, and when each last was
+Licence
+
+Council records are public sector information, published under the Open Government Licence v3.0. The plain-language summaries are written by OpenCouncils with the help of AI and are free to reuse. Please credit "OpenCouncils" and link to the page the data came from. Party balance for every council comes from Open Council Data UK (Creative Commons Attribution-ShareAlike), climate plans from CAPE by mySociety and Climate Emergency UK, freedom of information pages from mySociety's WhatDoTheyKnow authorities list (Creative Commons Attribution-ShareAlike), and postcode lookups from postcodes.io using Office for National Statistics data. Reuse of those parts follows their licences.
+
+Fair use
+
+Responses are cached for 15 minutes, so there's no need to ask more often. If you plan to download everything regularly, or you build something with it, we'd like to hear about it: get in touch.
+
+Accuracy
+
+Every record comes from a council's own published papers and links back to them. Councils sometimes correct their papers; the data follows within a day. Summaries can contain mistakes, so check anything important against the minutes.
+
+This week across the UK, in your inbox
+
+A free email every Monday: what the UK's parliaments did last week, with a link to every record.
+
+Email address
+Sign me up
+Leave this empty
+
+Edau UK, from DC Group, sends it. Your address is used for this email only, and every email has a link to stop it. Privacy notice
+
+Edau UK
+
+Follow any topic across the UK
+
+Westminster
+Holyrood
+Stormont
+Senedd
+
+See Edau UK for teams
+
+OpenCouncils
+
+OpenCouncils is an independent project. It is not run or endorsed by any council or government.
+
+Contains public sector information licensed under the Open Government Licence v3.0. Other content: All rights reserved, except where the open data page says otherwise.
+
+Get email alerts
+About OpenCouncils
+Contact
+
+Published by DC Group. For Welsh councils in more depth, in English and Welsh, see OpenCouncil.
