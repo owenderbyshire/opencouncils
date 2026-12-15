@@ -64,3 +64,14 @@ Draft notice to those readers, for Owen to approve. It is not sent by anything i
 > You already had same-day alerts, so they stay free for you until [date three months on]. Your Saturday email stays free for good.
 >
 > To set up a monitor, or to change what you get, use the link at the foot of any of our emails.
+
+## Included with an Edau UK plan
+
+Owen, 15 December 2026, the same rule as Edau Wales and OpenSenedd: an Edau UK plan includes a council monitor here, and OpenCouncils keeps selling its own. Edau UK Personal includes a monitor of one council; Team and Organisation include a monitor of up to five. The topic watch and briefing credits stay paid.
+
+- Each night Edau UK sends its whole member list to `POST /api/edau/members` (Edau's `pipeline/jobs/open-members.ts`, run by Pipeline UK). No readable address: each member is a keyed hash of their address, made with a secret only Edau and this site hold, and the request is signed with it (`src/lib/edau-members.ts`, a copy of Edau's `src/lib/open-members.ts`: change both together).
+- Matched against confirmed Saturday email readers only. A match gets a monitor with `status = 'granted'` and `source = 'edau'` (migration 0025), paid until the day Edau says (Edau adds three days' grace). It starts on the councils the reader already follows; they change them on /follow like any monitor. Unmatched hashes are not kept.
+- Never written over a running monitor paid through Stripe or given by hand. A reader who buys a monitor here replaces their Edau one. An Edau monitor whose member drops off the list ends that night.
+- The panel on /follow says "Your Edau UK plan includes this monitor" and shows no billing button.
+
+To switch on (after monitors are on): make one long random secret (at least 32 characters). Put it in Vercel here as `EDAU_MEMBERS_SECRET` with `EDAU_MEMBERS=1`, and in Edau's GitHub Actions secrets as `OPENCOUNCILS_MEMBERS_SECRET`, with the repository variable `OPEN_MEMBERS_UK=1`. Run Pipeline UK's `open-members --dry-run` first: it prints the counts it would send.

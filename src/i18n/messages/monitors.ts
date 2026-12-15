@@ -39,6 +39,7 @@ const en = {
   buy: "Continue to payment",
   activeLine: "Your monitor covers {councils}. Your next payment is due on {date}.",
   grantedLine: "Your monitor covers {councils}.",
+  edauLine: "Your Edau UK plan includes this monitor. It covers {councils} and runs while your plan does.",
   cancelledLine: "Your monitor covers {councils} until {date}, then ends. You won't be charged again.",
   pastDueLine: "Your last payment didn't go through. Stripe will try your card again. Update it to keep your monitor, which covers {councils}.",
   billing: "Change your card, see invoices or cancel",
