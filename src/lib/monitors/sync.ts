@@ -35,14 +35,15 @@ export async function syncSubscription(sub: Stripe.Subscription): Promise<Synced
     .where(eq(subscribers.id, subscriberId));
   if (!reader) return null;
   const [held] = await db
-    .select({ councils: monitors.councils, topics: monitors.topics, sub: monitors.stripeSubscriptionId, status: monitors.status })
+    .select({ councils: monitors.councils, topics: monitors.topics, sub: monitors.stripeSubscriptionId, status: monitors.status, source: monitors.source })
     .from(monitors)
     .where(eq(monitors.subscriberId, subscriberId));
   const sameSub = held?.sub === sub.id;
   const status = statusFromStripe(sub.status);
   // A hand-given monitor is never replaced by a subscription, and a late event
-  // from an older subscription never replaces a newer one.
-  if (held && !sameSub && (held.status === "granted" || status !== "active")) return null;
+  // from an older subscription never replaces a newer one. A monitor included
+  // with an Edau UK plan gives way to one the reader buys here.
+  if (held && !sameSub && ((held.status === "granted" && held.source !== "edau") || status !== "active")) return null;
   const councils = sameSub ? held.councils.slice(0, plan.councils) : councilsFromMeta(meta.councils, KNOWN, plan.councils);
   const topics = sameSub ? held.topics.slice(0, plan.topics) : councilsFromMeta(meta.topics, KNOWN_TOPICS, plan.topics);
   const values = {
@@ -53,6 +54,7 @@ export async function syncSubscription(sub: Stripe.Subscription): Promise<Synced
     stripeCustomerId: typeof sub.customer === "string" ? sub.customer : sub.customer.id,
     stripeSubscriptionId: sub.id,
     paidUntil: paidUntilFrom(sub.items.data, sub.trial_end),
+    source: null,
     updatedAt: new Date(),
   };
   await db

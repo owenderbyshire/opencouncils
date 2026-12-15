@@ -176,6 +176,13 @@
       "when": 1796642069572,
       "tag": "0024_acquisition",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797322141863,
+      "tag": "0025_edau_members",
+      "breakpoints": true
     }
   ]
 }
