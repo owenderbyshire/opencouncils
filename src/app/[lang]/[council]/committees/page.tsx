@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { committeeName } from "@/lib/committees";
 import { KindGuideLink } from "@/components/take-part";
 import Link from "next/link";
@@ -22,7 +23,7 @@ type Params = Promise<{ council: string }>;
 export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/committees">): Promise<Metadata> {
   const locale = await getLocale();
   const c = liveCouncil((await params).council);
-  if (!c) return { title: common[locale].notFound.title };
+  if (!c) notFound();
   const t = councilMessages[locale].committees;
   const name = councilName(locale, c);
   return pageMetadata({ locale, path: `/${c.id}/committees`, title: `${t.title}: ${name}`, description: t.lede.replace("{name}", name) });

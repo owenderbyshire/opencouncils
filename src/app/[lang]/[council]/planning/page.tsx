@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import { ApplicationList, Stages } from "@/components/planning";
@@ -21,7 +22,7 @@ import { councilFrom } from "@/lib/route";
 export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/planning">): Promise<Metadata> {
   const locale = await getLocale();
   const c = liveCouncil((await params).council);
-  if (!c) return { title: common[locale].notFound.title };
+  if (!c) notFound();
   const t = planningMessages[locale];
   const name = councilName(locale, c);
   return pageMetadata({ locale, path: `/${c.id}/planning`, title: t.listTitle.replace("{name}", name), description: t.listLede.replace("{name}", name) });

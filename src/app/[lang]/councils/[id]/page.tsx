@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/councils/[
   const locale = await getLocale();
   const { id } = await params;
   const c = registerEntry(id);
-  if (!shown(c)) return {};
+  if (!shown(c)) notFound();
   const t = ukMessages[locale].council;
   return pageMetadata({ locale, path: `/councils/${id}`, title: c.name, description: t.registerLede.replace("{type}", c.typeName).replace("{nation}", c.nation) });
 }

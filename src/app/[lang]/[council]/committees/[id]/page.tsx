@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
   const { council, id } = await params;
   const c = liveCouncil(council);
   const x = c && isId(id) ? await getCommittee(c.id, Number(id)) : null;
-  if (!c || !x) return { title: common[locale].notFound.title };
+  if (!c || !x) notFound();
   const name = committeeName(locale, x.nameEn, x.nameCy).text;
   return pageMetadata({
     locale,

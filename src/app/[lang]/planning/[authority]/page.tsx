@@ -24,7 +24,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/[lang]/planning/[authority]">): Promise<Metadata> {
   const locale = await getLocale();
   const a = planningAuthority((await params).authority);
-  if (!a) return { title: common[locale].notFound.title };
+  if (!a) notFound();
   const t = planningMessages[locale];
   const name = locale === "cy" ? a.nameCy : a.nameEn;
   return pageMetadata({ locale, path: `/planning/${a.id}`, title: t.listTitle.replace("{name}", name), description: t.listLede.replace("{name}", name) });

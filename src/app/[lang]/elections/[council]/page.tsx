@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/elections/
   const locale = await getLocale();
   const { council } = await params;
   const c = councilConfig(council);
-  if (!c || !electionFor(council)) return { title: common[locale].notFound.title };
+  if (!c || !electionFor(council)) notFound();
   const t = electionMessages[locale];
   const name = councilName(locale, c);
   return pageMetadata({

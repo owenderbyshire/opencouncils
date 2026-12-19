@@ -32,7 +32,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/[lang]/compare/[issue]">): Promise<Metadata> {
   const locale = await getLocale();
   const issue = issueBySlug((await params).issue);
-  if (!issue) return { title: common[locale].notFound.title };
+  if (!issue) notFound();
   const t = compareDecisionMessages[locale].issues[issue.slug];
   return pageMetadata({ locale, path: `/compare/${issue.slug}`, title: t.title, description: t.lede });
 }

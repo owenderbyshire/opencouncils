@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
   const { council, slug } = await params;
   const c = liveCouncil(council);
   const w = c && isSlug(slug) ? await getWard(c.id, slug) : null;
-  if (!c || !w) return { title: common[locale].notFound.title };
+  if (!c || !w) notFound();
   const ward = pickText(locale, w.nameEn, w.nameCy).text;
   return pageMetadata({
     locale,
