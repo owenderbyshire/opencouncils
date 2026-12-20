@@ -5,6 +5,9 @@
  *   England" (a spreadsheet on gov.uk, published each March). Table 9 gives the
  *   whole Band D bill in each billing area; tables 8a to 8c give the part each
  *   council sets itself and how much it rose.
+ * - Wales: the Welsh Government's "Council tax levels" spreadsheet, published
+ *   each March. Table 1 gives each area's whole Band D bill and its county
+ *   council, community council and police parts; table 2 how much it rose.
  * - Northern Ireland has rates, not council tax: the Department of Finance's
  *   table of each council's district rate. It is a different measure and is
  *   never set beside Band D.
@@ -136,4 +139,71 @@ export function parseNiRates(html: string): { year: string | null; rows: RateRow
   const before = [...html.slice(0, at).matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/gi)].map((m) => strip(m[1])).reverse();
   const y = before.map((h) => /(\d{4})\s*(?:[-–\/]|to)\s*(\d{2,4})/.exec(h)).find(Boolean);
   return { year: y ? `${y[1]}-${y[2].slice(-2)}` : null, rows };
+}
+
+/** The Welsh Government's statistics page for the year. When the next year's is out, change it here. */
+export const WALES_PAGE = "https://www.gov.wales/council-tax-levels-april-2026-march-2027";
+
+/** The spreadsheet's address, from the statistics page. */
+export function walesFile(html: string): string | null {
+  return /https:\/\/(?:www\.)?gov\.wales\/sites\/default\/files\/statistics-and-research\/[^"'<> ]+?\.xlsx/i.exec(html)?.[0] ?? null;
+}
+
+export interface WalesRow {
+  /** The council as the table writes it: "Isle of Anglesey". */
+  name: string;
+  /** The whole average Band D bill in the council's area. */
+  area: number;
+  /** The county or county borough council's own part. */
+  own: number | null;
+  /** How much the whole bill rose on the year before, in per cent. */
+  areaChange: number | null;
+}
+
+const num = (cell: string | undefined): number | null => {
+  const n = amount(cell);
+  return n === null ? null : n;
+};
+
+/**
+ * Table 1 (the bill and its parts) joined to table 2 (the rise). Figures are kept as the spreadsheet holds them,
+ * unrounded. The "Wales average" row gives the average; a row without a Band D figure is left out.
+ */
+export function parseWales(sheets: Sheet[]): { year: string | null; average: number | null; rows: WalesRow[] } {
+  const find = (title: RegExp) => sheets.find((s) => title.test(flat(s.rows[0]?.[0] ?? "")));
+  const t1 = find(/^Table 1:/i);
+  const head1 = t1 ? t1.rows.findIndex((r) => /^Authority$/i.test(flat(r[0] ?? ""))) : -1;
+  if (!t1 || head1 < 0) return { year: null, average: null, rows: [] };
+  const cols1 = t1.rows[head1].map(flat);
+  const bandD = cols1.findIndex((c) => /^Overall average band D$/i.test(c));
+  const county = cols1.findIndex((c) => /^County council element$/i.test(c));
+  if (bandD < 0) return { year: null, average: null, rows: [] };
+  const year = /(\d{4})-(\d{2})/.exec(t1.rows[0][0])?.[0] ?? null;
+
+  // Table 2 names its Band D columns by year: the rise is taken only when its own figure for the year agrees with table 1.
+  const change = new Map<string, number>();
+  const t2 = find(/^Table 2:/i);
+  const head2 = t2 ? t2.rows.findIndex((r) => /^Authority$/i.test(flat(r[0] ?? ""))) : -1;
+  if (t2 && head2 >= 0 && year) {
+    const cols2 = t2.rows[head2].map(flat);
+    const now = cols2.findIndex((c) => c.startsWith(`Band D ${year}`));
+    const pct = cols2.findIndex((c) => /^Overall % increase$/i.test(c));
+    if (now >= 0 && pct >= 0)
+      for (const r of t2.rows.slice(head2 + 1)) {
+        const v = num(r[pct]);
+        const d = num(r[now]);
+        if (v !== null && d !== null) change.set(flat(r[0] ?? ""), v);
+      }
+  }
+
+  let average: number | null = null;
+  const rows: WalesRow[] = [];
+  for (const r of t1.rows.slice(head1 + 1)) {
+    const name = flat(r[0] ?? "");
+    const area = num(r[bandD]);
+    if (!name || area === null) continue;
+    if (/^Wales average$/i.test(name)) average = area;
+    else rows.push({ name, area, own: county >= 0 ? num(r[county]) : null, areaChange: change.get(name) ?? null });
+  }
+  return { year, average, rows };
 }
