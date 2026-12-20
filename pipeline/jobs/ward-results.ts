@@ -21,6 +21,8 @@ import { argString } from "../lib/util";
 /** How often the nightly run reads the results again. */
 export const READ_EVERY_DAYS = 7;
 import { exportUrl, latestByWard, parseResultsCsv, RESULT_DAYS, type WardResult } from "../sources/dc-results";
+import { ELECTION_DAY } from "../../data/curated/elections";
+import { readDivisionSet, type DivisionSet } from "../sources/every-election";
 import type { ElectionDayState } from "./election-day";
 
 export interface CouncilWardResults {
@@ -31,6 +33,13 @@ export interface CouncilWardResults {
   wards: WardResult[];
   /** Wards voting next time with no ordinary result under the same id since 2022. */
   newWards: string[];
+  /**
+   * The ward boundaries in force on election day, with each ward's GSS code (for joining census
+   * figures). Null when Every Election could not be read. Boundaries that started after a ward's
+   * last result mean that result was won on different boundaries.
+   */
+  boundaries: Omit<DivisionSet, "codes"> | null;
+  codes: Record<string, string>;
 }
 
 export interface WardResultsSummary {
@@ -46,7 +55,7 @@ export interface WardResultsSummary {
 export const slugOf = (election: string) => election.split(".")[1] ?? "";
 
 /** Matches each coming ballot to the ward's last result; wards with none are listed apart. */
-export function councilResults(election: string, ballots: string[] | undefined, held: Map<string, WardResult> | undefined, readAt: string): CouncilWardResults {
+export function councilResults(election: string, ballots: string[] | undefined, held: Map<string, WardResult> | undefined, readAt: string, set: DivisionSet | null = null): CouncilWardResults {
   const known = held ?? new Map<string, WardResult>();
   const order = ballots?.length ? ballots : [...known.keys()].sort();
   const wards: WardResult[] = [];
@@ -56,7 +65,8 @@ export function councilResults(election: string, ballots: string[] | undefined, 
     if (w) wards.push(w);
     else newWards.push(id);
   }
-  return { election, readAt, wards, newWards };
+  const { codes = {}, ...boundaries } = set ?? {};
+  return { election, readAt, wards, newWards, boundaries: set ? (boundaries as Omit<DivisionSet, "codes">) : null, codes };
 }
 
 export const wardResultsJob: Job = {
@@ -109,7 +119,13 @@ export const wardResultsJob: Job = {
     let wards = 0;
     let fresh = 0;
     for (const [id, e] of entries) {
-      const c = councilResults(e.id, e.ballots, latest.get(slugOf(e.id)), readAt);
+      let set: DivisionSet | null = null;
+      if (e.organisation && !dir) {
+        const r = await readDivisionSet(e.organisation, ELECTION_DAY);
+        if (r.ok) set = r.data;
+        else ctx.warn(`${id}: ward boundaries could not be read (${r.error})`);
+      }
+      const c = councilResults(e.id, e.ballots, latest.get(slugOf(e.id)), readAt, set);
       if (!c.wards.length) {
         ctx.warn(`${id}: no results found for ${e.id}`);
         ctx.count("councils without results");

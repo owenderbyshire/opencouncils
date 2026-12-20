@@ -15,8 +15,8 @@ import { csvRecords, type CsvRecord } from "./statswales";
 
 export const DC_CANDIDATES = "https://candidates.democracyclub.org.uk";
 
-/** The election days read, newest last: every ordinary council election day since 2022. */
-export const RESULT_DAYS = ["2022-05-05", "2023-05-04", "2024-05-02", "2025-05-01", "2026-05-07"] as const;
+/** The election days read, newest last: every ordinary council election day since 2022 (18 May 2023 is Northern Ireland's). */
+export const RESULT_DAYS = ["2022-05-05", "2023-05-04", "2023-05-18", "2024-05-02", "2025-05-01", "2026-05-07"] as const;
 
 export const exportUrl = (date: string) => `${DC_CANDIDATES}/data/export_csv/?election_date=${date}&field_group=results`;
 

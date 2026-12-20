@@ -24,3 +24,22 @@ describe("parseElections", () => {
     expect(parseElections([one], "2026-05-07").size).toBe(0);
   });
 });
+
+describe("ward boundaries", () => {
+  it("picks the set in force on election day", async () => {
+    const { setOnDay } = await import("./every-election");
+    const sets = [
+      { url: "http://x/2017/", start_date: "2017-05-04", end_date: "2022-05-04" },
+      { url: "http://x/2022/", start_date: "2022-05-05", end_date: null },
+      { url: "http://x/2028/", start_date: "2028-05-04", end_date: null },
+    ];
+    expect(setOnDay(sets, "2027-05-06")).toBe("https://x/2022/");
+    expect(setOnDay(sets.slice(0, 1), "2027-05-06")).toBeNull();
+  });
+  it("keeps each ward's GSS code", async () => {
+    const { parseDivisionSet } = await import("./every-election");
+    const s = parseDivisionSet({ url: "u", start_date: "2022-05-05", end_date: null, short_title: "Order 2021", divisions: [{ slug: "adamsdown", official_identifier: "gss:W05001270" }, { slug: "odd", official_identifier: "x" }] });
+    expect(s.codes).toEqual({ adamsdown: "W05001270" });
+    expect(s.title).toBe("Order 2021");
+  });
+});
