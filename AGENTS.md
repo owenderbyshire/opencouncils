@@ -19,6 +19,7 @@ The code was copied from opencouncil.wales (repo owenderbyshire/localrecord) on 
 - Councils without full pages have a register page at `/councils/<id>`. `src/lib/register.ts` holds the helpers; `src/i18n/messages/uk.ts` the strings.
 - Welsh-only sections (planning, LDPs, consultations, StatsWales performance, the postcode finder, Welsh elections, cabinets, issues) stay in the code but are unrouted (`WALES_ONLY` in `src/proxy.ts`) and out of the nightly run (`pipeline/sequences.ts`). `/cy` addresses redirect to English.
 - Summaries cap: £60 a month (`SUMMARY_MONTHLY_BUDGET_GBP`).
+- Written overviews (each topic's "This month", each council's "At a glance"): the `topic-briefs` and `council-briefs` jobs, rewritten for the four nations and English only, a few each night. One cap for the two together, £25 a month, set in code only (`pipeline/lib/brief-budget.ts`); ask Owen before raising it.
 - Accent: yellow, for fills only; `--accent-strong` (amber) for the few accent marks that sit like text.
 
 ## Layout

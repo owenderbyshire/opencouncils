@@ -16,6 +16,7 @@ import { PAGE_SIZE } from "@/data/db";
 import { latestItems, topicByCouncil } from "@/data/search";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber } from "@/i18n/format";
+import { Brief as BriefBlock, type BriefLine } from "@/components/brief";
 import { briefMessages } from "@/i18n/messages/briefs";
 import { topicBrief } from "@/data/briefs";
 import { BRIEF_SECTIONS, type BriefPoint } from "@/lib/topic-brief";
@@ -53,7 +54,7 @@ export default async function TopicPage({ params, searchParams }: PageProps<"/[l
     <div className="container-page">
       <Suspense fallback={<ListSkeleton rows={2} label={loading} />}>
         <Header locale={locale} params={params} />
-        <Brief locale={locale} params={params} />
+        <ThisMonth locale={locale} params={params} />
         <Primer locale={locale} params={params} />
       </Suspense>
       <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -77,79 +78,54 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
   return <PageHeader kicker={walesMessages[locale].topics.title} title={topic[locale]} lede={topicNote(locale, topic)} />;
 }
 
-async function Brief({ locale, params }: { locale: Locale; params: Params }) {
+async function ThisMonth({ locale, params }: { locale: Locale; params: Params }) {
   const topic = await topicFor(params);
   const b = await topicBrief(topic.slug);
   if (!b) return null;
   const t = briefMessages[locale];
   const c = b.content;
+  if (!c.summary && !BRIEF_SECTIONS.some((k) => c[k].length)) return null;
   const sources = new Map(c.sources.map((s, i) => [s.id, { ...s, n: i + 1 }]));
-  const cite = (ids: string[]) =>
-    ids
-      .map((id) => sources.get(id))
-      .filter((s) => s !== undefined)
-      .map((s) => (
-        <a key={s.id} href={`#brief-source-${s.n}`} className="ml-1 text-meta text-ink-2 no-underline" aria-label={`${t.sources} ${s.n}`}>
-          [{s.n}]
-        </a>
-      ));
-  const text = (p: BriefPoint) => (locale === "cy" ? p.cy : p.en);
-  const month = formatDate(locale, `${b.month}-01`, "month");
+  const council = (id: string) => (councilConfig(id) ? councilShort(locale, councilConfig(id)!) : id);
+  const line = (p: BriefPoint, named: boolean): BriefLine => {
+    const cited = p.sources.map((id) => sources.get(id)).filter((s) => s !== undefined);
+    // What councils did links to each council's meeting, one link a council.
+    const seen = new Set<string>();
+    const links = named
+      ? cited.flatMap((s) => (s.kind === "record" && s.councilId && s.meetingId && !seen.has(s.councilId) && seen.add(s.councilId) ? [{ text: council(s.councilId), href: href(locale, `/${s.councilId}/meetings/${s.meetingId}`) }] : []))
+      : [];
+    return { text: locale === "cy" ? p.cy : p.en, cites: cited.map((s) => s.n), date: null, links: links.slice(0, 5) };
+  };
   return (
-    <Section id="this-month" title={t.title} className="border-t border-rule">
-      <div className="max-w-[62ch]">
-        {c.summary ? (
-          <p className="text-read">
-            {text(c.summary)}
-            {cite(c.summary.sources)}
-          </p>
-        ) : null}
-        {BRIEF_SECTIONS.filter((k) => c[k].length).map((k) => (
-          <div key={k} className="mt-5">
-            <h3 className="font-semibold">{t.sections[k]}</h3>
-            <ul className="prose-read mt-2 list-disc space-y-2 pl-5">
-              {c[k].map((p, i) => (
-                <li key={i}>
-                  {text(p)}
-                  {cite(p.sources)}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-        <p className="mt-5 text-small text-ink-2">
-          {t.written.replace("{month}", month).replace("{from}", formatDate(locale, c.recordsFrom))} {t.how}
-        </p>
-        <details className="mt-3 text-small">
-          <summary className="cursor-pointer text-ink-2">{t.sources}</summary>
-          <ol className="mt-2 space-y-1">
-            {[...sources.values()].map((s) => (
-              <li key={s.id} id={`brief-source-${s.n}`}>
-                {s.n}.{" "}
-                {s.kind === "record" && s.councilId && s.meetingId ? (
-                  <Link href={href(locale, `/${s.councilId}/meetings/${s.meetingId}`)}>
-                    {t.meeting.replace("{council}", councilConfig(s.councilId) ? councilShort(locale, councilConfig(s.councilId)!) : s.councilId).replace("{date}", s.date ? formatDate(locale, s.date) : "")}
-                  </Link>
-                ) : s.url ? (
-                  <a href={s.url} rel="noopener">
-                    {s.kind === "consultation" ? `${t.consultation}: ` : ""}
-                    <span lang="en">{s.title}</span>
-                  </a>
-                ) : (
-                  <span lang="en">{s.title}</span>
-                )}
-                {s.kind === "record" ? (
-                  <span className="text-ink-2" lang="en">
-                    {" "}
-                    {s.title}
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </details>
-      </div>
-    </Section>
+    <BriefBlock
+      locale={locale}
+      id="this-month"
+      title={t.title}
+      lead={c.summary ? line(c.summary, false) : null}
+      sections={BRIEF_SECTIONS.map((k) => ({ title: t.sections[k], lines: c[k].map((p) => line(p, k === "happening")) }))}
+      note={t.note.replace("{month}", formatDate(locale, `${b.month}-01`, "month")).replace("{from}", formatDate(locale, c.recordsFrom))}
+      sourcesLabel={t.sources}
+      sources={[...sources.values()].map((s) => ({
+        n: s.n,
+        node:
+          s.kind === "record" && s.councilId && s.meetingId ? (
+            <>
+              <Link href={href(locale, `/${s.councilId}/meetings/${s.meetingId}`)}>{t.meeting.replace("{council}", council(s.councilId)).replace("{date}", s.date ? formatDate(locale, s.date) : "")}</Link>
+              <span className="text-ink-2" lang="en">
+                {" "}
+                {s.title}
+              </span>
+            </>
+          ) : s.url ? (
+            <a href={s.url} rel="noopener">
+              {s.kind === "consultation" ? `${t.consultation}: ` : ""}
+              <span lang="en">{s.title}</span>
+            </a>
+          ) : (
+            <span lang="en">{s.title}</span>
+          ),
+      }))}
+    />
   );
 }
 

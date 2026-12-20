@@ -1,4 +1,5 @@
 # Pages to picture (see scripts/pictures.mjs). Changing this file on a working branch starts the Pictures run.
 https://www.opencouncils.com
-/latest
-/latest?all=1
+/site-card
+/gloucestershire/meetings/12178/opengraph-image
+/gloucestershire/meetings/12178
