@@ -41,7 +41,7 @@ async function load(params: Params): Promise<ApplicationDetail | null> {
 export async function generateMetadata({ params }: PageProps<"/[lang]/planning/application/[id]">): Promise<Metadata> {
   const locale = await getLocale();
   const a = await load(params);
-  if (!a) return { title: common[locale].notFound.title };
+  if (!a) notFound();
   return pageMetadata({
     locale,
     path: `/planning/application/${a.id}`,

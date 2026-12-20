@@ -26,8 +26,23 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
 ];
 
+/**
+ * Crawlers that get the page's metadata (title, canonical, hreflang, robots) in
+ * the <head> of the first HTML, before the body streams. Next's own list covers
+ * Bingbot and most others but leaves out Googlebot, which then got canonical
+ * and hreflang tags at the end of the <body> on pages rendered on demand
+ * (measured on the Open sites, 19 December 2026). Google ignores a canonical in
+ * the body. Waiting for the metadata also lets a missing record answer 404
+ * instead of 200 with noindex. Next's default list is copied from
+ * next/dist/shared/lib/router/utils/html-bots.js (16.4); tests/seo.test.ts
+ * checks it still covers every crawler on that list.
+ */
+export const SEARCH_BOTS =
+  /[\w-]+-Google|Google-[\w-]+|Googlebot|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i;
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  htmlLimitedBots: SEARCH_BOTS,
   // Data the pipeline writes. Pages refresh when the pipeline revalidates the
   // data's tags (only for what changed), so the clock is a safety net and a
   // week is enough. Every regeneration is an ISR write, which Vercel bills.

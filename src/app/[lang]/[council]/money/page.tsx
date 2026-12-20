@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { CouncilMoney } from "@/components/council-papers";
 import type { Metadata } from "next";
 import { committeeName } from "@/lib/committees";
@@ -38,7 +39,7 @@ const statsWales = (locale: Locale, id: string) => `https://stats.gov.wales/${lo
 export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/money">): Promise<Metadata> {
   const locale = await getLocale();
   const c = liveCouncil((await params).council);
-  if (!c) return { title: common[locale].notFound.title };
+  if (!c) notFound();
   const t = moneyMessages[locale];
   return pageMetadata({
     locale,

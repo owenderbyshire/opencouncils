@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/planning/p
   const locale = await getLocale();
   const { authority } = await params;
   const a = planningAuthority(authority);
-  if (!a || !ldpFor(authority)) return { title: common[locale].notFound.title };
+  if (!a || !ldpFor(authority)) notFound();
   const t = plansMessages[locale];
   const name = locale === "cy" ? a.nameCy : a.nameEn;
   return pageMetadata({ locale, path: `/planning/plans/${a.id}`, title: `${t.title}: ${name}`, description: t.detail.lede.replace("{name}", name) });
