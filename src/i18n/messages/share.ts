@@ -1,0 +1,27 @@
+/**
+ * Strings for share pictures and the Share this picture button. English only,
+ * as the rest of OpenCouncils.
+ */
+import { defineMessages } from "../server";
+
+const en = {
+  siteLine: "What every council in the UK is deciding, in plain words",
+  siteKey: "Each dot is a council, in the colour of the party with the most seats",
+  sharePicture: "Share this picture",
+  downloadPicture: "Download picture",
+  copy: "Copy link",
+  copied: "Link copied",
+  meetingKicker: "{council}, {date}",
+  meetingTitle: "{committee}: what was decided",
+  meetingMore: "And {n} more",
+  meetingVote: "{for} for, {against} against",
+  meetingVoteAbstained: "{for} for, {against} against, {abstained} abstained",
+  meetingAiLabel: "AI summary of the council's minutes",
+  meetingSourceAi: "Source: the council's minutes. Summary written by AI from them; read the minutes to be sure.",
+  meetingSourceMinutes: "Source: the council's minutes, in its own words",
+  meetingCta: "See what was decided",
+  meetingPicture: "A picture of what was decided to share",
+  meetingPictureAlt: "{committee}, {council}, {date}: what was decided.",
+};
+
+export const shareMessages = defineMessages({ en, cy: en });
