@@ -5,10 +5,12 @@ export const walesMessages = defineMessages({
   en: {
     compare: {
       title: "Councils compared",
-      lede: "How many councillors each council has, how many meetings it held in the last year, how well its councillors attended and this year's council tax bill. Select a column heading to sort.",
+      lede: "How many councillors each council has, how many meetings it held in the last year, how well its councillors attended and this year's council tax bill. Sort by any of them.",
       council: "Council",
       nation: "Nation",
       all: "All",
+      sortBy: "Sort by",
+      byName: "Name",
       nationCol: "Nation",
       others: "{n} councils. The rest are listed in [all UK councils](all).",
       veryFew: "Very few",
@@ -155,10 +157,12 @@ export const walesMessages = defineMessages({
   cy: {
     compare: {
       title: "Cymharu cynghorau",
-      lede: "Sut mae cynghorau Cymru yn cymharu: pa mor brysur yw eu cyfarfodydd a faint sy'n dod iddyn nhw, a pha fath o leoedd maen nhw'n eu gwasanaethu. Dewiswch bennawd colofn i drefnu.",
+      lede: "Sut mae cynghorau Cymru yn cymharu: pa mor brysur yw eu cyfarfodydd a faint sy'n dod iddyn nhw, a pha fath o leoedd maen nhw'n eu gwasanaethu. Trefnwch yn ôl unrhyw un ohonyn nhw.",
       council: "Cyngor",
       nation: "Gwlad",
       all: "Y cyfan",
+      sortBy: "Trefnu yn ôl",
+      byName: "Enw",
       nationCol: "Gwlad",
       others: "{n} o gynghorau. Mae'r gweddill yn [holl gynghorau'r DU](all).",
       veryFew: "Ychydig iawn",

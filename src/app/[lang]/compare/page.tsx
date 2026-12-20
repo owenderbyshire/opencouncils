@@ -106,8 +106,20 @@ async function Table({ locale, searchParams }: { locale: Locale; searchParams: P
           </Link>
         ))}
       </div>
+      {/* On a phone the table stacks and its headings go, so the same sort links sit here. */}
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:hidden">
+        <span className="mr-1 text-small font-semibold">{t.sortBy}</span>
+        <Link href={link({ sort: null })} className="chip" aria-current={sort ? undefined : "true"} scroll={false}>
+          {t.byName}
+        </Link>
+        {COLS.map((col) => (
+          <Link key={col} href={link({ sort: col })} className="chip" aria-current={sort === col ? "true" : undefined} scroll={false}>
+            {t.cols[col]}
+          </Link>
+        ))}
+      </div>
       <div className="overflow-x-auto border-t border-rule">
-        <table className="data-table w-full">
+        <table className="data-table data-table-stack data-table-stack-across w-full">
           <thead>
             <tr>
               <th scope="col">
@@ -137,7 +149,7 @@ async function Table({ locale, searchParams }: { locale: Locale; searchParams: P
                 </th>
                 {!nation ? <td className="hidden text-ink-2 sm:table-cell">{r.nation}</td> : null}
                 {COLS.map((col) => (
-                  <td key={col} className="text-right tabular-nums">
+                  <td key={col} data-label={t.cols[col]} className="tabular-nums sm:text-right">
                     {(col === "meetings" || col === "attendance") && r.partial && r.values[col] == null ? (
                       <span className="text-small text-ink-3">{t.waiting}</span>
                     ) : (
