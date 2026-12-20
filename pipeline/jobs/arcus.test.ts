@@ -6,7 +6,8 @@ vi.mock("../lib/robots", () => ({ permission: (url: string) => permission(url) }
 import { getTableColumns } from "drizzle-orm";
 import { planningApplications } from "../../src/db/schema";
 import { ARCUS_FIELDS } from "../sources/arcus";
-import { ARCUS_AUTHORITIES, arcusPermission } from "./arcus";
+import { DAILY_SEQUENCE } from "../sequences";
+import { ARCUS_AUTHORITIES, arcusCountry, arcusPermission } from "./arcus";
 import { inBox, UK_BOX, WALES_BOX } from "./idox";
 
 const ENGLAND = ["ashford", "bracknell-forest", "bromley", "burnley", "cumberland", "epping-forest", "erewash", "folkestone-and-hythe", "haringey", "havant", "manchester", "reading", "rochdale", "salford"];
@@ -104,5 +105,19 @@ describe("placing an application on the map", () => {
   it("still keeps Welsh registers to Wales and its borders", () => {
     expect(inBox(WALES_BOX, cardiff)).toBe(true);
     expect(inBox(WALES_BOX, manchester)).toBe(false);
+  });
+});
+
+describe("the nightly read", () => {
+  it("is part of the daily run", () => {
+    expect(DAILY_SEQUENCE).toContain("arcus");
+  });
+
+  it("reads England unless asked for more, since the daily run passes no arguments", () => {
+    expect(arcusCountry(undefined)).toBe("england");
+    expect(arcusCountry("england")).toBe("england");
+    expect(arcusCountry("wales")).toBe("wales");
+    expect(arcusCountry("all")).toBe("all");
+    expect(arcusCountry("anything")).toBe("england");
   });
 });

@@ -8,7 +8,7 @@
  * ("Anglesey/FPL/2026/232") so the two sources never duplicate, and a value
  * the register lacks keeps the one PlanIt gave.
  *
- *   pnpm pipeline arcus [--authority anglesey] [--country england] [--restart] [--dry]
+ *   pnpm pipeline arcus [--authority reading] [--country wales|all] [--restart] [--dry]
  */
 import type { Job, JobContext } from "../lib/job";
 import { PartialFailure } from "../lib/job";
@@ -79,6 +79,11 @@ export const ARCUS_AUTHORITIES: ArcusAuthority[] = [
   { id: "rochdale", country: "england", planitName: "Rochdale", site: "https://account.rochdale.gov.uk/pr", page: "/s/register-view?c__r=Arcus_BE_Public_Register", record: "/s/detail/" },
   { id: "salford", country: "england", planitName: "Salford", site: "https://salfordcitycouncil.my.site.com/pr", page: "/s/register-view?c__r=Arcus_BE_Public_Register", record: "/s/detail/" },
 ];
+
+/** Which registers a run reads: England unless it asks for Wales or all. */
+export function arcusCountry(arg: string | undefined): "england" | "wales" | "all" {
+  return arg === "wales" || arg === "all" ? arg : "england";
+}
 
 /** Whether the register's robots.txt lets the pipeline read the page and the data address a read uses. */
 export async function arcusPermission(a: ArcusAuthority): Promise<Permission> {
@@ -229,10 +234,11 @@ export const arcusJob: Job = {
   description: "Planning applications read directly from councils' Arcus registers, where robots.txt allows",
   async run(ctx) {
     const only = argString(ctx.args, "authority");
-    const country = argString(ctx.args, "country");
+    // OpenCouncils reads England by default: Wales's registers belong to opencouncil.wales. `--country wales` or `--country all` asks for more.
+    const country = arcusCountry(argString(ctx.args, "country"));
     const problems: string[] = [];
     const started = (await ctx.getState<Record<string, string>>("arcus-started")) ?? {};
-    for (const a of ARCUS_AUTHORITIES.filter((x) => (!only || x.id === only) && (!country || x.country === country))) {
+    for (const a of ARCUS_AUTHORITIES.filter((x) => (!only || x.id === only) && (country === "all" || x.country === country))) {
       const may = await arcusPermission(a);
       if (may !== "allowed") {
         ctx.log(`${a.id}: left alone, its robots.txt ${may === "closed" ? "asks us to stay out" : "couldn't be read"}`);

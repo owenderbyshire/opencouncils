@@ -15,6 +15,8 @@ export const DAILY_SEQUENCE = [
   "cmis",
   "executive-posts",
   "forward-plans",
+  // Planning applications from the English councils' own registers (about two minutes). England only unless asked.
+  "arcus",
   "summaries",
   "index",
   "watchdogs",
