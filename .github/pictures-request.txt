@@ -1,4 +1,4 @@
-# Compare page with the Band D column, live
+# Compare page on a phone after the stacking layout, live
 https://www.opencouncils.com
-/compare
 /compare?nation=wales&sort=bandD
+/compare
