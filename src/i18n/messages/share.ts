@@ -6,7 +6,7 @@ import { defineMessages } from "../server";
 
 const en = {
   siteLine: "What every council in the UK is deciding, in plain words",
-  siteKey: "Each dot is a council, in the colour of the party with the most seats",
+  siteKey: "Each dot is a council in the colour of its largest party, filled where that party has a majority",
   sharePicture: "Share this picture",
   downloadPicture: "Download picture",
   copy: "Copy link",
