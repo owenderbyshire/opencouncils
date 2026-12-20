@@ -1,6 +1,7 @@
-# Pages to picture (see scripts/pictures.mjs). Changing this file on a working branch starts the Pictures run.
+# Live pages after the watchdogs merge (each twice: the first view after a job is the old copy)
 https://www.opencouncils.com
-/elections
-/cornwall
-/elections?nation=scotland
-/elections
+/inspections
+/birmingham
+/inspections
+/birmingham
+/councils/nottingham
