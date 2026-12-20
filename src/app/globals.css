@@ -427,6 +427,15 @@
       font-size: var(--text-meta);
       color: var(--ink-3);
     }
+    /* The same with the cells side by side under the row's name: for a few short figures a row (the Compare page). */
+    .data-table-stack.data-table-stack-across tr {
+      display: grid;
+      grid-template-columns: repeat(var(--across, 4), minmax(0, 1fr));
+      column-gap: 0.5rem;
+    }
+    .data-table-stack.data-table-stack-across th[scope="row"] {
+      grid-column: 1 / -1;
+    }
   }
 
   /* Lists of records separated by rules (sittings, votes, questions). */
