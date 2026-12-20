@@ -11,11 +11,14 @@ import { councilMatcher } from "../lib/council-names";
 import { fetchBytes, fetchJson, fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
 import { readOds } from "../lib/ods";
-import { ENGLAND_API, ENGLAND_PAGE, NI_RATES, englandFile, parseEngland, parseNiRates } from "../sources/council-tax";
+import { readXlsx } from "../lib/xlsx";
+import { ENGLAND_API, ENGLAND_PAGE, NI_RATES, WALES_PAGE, englandFile, parseEngland, parseNiRates, parseWales, walesFile } from "../sources/council-tax";
 
 export interface CouncilTaxState {
   /** England: Band D for the year, by council id. `area` is the whole bill where the council sends the bills; `own` is the part the council sets. */
   england: { readAt: string; year: string; page: string; average: number | null; councils: Record<string, { area: number | null; own: number | null; ownChange: number | null }> } | null;
+  /** Wales: the whole average Band D bill in each council's area, the council's own part and the bill's rise on the year before in per cent. */
+  wales?: { readAt: string; year: string; page: string; average: number | null; councils: Record<string, { area: number; own: number | null; areaChange: number | null }> } | null;
   /** Northern Ireland: each council's domestic district rate and the regional rate, in pounds per pound of capital value. */
   ni: { readAt: string; year: string | null; page: string; councils: Record<string, { district: number; regional: number }> } | null;
 }
@@ -26,7 +29,7 @@ const recent = (held: { readAt: string; page: string } | null, page: string) => 
 export const councilTaxJob: Job = {
   name: "council-tax",
   watches: [{ tags: ["reference"], sources: [{ table: "pipeline_state", where: "key = 'council-tax'", expr: "value::text" }] }],
-  description: "Band D council tax in England and district rates in Northern Ireland, from each government's own tables",
+  description: "Band D council tax in England and Wales and district rates in Northern Ireland, from each government's own tables",
   async run(ctx) {
     const before = (await ctx.getState<CouncilTaxState>("council-tax")) ?? { england: null, ni: null };
     const next: CouncilTaxState = { ...before };
@@ -67,6 +70,35 @@ export const councilTaxJob: Job = {
         else if (n < had / 2) ctx.warn(`England: only ${n} councils came back where ${had} were held; keeping what was held`);
         else next.england = { readAt: now, year: got.year, page: ENGLAND_PAGE, average: got.average, councils };
         ctx.count("england councils", n);
+      }
+    }
+
+    if (!force && recent(before.wales ?? null, WALES_PAGE)) ctx.count("wales read this week");
+    else {
+      // The spreadsheet's address comes from the Welsh Government's statistics page.
+      const page = await fetchText(WALES_PAGE, { fresh: true });
+      const file = page.ok ? walesFile(page.text) : null;
+      const bytes = file ? await fetchBytes(file) : null;
+      if (!page.ok || !file || !bytes?.ok) ctx.warn(`Wales: ${!page.ok ? page.error : !file ? "no spreadsheet on the statistics page" : bytes && !bytes.ok ? bytes.error : "not read"}; keeping what was held`);
+      else {
+        const got = parseWales(readXlsx(bytes.bytes));
+        const match = councilMatcher(current.filter((c) => c.nation === "Wales"));
+        const councils: NonNullable<CouncilTaxState["wales"]>["councils"] = {};
+        for (const r of got.rows) {
+          const c = match(r.name);
+          if (!c) {
+            ctx.warn(`Wales: no one council matches "${r.name}"`);
+            ctx.count("wales unmatched");
+            continue;
+          }
+          councils[c.id] = { area: r.area, own: r.own, areaChange: r.areaChange };
+        }
+        const had = Object.keys(before.wales?.councils ?? {}).length;
+        const n = Object.keys(councils).length;
+        if (!got.year || !n) ctx.warn("Wales: the tables were not found in the spreadsheet; keeping what was held");
+        else if (n < had / 2) ctx.warn(`Wales: only ${n} councils came back where ${had} were held; keeping what was held`);
+        else next.wales = { readAt: now, year: got.year, page: WALES_PAGE, average: got.average, councils };
+        ctx.count("wales councils", n);
       }
     }
 

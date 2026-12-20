@@ -1,6 +1,6 @@
 /**
- * Strings for "Council tax this year" on a council's page: England's Band D
- * figures and Northern Ireland's rates. English only, as the rest of OpenCouncils.
+ * Strings for "Council tax this year" on a council's page: England's and Wales's
+ * Band D figures and Northern Ireland's rates. English only, as the rest of OpenCouncils.
  */
 import { defineMessages } from "../server";
 
@@ -23,6 +23,16 @@ const en = {
   ownDown: "That part is {pct} less than last year.",
   ownSame: "That part is the same as last year.",
   among: "Among England's {n} billing areas",
+  amongWales: "Among Wales's {n} councils",
+  averageWales: "Wales average",
+  areaHelpWales: "The yearly bill for a home in Band D, the middle band, averaged across the area, with the police and community council parts included.",
+  ownOfRestWales: "The rest goes to the police and to community councils.",
+  areaUp: "The whole bill is {pct} more than last year.",
+  areaDown: "The whole bill is {pct} less than last year.",
+  areaSame: "The whole bill is the same as last year.",
+  sourceWales: "Council tax levels in Wales, {year}",
+  sourceByWales: "Welsh Government.",
+  summaryAverageWales: " Wales's average is {w}.",
   amongCounties: "Among England's {n} county councils",
   average: "England average",
   other: "Another council",

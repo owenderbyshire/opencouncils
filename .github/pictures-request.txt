@@ -1,7 +1,4 @@
-# Live pages after the watchdogs merge (each twice: the first view after a job is the old copy)
+# Compare page on a phone, live, second look some minutes after the deploy
 https://www.opencouncils.com
-/inspections
-/birmingham
-/inspections
-/birmingham
-/councils/nottingham
+/compare?nation=wales&sort=bandD
+/compare?nation=england
