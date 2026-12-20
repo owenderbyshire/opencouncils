@@ -16,7 +16,7 @@ export interface RawElection {
   voting_system: { slug: string | null } | null;
   cancelled: boolean;
   deleted: boolean;
-  organisation: { official_identifier: string; organisation_type: string } | null;
+  organisation: { official_identifier: string; organisation_type: string; url?: string } | null;
 }
 
 export interface CouncilElection {
@@ -26,6 +26,10 @@ export interface CouncilElection {
   wards: number;
   /** How votes are counted: first past the post, or the single transferable vote. Null when the list does not say. */
   system: "fptp" | "stv" | null;
+  /** The wards or divisions with a ballot, by the id in Every Election's ballot ids ("adamsdown"). Missing in lists read before 20 December 2026. */
+  ballots?: string[];
+  /** Every Election's address for the council, from which its ward boundaries are read. */
+  organisation?: string;
 }
 
 /** One entry per council from a page of results: by the register's code. Cancelled and deleted elections are left out. */
@@ -37,6 +41,8 @@ export function parseElections(results: RawElection[], date: string): Map<string
     out.set(r.organisation.official_identifier, {
       id: r.election_id,
       wards: Array.isArray(r.children) ? r.children.length : 0,
+      organisation: r.organisation.url?.replace(/^http:/, "https:"),
+      ballots: Array.isArray(r.children) ? r.children.map((c) => c.split(".")[2]).filter((w): w is string => !!w) : [],
       system: slug === "fptp" ? "fptp" : slug === "stv" ? "stv" : null,
     });
   }
@@ -55,4 +61,49 @@ export async function readElections(date: string): Promise<{ ok: true; data: Map
     url = r.data.next ? r.data.next.replace(/^http:/, "https:") : null;
   }
   return { ok: true, data: parseElections(all, date) };
+}
+
+/** A set of ward boundaries: the order that made them and the wards with their GSS codes. */
+export interface DivisionSet {
+  start: string;
+  end: string | null;
+  title: string;
+  legislation: string | null;
+  /** Ward id ("adamsdown") → GSS code ("W05001270"); wards without a GSS code are left out. */
+  codes: Record<string, string>;
+}
+
+interface RawDivisionSet {
+  url: string;
+  start_date: string;
+  end_date: string | null;
+  short_title: string;
+  legislation_url?: string | null;
+  divisions?: { slug: string; official_identifier: string }[];
+}
+
+/** The set in force on a day: started on or before it and not ended before it. */
+export function setOnDay(sets: Pick<RawDivisionSet, "url" | "start_date" | "end_date">[], date: string): string | null {
+  const on = sets.filter((s) => s.start_date <= date && (!s.end_date || s.end_date >= date)).sort((a, b) => b.start_date.localeCompare(a.start_date));
+  return on[0]?.url.replace(/^http:/, "https:") ?? null;
+}
+
+export function parseDivisionSet(raw: RawDivisionSet): DivisionSet {
+  const codes: Record<string, string> = {};
+  for (const d of raw.divisions ?? []) {
+    const m = /^gss:([EWSN]\d{8})$/.exec(d.official_identifier ?? "");
+    if (m) codes[d.slug] = m[1];
+  }
+  return { start: raw.start_date, end: raw.end_date, title: raw.short_title, legislation: raw.legislation_url || null, codes };
+}
+
+/** A council's wards as they stand on a day, from its Every Election address. */
+export async function readDivisionSet(organisation: string, date: string): Promise<{ ok: true; data: DivisionSet } | { ok: false; error: string }> {
+  const list = await fetchJson<{ results: RawDivisionSet[] }>(`${organisation.replace(/\/$/, "")}/divisionsets/`, { fresh: true });
+  if (!list.ok) return { ok: false, error: list.error };
+  const url = setOnDay(list.data.results ?? [], date);
+  if (!url) return { ok: false, error: "no boundaries in force on the day" };
+  const set = await fetchJson<RawDivisionSet>(url, { fresh: true });
+  if (!set.ok) return { ok: false, error: set.error };
+  return { ok: true, data: parseDivisionSet(set.data) };
 }

@@ -18,8 +18,10 @@
  *   /api/v1/council-briefs                    ?council=   the latest AI-written monthly overview of each council
  *   /api/v1/topic-briefs                      ?topic=     the latest AI-written monthly overview of each topic
  *   /api/v1/planned-decisions/coverage        which councils' lists can be read, and when each last was
+ *   /api/v1/wards                             ?council=   every ward voting on the next election day: last result, boundaries, census figures
  */
 import type { NextRequest } from "next/server";
+import { apiWards, WARDS_LICENCE } from "@/data/wards";
 import {
   apiCabinets,
   apiCouncilBriefs,
@@ -123,6 +125,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
         "/api/v1/planned-decisions/coverage",
         "/api/v1/council-briefs?council={id}",
         "/api/v1/topic-briefs?topic={topic}",
+        "/api/v1/wards?council={id}&page=1",
         "/api/v1/compare/council-tax-2026-27",
         "/api/v1/compare/visitor-levy",
       ],
@@ -165,6 +168,20 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
       pageSize: data.pageSize,
       // The next page starts after the last meeting on this one. Null on the last page.
       next: data.after ? `${req.nextUrl.pathname}?${new URLSearchParams({ ...Object.fromEntries(q), after: data.after })}` : null,
+      rows: data.rows,
+    });
+  }
+  if (a === "wards") {
+    if (b) return notFound(path.join("/"));
+    const data = await apiWards(q.get("council"), page, size);
+    if (asCsv) return csv(data, "wards");
+    return json({
+      licence: WARDS_LICENCE,
+      source: SITE.url,
+      total: data.total,
+      page: data.page,
+      pageSize: data.pageSize,
+      next: data.page * data.pageSize < data.total ? `${req.nextUrl.pathname}?${new URLSearchParams({ ...Object.fromEntries(q), page: String(data.page + 1) })}` : null,
       rows: data.rows,
     });
   }
