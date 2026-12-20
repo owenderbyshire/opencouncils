@@ -1,4 +1,4 @@
-# Compare page on a phone, live, second look some minutes after the deploy
+# Compare page on a phone after the build fix, live
 https://www.opencouncils.com
 /compare?nation=wales&sort=bandD
-/compare?nation=england
+/cardiff
