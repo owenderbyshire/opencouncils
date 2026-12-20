@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader, Section } from "@/components/page-header";
@@ -30,7 +31,7 @@ const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w
 export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/performance">): Promise<Metadata> {
   const locale = await getLocale();
   const c = liveCouncil((await params).council);
-  if (!c) return { title: common[locale].notFound.title };
+  if (!c) notFound();
   const t = performanceMessages[locale];
   return pageMetadata({ locale, path: `/${c.id}/performance`, title: fill(t.title, { name: councilName(locale, c) }), description: t.lede });
 }

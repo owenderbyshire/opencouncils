@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader, Section } from "@/components/page-header";
 import { MapLegend, NeighbourhoodMap, NeighbourhoodShapes, type MapClass } from "@/components/places/maps";
@@ -30,7 +31,7 @@ type Params = Promise<{ council: string }>;
 export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/area">): Promise<Metadata> {
   const locale = await getLocale();
   const c = liveCouncil((await params).council);
-  if (!c) return { title: common[locale].notFound.title };
+  if (!c) notFound();
   const t = areaMessages[locale];
   const name = councilName(locale, c);
   return pageMetadata({ locale, path: `/${c.id}/area`, title: fill(t.title, { name }), description: fill(t.metaPlace, { name }) });

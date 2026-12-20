@@ -1,0 +1,59 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { describe, expect, it } from "vitest";
+import { SEARCH_BOTS } from "../next.config";
+
+/**
+ * Search engine safeguards (audit of 19 December 2026). Each test pins a fault
+ * measured on the live Open sites.
+ */
+
+const require = createRequire(import.meta.url);
+
+function pageFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) return pageFiles(full);
+    return name === "page.tsx" ? [full] : [];
+  });
+}
+
+describe("crawlers get metadata in the head", () => {
+  const ua = {
+    googlebot: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+    googlebotSmartphone:
+      "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+    bingbot: "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+    chrome:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  };
+
+  it("includes Googlebot and Bingbot, and not ordinary browsers", () => {
+    expect(SEARCH_BOTS.test(ua.googlebot)).toBe(true);
+    expect(SEARCH_BOTS.test(ua.googlebotSmartphone)).toBe(true);
+    expect(SEARCH_BOTS.test(ua.bingbot)).toBe(true);
+    expect(SEARCH_BOTS.test(ua.chrome)).toBe(false);
+  });
+
+  it("keeps every crawler on Next's own list", () => {
+    const { HTML_LIMITED_BOT_UA_RE } = require("next/dist/shared/lib/router/utils/html-bots") as {
+      HTML_LIMITED_BOT_UA_RE: RegExp;
+    };
+    const ours = new Set(SEARCH_BOTS.source.split("|"));
+    for (const bot of HTML_LIMITED_BOT_UA_RE.source.split("|")) expect(ours).toContain(bot);
+  });
+});
+
+describe("missing records answer 404", () => {
+  // generateMetadata runs before the page streams for crawlers, so calling
+  // notFound() there is what sets the 404 status. Returning empty or
+  // "Not found" metadata instead served 200 with noindex (a soft 404).
+  it("no page's metadata hides a missing record instead of calling notFound()", () => {
+    const hides = /if \(.*\) return (\{ title: common\[locale\]\.notFound\.title \}|\{\}|pageMetadata\(\{[^}]*noindex: true \}\));/;
+    const offenders = pageFiles(path.resolve(import.meta.dirname, "../src/app")).filter((f) =>
+      hides.test(readFileSync(f, "utf8")),
+    );
+    expect(offenders).toEqual([]);
+  });
+});
