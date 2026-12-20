@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { seatsFact } from "./council-briefs";
+import { briefOrder, largestFact, seatsFact } from "./council-briefs";
 
 describe("seatsFact", () => {
   it("counts by party, as the chamber diagram does, and names empty seats", () => {
@@ -34,5 +34,33 @@ describe("seatsFact", () => {
     expect(seatsFact("Wrexham", [{ partyId: null, label: "No party recorded", seats: 56 }], 56)).toBe(
       "Wrexham Council lists 56 councillors. Its list gives no party for them.",
     );
+  });
+});
+
+describe("largestFact", () => {
+  it("says who has a majority of the councillors listed", () => {
+    expect(largestFact([{ partyId: "lab", label: null, seats: 55 }, { partyId: "con", label: null, seats: 20 }])).toBe("Labour has a majority, with 55 of the 75 councillors listed.");
+  });
+  it("says when the largest group has no majority", () => {
+    expect(largestFact([{ partyId: "ind", label: null, seats: 20 }, { partyId: "con", label: null, seats: 18 }, { partyId: "ld", label: null, seats: 10 }])).toBe(
+      "Independent councillors are the largest group, with 20 of the 48 councillors listed and no majority.",
+    );
+  });
+  it("says nothing when two groups tie", () => {
+    expect(largestFact([{ partyId: "lab", label: null, seats: 20 }, { partyId: "con", label: null, seats: 20 }])).toBe("");
+  });
+});
+
+describe("briefOrder", () => {
+  it("writes councils with no overview first, then the oldest, the busiest first among equals", () => {
+    expect(
+      briefOrder([
+        { id: "a", records: 90, last: "2026-12" },
+        { id: "b", records: 10, last: null },
+        { id: "c", records: 40, last: "2026-11" },
+        { id: "d", records: 30, last: null },
+        { id: "e", records: 60, last: "2026-11" },
+      ]),
+    ).toEqual(["d", "b", "e", "c", "a"]);
   });
 });
