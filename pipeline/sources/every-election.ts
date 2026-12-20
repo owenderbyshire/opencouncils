@@ -26,6 +26,8 @@ export interface CouncilElection {
   wards: number;
   /** How votes are counted: first past the post, or the single transferable vote. Null when the list does not say. */
   system: "fptp" | "stv" | null;
+  /** The wards or divisions with a ballot, by the id in Every Election's ballot ids ("adamsdown"). Missing in lists read before 20 December 2026. */
+  ballots?: string[];
 }
 
 /** One entry per council from a page of results: by the register's code. Cancelled and deleted elections are left out. */
@@ -37,6 +39,7 @@ export function parseElections(results: RawElection[], date: string): Map<string
     out.set(r.organisation.official_identifier, {
       id: r.election_id,
       wards: Array.isArray(r.children) ? r.children.length : 0,
+      ballots: Array.isArray(r.children) ? r.children.map((c) => c.split(".")[2]).filter((w): w is string => !!w) : [],
       system: slug === "fptp" ? "fptp" : slug === "stv" ? "stv" : null,
     });
   }

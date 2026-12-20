@@ -1,0 +1,115 @@
+/**
+ * Council election results ward by ward, from Democracy Club's candidates
+ * database (candidates.democracyclub.org.uk), which collects every candidate
+ * and result from returning officers' notices. Read from its open CSV export
+ * (no key), one file per election day. The data is under CC BY: every page
+ * that shows it credits Democracy Club and links to the council's own result
+ * (`results_source`).
+ *
+ * Only ordinary contests are kept: by-elections ("<ward>.by.<date>") and
+ * cancelled polls are left out, so a ward's latest result is the one the
+ * whole ward last voted in. Figures are kept as published: a turnout or
+ * electorate the source does not give stays null.
+ */
+import { csvRecords, type CsvRecord } from "./statswales";
+
+export const DC_CANDIDATES = "https://candidates.democracyclub.org.uk";
+
+/** The election days read, newest last: every ordinary council election day since 2022. */
+export const RESULT_DAYS = ["2022-05-05", "2023-05-04", "2024-05-02", "2025-05-01", "2026-05-07"] as const;
+
+export const exportUrl = (date: string) => `${DC_CANDIDATES}/data/export_csv/?election_date=${date}&field_group=results`;
+
+export interface Candidate {
+  name: string;
+  party: string;
+  /** Democracy Club's party id ("PP53"; joint descriptions "joint-party:63-77"); empty for an independent with none. */
+  partyId: string;
+  /** Null when no count has been published yet. */
+  votes: number | null;
+  elected: boolean;
+}
+
+export interface WardResult {
+  /** The ward's id in Democracy Club's ballot ids ("adamsdown"). */
+  ward: string;
+  /** The ward's name as the ballot gave it. */
+  name: string;
+  date: string;
+  ballot: string;
+  seats: number;
+  /** Null where the source gives none. */
+  turnout: number | null;
+  electorate: number | null;
+  spoilt: number | null;
+  /** The council's own result page, where Democracy Club records it. */
+  source: string | null;
+  /** Most votes first. */
+  candidates: Candidate[];
+}
+
+const num = (s: string | undefined): number | null => {
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+};
+
+/** "local.cardiff.adamsdown.2022-05-05" → council "cardiff", ward "adamsdown"; null for a by-election or anything else. */
+export function ballotParts(ballot: string): { council: string; ward: string } | null {
+  const m = /^local\.([^.]+)\.([^.]+)\.(\d{4}-\d{2}-\d{2})$/.exec(ballot);
+  return m ? { council: m[1], ward: m[2] } : null;
+}
+
+/** Every ordinary council ward contest in one export, by council slug, then ward. */
+export function parseResults(rows: CsvRecord[]): Map<string, Map<string, WardResult>> {
+  const out = new Map<string, Map<string, WardResult>>();
+  for (const r of rows) {
+    if (r.cancelled_poll === "t") continue;
+    const parts = ballotParts(r.ballot_paper_id ?? "");
+    if (!parts) continue;
+    let wards = out.get(parts.council);
+    if (!wards) out.set(parts.council, (wards = new Map()));
+    let w = wards.get(parts.ward);
+    if (!w) {
+      w = {
+        ward: parts.ward,
+        name: r.post_label,
+        date: r.election_date,
+        ballot: r.ballot_paper_id,
+        seats: num(r.seats_contested) ?? 1,
+        turnout: num(r.turnout_percentage),
+        electorate: num(r.total_electorate),
+        spoilt: num(r.spoilt_ballots),
+        source: r.results_source?.startsWith("http") ? r.results_source : null,
+        candidates: [],
+      };
+      wards.set(parts.ward, w);
+    }
+    w.candidates.push({ name: r.person_name, party: r.party_name, partyId: r.party_id, votes: num(r.votes_cast), elected: r.elected === "t" });
+  }
+  for (const wards of out.values()) for (const w of wards.values()) w.candidates.sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || a.name.localeCompare(b.name));
+  return out;
+}
+
+export const parseResultsCsv = (text: string) => parseResults(csvRecords(text));
+
+/**
+ * Each ward's latest ordinary result before the coming election, for the
+ * councils asked for: a later day's contest replaces an earlier one, so a
+ * council that elects by thirds shows each ward's own last vote.
+ */
+export function latestByWard(days: Map<string, Map<string, WardResult>>[], councils: Set<string>): Map<string, Map<string, WardResult>> {
+  const out = new Map<string, Map<string, WardResult>>();
+  for (const day of days) {
+    for (const [council, wards] of day) {
+      if (!councils.has(council)) continue;
+      let held = out.get(council);
+      if (!held) out.set(council, (held = new Map()));
+      for (const [ward, w] of wards) {
+        const before = held.get(ward);
+        if (!before || before.date < w.date) held.set(ward, w);
+      }
+    }
+  }
+  return out;
+}

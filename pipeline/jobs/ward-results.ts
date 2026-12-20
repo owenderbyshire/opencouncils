@@ -1,0 +1,127 @@
+/**
+ * The last result in every ward that votes on the next election day, from
+ * Democracy Club's open results export (pipeline/sources/dc-results.ts).
+ * Needs the "election-day" list first. Each council's wards are kept as one
+ * `pipeline_state` entry, "ward-results:<council id>", with a summary under
+ * "ward-results". A ward voting next time with no ordinary result under the
+ * same id since 2022 (new or renamed by a boundary review) is listed in
+ * `newWards`, never matched by guesswork.
+ *
+ * Results since 2022 don't change, so a failed read keeps what is held. In the
+ * nightly run it reads again only when the summary is a week old:
+ *
+ *   pnpm pipeline ward-results [--force] [--dir saved-exports] [--council cardiff]
+ */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fetchText } from "../lib/http";
+import type { Job } from "../lib/job";
+import { argString } from "../lib/util";
+
+/** How often the nightly run reads the results again. */
+export const READ_EVERY_DAYS = 7;
+import { exportUrl, latestByWard, parseResultsCsv, RESULT_DAYS, type WardResult } from "../sources/dc-results";
+import type { ElectionDayState } from "./election-day";
+
+export interface CouncilWardResults {
+  /** Every Election's id of the coming election, "local.cardiff.2027-05-06". */
+  election: string;
+  readAt: string;
+  /** The wards voting next time that have a result, in the coming ballot's order where known. */
+  wards: WardResult[];
+  /** Wards voting next time with no ordinary result under the same id since 2022. */
+  newWards: string[];
+}
+
+export interface WardResultsSummary {
+  readAt: string;
+  /** The election days read and the rows each gave. */
+  days: Record<string, number>;
+  councils: number;
+  wards: number;
+  newWards: number;
+}
+
+/** A council's slug in Every Election's ids: "local.cardiff.2027-05-06" → "cardiff". */
+export const slugOf = (election: string) => election.split(".")[1] ?? "";
+
+/** Matches each coming ballot to the ward's last result; wards with none are listed apart. */
+export function councilResults(election: string, ballots: string[] | undefined, held: Map<string, WardResult> | undefined, readAt: string): CouncilWardResults {
+  const known = held ?? new Map<string, WardResult>();
+  const order = ballots?.length ? ballots : [...known.keys()].sort();
+  const wards: WardResult[] = [];
+  const newWards: string[] = [];
+  for (const id of order) {
+    const w = known.get(id);
+    if (w) wards.push(w);
+    else newWards.push(id);
+  }
+  return { election, readAt, wards, newWards };
+}
+
+export const wardResultsJob: Job = {
+  name: "ward-results",
+  watches: [{ tags: ["reference"], sources: [{ table: "pipeline_state", where: "key = 'ward-results'", expr: "value::text" }] }],
+  description: "The last result in each ward voting next time, from Democracy Club",
+  async run(ctx) {
+    const day = await ctx.getState<ElectionDayState>("election-day");
+    if (!day || !Object.keys(day.councils).length) {
+      ctx.warn("no election-day list held yet: run election-day first");
+      return;
+    }
+    const only = argString(ctx.args, "council");
+    const dir = argString(ctx.args, "dir");
+    const force = ctx.args.force === true;
+    const held = await ctx.getState<WardResultsSummary>("ward-results");
+    if (!force && !only && !dir && held && Date.now() - Date.parse(held.readAt) < READ_EVERY_DAYS * 86_400_000) {
+      ctx.log(`read ${held.readAt}; next read after ${READ_EVERY_DAYS} days (--force to read now)`);
+      return;
+    }
+    const entries = Object.entries(day.councils).filter(([id]) => !only || id === only);
+    const slugs = new Set(entries.map(([, e]) => slugOf(e.id)));
+
+    const days: ReturnType<typeof parseResultsCsv>[] = [];
+    const counts: Record<string, number> = {};
+    for (const date of RESULT_DAYS) {
+      let text: string;
+      if (dir) text = readFileSync(path.join(dir, `results-${date}.csv`), "utf8");
+      else {
+        const r = await fetchText(exportUrl(date), { fresh: true });
+        if (!r.ok) {
+          ctx.warn(`${date}: could not be read (${r.error}); keeping what was held`);
+          return;
+        }
+        text = r.text;
+      }
+      const parsed = parseResultsCsv(text);
+      let n = 0;
+      for (const wards of parsed.values()) n += wards.size;
+      if (n === 0) {
+        ctx.warn(`${date}: no ward results in the reply; keeping what was held`);
+        return;
+      }
+      counts[date] = n;
+      days.push(parsed);
+    }
+
+    const latest = latestByWard(days, slugs);
+    const readAt = new Date().toISOString();
+    let wards = 0;
+    let fresh = 0;
+    for (const [id, e] of entries) {
+      const c = councilResults(e.id, e.ballots, latest.get(slugOf(e.id)), readAt);
+      if (!c.wards.length) {
+        ctx.warn(`${id}: no results found for ${e.id}`);
+        ctx.count("councils without results");
+        continue;
+      }
+      await ctx.setState(`ward-results:${id}`, c);
+      wards += c.wards.length;
+      fresh += c.newWards.length;
+      ctx.count("councils");
+    }
+    if (!only) await ctx.setState("ward-results", { readAt, days: counts, councils: entries.length, wards, newWards: fresh } satisfies WardResultsSummary);
+    ctx.count("wards with a result", wards);
+    ctx.count("wards new since their last result", fresh);
+  },
+};

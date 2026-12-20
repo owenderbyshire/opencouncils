@@ -7,8 +7,13 @@ const page = JSON.parse(readFileSync(new URL("../fixtures/every-election/local-2
 describe("parseElections", () => {
   const got = parseElections(page.results, "2027-05-06");
   it("gives each council its wards with a ballot and how votes are counted", () => {
-    expect(got.get("ABE")).toEqual({ id: "local.aberdeen-city.2027-05-06", wards: 13, system: "stv" });
-    expect(got.get("CRF")).toEqual({ id: "local.cardiff.2027-05-06", wards: 28, system: "fptp" });
+    expect(got.get("ABE")).toMatchObject({ id: "local.aberdeen-city.2027-05-06", wards: 13, system: "stv" });
+    expect(got.get("CRF")).toMatchObject({ id: "local.cardiff.2027-05-06", wards: 28, system: "fptp" });
+  });
+  it("names each ward with a ballot by its id", () => {
+    expect(got.get("ABE")?.ballots).toHaveLength(13);
+    expect(got.get("ABE")?.ballots).toContain("bridge-of-don");
+    expect(got.get("GWN")?.ballots).toEqual([]);
   });
   it("keeps a council whose wards are not listed yet, with none counted", () => {
     expect(got.get("GWN")?.wards).toBe(0);
