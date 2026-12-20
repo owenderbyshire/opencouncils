@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { CouncilCabinetBlock } from "@/components/cabinet";
 import { CouncilBrief } from "@/components/council-brief";
 import { ComingToCabinetBlock } from "@/components/planned";
@@ -44,7 +45,7 @@ type Params = Promise<{ council: string }>;
 export async function generateMetadata({ params }: PageProps<"/[lang]/[council]">): Promise<Metadata> {
   const locale = await getLocale();
   const c = liveCouncil((await params).council);
-  if (!c) return { title: common[locale].notFound.title };
+  if (!c) notFound();
   const name = councilName(locale, c);
   return pageMetadata({
     locale,

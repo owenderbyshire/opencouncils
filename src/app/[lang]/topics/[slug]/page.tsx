@@ -36,7 +36,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/[lang]/topics/[slug]">): Promise<Metadata> {
   const locale = await getLocale();
   const topic = TOPIC_BY_SLUG.get((await params).slug);
-  if (!topic) return { title: common[locale].notFound.title };
+  if (!topic) notFound();
   return pageMetadata({ locale, path: `/topics/${topic.slug}`, title: topic[locale], description: topicNote(locale, topic) });
 }
 
