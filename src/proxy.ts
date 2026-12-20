@@ -22,7 +22,7 @@ const CY_HOST = CY_ORIGIN ? new URL(CY_ORIGIN).host : null;
  * elections, and the one-decision tables under /compare, which hold only Welsh
  * councils). Their pages stay in the code, unrouted.
  */
-const WALES_ONLY = /^\/(planning|consultations|performance|elections|issues)(\/|$)|^\/compare\/[^/]+|^\/[a-z0-9-]+\/(planning|performance|money|area|issues)(\/|$)/;
+const WALES_ONLY = /^\/(planning|consultations|performance|issues)(\/|$)|^\/elections\/|^\/compare\/[^/]+|^\/[a-z0-9-]+\/(planning|performance|money|area|issues)(\/|$)/;
 
 export function proxy(req: NextRequest): NextResponse {
   const res = route(req);

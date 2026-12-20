@@ -112,6 +112,11 @@ export default async function HomePage() {
           </Section>
           <Section title={t.home.electionsTitle}>
             <p className="max-w-[58ch] text-small text-ink-2">{t.home.elections}</p>
+            <p className="mt-3 text-small">
+              <Link href={href(locale, "/elections")} className="font-semibold">
+                {t.home.electionsLink}
+              </Link>
+            </p>
           </Section>
         </div>
       </div>
