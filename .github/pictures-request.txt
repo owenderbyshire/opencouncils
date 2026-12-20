@@ -1,4 +1,4 @@
-# Compare page on a phone after the stacking layout, live
+# Compare page on a phone, live, second look some minutes after the deploy
 https://www.opencouncils.com
 /compare?nation=wales&sort=bandD
-/compare
+/compare?nation=england
