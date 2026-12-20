@@ -15,11 +15,11 @@ import { PLANIT } from "../sources/planit";
 const KEPT = "name,uid,area_name,address,postcode,description,app_type,app_state,app_size,start_date,decided_date,last_changed,url,other_fields";
 
 /**
- * How much UK PlanIt gives in one run, UK-wide (--volume [--requests 30]). Read-only and inside PlanIt's guidance: one
+ * How much UK PlanIt gives in one run, UK-wide (--volume [--requests 30], or --volume --flow for counts only). Read-only and inside PlanIt's guidance: one
  * request a minute, stopping at the first "volume limits" answer. It counts what changed and what was received over
  * the last days, then pages through one day's changes with the fields the register keeps.
  */
-async function planitVolume(ctx: JobContext, cap: number): Promise<void> {
+async function planitVolume(ctx: JobContext, cap: number, flowOnly = false): Promise<void> {
   let calls = 0;
   let stopped = false;
   const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
@@ -47,6 +47,14 @@ async function planitVolume(ctx: JobContext, cap: number): Promise<void> {
       return "unreadable";
     }
   };
+  if (flowOnly) {
+    // Counts only (--flow): what PlanIt holds for days old enough that registers have caught up, and for one year.
+    for (const ago of [25, 39, 67]) await ask(`received on ${day(ago)}`, { start_date: day(ago), end_date: day(ago), pg_sz: 1, select: "name" });
+    await ask("received in the year to 30 June 2026", { start_date: "2025-07-01", end_date: "2026-06-30", pg_sz: 1, select: "name" });
+    await ask("everything held", { pg_sz: 1, select: "name" });
+    ctx.count("requests", calls);
+    return;
+  }
   // How many applications, UK-wide: one record asked for each time, so the reply's own total is the answer.
   for (const d of [1, 2, 7]) await ask(`changed in the last ${d} day(s)`, { changed: d, pg_sz: 1, select: "name" });
   await ask("received in the last 7 days", { start_date: day(7), end_date: day(0), pg_sz: 1, select: "name" });
@@ -79,7 +87,7 @@ export const planningProbeJob: Job = {
   description: "Prints a spreadsheet's layout and whether each planning register answers",
   async run(ctx) {
     if (ctx.args.volume === true) {
-      await planitVolume(ctx, Math.min(40, Number(argString(ctx.args, "requests") ?? 30)));
+      await planitVolume(ctx, Math.min(40, Number(argString(ctx.args, "requests") ?? 30)), ctx.args.flow === true);
       return;
     }
     const ods = argString(ctx.args, "ods");
