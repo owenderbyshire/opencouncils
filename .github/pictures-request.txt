@@ -1,13 +1,11 @@
-# Live pages after the Ofsted, council tax and Edau UK links merge (twice: the first view after a job is the old copy)
+# Live council tax blocks (twice: the first view after a job is the old copy)
 https://www.opencouncils.com
-/inspections
-/birmingham
 /barnet
-/cardiff
-/inspections
-/birmingham
-/barnet
-/cardiff
 /hampshire
 /belfast
 /councils/erewash
+/barnet
+/hampshire
+/belfast
+/councils/erewash
+/cardiff
