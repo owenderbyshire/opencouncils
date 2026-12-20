@@ -12,14 +12,22 @@ export function pageMetadata({
   title,
   description,
   noindex = false,
+  shareImage = false,
 }: {
   locale: Locale;
   path: string;
   title?: string;
   description?: string;
   noindex?: boolean;
+  /** The page has its own picture (an opengraph-image route beside it). */
+  shareImage?: boolean;
 }): Metadata {
   const canonical = absUrl(locale, path);
+  // A page's own opengraph-image file does not replace an images list set
+  // here (checked on OpenCouncil Wales, 7 December 2026), so name it outright.
+  const image = shareImage
+    ? { url: `${canonical}/opengraph-image`, width: 1200, height: 630, type: "image/png", alt: title ?? SITE.name }
+    : { url: absUrl(locale, "/site-card"), width: 1200, height: 630, type: "image/png", alt: SITE.name };
   return {
     // Leave the key out when there is no title: Next.js reads `title: undefined`
     // as an empty title and drops the layout's default, so the page has no <title>.
@@ -36,7 +44,9 @@ export function pageMetadata({
       siteName: SITE.name,
       locale: locale === "cy" ? "cy_GB" : "en_GB",
       type: "website",
+      images: [image],
     },
+    twitter: { card: "summary_large_image" },
     robots: noindex ? { index: false, follow: true } : undefined,
   };
 }

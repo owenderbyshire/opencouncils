@@ -27,6 +27,9 @@ import { atLeastOne } from "@/lib/params";
 import { partyColour, partyName } from "@/lib/parties";
 import { tidyMinute, tidyTitle } from "@/lib/agenda";
 import { councilFrom, idFrom, isId } from "@/lib/route";
+import { SharePicture } from "@/components/share-picture";
+import { shareMessages } from "@/i18n/messages/share";
+import { meetingLines } from "@/lib/meeting-picture";
 
 type Params = Promise<{ council: string; id: string }>;
 
@@ -49,6 +52,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
     path: `/${c.id}/meetings/${m.id}`,
     title: `${name}, ${formatDate(locale, m.date)}`,
     description: excerpt(overview || `${name}, ${councilName(locale, c)}, ${formatDate(locale, m.date)}`),
+    shareImage: true,
   });
 }
 
@@ -76,6 +80,7 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
   const name = committeeName(locale, m.committeeEn, m.committeeCy);
   const official = m.sourceUrl ?? meetingUrl(c, m.id, locale);
   const summarised = ["council", "cabinet", "scrutiny", "planning"].includes(m.kind);
+  const sh = shareMessages[locale];
   return (
     <>
       <PageHeader
@@ -140,6 +145,20 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
             {m.status === "minuted" ? t.meetings.minutedNoSummary : summarised ? t.meeting.noSummaryYet : t.meeting.notSummarised}
           </p>
         )}
+        {meetingLines(locale, m) ? (
+          <SharePicture
+            picture={href(locale, `/${c.id}/meetings/${m.id}/picture`)}
+            url={absUrl(locale, `/${c.id}/meetings/${m.id}`)}
+            title={`${name.text}, ${councilName(locale, c)}, ${formatDate(locale, m.date)}`}
+            fileName={`opencouncils-${c.id}-${m.id}.png`}
+            alt={sh.meetingPictureAlt
+              .replace("{committee}", name.text)
+              .replace("{council}", councilName(locale, c))
+              .replace("{date}", formatDate(locale, m.date))}
+            labels={{ heading: sh.meetingPicture, share: sh.sharePicture, download: sh.downloadPicture, copy: sh.copy, copied: sh.copied }}
+            className="mt-8"
+          />
+        ) : null}
       </Section>
 
       <Section id="agenda" title={t.meeting.agendaTitle} className="border-t border-rule">
