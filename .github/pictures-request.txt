@@ -1,5 +1,6 @@
+# Pages to picture (see scripts/pictures.mjs). Changing this file on a working branch starts the Pictures run.
 https://www.opencouncils.com
+/elections
 /cornwall
-/carmarthenshire
-/bedford
-/topics/housing
+/elections?nation=scotland
+/elections
