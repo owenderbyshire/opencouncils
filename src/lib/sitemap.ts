@@ -45,6 +45,7 @@ export function walesPaths(): string[] {
     "/performance",
     "/consultations",
     "/elections",
+    "/inspections",
     ...COUNCIL_ELECTIONS.map((e) => `/elections/${e.id}`),
     "/planning",
     "/planning/map",
