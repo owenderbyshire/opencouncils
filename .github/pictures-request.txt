@@ -1,7 +1,11 @@
-# Live pages after the watchdogs merge (each twice: the first view after a job is the old copy)
+# Live council tax blocks (twice: the first view after a job is the old copy)
 https://www.opencouncils.com
-/inspections
-/birmingham
-/inspections
-/birmingham
-/councils/nottingham
+/barnet
+/hampshire
+/belfast
+/councils/erewash
+/barnet
+/hampshire
+/belfast
+/councils/erewash
+/cardiff

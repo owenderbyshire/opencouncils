@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Sheet } from "../lib/ods";
-import { amount, englandFile, parseEngland, parseNiRates } from "./council-tax";
+import { amount, englandFile, parseEngland, parseNiRates, parseWales, walesFile } from "./council-tax";
 
 // Headings and rows as the 2026-27 spreadsheet holds them (a heading cell runs over two lines).
 const sheets: Sheet[] = [
@@ -145,5 +145,55 @@ describe("Northern Ireland's rate poundages", () => {
   it("gives nothing when the table has lost its domestic columns", () => {
     expect(parseNiRates("<h2>Poundages 2026 to 2027</h2><table><tr><th>Council area</th><th>Other</th></tr><tr><td>Belfast</td><td>1</td></tr></table>").rows).toEqual([]);
     expect(parseNiRates("<p>No table</p>")).toEqual({ year: null, rows: [] });
+  });
+});
+
+describe("Wales's council tax tables", () => {
+  // Rows as the 2026-27 spreadsheet holds them, unrounded.
+  const wales: Sheet[] = [
+    { name: "Cover_sheet", links: {}, rows: [["Council tax levels in Wales, financial year 2026-27"]] },
+    {
+      name: "Table1",
+      links: {},
+      rows: [
+        ["Table 1: Breakdown of band D and average per dwelling council tax in Wales, financial year 2026-27 (£)"],
+        ["Authority", "Overall average band D", "County council element", "Community council element", "Police authority element", "Average per dwelling"],
+        ["Isle of Anglesey", "2260.7300022224313", "1792.9810939258728", "69.498906074127362", "398.25000222243119", "2186.8036708246509"],
+        ["Cardiff", "2013.1799999999998", "1603.7225760974047", "4.3174239025953218", "405.14", "2049.9731613256859"],
+        ["Wales average", "2283.0844745918507", "1830.6161748621328", "52.473839177781635", "399.99446055193636", "2074.9588995212575"],
+      ],
+    },
+    {
+      name: "Table2",
+      links: {},
+      rows: [
+        ["Table 2: Changes to average band D council tax"],
+        ["Authority", "Band D 2025-26 £", "Band D 2026-27 £", "Overall increase £", "County increase [Note 1] £", "Police increase £", "Overall % increase", "County  % increase [Note 1]", "Police % increase", "Police authority area"],
+        ["Isle of Anglesey", "2143.9399594383226", "2260.7300022224313", "116.79004278410866", "90.685786552000764", "26.100042784108496", "5.4474493219812814", "5.118307474146877", "7.0133133491404154", "North Wales"],
+        ["Wales average", "2169.7069210277423", "2283.0844745918507", "113.37755356410844", "86.932109019243853", "26.445444544864472", "5.2254778037212501", "4.8398923488992107", "7.0795112318978282"],
+      ],
+    },
+  ];
+  const got = parseWales(wales);
+
+  it("reads the year, the Wales average and each council's bill with its own part", () => {
+    expect(got.year).toBe("2026-27");
+    expect(got.average).toBeCloseTo(2283.08, 2);
+    expect(got.rows).toHaveLength(2);
+    expect(got.rows[0]).toEqual({ name: "Isle of Anglesey", area: 2260.7300022224313, own: 1792.9810939258728, areaChange: 5.4474493219812814 });
+  });
+
+  it("leaves the rise empty for a council table 2 does not list", () => {
+    expect(got.rows[1]).toMatchObject({ name: "Cardiff", areaChange: null });
+  });
+
+  it("gives nothing for a workbook without table 1", () => {
+    expect(parseWales([wales[0]])).toEqual({ year: null, average: null, rows: [] });
+  });
+
+  it("finds the spreadsheet on the statistics page", () => {
+    const file = "https://gov.wales/sites/default/files/statistics-and-research/2026-03/council-tax-levels-april-2026-march-2027-153478.xlsx";
+    expect(walesFile(`<a href="${file}">Council tax levels</a>`)).toBe(file);
+    expect(walesFile("<p>Nothing here</p>")).toBeNull();
   });
 });
