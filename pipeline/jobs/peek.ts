@@ -1,11 +1,13 @@
 /**
  * Prints the start of each URL given, to the run's log, so a parser can be written for a source the build
- * environment can't reach. Changes nothing.
+ * environment can't reach. Changes nothing. A spreadsheet (.ods) is printed sheet by sheet: each sheet's name, size and
+ * first rows, cells separated by " | ".
  *
- *   pnpm pipeline peek --urls https://example.org/a.csv,https://example.org/b.json [--chars 3000]
+ *   pnpm pipeline peek --urls https://example.org/a.csv,https://example.org/b.json [--chars 3000] [--rows 12]
  */
-import { fetchText } from "../lib/http";
+import { fetchBytes, fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
+import { readOds } from "../lib/ods";
 import { argNumber, argString } from "../lib/util";
 
 export const peekJob: Job = {
@@ -14,7 +16,21 @@ export const peekJob: Job = {
   async run(ctx) {
     const urls = (argString(ctx.args, "urls") ?? "").split(/[\s,]+/).map((u) => u.replace(/^["']|["']$/g, "")).filter(Boolean);
     const chars = argNumber(ctx.args, "chars") ?? 3000;
+    const rowsShown = argNumber(ctx.args, "rows") ?? 12;
     for (const url of urls) {
+      if (/\.ods($|\?)/i.test(url)) {
+        const b = await fetchBytes(url);
+        if (!b.ok) {
+          ctx.log(`=== ${url}\nfailed: ${b.error}\n=== end`);
+          continue;
+        }
+        const sheets = readOds(b.bytes);
+        const text = sheets
+          .map((s) => `--- sheet "${s.name}": ${s.rows.length} rows\n${s.rows.slice(0, rowsShown).map((r) => r.join(" | ").slice(0, 600)).join("\n")}`)
+          .join("\n");
+        ctx.log(`=== ${url}\n${b.bytes.length} bytes, ${sheets.length} sheets\n${text}\n=== end`);
+        continue;
+      }
       const r = await fetchText(url, { retries: 1, timeoutMs: 30_000, fresh: true });
       ctx.log(`=== ${url}\n${r.ok ? `${r.text.length} chars\n${r.text.slice(0, chars)}` : `failed: ${r.error}`}\n=== end`);
     }
