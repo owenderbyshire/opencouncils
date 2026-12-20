@@ -7,7 +7,9 @@ import { CouncilMoney, CouncilRisks } from "@/components/council-papers";
 import { FollowLinks } from "@/components/follow-links";
 import { COUNCIL_SEATS } from "@data/curated/council-seats";
 import { onsCodeFor } from "@/data/postcode";
-import { familyUrl } from "@/lib/site";
+import { familyUrl, SITE } from "@/lib/site";
+import { edauUkArea } from "@/lib/edau-uk";
+import { registerEntry } from "@/lib/register";
 import { softMutate, ynPlace } from "@/i18n/welsh";
 import { engageMessages } from "@/i18n/messages/engage";
 import { followMessages } from "@/i18n/messages/follow";
@@ -29,7 +31,7 @@ import { formatDate, formatNumber, formatPercent } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
-import { councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
+import { councilName, councilShort, liveCouncil, type CouncilConfig } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { councilFrom } from "@/lib/route";
 import { rowsFor } from "@/components/seats";
@@ -108,6 +110,13 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
           <OfficialLink c={c} text={t.officialSite} />
         </p>
       )}
+      {registerEntry(c.id)?.nation === "Wales" ? (
+        <p className="text-small">
+          <a href={`${SITE.sister.url}/${c.id}`} rel="noopener">
+            {t.fullRecord.replace("{name}", councilShort(locale, c))}
+          </a>
+        </p>
+      ) : null}
       <Suspense fallback={null}>
         <RunsLine locale={locale} councilId={c.id} />
       </Suspense>
@@ -339,23 +348,32 @@ async function Outside({ locale, params }: { locale: Locale; params: Params }) {
 async function Elsewhere({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
   const a = councilMessages[locale].overview;
-  const code = onsCodeFor(c.id);
-  if (!code) return null;
+  const entry = registerEntry(c.id);
+  const code = entry?.nation === "Wales" ? onsCodeFor(c.id) : null;
   const cy = locale === "cy";
   const name = cy ? c.shortCy : c.shortEn;
+  const area = entry ? edauUkArea(c.id, entry.kind) : null;
   const links = [
-    { key: "openeconomy", href: `${familyUrl("openeconomy", locale)}/local-authority/${code}`, text: a.elsewhereEconomy.replace("{name}", name) },
-    ...(COUNCIL_SEATS[code] ?? []).map((s) => ({
-      key: s.slug,
-      href: `${familyUrl("opensenedd", locale)}/constituencies/${s.slug}`,
-      text: a.elsewhereSenedd.replace("{seat}", cy ? softMutate(s.name) : s.name),
-    })),
-    {
-      key: "opencharity",
-      href: `${familyUrl("opencharity", locale)}/charities?council=${code}`,
-      text: a.elsewhereCharity.replace("{name}", name).replace("{yn}", ynPlace(name)),
-    },
+    // A Welsh council's fuller record is on the Welsh site, which holds planning, spending and performance too.
+    ...(entry?.nation === "Wales" ? [{ key: "opencouncil", href: `${SITE.sister.url}/${c.id}`, text: a.elsewhereWales.replace("{name}", name) }] : []),
+    ...(area ? [{ key: "edau-uk", href: area, text: a.elsewhereEdauUk.replace("{name}", name) }] : []),
+    ...(code
+      ? [
+          { key: "openeconomy", href: `${familyUrl("openeconomy", locale)}/local-authority/${code}`, text: a.elsewhereEconomy.replace("{name}", name) },
+          ...(COUNCIL_SEATS[code] ?? []).map((s) => ({
+            key: s.slug,
+            href: `${familyUrl("opensenedd", locale)}/constituencies/${s.slug}`,
+            text: a.elsewhereSenedd.replace("{seat}", cy ? softMutate(s.name) : s.name),
+          })),
+          {
+            key: "opencharity",
+            href: `${familyUrl("opencharity", locale)}/charities?council=${code}`,
+            text: a.elsewhereCharity.replace("{name}", name).replace("{yn}", ynPlace(name)),
+          },
+        ]
+      : []),
   ];
+  if (!links.length) return null;
   return (
     <Section id="elsewhere" title={a.elsewhere} className="border-t border-rule">
       <ul className="rows max-w-[44rem]">

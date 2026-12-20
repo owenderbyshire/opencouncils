@@ -136,6 +136,8 @@ const en = {
     replaces: "Replaces",
     website: "Council website",
     records: "Meetings and minutes",
+    edauUk: "Who runs what here",
+    edauUkLink: "On Edau UK",
     groupMajority: "{party} has a majority, with {n} of the {total} seats.",
     groupLargest: "{party} is the largest group, with {n} of the {total} seats and no majority.",
     indMajority: "Independent councillors have a majority, with {n} of the {total} seats.",

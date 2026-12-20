@@ -16,3 +16,12 @@ export const EDAU_UK_TEAMS = `${EDAU_UK_URL}/for-teams`;
 
 /** The privacy notice for the email: Datblygu Cymru's, which covers Edau UK too. */
 export const EDAU_UK_PRIVACY = "https://edau.wales/about/privacy";
+
+/**
+ * A council area's page on Edau UK: who runs what there, from the UK Government to the council, and who represents
+ * it. Edau UK uses this site's council ids and has a page for every council except the counties, whose areas are
+ * their districts'.
+ */
+export function edauUkArea(id: string, kind: string): string | null {
+  return kind === "county" || kind === "combined" ? null : `${EDAU_UK_URL}/area/${encodeURIComponent(id)}`;
+}
