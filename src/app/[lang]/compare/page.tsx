@@ -4,8 +4,9 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import { BlockSkeleton } from "@/components/skeleton";
 import { councilActivity } from "@/data/council";
+import { bandDBills } from "@/data/council-tax";
 import { href, type Locale } from "@/i18n/config";
-import { formatNumber, formatPercent } from "@/i18n/format";
+import { formatMoney, formatNumber, formatPercent } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { walesMessages } from "@/i18n/messages/wales";
 import { getLocale } from "@/i18n/server";
@@ -15,9 +16,10 @@ import { pageMetadata } from "@/lib/metadata";
 import { oneOf, param, type SearchParams } from "@/lib/params";
 import { NATION_SLUGS, NATIONS, nationSlug } from "@/lib/register";
 
-// Only figures held for every nation's councils. Band D, budgets, Welsh speakers, deprivation and rurality came from
-// Welsh sources (StatsWales, WIMD, Welsh neighbourhood maps) and stay on opencouncil.wales.
-const COLS = ["councillors", "meetings", "attendance"] as const;
+// Figures read for the whole UK, or as much of it as publishes them: Band D is England's and Wales's (src/data/council-tax.ts).
+// Budgets, Welsh speakers, deprivation and rurality came from Welsh sources (StatsWales, WIMD, Welsh neighbourhood maps)
+// and stay on opencouncil.wales.
+const COLS = ["councillors", "meetings", "attendance", "bandD"] as const;
 type Col = (typeof COLS)[number];
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,7 +48,7 @@ async function Table({ locale, searchParams }: { locale: Locale; searchParams: P
   const sort: Col | null = COLS.includes(raw as Col) ? (raw as Col) : null;
   const nationKey = oneOf(sp, "nation", Object.keys(NATION_SLUGS));
   const nation = nationKey ? NATION_SLUGS[nationKey] : undefined;
-  const activity = await councilActivity().catch(() => []);
+  const [activity, tax] = await Promise.all([councilActivity().catch(() => []), bandDBills().catch(() => ({ year: null, bills: {} as Record<string, number> }))]);
   const act = new Map(activity.map((a) => [a.councilId, a]));
 
   const link = (next: { nation?: string; sort?: Col | null }) => {
@@ -68,6 +70,8 @@ async function Table({ locale, searchParams }: { locale: Locale; searchParams: P
       meetings: a?.fullYear ? a.meetings : null,
       // The Vale's minutes don't record absences, so its rate isn't comparable.
       attendance: a?.fullYear && c.id !== "vale-of-glamorgan" ? a.attendance : null,
+      // The whole bill, where the council sends the bills: a gap for counties, Scotland and Northern Ireland.
+      bandD: tax.bills[c.id] ?? null,
     };
     return { id: c.id, name: councilShort(locale, c), nation: c.nation, values, partial: !a?.fullYear };
   });
@@ -81,9 +85,11 @@ async function Table({ locale, searchParams }: { locale: Locale; searchParams: P
     );
   else rows.sort((x, y) => x.name.localeCompare(y.name, locale));
 
+  const taxYear = (tax.year ?? "").replace(/^(\d{2})(\d{2})-(\d{2})$/, (_, c, a, b) => `${c}${a} to ${Number(b) < Number(a) ? Number(c) + 1 : c}${b}`);
   const show = (col: Col, v: number | null) => {
     if (v == null) return <span className="text-ink-3">–</span>;
     if (col === "attendance") return formatPercent(locale, v);
+    if (col === "bandD") return formatMoney(locale, v, 2);
     return formatNumber(locale, Math.round(v));
   };
 
@@ -155,7 +161,7 @@ async function Table({ locale, searchParams }: { locale: Locale; searchParams: P
           {COLS.map((col) => (
             <div key={col}>
               <dt className="font-semibold">{t.cols[col]}</dt>
-              <dd className="text-ink-2">{t.notes[col]}</dd>
+              <dd className="text-ink-2">{col === "bandD" ? t.notes.bandD.replace("{year}", taxYear) : t.notes[col]}</dd>
             </div>
           ))}
         </dl>

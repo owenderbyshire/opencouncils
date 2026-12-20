@@ -55,3 +55,17 @@ export async function councilTax(councilId: string): Promise<CouncilTax | null> 
   if (s?.ni && n) return { measure: "rates", year: s.ni.year, page: s.ni.page, district: n.district, regional: n.regional, among: Object.values(s.ni.councils).map((c) => c.district) };
   return null;
 }
+
+/**
+ * The whole Band D bill by council, for the Compare page: only councils that send the bills (England's billing
+ * areas and Wales's councils). A nation whose table is for an earlier year than the latest held is left out, so two
+ * years are never set side by side. Northern Ireland's rates are a different measure and are never among them.
+ */
+export async function bandDBills(): Promise<{ year: string | null; bills: Record<string, number> }> {
+  const s = await state();
+  const held = [s?.england, s?.wales].flatMap((n) => (n ? [n] : []));
+  const year = held.map((n) => n.year).sort().at(-1) ?? null;
+  const bills: Record<string, number> = {};
+  for (const n of held) if (n.year === year) for (const [id, c] of Object.entries(n.councils)) if (c.area !== null) bills[id] = c.area;
+  return { year, bills };
+}
