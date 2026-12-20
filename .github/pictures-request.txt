@@ -1,7 +1,13 @@
-# Live pages after the watchdogs merge (each twice: the first view after a job is the old copy)
+# Live pages after the Ofsted, council tax and Edau UK links merge (twice: the first view after a job is the old copy)
 https://www.opencouncils.com
 /inspections
 /birmingham
+/barnet
+/cardiff
 /inspections
 /birmingham
-/councils/nottingham
+/barnet
+/cardiff
+/hampshire
+/belfast
+/councils/erewash
