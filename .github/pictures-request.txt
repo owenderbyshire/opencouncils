@@ -1,6 +1,4 @@
-# Wales council tax live (twice: the first view after a job is the old copy)
+# Compare page with the Band D column, live
 https://www.opencouncils.com
-/cardiff
-/gwynedd
-/cardiff
-/gwynedd
+/compare
+/compare?nation=wales&sort=bandD
