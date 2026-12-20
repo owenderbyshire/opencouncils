@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseBestValue, parseCqcList, parseInterventions } from "./regulators";
+import { ofstedFile, parseBestValue, parseCqcList, parseInterventions, parseOfsted } from "./regulators";
 
 const cqc = readFileSync(new URL("../fixtures/watchdogs/cqc-list.html", import.meta.url), "utf8");
 
@@ -66,5 +66,50 @@ describe("parseInterventions", () => {
   it("gives nothing when the collection has lost its current group", () => {
     const groups = body.details.collection_groups.filter((g: { title: string }) => !/^Current statutory interventions$/.test(g.title));
     expect(parseInterventions({ ...body, details: { collection_groups: groups } })).toEqual([]);
+  });
+});
+
+describe("parseOfsted", () => {
+  const head = ["Web link", "Local authority area code", "Local authority name", "Ofsted region", "Inspection date", "Publication date", "Overall effectiveness", "The impact of leaders on practice with children and families"];
+  const sheets = [
+    { name: "Notes", rows: [["Notes"]] },
+    {
+      name: "Inspections_as_at_31_March",
+      rows: [
+        ["Local authority inspection judgements as at 31 March 2026"],
+        ["This worksheet contains one table with no blank rows or columns."],
+        head,
+        ["Ofsted Local Authority Webpage", "E09000002", "Barking and Dagenham", "London", "10/07/2023", "04/09/2023", "Requires improvement to be good", "Requires improvement to be good"],
+        ["Ofsted Local Authority Webpage", "E09000003", "Barnet", "London", "10/06/2024", "23/07/2024", "Good", "Good"],
+        ["Ofsted Local Authority Webpage", "E08000038", "Barnsley", "North East, Yorkshire and the Humber", "11/09/2023", "27/10/2023", "Good", "Good"],
+        ["Ofsted Local Authority Webpage", "", "England", "", "", "", "", ""],
+        ["Ofsted Local Authority Webpage", "E06000099", "Somewhere", "London", "01/02/2024", "", "Not yet inspected", ""],
+      ],
+      links: { "3:0": "https://reports.ofsted.gov.uk/provider/44/80423", "4:0": "https://example.org/not-ofsted" },
+    },
+  ];
+  const { asAt, entries } = parseOfsted(sheets);
+  it("reads each council's judgement in Ofsted's words, by area code", () => {
+    expect(asAt).toBe("2026-03-31");
+    expect(entries).toHaveLength(3);
+    expect(entries[0]).toEqual({
+      code: "E09000002",
+      name: "Barking and Dagenham",
+      judgement: "Requires improvement to be good",
+      rating: "requires improvement",
+      inspected: "2023-07-10",
+      published: "2023-09-04",
+      url: "https://reports.ofsted.gov.uk/provider/44/80423",
+    });
+    expect(entries[1].url).toBeNull();
+  });
+  it("gives nothing when the sheet or its headings are missing", () => {
+    expect(parseOfsted([{ name: "Notes", rows: [["Notes"]] }]).entries).toEqual([]);
+    expect(parseOfsted([{ name: "Inspections_as_at_31_March", rows: [["A", "B"]] }]).entries).toEqual([]);
+  });
+  it("finds the spreadsheet on gov.uk's record of the page", () => {
+    const body = { details: { attachments: [{ url: "https://assets.publishing.service.gov.uk/media/1/charts.ods" }, { url: "https://assets.publishing.service.gov.uk/media/2/outcomes_underlying_data.ods" }] } };
+    expect(ofstedFile(body)).toBe("https://assets.publishing.service.gov.uk/media/2/outcomes_underlying_data.ods");
+    expect(ofstedFile({})).toBeNull();
   });
 });

@@ -78,7 +78,7 @@ const SCHEMA = {
   required: ["summary", "priorities", "recent", "watch"],
   properties: {
     summary: { ...POINTS.items, description: "Two sentences: who runs the council (from f1) and the main thing going on there now." },
-    priorities: { ...POINTS, description: "Two to four points on the council's own stated priorities: its corporate plan or council plan, from the council's website (w…). Empty if the sources don't say." },
+    priorities: { ...POINTS, description: "Two to four points on the council's own stated priorities: its corporate plan or council plan, from the council's website (w…). Each point names a priority in the council's words; a point that only says the council has priorities, or how many, is left out. Empty if the sources don't say." },
     recent: { ...POINTS, description: "Two to four points on the most significant things the council decided in the past three months, from its records (r…). Say what was decided and by which body." },
     watch: {
       ...POINTS,

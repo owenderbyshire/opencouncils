@@ -17,6 +17,7 @@ export const DAILY_SEQUENCE = [
   "forward-plans",
   "election-day",
   "regulators",
+  "council-tax",
   "summaries",
   "index",
   "watchdogs",

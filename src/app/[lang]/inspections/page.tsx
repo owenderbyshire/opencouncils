@@ -27,14 +27,55 @@ const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w
 const short = (id: string) => registerEntry(id)?.short ?? id;
 const byName = <T extends { id: string }>(xs: T[]) => [...xs].sort((a, b) => short(a.id).localeCompare(short(b.id)));
 
+const count = (by: Record<Rating, string[]>) => RATINGS.reduce((n, r) => n + by[r].length, 0);
+
 function lede(locale: Locale, o: RegulatorsOverview): string {
   const t = regulatorsMessages[locale].page;
-  return fill(t.lede, {
+  const gov = fill(t.lede, {
     interventions: o.interventions.filter((i) => i.kind === "intervention").length,
     inspections: o.interventions.filter((i) => i.kind === "inspection").length,
     notices: o.notices.length,
-    rated: formatNumber(locale, RATINGS.reduce((n, r) => n + o.cqc[r].length, 0)),
   });
+  const care = count(o.cqc) ? ` ${fill(t.ledeCare, { rated: formatNumber(locale, count(o.cqc)) })}` : "";
+  const children = count(o.ofsted) ? ` ${fill(t.ledeChildren, { children: formatNumber(locale, count(o.ofsted)) })}` : "";
+  return `${gov}${care}${children}`;
+}
+
+/** How many councils hold each of a regulator's four ratings, as bars, with the councils behind a tap in alphabetical order. */
+function RatingBars({ locale, by, words }: { locale: Locale; by: Record<Rating, string[]>; words: Record<string, string> }) {
+  const p = regulatorsMessages[locale].page;
+  const most = Math.max(1, ...RATINGS.map((r) => by[r].length));
+  return (
+    <ul className="mt-5 max-w-[52rem] space-y-4">
+      {RATINGS.map((r) => {
+        const ids = [...by[r]].sort((a, b) => short(a).localeCompare(short(b)));
+        return (
+          <li key={r}>
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="font-serif text-[1.25rem]">{words[r]}</span>
+              <span className="text-small tabular-nums">{fill(p.councils, { n: formatNumber(locale, ids.length) })}</span>
+            </div>
+            <div className="mt-1 h-3 rounded-sm bg-surface" aria-hidden="true">
+              <div className="h-3 rounded-sm bg-accent" style={{ width: `${(ids.length / most) * 100}%` }} />
+            </div>
+            {ids.length ? (
+              <details className="mt-1 text-small">
+                <summary className="cursor-pointer text-ink-2">{fill(p.showCouncils, { n: formatNumber(locale, ids.length) })}</summary>
+                <p className="mt-2 leading-relaxed">
+                  {ids.map((id, i) => (
+                    <span key={id}>
+                      {i ? ", " : ""}
+                      <Link href={href(locale, councilPath(id))}>{short(id)}</Link>
+                    </span>
+                  ))}
+                </p>
+              </details>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -99,8 +140,7 @@ async function Body({ locale }: { locale: Locale }) {
   if (!o) return <PageHeader title={p.title} lede={p.notYet} />;
   const stepped = o.interventions.filter((i) => i.kind === "intervention");
   const inspecting = o.interventions.filter((i) => i.kind === "inspection");
-  const rated = RATINGS.reduce((n, r) => n + o.cqc[r].length, 0);
-  const most = Math.max(1, ...RATINGS.map((r) => o.cqc[r].length));
+  const rated = count(o.cqc);
   // Councils with social care duties: every English council that is neither a district nor a combined authority.
   const duties = CURRENT_COUNCILS.filter((c) => c.nation === "England" && c.kind !== "district" && c.kind !== "combined").length;
   const key = (kind: "acted" | "noticed" | "rest") => (
@@ -155,35 +195,13 @@ async function Body({ locale }: { locale: Locale }) {
       {rated ? (
         <Section id="care" title={p.cqcTitle} className="border-t border-rule">
           <p className="max-w-[62ch] text-body text-ink-2">{fill(p.cqcLede, { rated: formatNumber(locale, rated), total: formatNumber(locale, duties) })}</p>
-          <ul className="mt-5 max-w-[52rem] space-y-4">
-            {RATINGS.map((r) => {
-              const ids = [...o.cqc[r]].sort((a, b) => short(a).localeCompare(short(b)));
-              return (
-                <li key={r}>
-                  <div className="flex items-baseline justify-between gap-4">
-                    <span className="font-serif text-[1.25rem]">{t.ratings[r]}</span>
-                    <span className="text-small tabular-nums">{fill(p.councils, { n: formatNumber(locale, ids.length) })}</span>
-                  </div>
-                  <div className="mt-1 h-3 rounded-sm bg-surface" aria-hidden="true">
-                    <div className="h-3 rounded-sm bg-accent" style={{ width: `${(ids.length / most) * 100}%` }} />
-                  </div>
-                  {ids.length ? (
-                    <details className="mt-1 text-small">
-                      <summary className="cursor-pointer text-ink-2">{fill(p.showCouncils, { n: formatNumber(locale, ids.length) })}</summary>
-                      <p className="mt-2 leading-relaxed">
-                        {ids.map((id, i) => (
-                          <span key={id}>
-                            {i ? ", " : ""}
-                            <Link href={href(locale, councilPath(id))}>{short(id)}</Link>
-                          </span>
-                        ))}
-                      </p>
-                    </details>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
+          <RatingBars locale={locale} by={o.cqc} words={t.ratings} />
+        </Section>
+      ) : null}
+      {count(o.ofsted) ? (
+        <Section id="children" title={p.ofstedTitle} className="border-t border-rule">
+          <p className="max-w-[62ch] text-body text-ink-2">{fill(p.ofstedLede, { date: o.ofstedAsAt ? formatDate(locale, o.ofstedAsAt) : "" })}</p>
+          <RatingBars locale={locale} by={o.ofsted} words={t.ofstedRatings} />
         </Section>
       ) : null}
       {o.readAt ? <p className="mt-8 max-w-[70ch] text-small text-ink-2">{fill(p.scope, { date: formatDate(locale, o.readAt.slice(0, 10)) })}</p> : null}

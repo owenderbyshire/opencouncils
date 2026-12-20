@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { CouncilTax } from "@/components/council-tax";
 import { Regulators } from "@/components/regulators";
 import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi, PartyBalance } from "@/components/outside";
@@ -12,6 +13,7 @@ import { common } from "@/i18n/messages/common";
 import { ukMessages } from "@/i18n/messages/uk";
 import { getLocale } from "@/i18n/server";
 import { liveCouncil } from "@/lib/councils";
+import { edauUkArea } from "@/lib/edau-uk";
 import { pageMetadata } from "@/lib/metadata";
 import { atLeastOne } from "@/lib/params";
 import { REGISTER, councilPath, registerEntry, type RegisterEntry } from "@/lib/register";
@@ -77,6 +79,7 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ id: 
     ...(c.replacedBy.length ? [[t.replacedBy, links(c.replacedBy)] as [string, React.ReactNode]] : []),
     ...(c.replaces?.length ? [[t.replaces, links(c.replaces)] as [string, React.ReactNode]] : []),
     ...(p?.website ? [[t.website, <a key="w" href={p.website} rel="noopener">{new URL(p.website).hostname}</a>] as [string, React.ReactNode]] : []),
+    ...(c.current && edauUkArea(id, c.kind) ? [[t.edauUk, <a key="e" href={edauUkArea(id, c.kind)!} rel="noopener">{t.edauUkLink}</a>] as [string, React.ReactNode]] : []),
     ...(p?.base ? [[t.records, <a key="r" href={p.base} rel="noopener">{new URL(p.base).hostname}</a>] as [string, React.ReactNode]] : []),
   ];
   return (
@@ -96,6 +99,7 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ id: 
       {c.current && (
         <>
           <PartyBalance locale={locale} councilId={id} name={c.name} />
+          <CouncilTax locale={locale} councilId={id} name={c.name} short={c.short} />
           <Regulators locale={locale} councilId={id} />
           <ClimateAndFoi locale={locale} councilId={id} name={c.name} />
         </>

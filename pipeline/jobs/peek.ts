@@ -1,13 +1,14 @@
 /**
  * Prints the start of each URL given, to the run's log, so a parser can be written for a source the build
- * environment can't reach. Changes nothing. A spreadsheet (.ods) is printed sheet by sheet: each sheet's name, size and
+ * environment can't reach. Changes nothing. A spreadsheet (.ods or .xlsx) is printed sheet by sheet: each sheet's name, size and
  * first rows, cells separated by " | ".
  *
  *   pnpm pipeline peek --urls https://example.org/a.csv,https://example.org/b.json [--chars 3000] [--rows 12]
  */
 import { fetchBytes, fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
-import { readOds } from "../lib/ods";
+import { readOds, type Sheet } from "../lib/ods";
+import { readXlsx } from "../lib/xlsx";
 import { argNumber, argString } from "../lib/util";
 
 export const peekJob: Job = {
@@ -18,13 +19,20 @@ export const peekJob: Job = {
     const chars = argNumber(ctx.args, "chars") ?? 3000;
     const rowsShown = argNumber(ctx.args, "rows") ?? 12;
     for (const url of urls) {
-      if (/\.ods($|\?)/i.test(url)) {
+      if (/\.(ods|xlsx)($|\?)/i.test(url)) {
         const b = await fetchBytes(url);
         if (!b.ok) {
           ctx.log(`=== ${url}\nfailed: ${b.error}\n=== end`);
           continue;
         }
-        const sheets = readOds(b.bytes);
+        // A site can answer a spreadsheet's address with a web page (a moved file, a robot check): print that instead of stopping.
+        let sheets: Sheet[];
+        try {
+          sheets = /\.xlsx($|\?)/i.test(url) ? readXlsx(b.bytes) : readOds(b.bytes);
+        } catch {
+          ctx.log(`=== ${url}\nnot a spreadsheet: ${b.bytes.length} bytes\n${new TextDecoder().decode(b.bytes.slice(0, chars))}\n=== end`);
+          continue;
+        }
         const text = sheets
           .map((s) => `--- sheet "${s.name}": ${s.rows.length} rows\n${s.rows.slice(0, rowsShown).map((r) => r.join(" | ").slice(0, 600)).join("\n")}`)
           .join("\n");
