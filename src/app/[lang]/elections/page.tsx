@@ -1,322 +1,176 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ElectionDots } from "@/components/election-dots";
 import { PageHeader, Section } from "@/components/page-header";
-import { PostcodeForm } from "@/components/postcode-form";
-import { partsFrom, partsFrom2022, recordsParties, rowsFor, SeatsBar, type SeatPart } from "@/components/seats";
-import { ShareChart, type ShareRow } from "@/components/share-chart";
+import { partsFrom, SeatsBar, type SeatPart } from "@/components/seats";
 import { BlockSkeleton } from "@/components/skeleton";
-import { byElections, daysToElection, results2022, seatsNow } from "@/data/elections";
-import { WalesResults2022 } from "@/components/results-2022";
-import { ByElectionsTable, changedHands } from "@/components/by-elections";
-import {
-  BOUNDARY_CHANGES,
-  BY_ELECTIONS,
-  COUNCIL_ELECTIONS,
-  ELECTIONS_AS_OF,
-  SENEDD_2026,
-  SENEDD_POLLS,
-} from "@data/curated/elections";
+import { electionDay } from "@/data/election-day";
+import { daysToElection } from "@/data/elections";
+import { listCompositions } from "@/data/outside";
+import { ELECTION_DAY } from "@data/curated/elections";
 import { href, type Locale } from "@/i18n/config";
-import { formatDate, formatList, formatNumber, formatPercent } from "@/i18n/format";
+import { formatDate, formatNumber } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
-import { electionMessages } from "@/i18n/messages/elections";
-import { Rich } from "@/i18n/rich";
+import { electionDayMessages } from "@/i18n/messages/election-day";
 import { getLocale } from "@/i18n/server";
-import { councilConfig, councilShort } from "@/lib/councils";
-import { controlText } from "@/lib/elections";
+import { leadOf } from "@/lib/composition";
 import { pageMetadata } from "@/lib/metadata";
-import { partyColour, partyName } from "@/lib/parties";
+import { isNationalParty, partyColour, partyName } from "@/lib/parties";
+import { councilPath, CURRENT_COUNCILS, NATION_SLUGS, NATIONS, nationSlug } from "@/lib/register";
 
 /*
- * The 2027 council elections: what's happening, who holds the seats now and
- * who runs each council, what polls there are, and a way to your own ward.
+ * The next council elections across the UK: how many councils vote and where,
+ * who has the most seats on them going in, and each council voting. The list
+ * is Democracy Club's (pipeline/jobs/election-day.ts).
  */
+
+type SearchParams = { nation?: string };
+const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  const t = electionMessages[locale];
-  return pageMetadata({ locale, path: "/elections", title: t.title, description: t.lede });
+  const t = electionDayMessages[locale];
+  const day = await electionDay();
+  return pageMetadata({
+    locale,
+    path: "/elections",
+    title: fill(t.title, { date: formatDate(locale, ELECTION_DAY) }),
+    description: day
+      ? fill(t.lede, { n: Object.keys(day.councils).length, total: CURRENT_COUNCILS.length, day: formatDate(locale, ELECTION_DAY, "weekday") })
+      : fill(t.title, { date: formatDate(locale, ELECTION_DAY) }),
+  });
 }
 
-export default async function ElectionsPage() {
+export default async function ElectionsPage({ searchParams }: PageProps<"/[lang]/elections">) {
   const locale = await getLocale();
-  const t = electionMessages[locale];
   const loading = common[locale].words.loading;
   return (
     <div className="container-page">
-      <PageHeader title={t.title} lede={t.lede}>
-        <Suspense fallback={null}>
-          <Countdown locale={locale} />
-        </Suspense>
-        <p className="mt-3 text-small">
-          <a href="#parties">{t.jumpParties}</a>
-        </p>
-      </PageHeader>
-
-      <Section id="ward" title={t.wardTitle} className="border-t border-rule">
-        <p className="-mt-1 mb-4 max-w-[62ch]">{t.ward}</p>
-        <PostcodeForm locale={locale} label={t.postcodeLabel} />
-      </Section>
-
-      <Section id="what" title={t.whatTitle} className="border-t border-rule">
-        <ul className="max-w-[62ch] list-disc space-y-2 pl-5">
-          {t.facts.map((f, i) => (
-            <li key={i}>
-              <Rich text={f} />
-            </li>
-          ))}
-        </ul>
-        <h3 className="mt-8 text-h4">{t.registerTitle}</h3>
-        <p className="mt-2 max-w-[62ch]">
-          <Rich text={t.register} links={{ reg: locale === "cy" ? "https://www.gov.uk/register-to-vote?lang=cy" : "https://www.gov.uk/register-to-vote" }} />
-        </p>
-      </Section>
-
-      <Suspense fallback={<BlockSkeleton lines={12} label={loading} />}>
-        <StateOfPlay locale={locale} />
+      <Suspense fallback={<BlockSkeleton lines={4} label={loading} />}>
+        <Body locale={locale} searchParams={searchParams as Promise<SearchParams>} />
       </Suspense>
-
-      <Section id="polls" title={t.pollsTitle} className="border-t border-rule">
-        <p className="max-w-[62ch]">{t.pollsNone}</p>
-        <p className="mt-2 max-w-[62ch] text-ink-2">{t.pollsSenedd}</p>
-        <div className="mt-6 grid max-w-[48rem] gap-12">
-          <div>
-            <h3 className="text-h4">{t.seneddResultTitle}</h3>
-            <p className="mt-1 text-small text-ink-2">{t.seneddResultNote.replace("{turnout}", formatPercent(locale, SENEDD_2026.turnout / 100, 1))}</p>
-            <table className="data-table mt-3">
-              <thead>
-                <tr>
-                  <th scope="col">{t.party}</th>
-                  <th scope="col" className="text-right">
-                    {t.share}
-                  </th>
-                  <th scope="col" className="text-right">
-                    {t.seatsCol}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {SENEDD_2026.results.map((r) => (
-                  <tr key={r.party}>
-                    <td>
-                      <PartyDot id={r.party} locale={locale} other={t.otherGroups} />
-                    </td>
-                    <td className="text-right num">{formatPercent(locale, r.share / 100, 1)}</td>
-                    <td className="text-right num">{formatNumber(locale, r.seats)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="mt-2 text-meta text-ink-2">
-              <a href={SENEDD_2026.sources[2] ?? SENEDD_2026.sources[0]} rel="noopener">
-                {t.controlSource}
-              </a>
-            </p>
-          </div>
-          <div className="overflow-x-auto">
-            <h3 className="text-h4">{t.seneddPollsTitle}</h3>
-            <table className="data-table mt-3">
-              <thead>
-                <tr>
-                  <th scope="col" className="min-w-[11rem]">{t.pollCol.pollster}</th>
-                  {["pc", "reform", "lab", "con", "green", "ld"].map((p) => (
-                    <th key={p} scope="col" className="text-right">
-                      {partyName(locale, p, null)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {SENEDD_POLLS.map((p) => (
-                  <tr key={`${p.pollster}-${p.date}`}>
-                    <td>
-                      <a href={p.source} rel="noopener">
-                        {p.pollster}
-                      </a>
-                      <span className="block text-meta text-ink-2">
-                        {(p.fieldwork ? t.pollDate : t.pollPublished).replace("{date}", formatDate(locale, p.date, "short"))}
-                      </span>
-                    </td>
-                    {["pc", "reform", "lab", "con", "green", "ld"].map((k) => (
-                      <td key={k} className="text-right num">
-                        {(p.shares as Record<string, number>)[k] !== undefined ? `${(p.shares as Record<string, number>)[k]}%` : "–"}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </Section>
-
-      <Suspense fallback={<BlockSkeleton lines={8} label={common[locale].words.loading} />}>
-        <Closest2022 locale={locale} />
-      </Suspense>
-
-      <Section id="by-elections" title={t.byTitle} className="border-t border-rule">
-        <Suspense fallback={<BlockSkeleton lines={6} label={common[locale].words.loading} />}>
-          <ByElections locale={locale} />
-        </Suspense>
-      </Section>
-
-      <Section id="sources" title={t.sourcesTitle} className="border-t border-rule">
-        <p className="max-w-[62ch] text-small text-ink-2">{t.sources.replace("{date}", formatDate(locale, ELECTIONS_AS_OF))}</p>
-      </Section>
     </div>
   );
 }
 
-/** Each party's shares, in percent, for the comparison chart. Independents and local groups count with "others", as in the seat bars. */
-function compareRows(locale: Locale, now: SeatPart[], then: SeatPart[]): ShareRow[] {
-  const t = electionMessages[locale];
-  const total = (parts: SeatPart[]) => parts.reduce((n, p) => n + p.seats, 0);
-  const share = (parts: SeatPart[], key: string) => {
-    const n = total(parts);
-    const p = parts.find((x) => x.key === key);
-    return n ? ((p?.seats ?? 0) / n) * 100 : null;
-  };
-  const senedd = (key: string) => SENEDD_2026.results.find((r) => r.party === key)?.share ?? null;
-  const polls = (key: string) => {
-    const v = SENEDD_POLLS.map((p) => (p.shares as Record<string, number>)[key]).filter((x) => x !== undefined);
-    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
-  };
-  return ["pc", "reform", "lab", "con", "green", "ld", "other"].map((key) => ({
-    key,
-    label: key === "other" ? t.compareOther : partyName(locale, key, null),
-    colour: partyColour(key === "other" ? null : key),
-    seats2022: share(then, key),
-    seatsNow: share(now, key),
-    senedd: senedd(key),
-    polls: polls(key),
-  }));
-}
+const byCount = (parts: SeatPart[]) => [...parts].sort((a, b) => Number(a.key === "other") - Number(b.key === "other") || b.seats - a.seats);
 
-function PartyDot({ id, locale, other }: { id: string; locale: Locale; other: string }) {
-  const known = ["lab", "con", "pc", "ld", "green", "reform", "ind"].includes(id);
-  return (
-    <span className="inline-flex items-center gap-2">
-      <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: partyColour(known ? id : null) }} />
-      {known ? partyName(locale, id, null) : other}
-    </span>
-  );
-}
+async function Body({ locale, searchParams }: { locale: Locale; searchParams: Promise<SearchParams> }) {
+  const t = electionDayMessages[locale];
+  const [sp, day, compositions, days] = await Promise.all([searchParams, electionDay(), listCompositions(), daysToElection()]);
+  const date = formatDate(locale, ELECTION_DAY);
+  if (!day || day.date !== ELECTION_DAY) {
+    return <PageHeader title={fill(t.title, { date })} lede={t.notYet} />;
+  }
+  const voting = CURRENT_COUNCILS.filter((c) => day.councils[c.id]);
+  const ids = new Set(voting.map((c) => c.id));
+  const comp = new Map(compositions.map((c) => [c.councilId, c]));
+  const lead = (c: (typeof voting)[number]) => (c.nation === "Northern Ireland" ? null : comp.get(c.id) ? leadOf(comp.get(c.id)!) : null);
+  const year = compositions.reduce((y, c) => Math.max(y, c.year), 0);
+  const nation = sp.nation ? (NATION_SLUGS[sp.nation] ?? null) : null;
+  const shown = voting.filter((c) => !nation || c.nation === nation).sort((a, b) => a.short.localeCompare(b.short));
+  const systems = { fptp: 0, stv: 0 };
+  for (const c of voting) {
+    const s = day.councils[c.id].system;
+    if (s) systems[s] += 1;
+  }
+  const leads = voting.map(lead).filter((l) => l !== null);
+  const holds = byCount(partsFrom(locale, leads.map((l) => ({ partyId: isNationalParty(l.partyId) ? l.partyId : null, seats: 1 })), t.holdOther));
+  const link = (n?: string) => `${href(locale, "/elections")}${n ? `?nation=${n}` : ""}#councils`;
 
-async function Countdown({ locale }: { locale: Locale }) {
-  const t = electionMessages[locale];
-  const n = await daysToElection();
-  if (n < 0) return null;
-  return (
-    <p className="mt-4 text-read">
-      <Rich text={n === 0 ? t.countdownToday : t.countdown.replace("{n}", formatNumber(locale, n))} />
-    </p>
-  );
-}
-
-async function StateOfPlay({ locale }: { locale: Locale }) {
-  const t = electionMessages[locale];
-  const all = await seatsNow();
-  // Compare like with like: only councils whose full list of councillors we hold.
-  const held = new Set(
-    COUNCIL_ELECTIONS.filter((e) => {
-      const rows = rowsFor(all, e.id);
-      const seats = rows.reduce((n, r) => n + r.seats, 0);
-      const expected = BOUNDARY_CHANGES.find((b) => b.id === e.id)?.seats ?? e.election2022.total;
-      // Allow for a vacant seat or two: an empty seat is not a missing councillor.
-      // A list that records no parties at all (Wrexham's) can't be split by party.
-      return recordsParties(rows) && seats >= Math.min(e.election2022.total, expected) - 2;
-    }).map((e) => e.id),
-  );
-  const now = partsFrom(locale, all.filter((r) => held.has(r.councilId)), t.otherGroups);
-  const totals2022: Record<string, number> = {};
-  for (const c of COUNCIL_ELECTIONS)
-    if (held.has(c.id)) for (const [k, v] of Object.entries(c.election2022.seats)) totals2022[k] = (totals2022[k] ?? 0) + v;
-  const then = partsFrom2022(locale, totals2022, t.otherGroups);
-  const councils = [...COUNCIL_ELECTIONS].sort((a, b) => {
-    const ca = councilConfig(a.id);
-    const cb = councilConfig(b.id);
-    return (ca ? councilShort(locale, ca) : a.id).localeCompare(cb ? councilShort(locale, cb) : b.id, locale);
-  });
-  const sum = (parts: { seats: number }[]) => parts.reduce((n, p) => n + p.seats, 0);
   return (
     <>
-      <Section id="state-of-play" title={t.playTitle} className="border-t border-rule">
-        <p className="-mt-1 mb-2 max-w-[62ch] text-ink-2">{t.playLede}</p>
-        {held.size < COUNCIL_ELECTIONS.length ? (
-          <p className="mb-6 max-w-[62ch] text-small text-ink-2">
-            {t.playScope.replace("{n}", formatNumber(locale, held.size)).replace("{total}", formatNumber(locale, COUNCIL_ELECTIONS.length))}
+      <PageHeader title={fill(t.title, { date })} lede={fill(t.lede, { n: formatNumber(locale, voting.length), total: formatNumber(locale, CURRENT_COUNCILS.length), day: formatDate(locale, ELECTION_DAY, "weekday") })}>
+        {days > 0 ? (
+          <p className="mt-4 flex items-baseline gap-2">
+            <span className="rounded-sm bg-accent px-2.5 py-1 font-serif text-[1.75rem] font-semibold leading-none text-accent-ink">{formatNumber(locale, days)}</span>
+            <span className="text-body">{days === 1 ? t.days.one : t.days.other}</span>
           </p>
-        ) : (
-          <div className="mb-6" />
-        )}
-        <div className={held.size ? "grid max-w-[56rem] gap-8" : "hidden"}>
-          <div>
-            <h3 className="mb-2 font-sans text-small font-semibold">
-              {t.nowLabel}, {t.seats.replace("{n}", formatNumber(locale, sum(now)))}
-            </h3>
-            <SeatsBar locale={locale} parts={now} label={t.nowLabel} />
-          </div>
-          <div>
-            <h3 className="mb-2 font-sans text-small font-semibold">
-              {t.then2022}, {t.seats.replace("{n}", formatNumber(locale, sum(then)))}
-            </h3>
-            <SeatsBar locale={locale} parts={then} label={t.then2022} />
-          </div>
+        ) : null}
+      </PageHeader>
+
+      <div className="grid gap-x-14 border-t border-rule lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <Section id="map" title={t.mapTitle}>
+          <ElectionDots locale={locale} voting={ids} compositions={compositions} />
+        </Section>
+        <div>
+          <Section id="nations" title={t.nationsTitle}>
+            <ul className="space-y-3">
+              {NATIONS.map((n) => {
+                const total = CURRENT_COUNCILS.filter((c) => c.nation === n).length;
+                const k = voting.filter((c) => c.nation === n).length;
+                return (
+                  <li key={n}>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <Link href={link(nationSlug(n))} className="font-semibold">
+                        {n}
+                      </Link>
+                      <span className="text-small text-ink-2">{fill(k === total ? t.nationAll : t.nationSome, { n: formatNumber(locale, k), total: formatNumber(locale, total) })}</span>
+                    </div>
+                    <div className="mt-1 h-3 overflow-hidden rounded-sm bg-surface" aria-hidden="true">
+                      <div className="h-full bg-accent" style={{ width: `${total ? (k / total) * 100 : 0}%` }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </Section>
+          {holds.length ? (
+            <Section id="holds" title={t.holdTitle} className="border-t border-rule">
+              <p className="mb-4 max-w-[58ch] text-small text-ink-2">{t.holdLede}</p>
+              <SeatsBar locale={locale} parts={holds} label={t.holdBar} />
+              <p className="mt-3 max-w-[58ch] text-meta text-ink-2">{t.holdNote}</p>
+            </Section>
+          ) : null}
         </div>
-      </Section>
-      <Section id="parties" title={t.voteCompareTitle} className="border-t border-rule">
-        <p className="-mt-1 mb-4 max-w-[62ch] text-ink-2">{t.compareLede}</p>
-        {held.size ? <ShareChart locale={locale} rows={compareRows(locale, now, then)} labels={t.compareLabels} /> : null}
-        <p className="mt-4 max-w-[62ch] text-small text-ink-2">
-          {t.comparePolls.replace("{n}", formatNumber(locale, SENEDD_POLLS.length)).replace("{list}", formatList(locale, SENEDD_POLLS.map((p) => p.pollster)))}
-        </p>
-        <p className="mt-2 max-w-[62ch] text-small text-ink-2">{t.compareNote}</p>
-      </Section>
-      <Section id="councils" title={t.councilsTitle} className="border-t border-rule">
-        <p className="-mt-1 mb-4 max-w-[62ch] text-ink-2">{t.councilsLede}</p>
-        {/* Stacks on phones (data-table-stack), where four columns with a seats bar would not fit. */}
+      </div>
+
+      <Section id="councils" title={t.listTitle} className="border-t border-rule">
+        <nav className="mb-4 flex flex-wrap gap-2" aria-label={t.nationsTitle}>
+          <Link href={link()} className="chip" aria-current={!nation ? "page" : undefined} scroll={false}>
+            {t.all}
+          </Link>
+          {NATIONS.map((n) => (
+            <Link key={n} href={link(nationSlug(n))} className="chip" aria-current={nation === n ? "page" : undefined} scroll={false}>
+              {n}
+            </Link>
+          ))}
+        </nav>
         <div className="overflow-x-auto">
-          <table className="data-table data-table-stack">
+          <table className="data-table">
             <thead>
               <tr>
-                <th scope="col">{t.col.council}</th>
-                <th scope="col">{t.col.control}</th>
-                <th scope="col">{t.col.leader}</th>
-                <th scope="col" className="min-w-[14rem]">
-                  {t.col.seatsNow}
+                <th scope="col">{t.council}</th>
+                <th scope="col">{t.now}</th>
+                <th scope="col" className="num">
+                  {t.wards}
                 </th>
+                <th scope="col">{t.counted}</th>
               </tr>
             </thead>
             <tbody>
-              {councils.map((e) => {
-                const c = councilConfig(e.id);
-                const rows = rowsFor(all, e.id);
-                const parts = recordsParties(rows) ? partsFrom(locale, rows, t.otherGroups) : [];
-                const note = locale === "cy" ? e.noteCy : e.noteEn;
+              {shown.map((c) => {
+                const e = day.councils[c.id];
+                const l = lead(c);
+                const party = l ? (isNationalParty(l.partyId) ? partyName(locale, l.partyId, null) : t.holdOther) : null;
                 return (
-                  <tr key={e.id}>
-                    <th scope="row" className="font-semibold sm:font-normal">
-                      <Link href={href(locale, `/elections/${e.id}`)}>{c ? councilShort(locale, c) : e.id}</Link>
+                  <tr key={c.id}>
+                    <th scope="row" className="font-normal">
+                      <Link href={href(locale, councilPath(c.id))}>{c.short}</Link>
                     </th>
-                    <td data-label={t.col.control}>
-                      {controlText(locale, e)}
-                      {note ? <span className="block max-w-[28ch] text-meta text-ink-2">{note}</span> : null}
-                    </td>
-                    <td data-label={t.col.leader}>
-                      {e.leader.name}
-                      <span className="block text-meta text-ink-2">{e.leader.party === "ind" ? t.independent : partyName(locale, e.leader.party, null)}</span>
-                    </td>
-                    <td data-label={t.col.seatsNow}>
-                      {held.has(e.id) ? (
-                        <SeatsBar locale={locale} parts={parts} label={c ? councilShort(locale, c) : e.id} compact />
+                    <td>
+                      {l && party ? (
+                        <span className="inline-flex items-center gap-2">
+                          <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: partyColour(isNationalParty(l.partyId) ? l.partyId : null) }} />
+                          {fill(l.majority ? t.majority : t.largest, { party })}
+                        </span>
                       ) : (
-                        <>
-                          <p className="mb-1 text-meta text-ink-2">{t.noSeatsNow}</p>
-                          <SeatsBar locale={locale} parts={partsFrom2022(locale, e.election2022.seats, t.otherGroups)} label={t.then2022} compact />
-                        </>
+                        <span className="text-ink-2">{c.nation === "Northern Ireland" ? t.shared : comp.get(c.id) ? t.unclear : ""}</span>
                       )}
                     </td>
+                    <td className="num">{e.wards ? formatNumber(locale, e.wards) : <span className="text-ink-2">{t.wardsPending}</span>}</td>
+                    <td>{e.system ? t[e.system] : ""}</td>
                   </tr>
                 );
               })}
@@ -324,48 +178,22 @@ async function StateOfPlay({ locale }: { locale: Locale }) {
           </table>
         </div>
       </Section>
+
+      <Section id="how" title={t.howTitle} className="border-t border-rule">
+        <dl className="grid gap-x-10 gap-y-5 md:grid-cols-2">
+          {(["fptp", "stv"] as const)
+            .filter((k) => systems[k])
+            .map((k) => (
+              <div key={k} className="border-t-2 border-ink pt-3">
+                <dt className="font-semibold">{t[k]}</dt>
+                <dd className="mt-1 max-w-[52ch]">{fill(k === "fptp" ? t.fptpHelp : t.stvHelp, { n: formatNumber(locale, systems[k]) })}</dd>
+              </div>
+            ))}
+        </dl>
+        <p className="mt-6 max-w-[70ch] text-small text-ink-2">
+          {fill(t.source, { date: formatDate(locale, day.readAt.slice(0, 10)), year })} <a href="https://elections.democracyclub.org.uk/">Democracy Club</a>
+        </p>
+      </Section>
     </>
   );
-}
-
-async function ByElections({ locale }: { locale: Locale }) {
-  const t = electionMessages[locale];
-  const data = await byElections();
-  const note = (
-    <p className="mt-3 max-w-[62ch] text-meta text-ink-2">
-      {t.byNote}{" "}
-      {BY_ELECTIONS.sources.map((u, i) => (
-        <span key={u}>
-          {i ? ", " : ""}
-          <a href={u} rel="noopener">
-            {u.slice(-4)}
-          </a>
-        </span>
-      ))}
-    </p>
-  );
-  if (!data?.rows.length)
-    return (
-      <>
-        <p className="max-w-[62ch]">{t.by.replace("{count}", formatNumber(locale, BY_ELECTIONS.approxCount))}</p>
-        {note}
-      </>
-    );
-  const changed = data.rows.filter(changedHands).length;
-  return (
-    <>
-      <p className="mb-4 max-w-[62ch]">
-        {t.byListed
-          .replace("{n}", formatNumber(locale, data.rows.length))
-          .replace("{changed}", formatNumber(locale, changed))}
-      </p>
-      <ByElectionsTable locale={locale} rows={data.rows} withCouncil />
-      {note}
-    </>
-  );
-}
-
-async function Closest2022({ locale }: { locale: Locale }) {
-  const r = await results2022();
-  return r ? <WalesResults2022 locale={locale} all={r.councils} /> : null;
 }

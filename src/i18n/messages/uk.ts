@@ -38,6 +38,7 @@ const en = {
     reorgLink: "Follow reorganisation",
     electionsTitle: "Elections in May 2027",
     elections: "Council elections are due across Scotland, Wales and Northern Ireland, and in much of England, in May 2027.",
+    electionsLink: "Every council voting on 6 May 2027",
   },
   index: {
     title: "All UK councils",

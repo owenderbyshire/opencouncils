@@ -5,7 +5,7 @@
 export const DAILY_SEQUENCE = [
   // OpenCouncils (UK): the meetings core only. The Welsh site's extra jobs
   // (planning, LDPs, StatsWales figures, consultations, Welsh fixes, by-elections
-  // from Open Council Data, AI briefs) stay in the code but out of the nightly run.
+  // from Open Council Data) stay in the code but out of the nightly run.
   "seed",
   "committees",
   "councillors",
@@ -17,11 +17,15 @@ export const DAILY_SEQUENCE = [
   "forward-plans",
   // Planning applications from the English councils' own registers (about two minutes). England only unless asked.
   "arcus",
+  "election-day",
   "summaries",
   "index",
   "watchdogs",
   "alerts",
   "digest",
   "briefings",
+  // The written overviews, a few each night under one monthly cap (pipeline/lib/brief-budget.ts).
+  "topic-briefs",
+  "council-briefs",
   "checks",
 ] as const;

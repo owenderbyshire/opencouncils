@@ -45,6 +45,7 @@ import { performanceJob } from "./jobs/performance";
 import { historyJob } from "./jobs/history";
 import { byElectionsJob } from "./jobs/by-elections";
 import { electionResultsJob } from "./jobs/election-results";
+import { electionDayJob } from "./jobs/election-day";
 import { browserProbeJob } from "./jobs/browser-probe";
 import { idoxProbeJob } from "./jobs/idox-probe";
 import { idoxJob } from "./jobs/idox";
@@ -101,6 +102,7 @@ const JOBS: Record<string, Job> = {
   history: historyJob,
   "by-elections": byElectionsJob,
   "election-results": electionResultsJob,
+  "election-day": electionDayJob,
   "browser-probe": browserProbeJob,
   "idox-probe": idoxProbeJob,
   idox: idoxJob,

@@ -24,7 +24,7 @@ import { Figures } from "@/components/figures";
 import { TOPIC_BY_SLUG, topicName } from "@/lib/topics";
 import { forwardPlanCoverage } from "@/data/forward-plans";
 import { href, type Locale } from "@/i18n/config";
-import { formatNumber, formatPercent } from "@/i18n/format";
+import { formatDate, formatNumber, formatPercent } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
@@ -36,6 +36,9 @@ import { Chamber, chamberGroups } from "@/components/chamber";
 import { graphicsMessages } from "@/i18n/messages/graphics";
 import { seatsNow } from "@/data/elections";
 import { electionFor } from "@data/curated/elections";
+import { electionDay } from "@/data/election-day";
+import { daysToElection } from "@/data/elections";
+import { electionDayMessages } from "@/i18n/messages/election-day";
 import { largestGroup } from "@/lib/largest-group";
 import { partyColour, partyName } from "@/lib/parties";
 import { ukMessages } from "@/i18n/messages/uk";
@@ -107,6 +110,9 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
       <Suspense fallback={null}>
         <RunsLine locale={locale} councilId={c.id} />
       </Suspense>
+      <Suspense fallback={null}>
+        <NextElection locale={locale} councilId={c.id} />
+      </Suspense>
     </PageHeader>
   );
 }
@@ -129,6 +135,18 @@ async function Seats({ locale, params }: { locale: Locale; params: Params }) {
  * councillors and whether it has a majority, then the leader. Both from the
  * council's own records; each part is left out when they don't give it.
  */
+/** The next election day, where this council is on the list of those voting (pipeline/jobs/election-day.ts). */
+async function NextElection({ locale, councilId }: { locale: Locale; councilId: string }) {
+  const [day, days] = await Promise.all([electionDay(), daysToElection()]);
+  if (!day?.councils[councilId] || days <= 0) return null;
+  const t = electionDayMessages[locale];
+  return (
+    <p className="mt-2 text-small text-ink-2">
+      {t.councilLine.replace("{day}", formatDate(locale, day.date, "weekday"))} <Link href={href(locale, "/elections")}>{t.councilLink}</Link>
+    </p>
+  );
+}
+
 async function RunsLine({ locale, councilId }: { locale: Locale; councilId: string }) {
   const t = ukMessages[locale].council;
   const [seats, cabinet] = await Promise.all([seatsNow(), councilCabinet(councilId)]);

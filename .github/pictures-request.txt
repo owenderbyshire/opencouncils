@@ -1,8 +1,5 @@
-# Pages to picture (see scripts/pictures.mjs). Changing this file on a working branch starts the Pictures run.
 https://www.opencouncils.com
-/cabinets
-/cabinets?topic=housing
-/cabinets?council=manchester
+/cornwall
+/carmarthenshire
+/bedford
 /topics/housing
-/manchester
-/cardiff

@@ -2,29 +2,38 @@
  * Monthly overviews of each council: the state of things, its priorities,
  * what it has decided lately and what to watch for.
  *
- * Two steps per council. First, a search of the council's own website, Audit
- * Wales and the Welsh Government only, for its corporate plan, budget
+ * Two steps per council. First, a search of the council's own website and
+ * its nation's government and audit body only, for its corporate plan, budget
  * position and recent reports, keeping the exact text each result is cited
- * for. Second, a write-up from that text, the council's make-up, its records
- * from the past three months held here, the agenda for the next six weeks,
- * and its open consultations. Every point must cite at least one of those
+ * for. That reading is kept for three months, since a council's plan and
+ * budget change slowly. Second, a write-up from that text, the council's
+ * make-up, its records from the past three months held here and the agenda
+ * for the next six weeks. Every point must cite at least one of those
  * sources, and every figure in it must appear in the text of a source it
  * cites; anything else is dropped.
  *
- *   pnpm pipeline council-briefs [--council cardiff] [--force]
+ * Order: councils with no overview yet, then the ones whose overview is
+ * oldest, the busiest first among equals. Spending: a run stops at its own
+ * budget (--budget, pence) and at the overviews' monthly cap
+ * (pipeline/lib/brief-budget.ts), whichever comes first, so when the cap is
+ * reached the councils left over are first in line next month.
+ *
+ *   pnpm pipeline council-briefs [--council manchester] [--force] [--budget 120] [--limit 5] [--minutes 20] [--dry]
  */
 import Anthropic from "@anthropic-ai/sdk";
-import { and, eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { COUNCILS } from "../../data/curated/councils";
 import { electionFor } from "../../data/curated/elections";
 import { councilBriefs } from "../../src/db/schema";
-import { AI_MODEL, costPence } from "../../src/lib/ai/config";
+import { AI_MODEL, cachedSystem } from "../../src/lib/ai/config";
 import type { CouncilBriefContent, CouncilBriefSource } from "../../src/lib/council-brief";
 import type { BriefPoint } from "../../src/lib/topic-brief";
+import { largestGroup } from "../../src/lib/largest-group";
 import { partyName } from "../../src/lib/parties";
 import { seatGroups, type PartySeatsRow } from "../../src/lib/seats";
 import { currentSeatsQuery } from "../../src/lib/seats-query";
+import { BRIEFS_MONTHLY_BUDGET_GBP, briefRoom, callPence, recordBriefSpend } from "../lib/brief-budget";
 import { PartialFailure, type Job } from "../lib/job";
 import { argNumber, argString } from "../lib/util";
 import { numbersSupported } from "../sources/ldp";
@@ -32,6 +41,21 @@ import { numbersSupported } from "../sources/ldp";
 const MODEL = process.env.BRIEF_MODEL || AI_MODEL;
 const PAST_DAYS = 90;
 const AHEAD_DAYS = 42;
+/** Days a council's website reading is kept before it is read again. */
+const WEB_DAYS = 90;
+/** Pence a run may spend unless told otherwise. */
+const RUN_BUDGET_PENCE = 120;
+/** Minutes after which a run starts no more overviews, so the nightly run's later jobs are never held up. */
+const RUN_MINUTES = 20;
+/** A council needs this many records in the past three months to get an overview. */
+const MIN_RECORDS = 3;
+/** Each nation's government and audit body, searched beside the council's own website. England has no single audit body for councils. */
+const OFFICIAL: Record<string, { domains: string[]; names: string }> = {
+  England: { domains: ["gov.uk"], names: "the UK Government (including any Best Value notice or exceptional financial support)" },
+  Scotland: { domains: ["audit.scot", "gov.scot"], names: "Audit Scotland and the Accounts Commission" },
+  Wales: { domains: ["audit.wales", "gov.wales"], names: "Audit Wales" },
+  "Northern Ireland": { domains: ["niauditoffice.gov.uk", "communities-ni.gov.uk"], names: "the Northern Ireland Audit Office" },
+};
 /** Agenda items that are the same at every meeting. */
 const ROUTINE = /apolog|declarations? of interest|minutes of|^minutes$|urgent (business|items?)|exclusion of|date of (the )?next|chair'?s? announce|public questions|^welcome|any other business|forward work programme/i;
 
@@ -40,11 +64,10 @@ const POINTS = {
   items: {
     type: "object",
     additionalProperties: false,
-    required: ["en", "cy", "sources"],
+    required: ["en", "sources"],
     properties: {
       en: { type: "string", description: "One or two short, plain English sentences. British English, no em dashes, no opinion." },
-      cy: { type: "string", description: "The same in natural Welsh, written for Welsh readers. Same figures." },
-      sources: { type: "array", items: { type: "string" }, description: "The ids (f…, r…, u…, c…, w…) of the sources this point rests on. At least one." },
+      sources: { type: "array", items: { type: "string" }, description: "The ids (f…, r…, u…, w…) of the sources this point rests on. At least one." },
     },
   },
 } as const;
@@ -55,20 +78,20 @@ const SCHEMA = {
   required: ["summary", "priorities", "recent", "watch"],
   properties: {
     summary: { ...POINTS.items, description: "Two sentences: who runs the council (from f1) and the main thing going on there now." },
-    priorities: { ...POINTS, description: "Two to four points on the council's own stated priorities: its corporate plan or well-being objectives, from the council's website (w…). Empty if the sources don't say." },
+    priorities: { ...POINTS, description: "Two to four points on the council's own stated priorities: its corporate plan or council plan, from the council's website (w…). Empty if the sources don't say." },
     recent: { ...POINTS, description: "Two to four points on the most significant things the council decided in the past three months, from its records (r…). Say what was decided and by which body." },
     watch: {
       ...POINTS,
       description:
-        "Two to four points on what to watch for: decisions coming up on the agenda (u…), consultations closing (c…), and pressures the official sources describe, such as a budget gap or an Audit Wales finding (w…). Give dates where the sources do.",
+        "Two to four points on what to watch for: decisions coming up on the agenda (u…), and pressures the official sources describe, such as a budget gap or an auditor's finding (w…). Give dates where the sources do.",
     },
   },
 } as const;
 
-const Point = z.object({ en: z.string(), cy: z.string(), sources: z.array(z.string()) });
+const Point = z.object({ en: z.string(), sources: z.array(z.string()) });
 const Output = z.object({ summary: Point, priorities: z.array(Point), recent: z.array(Point), watch: z.array(Point) });
 
-const SYSTEM = `You write a short monthly overview of one Welsh council for members of the public who know nothing about councils. Plain language, British English, natural Welsh. Neutral: report what the sources say, never judge, predict or recommend, and never describe a party or councillor favourably or unfavourably. Explain a term where you use it (Cabinet, scrutiny, call-in). Use only the sources given; every point cites the ids of the sources it rests on, and every figure in a point must appear in a source it cites. If the sources don't support a section, give fewer points or none.`;
+const SYSTEM = `You write a short monthly overview of one UK council for members of the public who know nothing about councils. Plain language, British English. Neutral: report what the sources say, never judge, predict or recommend, and never describe a party or councillor favourably or unfavourably, and never compare the council with another. Explain a term where you use it (Cabinet, scrutiny, call-in). Use only the sources given; every point cites the ids of the sources it rests on, and every figure in a point must appear in a source it cites. If the sources don't support a section, give fewer points or none.`;
 
 interface Src extends CouncilBriefSource {
   text: string;
@@ -90,49 +113,93 @@ export function seatsFact(name: string, rows: PartySeatsRow[], size: number | nu
 
 const KIND_EN: Record<string, string> = { majority: "has a majority, led by", minority: "runs it without a majority:", noc: "no party has a majority; it is led by", disputed: "sources differ on who leads it; the largest group is" };
 
+/**
+ * Who has the most seats, in the words the council's page uses beside its
+ * chart (src/lib/largest-group.ts). Empty when no group leads or no party is recorded.
+ */
+export function largestFact(rows: PartySeatsRow[]): string {
+  const top = largestGroup(rows);
+  if (!top) return "";
+  const who = top.partyId === "ind" ? "Independent councillors" : partyName("en", top.partyId, top.label);
+  const verb = top.partyId === "ind" ? (top.majority ? "have a majority" : "are the largest group") : top.majority ? "has a majority" : "is the largest group";
+  return `${who} ${verb}, with ${top.seats} of the ${top.total} councillors listed${top.majority ? "" : " and no majority"}.`;
+}
+
+/**
+ * The order councils are written in: none yet first, then the oldest
+ * overview, the busiest first among equals. Pure, so it can be tested.
+ */
+export function briefOrder(rows: { id: string; records: number; last: string | null }[]): string[] {
+  return [...rows]
+    .sort((a, b) => (a.last ?? "").localeCompare(b.last ?? "") || b.records - a.records || a.id.localeCompare(b.id))
+    .map((r) => r.id);
+}
+
+const webKey = (councilId: string) => `council-briefs:web:${councilId}`;
+
 export const councilBriefsJob: Job = {
   name: "council-briefs",
   description: "Monthly overviews of each council: priorities, recent decisions and what to watch",
   async run(ctx) {
-    if (!process.env.ANTHROPIC_API_KEY) {
-      ctx.log("no ANTHROPIC_API_KEY; skipping");
-      return;
-    }
     if (ctx.args.show === true) {
       const rows = await ctx.db.execute<{ council_id: string; month: string; content: CouncilBriefContent }>(sql`
         select distinct on (council_id) council_id, month, content from council_briefs order by council_id, month desc`);
       for (const r of rows) ctx.log(`BRIEF ${r.council_id} ${r.month} ${JSON.stringify(r.content)}`);
       return;
     }
-    const client = new Anthropic();
+    const dry = ctx.args.dry === true;
+    if (!dry && !process.env.ANTHROPIC_API_KEY) {
+      ctx.log("no ANTHROPIC_API_KEY; skipping");
+      return;
+    }
+    const client = dry ? null : new Anthropic();
     const month = new Date().toISOString().slice(0, 7);
     const only = argString(ctx.args, "council");
-    let budget = argNumber(ctx.args, "budget") ?? 600;
+    let budget = argNumber(ctx.args, "budget") ?? RUN_BUDGET_PENCE;
+    let left = argNumber(ctx.args, "limit") ?? Infinity;
+    const minutes = argNumber(ctx.args, "minutes") ?? RUN_MINUTES;
+    const stopAt = Date.now() + minutes * 60_000;
     const problems: string[] = [];
     const today = new Date().toISOString().slice(0, 10);
     const from = new Date(Date.now() - PAST_DAYS * 86_400_000).toISOString().slice(0, 10);
     const until = new Date(Date.now() + AHEAD_DAYS * 86_400_000).toISOString().slice(0, 10);
 
-    for (const c of COUNCILS.filter((x) => x.active && (!only || x.id === only))) {
-      if (budget <= 0) break;
-      const [had] = await ctx.db.select({ id: councilBriefs.id }).from(councilBriefs).where(and(eq(councilBriefs.councilId, c.id), eq(councilBriefs.month, month)));
-      if (had && ctx.args.force !== true) {
-        ctx.count("alreadyWritten");
-        continue;
+    // Councils with enough on record, and the month each was last written.
+    const standing = await ctx.db.execute<{ id: string; records: number; last: string | null }>(sql`
+      select s.council_id as id, count(*)::int as records, (select max(b.month) from council_briefs b where b.council_id = s.council_id) as last
+      from search_items s
+      where s.date >= ${from}::date and s.date <= current_date and (s.decided_en is not null or s.decision is not null or s.headline_en is not null)
+      group by 1 having count(*) >= ${MIN_RECORDS}`);
+    const byId = new Map(COUNCILS.filter((x) => x.active).map((x) => [x.id, x]));
+    const waiting = [...standing].filter((r) => byId.has(r.id) && (!only || r.id === only) && (ctx.args.force === true || r.last !== month));
+    ctx.count("alreadyWritten", [...standing].filter((r) => r.last === month).length);
+    ctx.count("waiting", waiting.length);
+
+    for (const id of briefOrder(waiting)) {
+      const c = byId.get(id)!;
+      if (budget <= 0 || left <= 0) break;
+      if (Date.now() > stopAt) {
+        ctx.log(`out of time after ${minutes} minutes; the rest wait for the next run`);
+        break;
       }
+      if (!dry && (await briefRoom(ctx, month)) <= 0) {
+        ctx.warn(`the overviews' cap of £${BRIEFS_MONTHLY_BUDGET_GBP} for ${month} is reached; ${c.id} and any after it wait for next month`);
+        break;
+      }
+      left -= 1;
 
       // f1: who sits on the council and who runs it, counted as the chamber diagram beside the overview counts them.
-      const seats = await ctx.db.execute<PartySeatsRow>(currentSeatsQuery(c.id));
+      const seats = [...(await ctx.db.execute<PartySeatsRow>(currentSeatsQuery(c.id)))].map((r) => ({ ...r, seats: Number(r.seats) }));
       const e = electionFor(c.id);
       const facts = [
-        seatsFact(c.shortEn, [...seats].map((r) => ({ ...r, seats: Number(r.seats) })), e?.election2022.total ?? null),
-        e ? `Control: ${KIND_EN[e.control.kind] ?? ""} ${e.control.party === "ind" ? "independent councillors" : partyName("en", e.control.party, e.control.party)}.` : "",
+        seatsFact(c.shortEn, seats, e?.election2022.total ?? null),
+        e ? `Control: ${KIND_EN[e.control.kind] ?? ""} ${e.control.party === "ind" ? "independent councillors" : partyName("en", e.control.party, e.control.party)}.` : largestFact(seats),
         e?.noteEn ?? "",
       ]
         .filter(Boolean)
         .join(" ");
       const sources: Src[] = facts
-        ? [{ id: "f1", kind: "fact", title: `${c.shortEn}: councillors and control`, url: e?.controlSources?.[0] ?? c.website, meetingId: null, date: today, text: facts }]
+        ? [{ id: "f1", kind: "fact", title: `${c.shortEn}: councillors and control`, url: e?.controlSources?.[0] ?? (c.website || null), meetingId: null, date: today, text: facts }]
         : [];
 
       // r…: what it decided lately, the main committees first.
@@ -169,58 +236,58 @@ export const councilBriefsJob: Job = {
           .map((u, i) => ({ id: `u${i + 1}`, kind: "upcoming" as const, title: u.title, url: null, meetingId: Number(u.m), date: u.d, text: `On the agenda of ${u.committee} (${u.kind}), ${u.d}: ${u.title}` })),
       );
 
-      // c…: its open consultations.
-      const consultations = await ctx.db.execute<{ url: string; title: string; closes: string | null; summary: string | null }>(sql`
-        select url, title_en as title, closes::text as closes, summary_en as summary
-        from consultations where source = ${c.id} and (open or closes >= current_date) order by closes nulls last limit 10`);
-      sources.push(
-        ...consultations.map((x, i) => ({
-          id: `c${i + 1}`,
-          kind: "consultation" as const,
-          title: x.title,
-          url: x.url,
-          meetingId: null,
-          date: x.closes,
-          text: `${c.shortEn} consultation${x.closes ? ` closing ${x.closes}` : ""}: ${x.title}. ${(x.summary ?? "").slice(0, 300)}`,
-        })),
-      );
+      // w…: the council's own plans and position, read within the past three months.
+      const kept = await ctx.getState<{ at: string; sources: Src[] }>(webKey(c.id));
+      const fresh = kept && kept.at >= new Date(Date.now() - WEB_DAYS * 86_400_000).toISOString().slice(0, 10) ? kept : null;
+      if (dry || !client) {
+        const chars = sources.reduce((n, s) => n + s.text.length, 0);
+        ctx.log(`${c.id}: ${records.length} records, ${sources.filter((s) => s.kind === "upcoming").length} agenda items, about ${Math.round(chars / 4)} tokens; website ${fresh ? `read ${fresh.at}` : "to be read"}; nothing sent`);
+        continue;
+      }
 
       let pence = 0;
       try {
-        // Step 1: the council's own plans and position, from official sites only.
-        const domain = new URL(c.website).hostname.replace(/^www\./, "");
-        const ask = (domains: string[]) =>
-          client.messages.create({
-            model: MODEL,
-            max_tokens: 4000,
-            tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 5, allowed_domains: domains }],
-            messages: [
-              {
-                role: "user",
-                content: `Find, for ${c.nameEn}: its current corporate plan or well-being objectives (its stated priorities); its budget position for this year and next, including any budget gap and council tax decisions; and any Audit Wales report on it from the past year. Write brief factual notes, citing each source.`,
-              },
-            ],
+        if (fresh) {
+          sources.push(...fresh.sources);
+          ctx.count("webKept");
+        } else {
+          // Step 1: from official sites only.
+          const official = OFFICIAL[c.nation] ?? OFFICIAL.England;
+          const domain = c.website ? new URL(c.website).hostname.replace(/^www\./, "") : null;
+          const ask = (domains: string[]) =>
+            client.messages.create({
+              model: MODEL,
+              max_tokens: 3000,
+              tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 4, allowed_domains: domains }],
+              messages: [
+                {
+                  role: "user",
+                  content: `Find, for ${c.nameEn}: its current corporate plan or council plan (its stated priorities); its budget position for this year and next, including any budget gap and council tax decisions; and anything ${official.names} has published about it in the past year. Write brief factual notes, citing each source.`,
+                },
+              ],
+            });
+          // Some council sites refuse the search tool: then official sources only.
+          const research = await (domain ? ask([domain, ...official.domains]) : ask(official.domains)).catch((err: Error) => {
+            if (!domain || !/not accessible/i.test(err.message)) throw err;
+            ctx.warn(`${c.id}: its website refuses the search tool; using official sources only`);
+            return ask(official.domains);
           });
-        // Some council sites refuse the search tool: then official sources only.
-        const research = await ask([domain, "audit.wales", "gov.wales"]).catch((err: Error) => {
-          if (!/not accessible/i.test(err.message)) throw err;
-          ctx.warn(`${c.id}: its website refuses the search tool; using Audit Wales and the Welsh Government only`);
-          return ask(["audit.wales", "gov.wales"]);
-        });
-        pence += costPence(MODEL, research.usage);
-        const web = new Map<string, Src>();
-        for (const block of research.content) {
-          if (block.type !== "text" || !block.citations) continue;
-          for (const cit of block.citations) {
-            if (cit.type !== "web_search_result_location") continue;
-            const had = web.get(cit.url);
-            if (had) {
-              if (!had.text.includes(cit.cited_text)) had.text += ` … ${cit.cited_text}`;
-            } else web.set(cit.url, { id: `w${web.size + 1}`, kind: "web", title: cit.title ?? cit.url, url: cit.url, meetingId: null, date: null, text: cit.cited_text });
+          pence += callPence(MODEL, research.usage);
+          const web = new Map<string, Src>();
+          for (const block of research.content) {
+            if (block.type !== "text" || !block.citations) continue;
+            for (const cit of block.citations) {
+              if (cit.type !== "web_search_result_location") continue;
+              const had = web.get(cit.url);
+              if (had) {
+                if (!had.text.includes(cit.cited_text)) had.text += ` … ${cit.cited_text}`;
+              } else web.set(cit.url, { id: `w${web.size + 1}`, kind: "web", title: cit.title ?? cit.url, url: cit.url, meetingId: null, date: null, text: cit.cited_text });
+            }
           }
+          sources.push(...web.values());
+          ctx.count("webSources", web.size);
+          await ctx.setState(webKey(c.id), { at: today, sources: [...web.values()] });
         }
-        sources.push(...web.values());
-        ctx.count("webSources", web.size);
 
         if (sources.length < 3) {
           ctx.log(`${c.id}: too few sources this month`);
@@ -232,13 +299,13 @@ export const councilBriefsJob: Job = {
         const reply = await client.messages
           .stream({
             model: MODEL,
-            max_tokens: 12000,
-            system: SYSTEM,
-            messages: [{ role: "user", content: `Council: ${c.nameEn}. Today is ${today}. Council records cover ${from} to today; the agenda covers the next six weeks.\n\nSources:\n${listing}` }],
+            max_tokens: 6000,
+            system: cachedSystem(SYSTEM),
+            messages: [{ role: "user", content: `Council: ${c.nameEn} (${c.nation}). Today is ${today}. Council records cover ${from} to today; the agenda covers the next six weeks.\n\nSources:\n${listing}` }],
             output_config: { format: { type: "json_schema", schema: SCHEMA } },
           })
           .finalMessage();
-        pence += costPence(MODEL, reply.usage);
+        pence += callPence(MODEL, reply.usage);
         const block = reply.content.find((b) => b.type === "text");
         const parsed = Output.safeParse(JSON.parse(block && block.type === "text" ? block.text : "{}"));
         if (!parsed.success) {
@@ -246,15 +313,17 @@ export const councilBriefsJob: Job = {
           continue;
         }
 
-        const byId = new Map(sources.map((s) => [s.id, s]));
-        const check = (p: BriefPoint): BriefPoint | null => {
-          const cited = p.sources.filter((id) => byId.has(id));
-          const text = cited.map((id) => byId.get(id)!.text).join(" ");
-          const ok = cited.length > 0 && p.en.trim().length > 20 && p.cy.trim().length > 20 && !/—/.test(p.en + p.cy) && numbersSupported(p.en, text) && numbersSupported(p.cy, text);
+        const cited = new Map(sources.map((s) => [s.id, s]));
+        // English only here: the Welsh field holds the same words, so the stored shape matches the Welsh site's.
+        const check = (p: { en: string; sources: string[] }): BriefPoint | null => {
+          const ids = p.sources.filter((x) => cited.has(x));
+          const text = ids.map((x) => cited.get(x)!.text).join(" ");
+          const en = p.en.trim();
+          const ok = ids.length > 0 && en.length > 20 && !/—/.test(en) && numbersSupported(en, text);
           if (!ok) ctx.count("pointsDropped");
-          return ok ? { en: p.en.trim(), cy: p.cy.trim(), sources: cited } : null;
+          return ok ? { en, cy: en, sources: ids } : null;
         };
-        const keep = (ps: BriefPoint[]) => ps.map(check).filter((p): p is BriefPoint => p !== null).slice(0, 4);
+        const keep = (ps: { en: string; sources: string[] }[]) => ps.map(check).filter((p): p is BriefPoint => p !== null).slice(0, 4);
         const content: CouncilBriefContent = {
           summary: check(parsed.data.summary),
           priorities: keep(parsed.data.priorities),
@@ -275,6 +344,7 @@ export const councilBriefsJob: Job = {
           .values({ councilId: c.id, month, content, model: MODEL, costPence: pence })
           .onConflictDoUpdate({ target: [councilBriefs.councilId, councilBriefs.month], set: { content, model: MODEL, costPence: pence, createdAt: new Date() } });
         ctx.count("written");
+        ctx.log(`${c.id}: written for ${pence.toFixed(1)}p`);
         ctx.touched.add("councils");
       } catch (err) {
         const msg = (err as Error).message;
@@ -282,6 +352,7 @@ export const councilBriefsJob: Job = {
         if (/credit balance/i.test(msg)) break;
       } finally {
         budget -= pence;
+        await recordBriefSpend(ctx, month, pence);
         ctx.count("pence", Math.round(pence));
       }
     }

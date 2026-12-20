@@ -1,43 +1,54 @@
 /**
- * Monthly overviews of each topic across Wales's councils (data/curated/topics.ts):
+ * Monthly overviews of each topic across the UK's councils (data/curated/topics.ts):
  * what's happening, the pressing issues, and the policy context.
  *
- * Two steps per topic. First, a search of official sites only (the Welsh
- * Government, the Senedd, the WLGA, Audit Wales, the Future Generations
- * Commissioner) for current policy, keeping the exact text each result is
- * cited for. Second, a write-up from that text, the past six weeks of council
- * records on the topic held here, and open consultations. Every point must
- * cite at least one of those sources, and every figure in it must appear in
- * the text of a source it cites; anything else is dropped.
+ * Two steps per topic. First, a search of official sites only (the four
+ * governments, Parliament, the audit bodies and the Local Government
+ * Association) for current policy, keeping the exact text each result is
+ * cited for. Second, a write-up from that text and the past six weeks of
+ * council records on the topic held here, a few from each council so no one
+ * council fills the page. Every point must cite at least one of those sources,
+ * and every figure in it must appear in the text of a source it cites;
+ * anything else is dropped.
  *
- *   pnpm pipeline topic-briefs [--topic housing] [--force]
+ * Spending: a run stops at its own budget (--budget, pence) and at the
+ * overviews' monthly cap (pipeline/lib/brief-budget.ts), whichever comes first.
+ *
+ *   pnpm pipeline topic-briefs [--topic housing] [--force] [--budget 60] [--minutes 15] [--dry]
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { TOPICS } from "../../data/curated/topics";
 import { topicBriefs } from "../../src/db/schema";
-import { AI_MODEL, cachedSystem, costPence } from "../../src/lib/ai/config";
+import { AI_MODEL, cachedSystem } from "../../src/lib/ai/config";
 import type { BriefPoint, BriefSource, TopicBriefContent } from "../../src/lib/topic-brief";
 import { COUNCILS } from "../../data/curated/councils";
+import { BRIEFS_MONTHLY_BUDGET_GBP, briefRoom, callPence, recordBriefSpend } from "../lib/brief-budget";
 import { PartialFailure, type Job } from "../lib/job";
 import { argNumber, argString } from "../lib/util";
 import { numbersSupported } from "../sources/ldp";
 
 const MODEL = process.env.BRIEF_MODEL || AI_MODEL;
-const DOMAINS = ["gov.wales", "senedd.wales", "wlga.wales", "audit.wales", "futuregenerations.wales"];
+/** Official sites only. A domain covers its subdomains (committees.parliament.uk, commonslibrary.parliament.uk). */
+const DOMAINS = ["gov.uk", "parliament.uk", "nao.org.uk", "local.gov.uk", "gov.scot", "audit.scot", "gov.wales", "audit.wales", "communities-ni.gov.uk", "niauditoffice.gov.uk"];
 const DAYS = 45;
+/** Records from any one council, so the overview covers the country. */
+const PER_COUNCIL = 2;
+/** Pence a run may spend unless told otherwise: about three topics a night, so all are written within a week. */
+const RUN_BUDGET_PENCE = 60;
+/** Minutes after which a run starts no more overviews, so the nightly run's later jobs are never held up. */
+const RUN_MINUTES = 15;
 
 const POINTS = {
   type: "array",
   items: {
     type: "object",
     additionalProperties: false,
-    required: ["en", "cy", "sources"],
+    required: ["en", "sources"],
     properties: {
       en: { type: "string", description: "One or two short, plain English sentences. British English, no em dashes, no opinion." },
-      cy: { type: "string", description: "The same in natural Welsh, written for Welsh readers. Same figures." },
-      sources: { type: "array", items: { type: "string" }, description: "The ids (r…, c…, w…) of the sources this point rests on. At least one." },
+      sources: { type: "array", items: { type: "string" }, description: "The ids (r…, w…) of the sources this point rests on. At least one." },
     },
   },
 } as const;
@@ -47,17 +58,17 @@ const SCHEMA = {
   additionalProperties: false,
   required: ["summary", "happening", "issues", "policy"],
   properties: {
-    summary: { ...POINTS.items, description: "Two sentences: the state of this topic across Welsh councils this month." },
-    happening: { ...POINTS, description: "Two to four points on what councils have been deciding and discussing, from the council records (r…). Name councils. Say what was decided." },
-    issues: { ...POINTS, description: "Two to four points on the pressures that come up repeatedly in the records, consultations and official sources: costs, demand, shortages, deadlines." },
-    policy: { ...POINTS, description: "Two to four points on the national policy context from the official sources (w…) and consultations (c…): laws, funding, targets, reviews. Empty if the sources give none." },
+    summary: { ...POINTS.items, description: "Two sentences: what councils across the UK have been doing on this topic this month." },
+    happening: { ...POINTS, description: "Two to four points on what councils have been deciding and discussing, from the council records (r…). Name the councils. Say what was decided." },
+    issues: { ...POINTS, description: "Two to four points on the pressures that come up repeatedly in the records and official sources: costs, demand, shortages, deadlines." },
+    policy: { ...POINTS, description: "Two to four points on the national policy context from the official sources (w…): laws, funding, targets, reviews. Say which nation each applies to. Empty if the sources give none." },
   },
 } as const;
 
-const Point = z.object({ en: z.string(), cy: z.string(), sources: z.array(z.string()) });
+const Point = z.object({ en: z.string(), sources: z.array(z.string()) });
 const Output = z.object({ summary: Point, happening: z.array(Point), issues: z.array(Point), policy: z.array(Point) });
 
-const SYSTEM = `You write a short monthly briefing on one topic across Wales's 22 councils, for members of the public, journalists and officials. Plain language, British English, natural Welsh. Neutral: report what the sources say, never judge, predict or recommend. Use only the sources given; every point cites the ids of the sources it rests on, and every figure in a point must appear in a source it cites. If the sources don't support a section, give fewer points or none.`;
+const SYSTEM = `You write a short monthly briefing on one topic across the UK's councils, for members of the public, journalists and officials. Plain language, British English. Neutral: report what the sources say, never judge, predict or recommend, and never say one council is doing better or worse than another. Local government is devolved: say which nation a law, fund or target applies to. Use only the sources given; every point cites the ids of the sources it rests on, and every figure in a point must appear in a source it cites. If the sources don't support a section, give fewer points or none.`;
 
 interface Src extends BriefSource {
   text: string;
@@ -67,10 +78,6 @@ export const topicBriefsJob: Job = {
   name: "topic-briefs",
   description: "Monthly overviews of each topic: what's happening, pressing issues and policy context",
   async run(ctx) {
-    if (!process.env.ANTHROPIC_API_KEY) {
-      ctx.log("no ANTHROPIC_API_KEY; skipping");
-      return;
-    }
     if (ctx.args.show === true) {
       // Print the latest overviews, for checking by hand.
       const rows = await ctx.db.execute<{ topic: string; month: string; content: TopicBriefContent }>(sql`
@@ -78,53 +85,65 @@ export const topicBriefsJob: Job = {
       for (const r of rows) ctx.log(`BRIEF ${r.topic} ${r.month} ${JSON.stringify(r.content)}`);
       return;
     }
-    const client = new Anthropic();
+    const dry = ctx.args.dry === true;
+    if (!dry && !process.env.ANTHROPIC_API_KEY) {
+      ctx.log("no ANTHROPIC_API_KEY; skipping");
+      return;
+    }
+    const client = dry ? null : new Anthropic();
     const month = new Date().toISOString().slice(0, 7);
     const only = argString(ctx.args, "topic");
-    let budget = argNumber(ctx.args, "budget") ?? 300;
+    let budget = argNumber(ctx.args, "budget") ?? RUN_BUDGET_PENCE;
+    const minutes = argNumber(ctx.args, "minutes") ?? RUN_MINUTES;
+    const stopAt = Date.now() + minutes * 60_000;
     const problems: string[] = [];
     const councilName = new Map(COUNCILS.map((c) => [c.id, c.shortEn]));
 
     for (const topic of TOPICS.filter((t) => !only || t.slug === only)) {
       if (budget <= 0) break;
+      if (Date.now() > stopAt) {
+        ctx.log(`out of time after ${minutes} minutes; the rest wait for the next run`);
+        break;
+      }
       const [had] = await ctx.db.select({ id: topicBriefs.id }).from(topicBriefs).where(and(eq(topicBriefs.topic, topic.slug), eq(topicBriefs.month, month)));
       if (had && ctx.args.force !== true) {
         ctx.count("alreadyWritten");
         continue;
       }
+      if (!dry && (await briefRoom(ctx, month)) <= 0) {
+        ctx.warn(`the overviews' cap of £${BRIEFS_MONTHLY_BUDGET_GBP} for ${month} is reached; ${topic.slug} and any after it wait for next month`);
+        break;
+      }
       const from = new Date(Date.now() - DAYS * 86_400_000).toISOString().slice(0, 10);
 
-      // Council records on the topic: the main committees first, then the newest.
+      // Council records on the topic with something said in plain words: a few from each council, the main committees first.
       const records = await ctx.db.execute<{ c: string; m: number; d: string; kind: string; title: string; headline: string | null; decided: string | null; decision: string | null }>(sql`
-        select council_id as c, meeting_id as m, date::text as d, committee_kind as kind, title, headline_en as headline, decided_en as decided, decision
-        from search_items where ${topic.slug} = any(topics) and date >= ${from}::date and date <= current_date
-        order by (committee_kind in ('council', 'cabinet', 'scrutiny', 'planning')) desc, date desc limit 60`);
-      const consultations = await ctx.db.execute<{ url: string; title: string; source: string; closes: string | null; summary: string | null }>(sql`
-        select url, title_en as title, source, closes::text as closes, summary_en as summary
-        from consultations where ${topic.slug} = any(topics) and (open or closes >= ${from}::date)
-        order by closes nulls last limit 15`);
-      const sources: Src[] = [
-        ...records.map((r, i) => ({
-          id: `r${i + 1}`,
-          kind: "record" as const,
-          title: r.headline || r.title,
-          url: null,
-          councilId: r.c,
-          meetingId: Number(r.m),
-          date: r.d,
-          text: `${councilName.get(r.c) ?? r.c} (${r.kind}, ${r.d}): ${r.headline || r.title}. ${(r.decided || r.decision || "").slice(0, 500)}`,
-        })),
-        ...consultations.map((c, i) => ({
-          id: `c${i + 1}`,
-          kind: "consultation" as const,
-          title: c.title,
-          url: c.url,
-          councilId: c.source === "gov" ? null : c.source,
-          meetingId: null,
-          date: c.closes,
-          text: `${c.source === "gov" ? "Welsh Government" : (councilName.get(c.source) ?? c.source)} consultation${c.closes ? ` closing ${c.closes}` : ""}: ${c.title}. ${(c.summary ?? "").slice(0, 400)}`,
-        })),
-      ];
+        select c, m, d, kind, title, headline, decided, decision from (
+          select council_id as c, meeting_id as m, date::text as d, date, committee_kind as kind, title, headline_en as headline, decided_en as decided, decision,
+            row_number() over (partition by council_id order by (committee_kind in ('council', 'cabinet')) desc, (decided_en is not null) desc, date desc) as n
+          from search_items where ${topic.slug} = any(topics) and date >= ${from}::date and date <= current_date
+            and (headline_en is not null or decided_en is not null)
+        ) x where n <= ${PER_COUNCIL}
+        order by (kind in ('council', 'cabinet', 'scrutiny', 'planning')) desc, date desc limit 60`);
+      const sources: Src[] = records.map((r, i) => ({
+        id: `r${i + 1}`,
+        kind: "record" as const,
+        title: r.headline || r.title,
+        url: null,
+        councilId: r.c,
+        meetingId: Number(r.m),
+        date: r.d,
+        text: `${councilName.get(r.c) ?? r.c} (${r.kind}, ${r.d}): ${r.headline || r.title}. ${(r.decided || r.decision || "").slice(0, 500)}`,
+      }));
+      if (!records.length) {
+        ctx.log(`${topic.slug}: no council records since ${from}; nothing written`);
+        continue;
+      }
+      if (dry || !client) {
+        const chars = sources.reduce((n, s) => n + s.text.length, 0);
+        ctx.log(`${topic.slug}: ${records.length} records from ${new Set(records.map((r) => r.c)).size} councils, about ${Math.round(chars / 4)} tokens of records; nothing sent`);
+        continue;
+      }
 
       let pence = 0;
       try {
@@ -132,15 +151,15 @@ export const topicBriefsJob: Job = {
         const research = await client.messages.create({
           model: MODEL,
           max_tokens: 4000,
-          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 5, allowed_domains: DOMAINS }],
+          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 4, allowed_domains: DOMAINS }],
           messages: [
             {
               role: "user",
-              content: `Find the current national policy context in Wales for this topic, as it affects councils: ${topic.en} (${topic.noteEn}). Look for Welsh Government announcements, laws and funding, Senedd committee reports, and WLGA or Audit Wales reports from the past six months. Write brief factual notes, citing each source.`,
+              content: `Find the current national policy context for this topic as it affects councils in England, Scotland, Wales and Northern Ireland: ${topic.en} (${topic.noteEn}). Look for government announcements, laws and funding, parliamentary committee reports, and reports from the audit bodies or the Local Government Association, from the past six months. Write brief factual notes, citing each source and saying which nation it applies to.`,
             },
           ],
         });
-        pence += costPence(MODEL, research.usage);
+        pence += callPence(MODEL, research.usage);
         const web = new Map<string, Src>();
         for (const block of research.content) {
           if (block.type !== "text" || !block.citations) continue;
@@ -156,23 +175,18 @@ export const topicBriefsJob: Job = {
         sources.push(...web.values());
         ctx.count("webSources", web.size);
 
-        if (!sources.length) {
-          ctx.log(`${topic.slug}: no sources this month`);
-          continue;
-        }
-
         // Step 2: the briefing, from the sources only.
         const listing = sources.map((s) => `[${s.id}] ${s.kind === "web" ? `${s.title} (${s.url}): ` : ""}${s.text}`).join("\n");
         const reply = await client.messages
           .stream({
             model: MODEL,
-            max_tokens: 12000,
+            max_tokens: 6000,
             system: cachedSystem(SYSTEM),
             messages: [{ role: "user", content: `Topic: ${topic.en}. ${topic.noteEn}\nCouncil records cover ${from} to today.\n\nSources:\n${listing}` }],
             output_config: { format: { type: "json_schema", schema: SCHEMA } },
           })
           .finalMessage();
-        pence += costPence(MODEL, reply.usage);
+        pence += callPence(MODEL, reply.usage);
         const block = reply.content.find((b) => b.type === "text");
         const parsed = Output.safeParse(JSON.parse(block && block.type === "text" ? block.text : "{}"));
         if (!parsed.success) {
@@ -181,14 +195,16 @@ export const topicBriefsJob: Job = {
         }
 
         const byId = new Map(sources.map((s) => [s.id, s]));
-        const check = (p: BriefPoint): BriefPoint | null => {
+        // English only here: the Welsh field holds the same words, so the stored shape matches the Welsh site's.
+        const check = (p: { en: string; sources: string[] }): BriefPoint | null => {
           const cited = p.sources.filter((id) => byId.has(id));
           const text = cited.map((id) => byId.get(id)!.text).join(" ");
-          const ok = cited.length > 0 && p.en.trim().length > 20 && p.cy.trim().length > 20 && !/—/.test(p.en + p.cy) && numbersSupported(p.en, text) && numbersSupported(p.cy, text);
+          const en = p.en.trim();
+          const ok = cited.length > 0 && en.length > 20 && !/—/.test(en) && numbersSupported(en, text);
           if (!ok) ctx.count("pointsDropped");
-          return ok ? { en: p.en.trim(), cy: p.cy.trim(), sources: cited } : null;
+          return ok ? { en, cy: en, sources: cited } : null;
         };
-        const keep = (ps: BriefPoint[]) => ps.map(check).filter((p): p is BriefPoint => p !== null).slice(0, 4);
+        const keep = (ps: { en: string; sources: string[] }[]) => ps.map(check).filter((p): p is BriefPoint => p !== null).slice(0, 4);
         const content: TopicBriefContent = {
           summary: check(parsed.data.summary),
           happening: keep(parsed.data.happening),
@@ -197,6 +213,10 @@ export const topicBriefsJob: Job = {
           sources: [],
           recordsFrom: from,
         };
+        if (!content.summary && !content.happening.length && !content.issues.length && !content.policy.length) {
+          problems.push(`${topic.slug}: every point was dropped`);
+          continue;
+        }
         // Keep only the sources that something cites.
         const used = new Set([content.summary, ...content.happening, ...content.issues, ...content.policy].flatMap((p) => p?.sources ?? []));
         content.sources = sources.filter((s) => used.has(s.id)).map((s) => ({ id: s.id, kind: s.kind, title: s.title, url: s.url, councilId: s.councilId, meetingId: s.meetingId, date: s.date }));
@@ -213,6 +233,7 @@ export const topicBriefsJob: Job = {
         if (/credit balance/i.test(msg)) break;
       } finally {
         budget -= pence;
+        await recordBriefSpend(ctx, month, pence);
         ctx.count("pence", Math.round(pence));
       }
     }
