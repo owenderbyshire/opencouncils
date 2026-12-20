@@ -57,6 +57,13 @@ const nextConfig: NextConfig = {
     },
   },
   partialPrefetching: true,
+  // The compiler's saved work between builds is off. On 20 December 2026 the production build of 12b68b1 restored it,
+  // compiled in under a second and served the previous commit's stylesheet: a rule added to globals.css in that commit
+  // was missing from the live CSS, while a clean build of the same commit had it. Every build now compiles from the
+  // sources. tests/build-cache.test.ts holds this line.
+  experimental: {
+    turbopackFileSystemCacheForBuild: false,
+  },
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
