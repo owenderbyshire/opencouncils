@@ -54,6 +54,7 @@ const NAV_ICONS: Record<string, IconName> = {
   "/find": "find",
   "/#councils": "council",
   "/performance": "performance",
+  "/inspections": "performance",
   "/compare": "compare",
   "/elections#parties": "party",
   "/latest": "latest",

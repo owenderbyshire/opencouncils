@@ -1,0 +1,203 @@
+{
+ "base_path": "/government/collections/best-value-notices-for-local-authorities",
+ "title": "Best Value Notices for local authorities",
+ "public_updated_at": "2026-12-09T15:18:36+00:00",
+ "details": {
+  "collection_groups": [
+   {
+    "title": "Best Value Notices",
+    "documents": [
+     "2b58d2bd-b5ae-4af1-98d7-fa7003cad964",
+     "f7ceaa0d-26a2-4159-94bb-888665a934b6",
+     "5306505f-bf5e-41ae-80f9-2203e82b861d",
+     "c8ec7ea3-3c7a-4fd1-8a05-05a6e3ac1d7a",
+     "57be7c1f-5455-46ad-9f4a-7bd5759eec91",
+     "39713268-c83e-428a-8179-9b9191937716",
+     "96e3c1e4-89a9-4262-8c05-6d1e7b8fe32c"
+    ]
+   },
+   {
+    "title": "Best Value Notices no longer in effect",
+    "documents": [
+     "682d6ef4-e1d5-4df4-a4f2-404e37c9fd42",
+     "5fb03ea3-1f21-4f25-9e29-254cb7074b30",
+     "7f03011a-f97e-4ef7-843f-7bf1d4859be1",
+     "46bc617d-7fed-41fe-8714-57638f092379",
+     "f5c32d9f-09fc-4c95-af92-b3c3920d9e3f",
+     "5e5ca1a2-ba0a-4575-8472-a57a27e262ed",
+     "792aa68b-39a2-47c6-b061-2a8413416d4f",
+     "d5dca27f-bb69-42ca-870e-3c60f58f5556",
+     "6548961e-1d6a-4e19-b3db-eca479224ae7",
+     "96f7d57b-f0ac-4b39-bfad-d3511f940342",
+     "89d96dd0-2434-4ce5-a87d-a9f6de3d81b0",
+     "908b70ec-474f-4e6e-aa0d-81a353814294",
+     "40d42b87-fdcb-4dbc-bfa4-e2c289b6c6b4"
+    ]
+   }
+  ]
+ },
+ "links": {
+  "documents": [
+   {
+    "content_id": "2b58d2bd-b5ae-4af1-98d7-fa7003cad964",
+    "title": "Ashfield District Council: Best Value Notice",
+    "base_path": "/government/publications/ashfield-district-council-best-value-notice",
+    "public_updated_at": "2026-12-09T15:18:00Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "f7ceaa0d-26a2-4159-94bb-888665a934b6",
+    "title": "Basildon Borough Council: Best Value Notice",
+    "base_path": "/government/publications/basildon-borough-council-best-value-notice",
+    "public_updated_at": "2026-07-15T14:07:12Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "5306505f-bf5e-41ae-80f9-2203e82b861d",
+    "title": "Cheshire East Council: Best Value Notice",
+    "base_path": "/government/publications/cheshire-east-council-best-value-notice-may-2025",
+    "public_updated_at": "2026-11-25T14:28:10Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "c8ec7ea3-3c7a-4fd1-8a05-05a6e3ac1d7a",
+    "title": "London Borough of Hillingdon Council: Best Value Notice",
+    "base_path": "/government/publications/london-borough-of-hillingdon-council-best-value-notice",
+    "public_updated_at": "2026-07-15T14:07:00Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "57be7c1f-5455-46ad-9f4a-7bd5759eec91",
+    "title": "Shropshire Council: Best Value Notice (July 2026)",
+    "base_path": "/government/publications/shropshire-council-best-value-notice-july-2026",
+    "public_updated_at": "2026-07-15T14:06:51Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "39713268-c83e-428a-8179-9b9191937716",
+    "title": "Somerset Council: Best Value Notice",
+    "base_path": "/government/publications/somerset-council-best-value-notice",
+    "public_updated_at": "2026-07-15T14:06:45Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "96e3c1e4-89a9-4262-8c05-6d1e7b8fe32c",
+    "title": "Tees Valley Combined Authority: Best Value Notice (April 2025)",
+    "base_path": "/government/publications/tees-valley-combined-authority-best-value-notice-april-2025",
+    "public_updated_at": "2026-04-23T11:01:01Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "682d6ef4-e1d5-4df4-a4f2-404e37c9fd42",
+    "title": "Newham Council: Best Value Notice",
+    "base_path": "/government/publications/newham-council-best-value-notice-may-2025",
+    "public_updated_at": "2026-11-25T14:28:13Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "5fb03ea3-1f21-4f25-9e29-254cb7074b30",
+    "title": "Dudley Metropolitan Borough Council: Best Value Notice (July 2025)",
+    "base_path": "/government/publications/dudley-metropolitan-borough-council-best-value-notice-july-2025",
+    "public_updated_at": "2026-07-15T14:07:19Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "7f03011a-f97e-4ef7-843f-7bf1d4859be1",
+    "title": "West of England Combined Authority: Best Value Notice (March 2024)",
+    "base_path": "/government/publications/west-of-england-combined-authority-best-value-notice-march-2024",
+    "public_updated_at": "2025-03-05T11:20:40Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "46bc617d-7fed-41fe-8714-57638f092379",
+    "title": "City of Bradford Metropolitan District Council: Best Value Notice (February 2024)",
+    "base_path": "/government/publications/city-of-bradford-metropolitan-district-council-best-value-notice-february-2024",
+    "public_updated_at": "2025-02-27T11:12:45Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "f5c32d9f-09fc-4c95-af92-b3c3920d9e3f",
+    "title": "Eastleigh Borough Council: Best Value Notice",
+    "base_path": "/government/publications/eastleigh-borough-council-best-value-notice",
+    "public_updated_at": "2024-12-19T13:59:30Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "5e5ca1a2-ba0a-4575-8472-a57a27e262ed",
+    "title": "Runnymede Borough Council: Best Value Notice",
+    "base_path": "/government/publications/runnymede-borough-council-best-value-notice",
+    "public_updated_at": "2024-12-19T14:00:14Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "792aa68b-39a2-47c6-b061-2a8413416d4f",
+    "title": "South Cambridgeshire District Council: Best Value Notice (May 2024)",
+    "base_path": "/government/publications/south-cambridgeshire-district-council-best-value-notice-may-2024",
+    "public_updated_at": "2024-11-08T12:00:03Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "d5dca27f-bb69-42ca-870e-3c60f58f5556",
+    "title": "Cambridgeshire and Peterborough Combined Authority: Best Value Notice (January 2024)",
+    "base_path": "/government/publications/cambridgeshire-and-peterborough-combined-authority-best-value-notice-january-2024",
+    "public_updated_at": "2024-09-09T13:12:41Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "6548961e-1d6a-4e19-b3db-eca479224ae7",
+    "title": "Middlesbrough Council: Best Value Notice (January 2024)",
+    "base_path": "/government/publications/middlesbrough-council-best-value-notice-january-2024",
+    "public_updated_at": "2024-09-09T13:12:37Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "96f7d57b-f0ac-4b39-bfad-d3511f940342",
+    "title": "Bournemouth, Christchurch and Poole Council: Best Value Notice",
+    "base_path": "/government/publications/bournemouth-christchurch-and-poole-council-best-value-notice",
+    "public_updated_at": "2024-09-09T13:12:45Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "89d96dd0-2434-4ce5-a87d-a9f6de3d81b0",
+    "title": "South Cambridgeshire District Council: Best Value Notice",
+    "base_path": "/government/publications/south-cambridgeshire-district-council-best-value-notice",
+    "public_updated_at": "2023-11-03T11:00:02Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "908b70ec-474f-4e6e-aa0d-81a353814294",
+    "title": "Cambridgeshire and Peterborough Combined Authority: Best Value Notice (January 2023)",
+    "base_path": "/government/publications/cambridgeshire-and-peterborough-combined-authority-best-value-notice",
+    "public_updated_at": "2023-01-24T00:00:00Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   },
+   {
+    "content_id": "40d42b87-fdcb-4dbc-bfa4-e2c289b6c6b4",
+    "title": "Middlesbrough Council: Best Value Notice (January 2023)",
+    "base_path": "/government/publications/middlesbrough-council-best-value-notice",
+    "public_updated_at": "2023-01-24T00:00:00Z",
+    "withdrawn": false,
+    "document_type": "correspondence"
+   }
+  ]
+ }
+}

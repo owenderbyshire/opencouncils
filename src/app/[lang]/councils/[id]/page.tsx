@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { Regulators } from "@/components/regulators";
 import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi, PartyBalance } from "@/components/outside";
 import { BlockSkeleton } from "@/components/skeleton";
@@ -95,6 +96,7 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ id: 
       {c.current && (
         <>
           <PartyBalance locale={locale} councilId={id} name={c.name} />
+          <Regulators locale={locale} councilId={id} />
           <ClimateAndFoi locale={locale} councilId={id} name={c.name} />
         </>
       )}
