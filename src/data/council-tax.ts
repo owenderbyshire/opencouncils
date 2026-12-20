@@ -1,0 +1,52 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import type { CouncilTaxState } from "../../pipeline/jobs/council-tax";
+import { one, sql } from "./db";
+
+async function state(): Promise<CouncilTaxState | null> {
+  "use cache";
+  cacheLife("pipeline");
+  cacheTag("reference");
+  const r = await one<{ value: CouncilTaxState }>(sql`select value from pipeline_state where key = 'council-tax'`).catch(() => null);
+  return r?.value ?? null;
+}
+
+export type CouncilTax =
+  | {
+      measure: "band-d";
+      year: string;
+      page: string;
+      /** The whole Band D bill in the council's area: null for a county, which sends no bills. */
+      area: number | null;
+      /** The part of a Band D bill the council sets itself, and its rise on the year before in per cent. */
+      own: number | null;
+      ownChange: number | null;
+      /** England's published average area bill. */
+      average: number | null;
+      /** The same figure for every council of the kind: every billing area's bill, or every county's own part. */
+      among: number[];
+    }
+  | {
+      measure: "rates";
+      year: string | null;
+      page: string;
+      /** Pounds for each pound of a home's capital value. */
+      district: number;
+      regional: number;
+      /** Every council's district rate. */
+      among: number[];
+    };
+
+/** What households pay this council this year (pipeline/jobs/council-tax.ts): null when nothing is held for it. */
+export async function councilTax(councilId: string): Promise<CouncilTax | null> {
+  const s = await state();
+  const e = s?.england?.councils[councilId];
+  if (s?.england && e) {
+    const all = Object.values(s.england.councils);
+    const among = e.area !== null ? all.flatMap((c) => (c.area === null ? [] : [c.area])) : all.flatMap((c) => (c.area === null && c.own !== null ? [c.own] : []));
+    return { measure: "band-d", year: s.england.year, page: s.england.page, area: e.area, own: e.own, ownChange: e.ownChange, average: e.area !== null ? s.england.average : null, among };
+  }
+  const n = s?.ni?.councils[councilId];
+  if (s?.ni && n) return { measure: "rates", year: s.ni.year, page: s.ni.page, district: n.district, regional: n.regional, among: Object.values(s.ni.councils).map((c) => c.district) };
+  return null;
+}
