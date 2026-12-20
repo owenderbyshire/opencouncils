@@ -23,6 +23,11 @@ function sourceTitle(s: { title: string; url: string | null }): string {
   }
 }
 
+/** Decisions newest first. The other sections stay as written: what matters most leads them. */
+function inOrder(section: string, lines: BriefLine[]): BriefLine[] {
+  return section === "recent" ? [...lines].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")) : lines;
+}
+
 /** The council's monthly overview (pipeline/jobs/council-briefs.ts): nothing until one has been written. */
 export async function CouncilBrief({ locale, councilId }: { locale: Locale; councilId: string }) {
   const b = await councilBrief(councilId);
@@ -44,7 +49,7 @@ export async function CouncilBrief({ locale, councilId }: { locale: Locale; coun
       id="overview"
       title={t.title}
       lead={c.summary ? line(c.summary, null) : null}
-      sections={COUNCIL_BRIEF_SECTIONS.map((k) => ({ title: t.sections[k], lines: c[k].map((p) => line(p, dated[k])) }))}
+      sections={COUNCIL_BRIEF_SECTIONS.map((k) => ({ title: t.sections[k], lines: inOrder(k, c[k].map((p) => line(p, dated[k]))) }))}
       note={t.note.replace("{month}", formatDate(locale, `${b.month}-01`, "month")).replace("{from}", formatDate(locale, c.recordsFrom))}
       sourcesLabel={t.sources}
       sources={[...sources.values()].map((s) => ({
