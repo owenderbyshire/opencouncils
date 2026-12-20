@@ -1,11 +1,6 @@
-# Live council tax blocks (twice: the first view after a job is the old copy)
+# Wales council tax live (twice: the first view after a job is the old copy)
 https://www.opencouncils.com
-/barnet
-/hampshire
-/belfast
-/councils/erewash
-/barnet
-/hampshire
-/belfast
-/councils/erewash
 /cardiff
+/gwynedd
+/cardiff
+/gwynedd
