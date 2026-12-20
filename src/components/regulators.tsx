@@ -28,6 +28,28 @@ function Scale({ rating, ends }: { rating: Rating; ends: [string, string] }) {
   );
 }
 
+/** One regulator's rating: its words in large type, its place on the four-step scale, what the rating covers and where it came from. */
+function Rated({ name, words, rating, scale, ends, help, link, dated }: { name: string; words: string; rating: Rating; scale: string; ends: [string, string]; help: string; link: { href: string; text: string }; dated: string }) {
+  const label = scale.replace("{rating}", words).replace("{n}", String(STEPS.indexOf(rating) + 1));
+  return (
+    <div className="border-t-2 border-ink pt-3">
+      <p className="text-small text-ink-2">{name}</p>
+      <p className="mt-2 font-serif text-[1.5rem] leading-tight">{words}</p>
+      <div className="mt-2" title={label}>
+        <Scale rating={rating} ends={ends} />
+        <span className="visually-hidden">{label}</span>
+      </div>
+      <p className="mt-3 max-w-[52ch] text-small text-ink-2">{help}</p>
+      <p className="mt-2 text-small">
+        <a href={link.href} rel="noopener">
+          {link.text}
+        </a>
+        <span className="text-ink-2"> {dated}</span>
+      </p>
+    </div>
+  );
+}
+
 /**
  * What the regulators and the Government have published about a council
  * (pipeline/jobs/regulators.ts), in their words, each with its page. Left out
@@ -54,23 +76,28 @@ export async function Regulators({ locale, councilId }: { locale: Locale; counci
       ) : null}
       <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
         {r.cqc ? (
-          <div className="border-t-2 border-ink pt-3">
-            <p className="text-small text-ink-2">
-              {t.cqcName}, {t.cqcBy}
-            </p>
-            <p className="mt-2 font-serif text-[1.5rem] leading-tight">{t.ratings[r.cqc.rating]}</p>
-            <div className="mt-2" title={t.scale.replace("{rating}", t.ratings[r.cqc.rating]).replace("{n}", String(STEPS.indexOf(r.cqc.rating) + 1))}>
-              <Scale rating={r.cqc.rating} ends={t.scaleEnds} />
-              <span className="visually-hidden">{t.scale.replace("{rating}", t.ratings[r.cqc.rating]).replace("{n}", String(STEPS.indexOf(r.cqc.rating) + 1))}</span>
-            </div>
-            <p className="mt-3 max-w-[52ch] text-small text-ink-2">{t.cqcHelp}</p>
-            <p className="mt-2 text-small">
-              <a href={r.cqc.url} rel="noopener">
-                {t.cqcLink}
-              </a>
-              <span className="text-ink-2"> {t.cqcAsOf.replace("{date}", formatDate(locale, r.cqc.readAt.slice(0, 10)))}</span>
-            </p>
-          </div>
+          <Rated
+            name={`${t.cqcName}, ${t.cqcBy}`}
+            words={t.ratings[r.cqc.rating]}
+            rating={r.cqc.rating}
+            scale={t.scale}
+            ends={t.scaleEnds}
+            help={t.cqcHelp}
+            link={{ href: r.cqc.url, text: t.cqcLink }}
+            dated={t.cqcAsOf.replace("{date}", formatDate(locale, r.cqc.readAt.slice(0, 10)))}
+          />
+        ) : null}
+        {r.ofsted ? (
+          <Rated
+            name={`${t.ofstedName}, ${t.ofstedBy}`}
+            words={r.ofsted.judgement}
+            rating={r.ofsted.rating}
+            scale={t.scale}
+            ends={t.scaleEnds}
+            help={t.ofstedHelp}
+            link={{ href: r.ofsted.url, text: t.ofstedLink }}
+            dated={`${t.ofstedWhen.replace("{date}", formatDate(locale, r.ofsted.inspected))}${r.ofsted.asAt ? ` ${t.ofstedAsAt.replace("{date}", formatDate(locale, r.ofsted.asAt))}` : ""}`}
+          />
         ) : null}
         {r.notices.length ? (
           <div className="border-t-2 border-accent-strong pt-3">

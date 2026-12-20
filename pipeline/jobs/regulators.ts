@@ -8,9 +8,10 @@
  */
 import { REGISTER } from "../../data/curated/councils";
 import { councilMatcher } from "../lib/council-names";
-import { fetchJson } from "../lib/http";
+import { fetchBytes, fetchJson } from "../lib/http";
+import { readOds } from "../lib/ods";
 import type { Job, JobContext } from "../lib/job";
-import { BEST_VALUE, INTERVENTIONS, parseBestValue, parseInterventions, readCqc, type Intervention, type Notice, type Rating } from "../sources/regulators";
+import { BEST_VALUE, INTERVENTIONS, OFSTED_API, OFSTED_PAGE, ofstedFile, parseBestValue, parseInterventions, parseOfsted, readCqc, type Intervention, type Notice, type OfstedEntry, type Rating } from "../sources/regulators";
 
 export interface RegulatorsState {
   /** The Care Quality Commission's rating of each council's adult social care, by council id. */
@@ -19,6 +20,8 @@ export interface RegulatorsState {
   bestValue: { readAt: string; councils: Record<string, Omit<Notice, "name">[]> } | null;
   /** Councils under statutory intervention or inspection by the Government now, by council id. */
   interventions?: { readAt: string; councils: Record<string, Omit<Intervention, "name">> } | null;
+  /** Ofsted's latest judgement of each council's children's services, by council id, as at the day its yearly list gives. */
+  ofsted?: { readAt: string; asAt: string | null; page: string; councils: Record<string, Omit<OfstedEntry, "code" | "name">> } | null;
 }
 
 /** Keeps what was held when a read comes back at under half its size: a page that changed shape reads as nearly empty. */
@@ -31,7 +34,7 @@ function shrunk(ctx: JobContext, what: string, had: number, got: number): boolea
 export const regulatorsJob: Job = {
   name: "regulators",
   watches: [{ tags: ["reference"], sources: [{ table: "pipeline_state", where: "key = 'regulators'", expr: "value::text" }] }],
-  description: "The care regulator's ratings, and the Government's interventions and Best Value Notices, for each council",
+  description: "The care regulator's and Ofsted's ratings, and the Government's interventions and Best Value Notices, for each council",
   async run(ctx) {
     const before = (await ctx.getState<RegulatorsState>("regulators")) ?? { cqc: null, bestValue: null };
     const next: RegulatorsState = { ...before };
@@ -98,6 +101,30 @@ export const regulatorsJob: Job = {
       if (!list.length && had > 2) ctx.warn(`Interventions: none came back where ${had} councils had one; keeping what was held`);
       else next.interventions = { readAt: now, councils };
       ctx.count("councils under intervention or inspection", Object.keys(councils).length);
+    }
+
+    // Ofsted's list is a spreadsheet on gov.uk; its address comes from gov.uk's record of the statistics page.
+    const page = await fetchJson(OFSTED_API, { fresh: true });
+    const file = page.ok ? ofstedFile(page.data) : null;
+    const bytes = file ? await fetchBytes(file) : null;
+    if (!page.ok || !file || !bytes?.ok) ctx.warn(`Ofsted: ${!page.ok ? page.error : !file ? "no spreadsheet on the statistics page" : bytes && !bytes.ok ? bytes.error : "not read"}; keeping what was held`);
+    else {
+      const { asAt, entries } = parseOfsted(readOds(bytes.bytes));
+      const byCode = new Map(england.filter((c) => c.gss).map((c) => [c.gss!, c]));
+      const councils: NonNullable<RegulatorsState["ofsted"]>["councils"] = {};
+      for (const e of entries) {
+        // The area code first; the name where the register still holds a code from before a boundary change.
+        const c = byCode.get(e.code) ?? socialCare(e.name);
+        if (!c) {
+          ctx.warn(`Ofsted: no one council matches "${e.name}" (${e.code})`);
+          ctx.count("ofsted unmatched");
+          continue;
+        }
+        councils[c.id] = { judgement: e.judgement, rating: e.rating, inspected: e.inspected, published: e.published, url: e.url };
+      }
+      if (!shrunk(ctx, "Ofsted", Object.keys(before.ofsted?.councils ?? {}).length, Object.keys(councils).length) && Object.keys(councils).length) next.ofsted = { readAt: now, asAt, page: OFSTED_PAGE, councils };
+      else if (!Object.keys(councils).length) ctx.warn("Ofsted: no judgements read from the spreadsheet; keeping what was held");
+      ctx.count("ofsted judgements", Object.keys(councils).length);
     }
 
     await ctx.setState("regulators", next);

@@ -128,3 +128,69 @@ export function parseInterventions(body: unknown): Intervention[] {
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/**
+ * Ofsted's judgement of each English council's children's services, from its yearly statistics "Local authority
+ * inspection outcomes" (a spreadsheet on gov.uk, published each August). The address names the year: when the next
+ * one is out, change it here.
+ */
+export const OFSTED_PAGE = "https://www.gov.uk/government/statistics/local-authority-inspection-outcomes-as-at-31-march-2026";
+export const OFSTED_API = OFSTED_PAGE.replace("https://www.gov.uk/", "https://www.gov.uk/api/content/");
+
+export interface OfstedEntry {
+  /** The council's area code (ONS), which the register holds too. */
+  code: string;
+  name: string;
+  /** Ofsted's own words: "Requires improvement to be good". */
+  judgement: string;
+  rating: Rating;
+  inspected: string;
+  published: string | null;
+  /** Ofsted's page of reports on the council, when the sheet links one. */
+  url: string | null;
+}
+
+/** The spreadsheet's address, from gov.uk's record of the statistics page: the file of underlying data. */
+export function ofstedFile(body: unknown): string | null {
+  const urls = [...JSON.stringify(body ?? "").matchAll(/https:\/\/assets\.publishing\.service\.gov\.uk\/[^"\\]+?\.ods/g)].map((m) => m[0]);
+  return urls.find((u) => /underlying_data/i.test(u)) ?? urls[0] ?? null;
+}
+
+const isoDay = (s: string) => {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s.trim());
+  return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : null;
+};
+
+/** "Requires improvement to be good" is Ofsted's name for the third step. */
+function ofstedRating(judgement: string): Rating | null {
+  const j = judgement.trim().toLowerCase();
+  if (j.startsWith("requires improvement")) return "requires improvement";
+  return (RATINGS as readonly string[]).includes(j) ? (j as Rating) : null;
+}
+
+/**
+ * The sheet of latest judgements ("Inspections_as_at_31_March"), found by its column headings. A row without an area
+ * code, a day or one of Ofsted's four judgements is left out. Gives the day the list is "as at" from the sheet's title.
+ */
+export function parseOfsted(sheets: { name: string; rows: string[][]; links?: Record<string, string> }[]): { asAt: string | null; entries: OfstedEntry[] } {
+  const sheet = sheets.find((s) => /^inspections[_ ]as[_ ]at/i.test(s.name));
+  if (!sheet) return { asAt: null, entries: [] };
+  const head = sheet.rows.findIndex((r) => r.some((c) => /^local authority area code$/i.test(c.trim())) && r.some((c) => /^overall effectiveness$/i.test(c.trim())));
+  if (head < 0) return { asAt: null, entries: [] };
+  const col = (re: RegExp) => sheet.rows[head].findIndex((c) => re.test(c.trim()));
+  const at = { link: col(/^web link$/i), code: col(/^local authority area code$/i), name: col(/^local authority name$/i), inspected: col(/^inspection date$/i), published: col(/^publication date$/i), overall: col(/^overall effectiveness$/i) };
+  const title = /as at (\d{1,2}) (\w+) (\d{4})/i.exec(sheet.rows[0]?.[0] ?? "");
+  const month = title ? ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"].indexOf(title[2].toLowerCase()) + 1 : 0;
+  const entries: OfstedEntry[] = [];
+  sheet.rows.forEach((r, i) => {
+    if (i <= head) return;
+    const code = (r[at.code] ?? "").trim();
+    const judgement = (r[at.overall] ?? "").trim();
+    const rating = ofstedRating(judgement);
+    const inspected = isoDay(r[at.inspected] ?? "");
+    if (!/^E\d{8}$/.test(code) || !rating || !inspected) return;
+    const link = at.link >= 0 ? sheet.links?.[`${i}:${at.link}`] : undefined;
+    entries.push({ code, name: (r[at.name] ?? "").trim(), judgement, rating, inspected, published: isoDay(r[at.published] ?? ""), url: link && /^https:\/\/[a-z.]*ofsted\.gov\.uk\//.test(link) ? link : null });
+  });
+  return { asAt: title && month ? `${title[3]}-${String(month).padStart(2, "0")}-${title[1].padStart(2, "0")}` : null, entries };
+}
