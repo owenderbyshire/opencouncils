@@ -7,7 +7,7 @@
  */
 import { fetchBytes, fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
-import { readOds } from "../lib/ods";
+import { readOds, type Sheet } from "../lib/ods";
 import { readXlsx } from "../lib/xlsx";
 import { argNumber, argString } from "../lib/util";
 
@@ -25,7 +25,14 @@ export const peekJob: Job = {
           ctx.log(`=== ${url}\nfailed: ${b.error}\n=== end`);
           continue;
         }
-        const sheets = /\.xlsx($|\?)/i.test(url) ? readXlsx(b.bytes) : readOds(b.bytes);
+        // A site can answer a spreadsheet's address with a web page (a moved file, a robot check): print that instead of stopping.
+        let sheets: Sheet[];
+        try {
+          sheets = /\.xlsx($|\?)/i.test(url) ? readXlsx(b.bytes) : readOds(b.bytes);
+        } catch {
+          ctx.log(`=== ${url}\nnot a spreadsheet: ${b.bytes.length} bytes\n${new TextDecoder().decode(b.bytes.slice(0, chars))}\n=== end`);
+          continue;
+        }
         const text = sheets
           .map((s) => `--- sheet "${s.name}": ${s.rows.length} rows\n${s.rows.slice(0, rowsShown).map((r) => r.join(" | ").slice(0, 600)).join("\n")}`)
           .join("\n");
