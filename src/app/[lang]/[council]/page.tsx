@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { CouncilCabinetBlock } from "@/components/cabinet";
 import { CouncilBrief } from "@/components/council-brief";
 import { CouncilTax } from "@/components/council-tax";
+import { Ombudsman } from "@/components/ombudsman";
 import { Regulators } from "@/components/regulators";
 import { ComingToCabinetBlock } from "@/components/planned";
 import { CouncilMoney, CouncilRisks } from "@/components/council-papers";
@@ -266,6 +267,7 @@ async function Overview({ locale, params }: { locale: Locale; params: Params }) 
       <CouncilMoney locale={locale} councilId={c.id} moreLink />
       <CouncilRisks locale={locale} councilId={c.id} />
       <Regulators locale={locale} councilId={c.id} />
+      <Ombudsman locale={locale} councilId={c.id} name={councilName(locale, c)} />
     </>
   );
 }
