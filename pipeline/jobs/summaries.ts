@@ -20,6 +20,9 @@
  *   pnpm pipeline summaries [--council cardiff] [--limit 30] [--minutes 200] [--meeting 12345] [--retry-failed]
  *   pnpm pipeline summaries --dry-run   # counts the meetings without a summary and the room left; spends nothing
  *
+ * A summary written from minutes the council has since taken back is taken down at the start of every run
+ * (pipeline/lib/unminuted.ts). --withdraw-only does that and stops, spending nothing.
+ *
  * --meeting writes that one meeting's summary again even when it has one
  * (add --council to skip the other councils' queries).
  *
@@ -62,6 +65,7 @@ import { recordCouncilsFor } from "../lib/councils";
 import { councilsMonitored } from "../lib/monitors";
 import { historyReadBefore } from "../lib/history-marks";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
+import { withdrawUnminuted } from "../lib/unminuted";
 import { isSpendLimit, notifyOwner, OUT_OF_CREDIT, SPEND_LIMIT } from "../lib/notify";
 import { nameKeys } from "../lib/text";
 import { argNumber, sha1 } from "../lib/util";
@@ -558,6 +562,9 @@ export const summariesJob: Job = {
   name: "summaries",
   description: "Plain-language summaries of every minuted meeting, and previews of the main ones, in English and Welsh",
   async run(ctx) {
+    // First, so a summary the record no longer supports comes down even when nothing can be written.
+    await withdrawUnminuted(ctx, ctx.args["dry-run"] === true);
+    if (ctx.args["withdraw-only"] === true) return;
     const repair = ctx.args.repair === true;
     // Meetings whose stored summary has English and Welsh out of step, by council.
     const toRepair = new Map<string, number[]>();
