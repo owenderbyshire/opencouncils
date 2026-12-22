@@ -12,11 +12,6 @@
  * read this way alone (pipeline/lib/history-marks.ts), so no summary is written from
  * minutes whose reports were never read.
  *
- * A council the pipeline reaches only through the website's relay
- * (src/lib/relay-hosts.ts) is read a quarter at a time instead, one quarter
- * a run for each such council, so years of meetings never go through the
- * relay at once: five years take about twenty runs.
- *
  * A window still being read ten minutes after the run's time is spent stops
  * asking for meetings: what it read is kept, the window is not counted, and
  * the next run reads the rest of it (measured 13 December 2026: a year of a
@@ -33,7 +28,6 @@
  */
 import { sql } from "drizzle-orm";
 import { ACTIVE_COUNCILS } from "../../data/curated/councils";
-import { PIPELINE_RELAY_HOSTS } from "../../src/lib/relay-hosts";
 import { historyReadBefore, noReportsKey } from "../lib/history-marks";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { addDays, argNumber, mapLimit, today } from "../lib/util";
@@ -42,9 +36,7 @@ import { meetingDetailsJob, meetingsJob, StoppedForTime } from "./meetings";
 export const HISTORY_FROM = "2021-11-01";
 /** Progress marker. Renamed when HISTORY_FROM moved back from May 2022, so every council is read again. */
 const DONE_KEY = "history-done-2021-11";
-/** How much of a relayed council's history one run reads. */
-export const RELAY_WINDOW_DAYS = 92;
-/** How much of any other council's history is read before its progress is kept and the clock is looked at. */
+/** How much of a council's history is read before its progress is kept and the clock is looked at. */
 export const WINDOW_DAYS = 366;
 /** Councils read side by side. Each is its own site, and any one site is still asked at most two things at once (pipeline/lib/http.ts). */
 export const HISTORY_AT_ONCE = 10;
@@ -57,27 +49,13 @@ export const HISTORY_TRIES = 3;
 const triesKey = (council: string) => `history-tries-${council}`;
 /** Councils set aside, each with the window that could not be read and why. */
 export const ASIDE_KEY = "history-set-aside";
-/** The earliest date read for a council. The key keeps its first name, from when only relayed councils had one. */
+/** The earliest date read for a council. The key keeps its first name, so councils part way through carry on from their place. */
 const reachedKey = (council: string) => `history-relay-${council}`;
-/** Whether the pipeline reaches this council's ModernGov site only through the relay. */
-export function throughRelay(c: { moderngovBase?: string | null }): boolean {
-  try {
-    return Boolean(c.moderngovBase) && PIPELINE_RELAY_HOSTS.has(new URL(c.moderngovBase!).host);
-  } catch {
-    return false;
-  }
-}
-
 /** The next window to read, ending the day before the earliest date read, or null when the history reaches HISTORY_FROM. */
 export function nextWindow(reached: string, days: number, from = HISTORY_FROM): { from: string; to: string } | null {
   if (reached <= from) return null;
   const start = addDays(reached, -days);
   return { from: start < from ? from : start, to: addDays(reached, -1) };
-}
-
-/** The next quarter of a relayed council's history. */
-export function nextRelayWindow(reached: string, from = HISTORY_FROM, days = RELAY_WINDOW_DAYS): { from: string; to: string } | null {
-  return nextWindow(reached, days, from);
 }
 
 /**
@@ -190,15 +168,8 @@ export async function runHistory(ctx: JobContext, deps: HistoryDeps): Promise<vo
     return w.from <= HISTORY_FROM ? "finished" : "more";
   };
 
-  // Relayed councils whose history is not yet held: one more quarter each, newest first.
-  const relayed = deps.councils.filter((c) => throughRelay(c) && !held.has(c.id) && wanted(c));
-  for (const c of relayed) {
-    if (deps.now() > deadline) break;
-    await step(c.id, RELAY_WINDOW_DAYS);
-  }
-
-  // Every other council: a year at a time until its history is in or the run's time is spent.
-  const rest = deps.councils.filter((c) => !throughRelay(c) && wanted(c) && (forced || !done.has(c.id)));
+  // A year at a time until its history is in or the run's time is spent.
+  const rest = deps.councils.filter((c) => wanted(c) && (forced || !done.has(c.id)));
   const waiting: string[] = [];
   await mapLimit(rest, HISTORY_AT_ONCE, async (c) => {
     for (;;) {
@@ -223,7 +194,7 @@ export async function runHistory(ctx: JobContext, deps: HistoryDeps): Promise<vo
     ctx.log(`set aside, history not read: ${left.map((id) => `${id} (${aside[id]})`).join("; ").slice(0, 1500)}`);
   }
   if (waiting.length) ctx.log(`time spent: ${waiting.length} councils wait for the next run`);
-  else if (!rest.length && !relayed.length && !left.length) ctx.log("every council's history is in");
+  else if (!rest.length && !left.length) ctx.log("every council's history is in");
   if (problems.length) throw new PartialFailure(`${problems.length} problems: ${problems.slice(0, 5).join("; ")}`);
 }
 

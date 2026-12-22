@@ -14,7 +14,6 @@ export const topicGuide = defineMessages<{
   spendLine: string;
   spendRange: string;
   measureLine: string;
-  moreMeasures: string;
   league: string;
   primers: Record<string, Primer>;
 }>({
@@ -26,7 +25,6 @@ export const topicGuide = defineMessages<{
     spendLine: "Councils in Wales plan to spend **{wales}** per person on this in {year}.",
     spendRange: "It ranges from {low} in {lowName} to {high} in {highName}.",
     measureLine: "{name}: **{value}** across Wales ({period}).",
-    moreMeasures: "How each council is doing",
     league: "Planning decisions by authority",
     primers: {
       budget: {
@@ -99,7 +97,6 @@ export const topicGuide = defineMessages<{
     spendLine: "Mae cynghorau Cymru yn bwriadu gwario **{wales}** y pen ar hyn yn {year}.",
     spendRange: "Mae'n amrywio o {low} yn {lowName} i {high} yn {highName}.",
     measureLine: "{name}: **{value}** ar draws Cymru ({period}).",
-    moreMeasures: "Sut mae pob cyngor yn gwneud",
     league: "Penderfyniadau cynllunio fesul awdurdod",
     primers: {
       budget: {

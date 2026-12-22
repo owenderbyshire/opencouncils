@@ -5,10 +5,12 @@
  * Councillors who drop out of the council's list are kept, marked as no
  * longer current, so their attendance and declarations stay linked.
  *
- *   pnpm pipeline councillors [--council cardiff]
+ * A list much shorter than the one held never replaces it (looksPartial).
+ *
+ *   pnpm pipeline councillors [--council cardiff] [--accept-shorter]
  */
 import { sharedFilter } from "../../data/curated/shared-sites";
-import { and, eq, inArray, notInArray } from "drizzle-orm";
+import { and, count, eq, inArray, notInArray } from "drizzle-orm";
 import { committeeMembers, committees, councillors, wards } from "../../src/db/schema";
 import { webServiceUrl } from "../../src/lib/official-urls";
 import { councilsFor } from "../lib/councils";
@@ -17,6 +19,14 @@ import { PartialFailure, type Job } from "../lib/job";
 import { eachCouncil } from "../lib/each-council";
 import { mapLimit } from "../lib/util";
 import { committeeRole, parseCommittees, parseCommitteesByUser, parseCouncillorsByWard, type UserCommittee } from "../sources/moderngov";
+
+/**
+ * Whether a list of councillors is too short to replace the one held: more than a tenth, and more than three people,
+ * missing at once. Vacancies are fewer than that. A council that has really lost seats is read with --accept-shorter.
+ */
+export function looksPartial(held: number, listed: number): boolean {
+  return held - listed > Math.max(3, held / 10);
+}
 
 export const councillorsJob: Job = {
   name: "councillors",
@@ -66,6 +76,18 @@ export const councillorsJob: Job = {
       if (!list.length) {
         ctx.warn(`${council.id}: GetCouncillorsByWard returned nobody`);
         failed.push(`${council.id}: GetCouncillorsByWard returned nobody`);
+        return;
+      }
+
+      // A list much shorter than the one held is taken for a partial reply, so the full one stays.
+      const [held] = await ctx.db
+        .select({ n: count() })
+        .from(councillors)
+        .where(and(eq(councillors.councilId, council.id), eq(councillors.current, true)));
+      if (ctx.args["accept-shorter"] !== true && looksPartial(held.n, list.length)) {
+        const why = `${council.id}: ${list.length} councillors listed where ${held.n} are held; the fuller list is kept (if the shorter one is right, run --council ${council.id} --accept-shorter)`;
+        ctx.warn(why);
+        failed.push(why);
         return;
       }
 

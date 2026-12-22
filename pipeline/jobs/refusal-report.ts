@@ -1,6 +1,6 @@
 /**
  * Read-only report on how council sites answer us: a clear no, a fault, or no answer (pipeline/lib/refusal.ts). It
- * asks directly, under our own name and never through the relay: robots.txt first, then one small records request if
+ * asks directly, under our own name: robots.txt first, then one small records request if
  * robots.txt allows it. Where nothing comes back it waits and tries twice more, and says how far the connection got.
  * Nothing is stored; the report is in the run log.
  *
@@ -12,22 +12,19 @@ import net from "node:net";
 import tls from "node:tls";
 import platforms from "../../data/curated/platforms.json";
 import { ACTIVE_COUNCILS } from "../../data/curated/councils";
-import { PIPELINE_RELAY_HOSTS } from "../../src/lib/relay-hosts";
+import { webServiceUrl } from "../../src/lib/official-urls";
 import { USER_AGENT } from "../lib/http";
 import type { Job } from "../lib/job";
 import { readAnswer, type SiteAnswer } from "../lib/refusal";
 import { rulesFromReply } from "../lib/robots";
 import { argString, mapLimit } from "../lib/util";
 
-/** The records request every ModernGov job starts from. */
-const RECORDS = "/mgWebService.asmx/GetCommittees";
 const TRIES = 3;
 const WAIT_MS = 15_000;
 
 interface Asked {
   status: number | null;
   body: string;
-  code?: string;
   note: string;
   ms: number;
 }
@@ -43,7 +40,7 @@ async function ask(url: string): Promise<Asked> {
   } catch (err) {
     const e = err as Error & { cause?: { code?: string } };
     const code = e.cause?.code ?? e.name;
-    return { status: null, body: "", code, note: code, ms: Date.now() - started };
+    return { status: null, body: "", note: code, ms: Date.now() - started };
   }
 }
 
@@ -65,11 +62,18 @@ async function reach(host: string): Promise<string> {
     // Nothing is sent or read here: only the certificate's own state is reported.
     const s = tls.connect({ host: ip, port: 443, servername: host, rejectUnauthorized: false, timeout: 20_000 });
     const end = (r: string) => (s.destroy(), resolve(r));
-    s.on("secureConnect", () => end(s.authorized ? "certificate good" : `certificate: ${String(s.authorizationError)}`))
+    s.on("secureConnect", () => end(s.authorized ? "certificate good" : `certificate: ${String(s.authorizationError)}, ${issuer(s)}`))
       .on("timeout", () => end("secure handshake timed out"))
       .on("error", (e) => end(`secure handshake failed (${(e as { code?: string }).code ?? "unknown"})`));
   });
   return `address found, connected, ${secure}`;
+}
+
+/** Who signed a site's certificate and where that signer publishes its own, for a site that leaves the signer's out. */
+function issuer(s: tls.TLSSocket): string {
+  const c = s.getPeerCertificate();
+  const at = (c.infoAccess as Record<string, string[]> | undefined)?.["CA Issuers - URI"]?.[0];
+  return `signed by ${c.issuer?.CN ?? "nobody named"}${at ? ` (${at})` : ""}, for ${c.subjectaltname ?? "no address"}`.slice(0, 400);
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -86,8 +90,10 @@ export const refusalReportJob: Job = {
     const asked = [...bases].filter(([id]) => !only.length || only.includes(id));
     const tally = new Map<SiteAnswer, string[]>();
     await mapLimit(asked, 16, async ([id, base]) => {
-      const { origin, host, pathname } = new URL(base);
-      const path = `${pathname.replace(/\/$/, "")}${RECORDS}`;
+      // The same address the jobs read: one council's (King's Lynn and West Norfolk) carries it in a query string.
+      const recordsUrl = webServiceUrl(base, "GetCommittees");
+      const { origin, host, pathname, search } = new URL(recordsUrl);
+      const path = `${pathname}${search}`;
       let robots = await ask(`${origin}/robots.txt`);
       let records: Asked | null = null;
       let tries = 0;
@@ -102,16 +108,16 @@ export const refusalReportJob: Job = {
           answer = "robots";
         } else {
           await sleep(1000);
-          records = await ask(`${origin}${path}`);
+          records = await ask(recordsUrl);
           answer = readAnswer(true, records);
         }
         if (answer !== "no-answer" && answer !== "faulty") break;
       }
       tally.set(answer, [...(tally.get(answer) ?? []), id]);
-      if (answer === "open" && !only.length && !PIPELINE_RELAY_HOSTS.has(host)) return;
+      if (answer === "open" && !only.length) return;
       const far = answer === "no-answer" || answer === "faulty" ? ` | ${await reach(host)}` : "";
       ctx.log(
-        `${answer} | ${id} | ${host}${PIPELINE_RELAY_HOSTS.has(host) ? " (relayed now)" : ""} | robots.txt ${robots.note} | records ${records ? `${records.note}, ${records.ms} ms` : "not asked for"} | tries ${Math.min(tries + 1, TRIES)}${far}`,
+        `${answer} | ${id} | ${host} | robots.txt ${robots.note} | records ${records ? `${records.note}, ${records.ms} ms` : "not asked for"} | tries ${Math.min(tries + 1, TRIES)}${far}`,
       );
     });
     for (const [answer, ids] of tally) ctx.log(`TOTAL ${answer}: ${ids.length}${answer === "open" ? "" : ` (${ids.sort().join(", ")})`}`);

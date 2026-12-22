@@ -132,11 +132,12 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
 }
 
 
-/** Says when the council's records were last read, once its website has stopped letting us read them. */
+/** Says when the council's records were last read, once its website has stopped letting us read them, or that they never were. */
 async function LateLine({ locale, councilId }: { locale: Locale; councilId: string }) {
-  const last = await lastReadIfLate(councilId);
-  if (!last) return null;
-  return <p className="mt-3 max-w-[62ch] text-small text-ink-2">{ukMessages[locale].council.lastRead.replace("{date}", formatDate(locale, last))}</p>;
+  const t = ukMessages[locale].council;
+  const [last, meetings, facts] = await Promise.all([lastReadIfLate(councilId), hasMeetings(councilId), councilFacts(councilId)]);
+  const line = last ? t.lastRead.replace("{date}", formatDate(locale, last)) : !meetings && !facts.councillors ? t.neverRead : null;
+  return line ? <p className="mt-3 max-w-[62ch] text-small text-ink-2">{line}</p> : null;
 }
 
 /** The council's chamber now: one dot per seat, by party or group, from its own list of current councillors. */
@@ -299,7 +300,7 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
             ))}
           </div>
         ) : (
-          <p className="max-w-[62ch] text-ink-2">{t.recentNone}</p>
+          <p className="max-w-[62ch] text-ink-2">{loadedMeetings ? t.recentNone : t.meetingsNotLoaded}</p>
         )}
       </Section>
       <Section
