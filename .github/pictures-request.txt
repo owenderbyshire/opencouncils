@@ -1,9 +1,9 @@
-# Live pages before the change: the summary taken down, and councils whose pages dropped out (twice where a job has just run)
-https://www.opencouncils.com
-/hinckley-and-bosworth/meetings/2652
-/hinckley-and-bosworth/meetings/2652
+# The change on its preview: councils brought back, and the line saying when records were last read
+https://opencouncils-git-claude-project-thread-0m0d12-datblygu.vercel.app
 /oldham
-/councils/oldham
-/councils/hillingdon
+/hillingdon
+/oldham/councillors
 /blackpool
+/rushcliffe
+/hinckley-and-bosworth
 /api/v1/councils
