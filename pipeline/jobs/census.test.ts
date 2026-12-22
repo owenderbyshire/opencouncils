@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { findSystems, guesses, moderngovBaseOf, pickWebsite } from "./census";
 
 describe("census", () => {
@@ -50,6 +50,40 @@ describe("censusOne keeps a working address", () => {
     expect(r.platform).toBe("moderngov");
     expect(r.feedOk).toBe(false);
   }, 60_000);
+});
+
+describe("censusOne and a site that stops answering", () => {
+  const entry = { id: "oldham", name: "Oldham Council", short: "Oldham", govUkSlug: null } as never;
+  const known = { platform: "moderngov" as const, base: "https://committees.oldham.example", website: "https://www.oldham.example", feedOk: true, via: "homepage", note: null, checked: "2026-12-07" };
+  const reply = (ok: boolean, text = "") => (ok ? { ok, status: 200, url: "https://www.oldham.example/", text } : { ok, status: null, url: "", error: "TypeError: fetch failed" });
+  const load = async (answers: (url: string) => ReturnType<typeof reply>) => {
+    vi.resetModules();
+    vi.doMock("../lib/http", async (original) => ({ ...(await original<typeof import("../lib/http")>()), fetchText: async (url: string) => answers(url) }));
+    return (await import("./census")).censusOne;
+  };
+  afterEach(() => {
+    vi.doUnmock("../lib/http");
+    vi.resetModules();
+  });
+
+  it("keeps the ModernGov address when the home page still links to it but it does not answer", async () => {
+    const censusOne = await load((url) => reply(url === "https://www.oldham.example", '<a href="https://committees.oldham.example/">Committees</a>'));
+    const r = await censusOne(entry, known);
+    expect(r).toMatchObject({ platform: "moderngov", base: known.base, feedOk: false, checked: "2026-12-07" });
+    expect(r.note).toContain("last worked 2026-12-07");
+  });
+
+  it("counts it as working again once it answers", async () => {
+    const censusOne = await load((url) => reply(url.startsWith(known.base), "<councillorsbyward></councillorsbyward>"));
+    const r = await censusOne(entry, { ...known, feedOk: false, note: "not answering" });
+    expect(r).toMatchObject({ platform: "moderngov", base: known.base, feedOk: true, note: null });
+    expect(r.checked).not.toBe("2026-12-07");
+  });
+
+  it("still follows a council that moves to CMIS", async () => {
+    const censusOne = await load((url) => reply(url === "https://www.oldham.example", '<a href="/cmis5/Meetings.aspx">Meetings</a>'));
+    expect((await censusOne(entry, known)).platform).toBe("cmis");
+  });
 });
 
 describe("homepageFromApi", () => {

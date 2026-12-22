@@ -1,4 +1,9 @@
-# Compare page on a phone, live, second look some minutes after the deploy
+# Live pages before the change: the summary taken down, and councils whose pages dropped out (twice where a job has just run)
 https://www.opencouncils.com
-/compare?nation=wales&sort=bandD
-/compare?nation=england
+/hinckley-and-bosworth/meetings/2652
+/hinckley-and-bosworth/meetings/2652
+/oldham
+/councils/oldham
+/councils/hillingdon
+/blackpool
+/api/v1/councils

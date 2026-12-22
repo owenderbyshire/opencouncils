@@ -125,6 +125,7 @@ const en = {
     registerTitle: "{name}",
     registerLede: "{type} in {nation}.",
     notYet: "We have not connected this council's records yet. When we do, its meetings, councillors and decisions will appear here.",
+    lastRead: "We last read this council's own records on {date}. We have not been able to read them since, so newer changes are missing here.",
     facts: "About this council",
     gss: "ONS code",
     population: "Population (2020 estimate)",
