@@ -1,11 +1,9 @@
-import Link from "next/link";
 import { periodLabel, showValue } from "@/components/measure-format";
 import { getCouncilData, type ServiceGroup } from "@/data/council-data";
 import { performanceMeasures } from "@/data/performance";
-import { href, type Locale } from "@/i18n/config";
+import { type Locale } from "@/i18n/config";
 import { formatMoney } from "@/i18n/format";
 import { performanceMessages } from "@/i18n/messages/performance";
-import { planningMessages } from "@/i18n/messages/planning";
 import { topicGuide } from "@/i18n/messages/topic-guide";
 import { Rich } from "@/i18n/rich";
 import { COUNCILS, councilShort } from "@/lib/councils";
@@ -92,10 +90,6 @@ export async function TopicPrimer({ locale, slug }: { locale: Locale; slug: stri
               </li>
             ))}
           </ul>
-          <p className="mt-3 flex flex-wrap gap-x-6 text-small">
-            <Link href={href(locale, "/performance")}>{g.moreMeasures}</Link>
-            {slug === "planning" ? <Link href={href(locale, "/planning/league")}>{planningMessages[locale].league.title}</Link> : null}
-          </p>
         </div>
       ) : null}
     </section>
