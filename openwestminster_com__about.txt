@@ -1,0 +1,126 @@
+https://openwestminster.com/about
+
+Skip to content
+OpenWestminster
+Search OpenWestminster
+Topics
+Parliament
+Members and parties
+Constituencies
+About OpenWestminster
+Every MP and peer, every vote, debate and bill, from Parliament's own records. Free to read, with no sign-in.
+Who publishes it
+
+OpenWestminster is published by DC Group (Datblygu Cyf, company number 08107845). It is independent of Parliament, of government and of every party.
+
+Its sister sites are OpenHolyrood, OpenStormont and OpenSenedd. Edau UK follows topics across all four.
+
+Where the records come from
+
+Everything here comes from official sources, and each page links to the record it came from. See when each was last updated.
+
+Members, parties and constituencies
+UK Parliament's Members service
+Votes
+the Commons Votes and Lords Votes services
+Debates
+Hansard
+Bills, written questions and statements, committees, petitions and registered interests
+UK Parliament's own service for each
+MPs' spending and peers' allowances
+the Independent Parliamentary Standards Authority and the House of Lords
+
+Parliamentary information is reused under the Open Parliament Licence.
+
+When the records were last updated
+UK time
+MPs, peers and constituencies
+22 Dec 2026, 09:06
+Government and opposition posts
+22 Dec 2026, 09:06
+Votes in both Houses
+22 Dec 2026, 09:07
+Hansard debates
+22 Dec 2026, 09:17
+Written questions and answers
+22 Dec 2026, 09:25
+Written statements
+22 Dec 2026, 09:25
+Full question, answer and statement text
+22 Dec 2026, 09:28
+Bills and stages
+22 Dec 2026, 09:30
+Amendments to bills and the papers published with them
+Completed with problems 22 Dec 2026, 09:37
+Has not completed without problems yet.
+Committees and inquiries
+22 Dec 2026, 13:35
+Petitions
+22 Dec 2026, 09:53
+Registered interests
+13 Nov 2026, 14:13
+MP budgets and business costs
+20 Dec 2026, 11:09
+Lords allowances
+20 Dec 2026, 11:07
+What AI writes
+
+Two things. The first is the short account of what a vote was about. It is written from the wording of the vote and the speeches in the debate, and it is labelled where it appears. It is left out when it disagrees with the official result, and when the record of the debate has not been published yet.
+
+The second is the plain account of a bill and what MPs and peers argued about it. Each part links to the speech or paper it rests on. A part is left out if it holds a figure its source does not, repeats a speech word for word, or gives an argument without saying who made it.
+
+Everything else, including every result, comes straight from the official record.
+
+How topics are filed
+
+A speech, question, vote or bill is filed under a topic when it uses one of that topic’s set phrases. A long speech about something else needs several, so a passing mention doesn’t count. Nothing is filed by hand or by AI.
+
+How votes against a party are counted
+
+A member counts as voting against their party when they went the other way from most of their party’s members who voted. Parties don’t publish their instructions, so this is the nearest measure the record allows. A vote their party split evenly on is left out, and so are votes cast as an independent, crossbencher or non-affiliated member.
+
+If something is wrong
+
+Email feedback@datblygu.cymru with the address of the page. We check it against the official record and put it right.
+
+Privacy
+
+OpenWestminster has no accounts and sets no cookies. Page views are counted with Vercel Web Analytics, which uses no cookies.
+
+A postcode you enter is sent to postcodes.io to find your constituency. It is not stored.
+
+The email form at the foot of each page sends your address straight to Edau UK, so this site never receives it. Edau UK’s privacy notice covers what happens next.
+
+If you follow members or subjects by email here, we keep your address and your choices to send those emails, and send them through Resend. Every email has a link to stop them. If you buy an extra, Stripe takes the payment and we keep a note of what you bought; we never see your card details. A briefing’s question is sent to Anthropic’s AI with the records it is written from.
+
+This week across the UK, in your inbox
+
+A free email every Monday: what the UK's parliaments did last week, with a link to every record.
+
+Email address
+Sign me up
+Leave this empty
+
+Edau UK, from DC Group, sends it. Your address is used for this email only, and every email has a link to stop it. Privacy notice
+
+Edau UK
+
+Follow any topic across the UK
+
+Westminster
+Holyrood
+Stormont
+Senedd
+
+See Edau UK for teams
+
+OpenWestminster is published by DC Group. It is independent of Parliament.
+
+Data from UK Parliament’s Members, Votes and Hansard services, reused under the Open Parliament Licence.
+
+Constituencies
+About
+Report a mistake
+Privacy
+
+Datblygu Cyf trading as DC Group

@@ -1,0 +1,8 @@
+200 https://openholyrood.com/bills/damages-scotland-bill -> openholyrood_com__bills_damages_scotland_bill-desktop.jpg (3071px)
+200 https://openholyrood.com/bills/damages-scotland-bill -> openholyrood_com__bills_damages_scotland_bill-phone.jpg (4263px)
+200 https://openstormont.com/bills/30-22-27 -> openstormont_com__bills_30_22_27-desktop.jpg (3878px)
+200 https://openstormont.com/bills/30-22-27 -> openstormont_com__bills_30_22_27-phone.jpg (5299px)
+200 https://openwestminster.com/bills/health-bill -> openwestminster_com__bills_health_bill-desktop.jpg (7173px)
+200 https://openwestminster.com/bills/health-bill -> openwestminster_com__bills_health_bill-phone.jpg (9000px)
+200 https://openwestminster.com/about -> openwestminster_com__about-desktop.jpg (3819px)
+200 https://openwestminster.com/about -> openwestminster_com__about-phone.jpg (5522px)
