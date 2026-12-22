@@ -11,6 +11,7 @@
  * whole ward last voted in. Figures are kept as published: a turnout or
  * electorate the source does not give stays null.
  */
+import type { FinalStage, ScottishWardVotes } from "./scottish-votes";
 import { csvRecords, type CsvRecord } from "./statswales";
 
 export const DC_CANDIDATES = "https://candidates.democracyclub.org.uk";
@@ -21,6 +22,8 @@ export const RESULT_DAYS = ["2022-05-05", "2023-05-04", "2023-05-18", "2024-05-0
 export const exportUrl = (date: string) => `${DC_CANDIDATES}/data/export_csv/?election_date=${date}&field_group=results`;
 
 export interface Candidate {
+  /** Democracy Club's id for the person. Absent in results stored before 23 December 2026. */
+  id?: string;
   name: string;
   party: string;
   /** Democracy Club's party id ("PP53"; joint descriptions "joint-party:63-77"); empty for an independent with none. */
@@ -46,6 +49,12 @@ export interface WardResult {
   source: string | null;
   /** Most votes first. */
   candidates: Candidate[];
+  /** Single transferable vote (Scotland and Northern Ireland): each candidate's votes are first preferences. */
+  stv?: true;
+  /** Where the votes came from, when not Democracy Club ("indylive"). */
+  votesFrom?: "indylive";
+  /** Under single transferable vote, how the last stage of the count stood (pipeline/sources/scottish-votes.ts). */
+  finalStage?: FinalStage;
 }
 
 const num = (s: string | undefined): number | null => {
@@ -85,7 +94,7 @@ export function parseResults(rows: CsvRecord[]): Map<string, Map<string, WardRes
       };
       wards.set(parts.ward, w);
     }
-    w.candidates.push({ name: r.person_name, party: r.party_name, partyId: r.party_id, votes: num(r.votes_cast), elected: r.elected === "t" });
+    w.candidates.push({ id: r.person_id, name: r.person_name, party: r.party_name, partyId: r.party_id, votes: num(r.votes_cast), elected: r.elected === "t" });
   }
   for (const wards of out.values()) for (const w of wards.values()) w.candidates.sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || a.name.localeCompare(b.name));
   return out;
@@ -112,4 +121,14 @@ export function latestByWard(days: Map<string, Map<string, WardResult>>[], counc
     }
   }
   return out;
+}
+
+/**
+ * A Scottish ward's result with its first-preference votes put in. Only when both sources name exactly the same
+ * candidates; otherwise the result is returned as it was, without votes.
+ */
+export function withScottishVotes(w: WardResult, votes: ScottishWardVotes | undefined): WardResult {
+  if (!votes || votes.first.size !== w.candidates.length || w.candidates.some((c) => !c.id || !votes.first.has(c.id))) return w;
+  const candidates = w.candidates.map((c) => ({ ...c, votes: votes.first.get(c.id!)! })).sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
+  return { ...w, candidates, electorate: w.electorate ?? votes.electorate, votesFrom: "indylive", ...(votes.finalStage ? { finalStage: votes.finalStage } : {}) };
 }

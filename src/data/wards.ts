@@ -9,11 +9,12 @@ import { one, rows, sql } from "./db";
 /**
  * Every ward voting on the next election day: its last result (Democracy
  * Club, CC BY), its boundaries and, where the ward is unchanged since 2022,
- * its Census 2021 figures (ONS, Open Government Licence). Read from what the
+ * its census figures (ONS and National Records of Scotland, Open Government
+ * Licence). Read from what the
  * ward-results and ward-profiles jobs keep. Area figures only.
  */
 export const WARDS_LICENCE =
-  "Results: Democracy Club, CC BY 4.0 (credit Democracy Club and link each council's result). Census figures: Office for National Statistics, Open Government Licence v3.0. Boundaries: Democracy Club's Every Election.";
+  "Results: Democracy Club, CC BY 4.0 (credit Democracy Club and link each council's result). Votes in Scotland (votesFrom \"indylive\"): Gerry Mulvenna for IndyLive, CC BY-SA 4.0. Census figures: Office for National Statistics and, for Scotland, National Records of Scotland, Open Government Licence v3.0. Boundaries: Democracy Club's Every Election.";
 
 export interface WardRow {
   council: string;
@@ -30,9 +31,16 @@ export interface WardRow {
   electorate: number | null;
   /** Parties of the candidates elected, most votes first. */
   elected: string[];
+  /** Under "stv" the votes are first preferences, so the gap between two candidates never says how close a seat was: see finalStage. */
   candidates: { name: string; party: string; partyId: string; votes: number | null; elected: boolean }[];
+  /** How the ward votes: "stv" (single transferable vote) in Scotland and Northern Ireland, "most-votes" in England and Wales. */
+  voting: "stv" | "most-votes";
+  /** "indylive" where the votes are Gerry Mulvenna's (CC BY-SA); null where they are Democracy Club's or there are none. */
+  votesFrom: "indylive" | null;
+  /** Under "stv", the votes held at the last stage of the count by the last candidate elected and the closest not elected. */
+  finalStage: { stage: number; lastElected: number; notElected: number } | null;
   resultSource: string | null;
-  /** Census 2021 shares in per cent; empty where the ward is new since 2022 or in Scotland or Northern Ireland. */
+  /** Census shares in per cent: 2021 in England and Wales, 2022 in Scotland. Empty where the ward is new since then or in Northern Ireland. */
   census: Record<string, number>;
 }
 
@@ -51,9 +59,11 @@ export async function wardRows(council: string | null): Promise<WardRow[]> {
   ]);
   const census = profiles?.value?.wards ?? {};
   const names = new Map(REGISTER.map((c) => [c.id, c.name]));
+  const stv = new Set(REGISTER.filter((c) => c.nation === "Scotland" || c.nation === "Northern Ireland").map((c) => c.id));
   const out: WardRow[] = [];
   for (const { id, value } of states) {
     if (council && id !== council) continue;
+    const voting = stv.has(id) ? "stv" : "most-votes";
     const start = value.boundaries?.start ?? null;
     for (const w of value.wards) {
       const gss = value.codes?.[w.ward] ?? null;
@@ -69,14 +79,17 @@ export async function wardRows(council: string | null): Promise<WardRow[]> {
         turnout: w.turnout,
         electorate: w.electorate,
         elected: w.candidates.filter((c) => c.elected).map((c) => c.party),
-        candidates: w.candidates,
+        candidates: w.candidates.map(({ name, party, partyId, votes, elected }) => ({ name, party, partyId, votes, elected })),
+        voting,
+        votesFrom: w.votesFrom ?? null,
+        finalStage: w.finalStage ?? null,
         resultSource: w.source,
         census: (gss && census[gss]?.figures) || {},
       });
     }
     for (const ward of value.newWards) {
       const gss = value.codes?.[ward] ?? null;
-      out.push({ council: id, councilName: names.get(id) ?? null, ward, name: ward, gss, seats: 0, lastVoted: null, boundariesChanged: true, turnout: null, electorate: null, elected: [], candidates: [], resultSource: null, census: (gss && census[gss]?.figures) || {} });
+      out.push({ council: id, councilName: names.get(id) ?? null, ward, name: ward, gss, seats: 0, lastVoted: null, boundariesChanged: true, turnout: null, electorate: null, elected: [], candidates: [], voting, votesFrom: null, finalStage: null, resultSource: null, census: (gss && census[gss]?.figures) || {} });
     }
   }
   return out;
