@@ -1,0 +1,6 @@
+200 https://www.opencouncils.com/caerphilly -> opencouncils_com__caerphilly-desktop.jpg (2711px)
+200 https://www.opencouncils.com/caerphilly -> opencouncils_com__caerphilly-phone.jpg (3979px)
+200 https://www.opencouncils.com/brighton-and-hove -> opencouncils_com__brighton_and_hove-desktop.jpg (3544px)
+200 https://www.opencouncils.com/brighton-and-hove -> opencouncils_com__brighton_and_hove-phone.jpg (5293px)
+200 https://www.opencouncils.com/topics/planning -> opencouncils_com__topics_planning-desktop.jpg (9000px)
+200 https://www.opencouncils.com/topics/planning -> opencouncils_com__topics_planning-phone.jpg (9000px)
