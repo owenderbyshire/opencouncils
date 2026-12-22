@@ -1,4 +1,4 @@
-# The bill explainers on the three parliament sites
+# Bill explainers on the three parliament sites
 https://openholyrood.com
 /bills
 /bills/damages-scotland-bill
