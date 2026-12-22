@@ -51,6 +51,7 @@ import { wardResultsJob } from "./jobs/ward-results";
 import { wardProfilesJob } from "./jobs/ward-profiles";
 import { regulatorsJob } from "./jobs/regulators";
 import { councilTaxJob } from "./jobs/council-tax";
+import { ombudsmanJob } from "./jobs/ombudsman";
 import { browserProbeJob } from "./jobs/browser-probe";
 import { idoxProbeJob } from "./jobs/idox-probe";
 import { idoxJob } from "./jobs/idox";
@@ -113,6 +114,7 @@ const JOBS: Record<string, Job> = {
   "ward-profiles": wardProfilesJob,
   regulators: regulatorsJob,
   "council-tax": councilTaxJob,
+  ombudsman: ombudsmanJob,
   "browser-probe": browserProbeJob,
   "idox-probe": idoxProbeJob,
   idox: idoxJob,

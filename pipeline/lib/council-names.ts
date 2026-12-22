@@ -12,6 +12,7 @@ export function bareName(name: string): string {
   return name
     .toLowerCase()
     .replace(/\([^)]*\)/g, " ")
+    .replace(/['’]/g, "")
     .replace(/&amp;|&/g, " and ")
     .replace(/\b(the|council|london borough of|royal borough of|london borough|royal borough|city of|metropolitan borough|metropolitan district|borough|county|district|city|of)\b/g, " ")
     .replace(/[^a-z ]/g, " ")
