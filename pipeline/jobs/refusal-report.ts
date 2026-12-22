@@ -7,6 +7,7 @@
  *   pnpm pipeline refusal-report                               # every council whose records we read, or know the address of
  *   pnpm pipeline refusal-report --council blackpool,torbay    # those councils only
  */
+import { X509Certificate } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import net from "node:net";
 import tls from "node:tls";
@@ -77,6 +78,29 @@ function issuer(s: tls.TLSSocket): string {
   return `signed by ${c.issuer?.CN ?? "nobody named"}${at ? ` (${at})` : ""}, for ${c.subjectaltname ?? "no address"}`.slice(0, 400);
 }
 
+/**
+ * The signer's own certificate, for a site that leaves it out, ready to paste into data/curated/intermediates.pem. Only
+ * one that a root this machine already trusts has signed is given, so using it never trusts anyone new.
+ */
+async function missingSigner(host: string): Promise<string | null> {
+  const at = await new Promise<string | null>((resolve) => {
+    const s = tls.connect({ host, port: 443, servername: host, rejectUnauthorized: false, timeout: 20_000 });
+    const end = (r: string | null) => (s.destroy(), resolve(r));
+    s.on("secureConnect", () => end((s.getPeerCertificate().infoAccess as Record<string, string[]> | undefined)?.["CA Issuers - URI"]?.[0] ?? null))
+      .on("timeout", () => end(null))
+      .on("error", () => end(null));
+  });
+  if (!at) return null;
+  const res = await fetch(at, { headers: { "user-agent": USER_AGENT }, signal: AbortSignal.timeout(20_000) }).catch(() => null);
+  if (!res?.ok) return null;
+  try {
+    const cert = new X509Certificate(Buffer.from(await res.arrayBuffer()));
+    return tls.rootCertificates.some((pem) => ((root) => cert.checkIssued(root) && cert.verify(root.publicKey))(new X509Certificate(pem))) ? `${cert.subject.replace(/\n/g, ", ")}\n${cert.toString()}` : null;
+  } catch {
+    return null;
+  }
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const refusalReportJob: Job = {
@@ -90,6 +114,7 @@ export const refusalReportJob: Job = {
     const only = (argString(ctx.args, "council") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     const asked = [...bases].filter(([id]) => !only.length || only.includes(id));
     const tally = new Map<SiteAnswer, string[]>();
+    const unsigned: string[] = [];
     await mapLimit(asked, 16, async ([id, base]) => {
       // The same address the jobs read: one council's (King's Lynn and West Norfolk) carries it in a query string.
       const recordsUrl = webServiceUrl(base, "GetCommittees");
@@ -114,6 +139,7 @@ export const refusalReportJob: Job = {
         }
         if (answer !== "no-answer" && answer !== "faulty") break;
       }
+      if ((records ?? robots).code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE") unsigned.push(host);
       tally.set(answer, [...(tally.get(answer) ?? []), id]);
       if (answer === "open" && !only.length) return;
       const far = answer === "no-answer" || answer === "faulty" ? ` | ${await reach(host)}` : "";
@@ -121,6 +147,10 @@ export const refusalReportJob: Job = {
         `${answer} | ${id} | ${host} | robots.txt ${robots.note} | records ${records ? `${records.note}, ${records.ms} ms` : "not asked for"} | tries ${Math.min(tries + 1, TRIES)}${far}`,
       );
     });
+    for (const host of unsigned) {
+      const pem = await missingSigner(host);
+      if (pem) ctx.log(`${host} leaves out its certificate's signer: ${pem}`);
+    }
     for (const [answer, ids] of tally) ctx.log(`TOTAL ${answer}: ${ids.length}${answer === "open" ? "" : ` (${ids.sort().join(", ")})`}`);
   },
 };
