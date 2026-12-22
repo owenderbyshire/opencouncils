@@ -6,7 +6,9 @@ vi.mock("../lib/robots", () => ({ permission: (url: string) => permission(url) }
 import { getTableColumns } from "drizzle-orm";
 import { planningApplications } from "../../src/db/schema";
 import { ARCUS_FIELDS } from "../sources/arcus";
-import { ARCUS_AUTHORITIES, arcusPermission } from "./arcus";
+import { DAILY_SEQUENCE } from "../sequences";
+import { ARCUS_AUTHORITIES, arcusCountry, arcusPermission } from "./arcus";
+import { inBox, UK_BOX, WALES_BOX } from "./idox";
 
 const ENGLAND = ["ashford", "bracknell-forest", "bromley", "burnley", "cumberland", "epping-forest", "erewash", "folkestone-and-hythe", "haringey", "havant", "manchester", "reading", "rochdale", "salford"];
 
@@ -86,5 +88,36 @@ describe("no people's names", () => {
         "planit_link", "postcode", "reference", "start_date", "target_date", "updated_at", "url", "ward",
       ].sort(),
     );
+  });
+});
+
+describe("placing an application on the map", () => {
+  const manchester = { lat: 53.48, lng: -2.24 };
+  const cardiff = { lat: 51.48, lng: -3.18 };
+  const paris = { lat: 48.86, lng: 2.35 };
+
+  it("keeps an English postcode's centre for an English council", () => {
+    expect(inBox(UK_BOX, manchester)).toBe(true);
+    expect(inBox(UK_BOX, cardiff)).toBe(true);
+    expect(inBox(UK_BOX, paris)).toBe(false);
+  });
+
+  it("still keeps Welsh registers to Wales and its borders", () => {
+    expect(inBox(WALES_BOX, cardiff)).toBe(true);
+    expect(inBox(WALES_BOX, manchester)).toBe(false);
+  });
+});
+
+describe("the nightly read", () => {
+  it("is part of the daily run", () => {
+    expect(DAILY_SEQUENCE).toContain("arcus");
+  });
+
+  it("reads England unless asked for more, since the daily run passes no arguments", () => {
+    expect(arcusCountry(undefined)).toBe("england");
+    expect(arcusCountry("england")).toBe("england");
+    expect(arcusCountry("wales")).toBe("wales");
+    expect(arcusCountry("all")).toBe("all");
+    expect(arcusCountry("anything")).toBe("england");
   });
 });

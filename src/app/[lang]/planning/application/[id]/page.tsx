@@ -8,7 +8,6 @@ import { ApplicationItem, isOpen, Stages, StateBadge, stateLabel } from "@/compo
 import { isDecided } from "@/lib/planning-status";
 import { BlockSkeleton } from "@/components/skeleton";
 import { applicationsNear, getApplication, someApplicationIds, type ApplicationDetail } from "@/data/planning";
-import { planningAuthority } from "@data/curated/planning-authorities";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
@@ -17,6 +16,7 @@ import { plansMessages } from "@/i18n/messages/plans";
 import { allocatedSitesFor } from "@/data/ldp";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
+import { authorityInfo } from "@/lib/planning-coverage";
 import { isId } from "@/lib/route";
 import { pageMetadata } from "@/lib/metadata";
 import { atLeastOne } from "@/lib/params";
@@ -71,8 +71,9 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
   const a = await load(params);
   if (!a) notFound();
   const t = planningMessages[locale];
-  const auth = planningAuthority(a.authority);
-  const authName = auth ? (locale === "cy" ? auth.nameCy : auth.nameEn) : a.authority;
+  const auth = authorityInfo(locale, a.authority);
+  const authName = auth?.name ?? a.authority;
+  const england = auth?.nation === "england";
   const en = locale === "cy" ? "en" : undefined;
   const open = isOpen(a.status);
   const facts: Array<[string, React.ReactNode]> = [
@@ -96,7 +97,7 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
     <>
       <PageHeader
         kicker={
-          <Link href={href(locale, auth?.councilId ? `/${auth.councilId}/planning` : `/planning/${a.authority}`)} className="link-quiet">
+          <Link href={href(locale, auth?.path ?? `/planning/${a.authority}`)} className="link-quiet">
             {authName}
           </Link>
         }
@@ -152,7 +153,7 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
         {open ? (
           <div className="max-w-[62ch] space-y-3">
             <p>{t.app.sayOpen}</p>
-            <p className="text-small text-ink-2">{t.whatCounts}</p>
+            <p className="text-small text-ink-2">{england ? t.whatCountsEngland : t.whatCounts}</p>
             {a.commentUrl || a.url ? (
               <p>
                 <a href={a.commentUrl ?? a.url!} rel="noopener" className="button">
@@ -168,7 +169,7 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
           </p>
         ) : (
           <p className="max-w-[62ch] text-ink-2">
-            {a.status === "withdrawn" ? t.app.sayWithdrawn : a.status === "referred" ? t.app.sayReferred : t.app.sayUnknown}
+            {a.status === "withdrawn" ? t.app.sayWithdrawn : a.status === "referred" ? (england ? t.app.sayReferredEngland : t.app.sayReferred) : t.app.sayUnknown}
           </p>
         )}
       </Section>
@@ -193,7 +194,7 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
       ) : null}
 
       <Section id="stages" title={t.app.stagesTitle} className="border-t border-rule">
-        <Stages locale={locale} current={stageOf(a)} />
+        <Stages locale={locale} current={stageOf(a)} nation={auth?.nation} />
       </Section>
 
       {near.length ? (
@@ -211,7 +212,7 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
         </Section>
       ) : null}
 
-      <p className="mt-10 max-w-[62ch] text-meta text-ink-2">{t.app.source.replace("{authority}", authName)}</p>
+      <p className="mt-10 max-w-[62ch] text-meta text-ink-2">{(england ? t.app.sourceDirect : t.app.source).replace("{authority}", authName)}</p>
     </>
   );
 }

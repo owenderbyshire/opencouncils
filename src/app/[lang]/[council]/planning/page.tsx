@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
-import { ApplicationList, Stages } from "@/components/planning";
+import { ApplicationList, PlanningGlance, Stages } from "@/components/planning";
 import { PlanningDecisions } from "@/components/planning-decisions";
 import { BlockSkeleton } from "@/components/skeleton";
-import { planningAuthority } from "@data/curated/planning-authorities";
 import { href, type Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
 import { planningMessages } from "@/i18n/messages/planning";
@@ -15,9 +14,10 @@ import { getLocale } from "@/i18n/server";
 import { councilName, liveCouncil } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { oneOf, pageParam, type SearchParams } from "@/lib/params";
+import { authorityInfo } from "@/lib/planning-coverage";
 import { councilFrom } from "@/lib/route";
 
-/* A council's planning applications, from UK PlanIt via pipeline/jobs/planning.ts. */
+/* A council's planning applications, from UK PlanIt (Wales) or the council's own register (pipeline/jobs/arcus.ts). */
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/planning">): Promise<Metadata> {
   const locale = await getLocale();
@@ -41,7 +41,8 @@ export default async function CouncilPlanningPage({ params, searchParams }: Page
 
 async function Body({ locale, params, searchParams }: { locale: Locale; params: Promise<{ council: string }>; searchParams: Promise<SearchParams> }) {
   const c = await councilFrom(params);
-  const a = planningAuthority(c.id);
+  const a = authorityInfo(locale, c.id);
+  const england = a?.nation === "england";
   const sp = await searchParams;
   const t = planningMessages[locale];
   const name = councilName(locale, c);
@@ -49,8 +50,8 @@ async function Body({ locale, params, searchParams }: { locale: Locale; params: 
     <>
       <PageHeader title={t.listTitle.replace("{name}", name)} lede={t.listLede.replace("{name}", name)}>
         <p className="flex flex-wrap gap-x-6 gap-y-1 text-small">
-          {a ? (
-            <a href={a.portal} rel="noopener">
+          {a?.register ? (
+            <a href={a.register} rel="noopener">
               {t.registerLink}
             </a>
           ) : null}
@@ -59,7 +60,8 @@ async function Body({ locale, params, searchParams }: { locale: Locale; params: 
         </p>
       </PageHeader>
       <div className="border-t border-rule pt-6">
-        {a ? <PlanningDecisions locale={locale} authority={c.id} /> : null}
+        {a && !england ? <PlanningDecisions locale={locale} authority={c.id} /> : null}
+        {england ? <PlanningGlance locale={locale} authority={c.id} name={name} /> : null}
         <ApplicationList
           locale={locale}
           authority={c.id}
@@ -73,9 +75,9 @@ async function Body({ locale, params, searchParams }: { locale: Locale; params: 
           {t.howTitle}
         </h2>
         <div className="mt-4">
-          <Stages locale={locale} />
+          <Stages locale={locale} nation={a?.nation} />
         </div>
-        <p className="mt-4 max-w-[62ch] text-small text-ink-2">{t.whatCounts}</p>
+        <p className="mt-4 max-w-[62ch] text-small text-ink-2">{england ? t.whatCountsEngland : t.whatCounts}</p>
       </section>
     </>
   );

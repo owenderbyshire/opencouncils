@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CouncilNav } from "@/components/council-nav";
 import { href, type Locale } from "@/i18n/config";
+import { coveredRegister } from "@data/curated/planning-coverage";
 import { common } from "@/i18n/messages/common";
 import { getLocale } from "@/i18n/server";
 import { councilName } from "@/lib/councils";
@@ -41,6 +42,8 @@ async function CouncilBar({ locale, params }: { locale: Locale; params: Promise<
           { segment: "meetings", href: href(locale, `${base}/meetings`), text: t.meetings },
           { segment: "councillors", href: href(locale, `${base}/councillors`), text: t.councillors },
           { segment: "committees", href: href(locale, `${base}/committees`), text: t.committees },
+          // Only for councils whose planning register is read (data/curated/planning-coverage.ts).
+          ...(coveredRegister(c.id) ? [{ segment: "planning", href: href(locale, `${base}/planning`), text: t.planning }] : []),
         ]}
       />
     </div>

@@ -6,15 +6,90 @@
 import { PLANNING_AUTHORITIES } from "../../data/curated/planning-authorities";
 import { fetchBytes, fetchText } from "../lib/http";
 import { sql } from "drizzle-orm";
-import type { Job } from "../lib/job";
+import type { Job, JobContext } from "../lib/job";
 import { argString } from "../lib/util";
 import { idoxCsrf, idoxWeeks } from "../sources/idox";
 import { parseOds } from "../sources/ods";
+import { PLANIT } from "../sources/planit";
+
+const KEPT = "name,uid,area_name,address,postcode,description,app_type,app_state,app_size,start_date,decided_date,last_changed,url,other_fields";
+
+/**
+ * How much UK PlanIt gives in one run, UK-wide (--volume [--requests 30], or --volume --flow for counts only). Read-only and inside PlanIt's guidance: one
+ * request a minute, stopping at the first "volume limits" answer. It counts what changed and what was received over
+ * the last days, then pages through one day's changes with the fields the register keeps.
+ */
+async function planitVolume(ctx: JobContext, cap: number, flowOnly = false): Promise<void> {
+  let calls = 0;
+  let stopped = false;
+  const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+  const ask = async (label: string, params: Record<string, string | number>): Promise<{ records: unknown[]; chars: number } | string> => {
+    if (stopped) return "stopped";
+    if (calls >= cap) return "out of requests";
+    if (calls++ > 0) await new Promise((r) => setTimeout(r, 65_000));
+    const q = new URLSearchParams(Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])));
+    const began = Date.now();
+    const r = await fetchText(`${PLANIT}/api/applics/json?${q}`, { fresh: true, retries: 0, timeoutMs: 60_000, accept: "application/json" });
+    const ms = Date.now() - began;
+    if (!r.ok) {
+      if (/429/.test(r.error)) stopped = true;
+      ctx.log(`VOLUME ${label}: failed after ${ms} ms: ${r.error.slice(0, 200)}`);
+      return r.error;
+    }
+    try {
+      const data = JSON.parse(r.text) as Record<string, unknown>;
+      const records = Array.isArray(data.records) ? data.records : [];
+      const rest = Object.entries(data).filter(([k]) => k !== "records").map(([k, v]) => `${k}=${String(v).slice(0, 40)}`).join(" ");
+      ctx.log(`VOLUME ${label}: ${records.length} records, ${r.text.length} chars, ${ms} ms; ${rest}`);
+      return { records, chars: r.text.length };
+    } catch {
+      ctx.log(`VOLUME ${label}: unreadable reply, ${r.text.length} chars: ${r.text.slice(0, 120)}`);
+      return "unreadable";
+    }
+  };
+  if (flowOnly) {
+    // Counts only (--flow): what PlanIt holds for days old enough that registers have caught up, and for one year.
+    for (const ago of [25, 39, 67]) await ask(`received on ${day(ago)}`, { start_date: day(ago), end_date: day(ago), pg_sz: 1, select: "name" });
+    await ask("received in the year to 30 June 2026", { start_date: "2025-07-01", end_date: "2026-06-30", pg_sz: 1, select: "name" });
+    await ask("everything held", { pg_sz: 1, select: "name" });
+    ctx.count("requests", calls);
+    return;
+  }
+  // How many applications, UK-wide: one record asked for each time, so the reply's own total is the answer.
+  for (const d of [1, 2, 7]) await ask(`changed in the last ${d} day(s)`, { changed: d, pg_sz: 1, select: "name" });
+  await ask("received in the last 7 days", { start_date: day(7), end_date: day(0), pg_sz: 1, select: "name" });
+  await ask("received on one weekday", { start_date: day(4), end_date: day(4), pg_sz: 1, select: "name" });
+  // How big a page PlanIt will send with the fields the register keeps.
+  let size = 1000;
+  let first = await ask(`one day's changes, ${size} a page`, { changed: 1, pg_sz: size, select: KEPT, page: 1 });
+  if (typeof first === "string" && !stopped) {
+    size = 300;
+    first = await ask(`one day's changes, ${size} a page`, { changed: 1, pg_sz: size, select: KEPT, page: 1 });
+  }
+  // Then the rest of that day, a page a minute, until it ends, PlanIt says stop, or the requests run out.
+  let got = typeof first === "string" ? 0 : first.records.length;
+  let chars = typeof first === "string" ? 0 : first.chars;
+  let more = typeof first !== "string" && first.records.length === size;
+  for (let page = 2; more && page <= 40; page++) {
+    const r = await ask(`one day's changes, page ${page}`, { changed: 1, pg_sz: size, select: KEPT, page });
+    if (typeof r === "string") break;
+    got += r.records.length;
+    chars += r.chars;
+    more = r.records.length === size;
+  }
+  ctx.log(`VOLUME summary: ${calls} requests, ${got} records of one day's changes read (${chars} chars), ${more ? "not finished" : "finished"}${stopped ? ", PlanIt said stop (429)" : ""}`);
+  ctx.count("requests", calls);
+  ctx.count("records read", got);
+}
 
 export const planningProbeJob: Job = {
   name: "planning-probe",
   description: "Prints a spreadsheet's layout and whether each planning register answers",
   async run(ctx) {
+    if (ctx.args.volume === true) {
+      await planitVolume(ctx, Math.min(40, Number(argString(ctx.args, "requests") ?? 30)), ctx.args.flow === true);
+      return;
+    }
     const ods = argString(ctx.args, "ods");
     if (ods) {
       const got = await fetchBytes(ods);

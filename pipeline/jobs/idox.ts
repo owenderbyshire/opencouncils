@@ -164,8 +164,22 @@ async function readApplication(
   };
 }
 
+/** A box on the map: a postcode centre outside it is taken as a mistake in the address and left out. */
+export interface Box {
+  south: number;
+  north: number;
+  west: number;
+  east: number;
+}
+/** Wales and its borders, as for PlanIt's rows. */
+export const WALES_BOX: Box = { south: 51.3, north: 53.5, west: -5.5, east: -2.6 };
+/** Great Britain and Northern Ireland. */
+export const UK_BOX: Box = { south: 49.8, north: 60.9, west: -8.7, east: 1.8 };
+
+export const inBox = (box: Box, p: { lat: number; lng: number }) => p.lat > box.south && p.lat < box.north && p.lng > box.west && p.lng < box.east;
+
 /** Postcode centres from postcodes.io, a hundred at a time. */
-export async function locate(ctx: JobContext, apps: Application[]): Promise<void> {
+export async function locate(ctx: JobContext, apps: Application[], box: Box = WALES_BOX): Promise<void> {
   const codes = [...new Set(apps.map((x) => x.postcode).filter((x): x is string => !!x))];
   const where = new Map<string, { lat: number; lng: number }>();
   for (let i = 0; i < codes.length; i += 100) {
@@ -185,8 +199,7 @@ export async function locate(ctx: JobContext, apps: Application[]): Promise<void
   }
   for (const a of apps) {
     const p = a.postcode ? where.get(a.postcode) : undefined;
-    // Only places inside Wales and its borders, as for PlanIt's rows.
-    if (p && p.lat > 51.3 && p.lat < 53.5 && p.lng > -5.5 && p.lng < -2.6) {
+    if (p && inBox(box, p)) {
       a.lat = p.lat;
       a.lng = p.lng;
     }
