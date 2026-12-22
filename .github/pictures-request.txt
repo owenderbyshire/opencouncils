@@ -1,4 +1,3 @@
-# Westminster's committee pages, live
+# Westminster's committee pages, live, after the rebuild
 https://www.openwestminster.com
-/committees -> /committees/[^/]*education
-/committees -> /committees/[^/]*constitution
+/committees -> /committees/.*education
