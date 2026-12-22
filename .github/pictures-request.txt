@@ -1,6 +1,4 @@
-# Live pages after today's changes
+# Brighton and Hove again, after its summaries
 https://www.opencouncils.com
 /brighton-and-hove
-https://www.openholyrood.com
-/committees -> /committees/finance
-/committees/criminal-justice-committee
+/brighton-and-hove/meetings
