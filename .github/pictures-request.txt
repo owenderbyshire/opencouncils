@@ -1,6 +1,5 @@
-# Edinburgh's calendar before the change
+# Councils that refuse us, after the merge
 https://www.opencouncils.com
-/city-of-edinburgh/meetings
-/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
-/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
-/search?q=oldham+park
+/caerphilly
+/brighton-and-hove
+/topics/planning
