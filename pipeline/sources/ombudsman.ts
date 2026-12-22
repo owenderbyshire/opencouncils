@@ -4,8 +4,9 @@
  * spreadsheets sit in a folder its robots file closes (/assets/attach/), so they are never read. Its copyright page
  * allows reuse, reproduced accurately, with the source named.
  *
- * Scotland's ombudsman answers with a bot check, so nothing is read from it. Northern Ireland's and Wales's do not
- * publish figures by council in a form that can be read here.
+ * Scotland's ombudsman answers with a bot check, so nothing is read from it. Northern Ireland's map of complaints counts
+ * them by where the person complaining lives, not by the council complained about, so it is not used. Wales's figures
+ * come from its ombudsman's letters (pipeline/sources/ombudsman-letters.ts).
  */
 import { htmlToText } from "../lib/text";
 
