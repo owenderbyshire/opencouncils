@@ -1,4 +1,5 @@
-# Brighton and Hove again, after its summaries
-https://www.opencouncils.com
-/brighton-and-hove
-/brighton-and-hove/meetings
+# Westminster's committee pages, live
+https://www.openwestminster.com
+/committees
+/committees -> /committees/education-committee
+/committees -> /committees/constitution-committee
