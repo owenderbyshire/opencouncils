@@ -1,9 +1,9 @@
-# The change on its preview: councils brought back, and the line saying when records were last read
-https://opencouncils-git-claude-project-thread-0m0d12-datblygu.vercel.app
-/oldham
+# After pull request 45 went live: councils brought back, and the line saying when records were last read
+https://www.opencouncils.com
 /hillingdon
-/oldham/councillors
-/blackpool
+/stratford-on-avon
+/solihull
+/oldham
 /rushcliffe
-/hinckley-and-bosworth
 /api/v1/councils
+/sitemaps/sitemap/pages.xml
