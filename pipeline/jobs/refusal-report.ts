@@ -79,7 +79,7 @@ function issuer(s: tls.TLSSocket): string {
 }
 
 /**
- * The signer's own certificate, for a site that leaves it out, ready to paste into data/curated/intermediates.pem. Only
+ * The signer's own certificate, for a site that leaves it out, ready to paste into data/curated/intermediates.crt. Only
  * one that a root this machine already trusts has signed is given, so using it never trusts anyone new.
  */
 async function missingSigner(host: string): Promise<string | null> {
