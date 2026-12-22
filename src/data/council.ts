@@ -638,6 +638,24 @@ export async function councilFacts(councilId: string): Promise<{ councillors: nu
   return r ?? { councillors: 0, wards: 0 };
 }
 
+/** Days without a successful read after which a council's page says so. Councils are read every night. */
+const LATE_AFTER_DAYS = 7;
+
+/**
+ * The day a council's own list of councillors was last read, when that is more than a week ago: its website has
+ * stopped answering, so what is shown is the last good record. Null when the reads are up to date, or none was ever made.
+ */
+export async function lastReadIfLate(councilId: string): Promise<string | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("councillors");
+  const today = ukToday();
+  const r = await one<{ last: string | null }>(sql`
+    select (max(updated_at) at time zone 'Europe/London')::date::text as last from councillors where council_id = ${councilId} and current
+  `);
+  return r?.last && r.last < addDays(today, -LATE_AFTER_DAYS) ? r.last : null;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Pipeline status                                                             */
 /* -------------------------------------------------------------------------- */

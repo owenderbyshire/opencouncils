@@ -9,6 +9,8 @@
  *   the "next" meeting for years);
  * - the search index holds every agenda item, so counts by topic match the
  *   councils' records;
+ * - every council switched on whose records are held is still in the nightly run: one that drops out keeps its records
+ *   but loses its pages and its place in the search index (Oldham and three others, December 2026);
  * - a summary that reports decisions only where the meeting has minutes;
  * - summaries whose English and Welsh carry the same number of sentences;
  * - every active council has held a meeting in the last 30 days (45 over
@@ -24,7 +26,8 @@
  *   pnpm pipeline checks
  */
 import { sql } from "drizzle-orm";
-import { ACTIVE_COUNCILS } from "../../data/curated/councils";
+import { ACTIVE_COUNCILS, RECORD_COUNCILS } from "../../data/curated/councils";
+import PLATFORMS from "../../data/curated/platforms.json";
 import { KNOWN_QUIET } from "../../data/curated/known-quiet";
 import { MEASURES } from "../../data/curated/performance";
 import { summaryMismatches, type MeetingSummaryContent } from "../../src/lib/summary";
@@ -73,6 +76,15 @@ export const checksJob: Job = {
     ctx.stats.indexed = Number(index?.indexed ?? 0);
     if (index && Number(index.indexed) < Number(index.items))
       problems.push(`the search index is missing ${Number(index.items) - Number(index.indexed)} agenda items from meetings read before it was last built`);
+
+    const inRun = new Set(RECORD_COUNCILS.map((c) => c.id));
+    const out = (PLATFORMS.active as string[]).filter((id) => !inRun.has(id));
+    if (out.length) {
+      const dropped = await ctx.db.execute<{ council: string; meetings: number }>(sql`
+        select council_id as council, count(*)::int as meetings from meetings
+        where council_id = any(string_to_array(${out.join(",")}, ',')) group by 1 order by 1`);
+      for (const d of dropped) problems.push(`${d.council} is switched on and has ${d.meetings} meetings held, but has dropped out of the nightly run: check its entry in platforms.json`);
+    }
 
     const [unminuted] = await ctx.db.execute<{ n: number }>(sql`
       select count(*)::int as n from summaries s

@@ -22,7 +22,7 @@ import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi } from "@/components/outside";
 import { BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { councilCabinet } from "@/data/cabinets";
-import { comingUp, councilActivity, councilFacts, hasMeetings, recentlyDecided } from "@/data/council";
+import { comingUp, councilActivity, councilFacts, hasMeetings, lastReadIfLate, recentlyDecided } from "@/data/council";
 import { topicStats } from "@/data/search";
 import { Figures } from "@/components/figures";
 import { TOPIC_BY_SLUG, topicName } from "@/lib/topics";
@@ -119,6 +119,9 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
         </p>
       ) : null}
       <Suspense fallback={null}>
+        <LateLine locale={locale} councilId={c.id} />
+      </Suspense>
+      <Suspense fallback={null}>
         <RunsLine locale={locale} councilId={c.id} />
       </Suspense>
       <Suspense fallback={null}>
@@ -128,6 +131,13 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
   );
 }
 
+
+/** Says when the council's records were last read, once its website has stopped letting us read them. */
+async function LateLine({ locale, councilId }: { locale: Locale; councilId: string }) {
+  const last = await lastReadIfLate(councilId);
+  if (!last) return null;
+  return <p className="mt-3 max-w-[62ch] text-small text-ink-2">{ukMessages[locale].council.lastRead.replace("{date}", formatDate(locale, last))}</p>;
+}
 
 /** The council's chamber now: one dot per seat, by party or group, from its own list of current councillors. */
 async function Seats({ locale, params }: { locale: Locale; params: Params }) {

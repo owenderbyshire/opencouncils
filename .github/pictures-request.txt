@@ -1,4 +1,9 @@
-# Compare page on a phone, live, second look some minutes after the deploy
-https://www.opencouncils.com
-/compare?nation=wales&sort=bandD
-/compare?nation=england
+# The change on its preview: councils brought back, and the line saying when records were last read
+https://opencouncils-git-claude-project-thread-0m0d12-datblygu.vercel.app
+/oldham
+/hillingdon
+/oldham/councillors
+/blackpool
+/rushcliffe
+/hinckley-and-bosworth
+/api/v1/councils

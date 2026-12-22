@@ -3,13 +3,14 @@
  * normal reader asks directly (never through the relay), and what its robots.txt says for the paths the reader
  * uses. Two requests per site. Nothing is stored; the report is in the run log.
  *
- *   pnpm pipeline refusal-report
+ *   pnpm pipeline refusal-report [--council blackpool,torbay]   # those councils only
  */
 import platforms from "../../data/curated/platforms.json";
 import { PIPELINE_RELAY_HOSTS } from "../../src/lib/relay-hosts";
 import { ACTIVE_COUNCILS } from "../../data/curated/councils";
 import { USER_AGENT } from "../lib/http";
 import type { Job } from "../lib/job";
+import { argString } from "../lib/util";
 import { parseRobots, ROBOTS_AGENT } from "../lib/robots";
 
 /** Paths the ModernGov readers use. */
@@ -33,8 +34,10 @@ export const refusalReportJob: Job = {
   async run(ctx) {
     const hosts = new Map<string, string>();
     for (const c of ACTIVE_COUNCILS) if (c.moderngovBase && PIPELINE_RELAY_HOSTS.has(new URL(c.moderngovBase).host)) hosts.set(c.id, c.moderngovBase);
+    const only = (argString(ctx.args, "council") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     const councils = (platforms as unknown as { councils: Record<string, { base: string | null }> }).councils;
-    for (const id of ["bridgend", "camden", "brighton-and-hove", "wandsworth", "bolsover"]) {
+    if (only.length) hosts.clear();
+    for (const id of only.length ? only : ["bridgend", "camden", "brighton-and-hove", "wandsworth", "bolsover"]) {
       const base = ACTIVE_COUNCILS.find((c) => c.id === id)?.moderngovBase ?? councils[id]?.base;
       if (base) hosts.set(id, base);
     }
@@ -46,7 +49,7 @@ export const refusalReportJob: Job = {
         const r = parseRobots(robots.body, ROBOTS_AGENT);
         rules = PATHS.map((p) => `${p}: ${r.allows(p) ? "allowed" : "closed"}`).join("; ") + (r.crawlDelay ? `; crawl-delay ${r.crawlDelay}s` : "");
       } else if (robots.status !== null && robots.status >= 400 && robots.status < 500) rules = "no robots.txt (4xx): nothing closed";
-      const data = await ask(`${origin}/mgWebService.asmx/GetCommittees`);
+      const data = await ask(`${base}/mgWebService.asmx/GetCommittees`);
       ctx.log(`${id} (${origin}): robots.txt ${robots.status ?? "no answer"} [${robots.note}] => ${rules} | data service ${data.status ?? "no answer"} [${data.note}]`);
     }
   },
