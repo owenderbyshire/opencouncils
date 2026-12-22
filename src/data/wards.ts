@@ -31,14 +31,14 @@ export interface WardRow {
   electorate: number | null;
   /** Parties of the candidates elected, most votes first. */
   elected: string[];
-  /** Under "stv" the votes are first preferences, so the gap between two candidates never says how close a seat was: see finalStage. */
+  /** Under "stv" the votes are first preferences, so the gap between two candidates never says how close a seat was: see decidingStage. */
   candidates: { name: string; party: string; partyId: string; votes: number | null; elected: boolean }[];
   /** How the ward votes: "stv" (single transferable vote) in Scotland and Northern Ireland, "most-votes" in England and Wales. */
   voting: "stv" | "most-votes";
   /** "indylive" where the votes are Gerry Mulvenna's (CC BY-SA); null where they are Democracy Club's or there are none. */
   votesFrom: "indylive" | null;
-  /** Under "stv", the votes held at the last stage of the count by the last candidate elected and the closest not elected. */
-  finalStage: { stage: number; lastElected: number; notElected: number } | null;
+  /** Under "stv", the votes held when the last seat was settled, by the candidate who took it and the closest who did not. */
+  decidingStage: { stage: number; lastElected: number; notElected: number } | null;
   resultSource: string | null;
   /** Census shares in per cent: 2021 in England and Wales, 2022 in Scotland. Empty where the ward is new since then or in Northern Ireland. */
   census: Record<string, number>;
@@ -82,14 +82,14 @@ export async function wardRows(council: string | null): Promise<WardRow[]> {
         candidates: w.candidates.map(({ name, party, partyId, votes, elected }) => ({ name, party, partyId, votes, elected })),
         voting,
         votesFrom: w.votesFrom ?? null,
-        finalStage: w.finalStage ?? null,
+        decidingStage: w.decidingStage ?? null,
         resultSource: w.source,
         census: (gss && census[gss]?.figures) || {},
       });
     }
     for (const ward of value.newWards) {
       const gss = value.codes?.[ward] ?? null;
-      out.push({ council: id, councilName: names.get(id) ?? null, ward, name: ward, gss, seats: 0, lastVoted: null, boundariesChanged: true, turnout: null, electorate: null, elected: [], candidates: [], voting, votesFrom: null, finalStage: null, resultSource: null, census: (gss && census[gss]?.figures) || {} });
+      out.push({ council: id, councilName: names.get(id) ?? null, ward, name: ward, gss, seats: 0, lastVoted: null, boundariesChanged: true, turnout: null, electorate: null, elected: [], candidates: [], voting, votesFrom: null, decidingStage: null, resultSource: null, census: (gss && census[gss]?.figures) || {} });
     }
   }
   return out;

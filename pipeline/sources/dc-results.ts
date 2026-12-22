@@ -11,7 +11,7 @@
  * whole ward last voted in. Figures are kept as published: a turnout or
  * electorate the source does not give stays null.
  */
-import type { FinalStage, ScottishWardVotes } from "./scottish-votes";
+import type { DecidingStage, ScottishWardVotes } from "./scottish-votes";
 import { csvRecords, type CsvRecord } from "./statswales";
 
 export const DC_CANDIDATES = "https://candidates.democracyclub.org.uk";
@@ -53,8 +53,8 @@ export interface WardResult {
   stv?: true;
   /** Where the votes came from, when not Democracy Club ("indylive"). */
   votesFrom?: "indylive";
-  /** Under single transferable vote, how the last stage of the count stood (pipeline/sources/scottish-votes.ts). */
-  finalStage?: FinalStage;
+  /** Under single transferable vote, how the last seat was settled (pipeline/sources/scottish-votes.ts). */
+  decidingStage?: DecidingStage;
 }
 
 const num = (s: string | undefined): number | null => {
@@ -123,12 +123,18 @@ export function latestByWard(days: Map<string, Map<string, WardResult>>[], counc
   return out;
 }
 
+const plainName = (s: string) => s.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase();
+
 /**
- * A Scottish ward's result with its first-preference votes put in. Only when both sources name exactly the same
- * candidates; otherwise the result is returned as it was, without votes.
+ * A Scottish ward's result with its first-preference votes put in, from the wards by candidate id. Only when both
+ * sources name the same candidates, by id or (Democracy Club sometimes merges two records of one person) by the same
+ * name; otherwise the result is returned as it was, without votes.
  */
-export function withScottishVotes(w: WardResult, votes: ScottishWardVotes | undefined): WardResult {
-  if (!votes || votes.first.size !== w.candidates.length || w.candidates.some((c) => !c.id || !votes.first.has(c.id))) return w;
-  const candidates = w.candidates.map((c) => ({ ...c, votes: votes.first.get(c.id!)! })).sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
-  return { ...w, candidates, electorate: w.electorate ?? votes.electorate, votesFrom: "indylive", ...(votes.finalStage ? { finalStage: votes.finalStage } : {}) };
+export function withScottishVotes(w: WardResult, byCandidate: Map<string, ScottishWardVotes>): WardResult {
+  const votes = w.candidates.map((c) => byCandidate.get(c.id ?? "")).find((v) => v);
+  if (!votes || votes.candidates.length !== w.candidates.length) return w;
+  const found = w.candidates.map((c) => votes.candidates.find((v) => v.id === c.id) ?? votes.candidates.find((v) => plainName(v.name) === plainName(c.name)));
+  if (found.some((v) => !v) || new Set(found).size !== found.length) return w;
+  const candidates = w.candidates.map((c, i) => ({ ...c, votes: found[i]!.first })).sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
+  return { ...w, candidates, electorate: w.electorate ?? votes.electorate, votesFrom: "indylive", ...(votes.decidingStage ? { decidingStage: votes.decidingStage } : {}) };
 }

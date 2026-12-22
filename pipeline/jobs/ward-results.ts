@@ -8,7 +8,7 @@
  * `newWards`, never matched by guesswork.
  *
  * Scottish wards' first-preference votes come from a second open file
- * (pipeline/sources/scottish-votes.ts), joined by ward code and candidate id.
+ * (pipeline/sources/scottish-votes.ts), joined by candidate id.
  *
  * Results since 2022 don't change, so a failed read keeps what is held. In the
  * nightly run it reads again only when the summary is a week old:
@@ -125,8 +125,8 @@ export const wardResultsJob: Job = {
     if (!dir) {
       const r = await fetchText(SCOTTISH_VOTES_URL, { fresh: true });
       if (r.ok) scottish = parseScottishVotes(r.text);
-      if (scottish.size < 300) {
-        ctx.warn(`Scottish vote counts: ${r.ok ? `only ${scottish.size} wards` : r.error}; keeping what was held`);
+      if (scottish.size < 2000) {
+        ctx.warn(`Scottish vote counts: ${r.ok ? `only ${scottish.size} candidates` : r.error}; keeping what was held`);
         return;
       }
     }
@@ -146,7 +146,7 @@ export const wardResultsJob: Job = {
       const c = councilResults(e.id, e.ballots, latest.get(slugOf(e.id)), readAt, set);
       const nation = nations.get(id);
       if (nation === "Scotland" || nation === "Northern Ireland") {
-        c.wards = c.wards.map((w) => ({ ...(w.date === SCOTTISH_VOTES_DAY ? withScottishVotes(w, scottish.get(c.codes[w.ward] ?? "")) : w), stv: true }));
+        c.wards = c.wards.map((w) => ({ ...(w.date === SCOTTISH_VOTES_DAY ? withScottishVotes(w, scottish) : w), stv: true }));
         if (nation === "Scotland") {
           ctx.count("Scottish wards with votes", c.wards.filter((w) => w.votesFrom).length);
           ctx.count("Scottish wards without votes", c.wards.filter((w) => !w.votesFrom).length);
@@ -158,8 +158,8 @@ export const wardResultsJob: Job = {
         continue;
       }
       if (!dry) await ctx.setState(`ward-results:${id}`, c);
-      else if (nation === "Scotland") for (const w of c.wards.filter((x) => !x.votesFrom)) ctx.log(`${id}: ${w.ward} (${c.codes[w.ward] ?? "no code"}) has no votes: ${w.candidates.length} candidates against ${scottish.get(c.codes[w.ward] ?? "")?.first.size ?? "none"}`);
-      if (nation === "Scotland") ctx.count("Scottish wards with a final stage", c.wards.filter((w) => w.finalStage).length);
+      else if (nation === "Scotland") for (const w of c.wards.filter((x) => !x.votesFrom)) ctx.log(`${id}: ${w.ward} has no votes; candidates ${w.candidates.map((x) => `${x.id} ${x.name}${scottish.has(x.id ?? "") ? "" : " (not in the file)"}`).join(", ")}`);
+      if (nation === "Scotland") ctx.count("Scottish wards with a deciding stage", c.wards.filter((w) => w.decidingStage).length);
       wards += c.wards.length;
       fresh += c.newWards.length;
       ctx.count("councils");
