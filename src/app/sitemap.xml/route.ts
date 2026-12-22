@@ -1,13 +1,11 @@
-import { applicationSitemapCount } from "@/data/sitemap";
-import { APPLICATIONS_SITEMAP, councilSitemapIds, PAGES_SITEMAP, sitemapUrl } from "@/lib/sitemap";
+import { councilSitemapIds, PAGES_SITEMAP, sitemapUrl } from "@/lib/sitemap";
 
 /**
  * The sitemap index robots.txt points to. It lists the sitemaps app/sitemaps
  * writes, so search engines can submit one address and find every page.
  */
-export async function GET(): Promise<Response> {
-  const applications = await applicationSitemapCount();
-  const ids = [PAGES_SITEMAP, ...councilSitemapIds(), ...Array.from({ length: applications }, (_, i) => `${APPLICATIONS_SITEMAP}${i}`)];
+export function GET(): Response {
+  const ids = [PAGES_SITEMAP, ...councilSitemapIds()];
   const body = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',

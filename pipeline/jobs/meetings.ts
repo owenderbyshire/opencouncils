@@ -28,15 +28,17 @@ import {
   documents,
   meetings,
 } from "../../src/db/schema";
+import { REMOVED_STATUS } from "../../src/lib/meeting-status";
 import { webServiceUrl } from "../../src/lib/official-urls";
 import { councilsFor } from "../lib/councils";
 import { fetchBytes, fetchText } from "../lib/http";
-import { PartialFailure, type Job } from "../lib/job";
+import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { eachCouncil } from "../lib/each-council";
 import { pdfText } from "../lib/pdf";
 import { addDays, argNumber, argString, dateWindows, mapLimit, sha1, today } from "../lib/util";
 import {
   attendanceStatus,
+  isDeletedMeeting,
   isoToUk,
   isProceduralItem,
   parseMeeting,
@@ -91,7 +93,8 @@ export const meetingsJob: Job = {
             failures++;
             return;
           }
-          for (const m of parseMeetings(r.text)) {
+          const listed = parseMeetings(r.text);
+          for (const m of listed) {
             const cancelled = /cancel|postpon/i.test(m.status);
             await ctx.db
               .insert(meetings)
@@ -110,12 +113,51 @@ export const meetingsJob: Job = {
               });
             ctx.count(cancelled ? "cancelled" : "meetings");
           }
+          await removeDeleted(ctx, council, c.id, w, listed.map((m) => m.meetingId));
         },
       );
     });
     if (failures > requests / 4) throw new PartialFailure(`${failures} of ${requests} calendars could not be fetched`);
   },
 };
+
+/** Marks a meeting the council has deleted. A meeting whose minutes we hold is left as it is: it happened, and its record stays. */
+async function markRemoved(ctx: JobContext, councilId: string, id: number): Promise<void> {
+  const marked = await ctx.db
+    .update(meetings)
+    .set({ status: REMOVED_STATUS, cancelled: true })
+    .where(and(eq(meetings.councilId, councilId), eq(meetings.id, id), eq(meetings.minutesPublished, false), eq(meetings.decisionsPublished, false)))
+    .returning({ id: meetings.id });
+  if (marked.length) ctx.count("removedByCouncil");
+}
+
+/**
+ * Meetings we hold that the calendar no longer lists. A gap in the calendar
+ * proves nothing, so each is asked for by its own number and marked only when
+ * the council's service says it is deleted.
+ */
+async function removeDeleted(ctx: JobContext, council: { id: string; moderngovBase: string }, committeeId: number, [from, to]: [string, string], listed: number[]): Promise<void> {
+  const held = await ctx.db
+    .select({ id: meetings.id })
+    .from(meetings)
+    .where(
+      and(
+        eq(meetings.councilId, council.id),
+        eq(meetings.committeeId, committeeId),
+        eq(meetings.cancelled, false),
+        eq(meetings.minutesPublished, false),
+        gte(meetings.date, from),
+        lte(meetings.date, to),
+        listed.length ? notInArray(meetings.id, listed) : undefined,
+      ),
+    )
+    .orderBy(meetings.date);
+  for (const { id } of held) {
+    const r = await fetchText(webServiceUrl(council.moderngovBase, "GetMeeting", { lMeetingId: id }), { accept: "text/xml" });
+    if (r.ok && isDeletedMeeting(r.text, id)) await markRemoved(ctx, council.id, id);
+    else ctx.count("notInCalendar");
+  }
+}
 
 /** Longest stretch of one document's text kept for summaries. */
 const MAX_DOC_CHARS = 60_000;
@@ -183,6 +225,10 @@ export const meetingDetailsJob: Job = {
         const hash = sha1(r.text);
         if (hash === row.hash && !ctx.args.force) {
           ctx.count("unchanged");
+          return;
+        }
+        if (isDeletedMeeting(r.text, row.id)) {
+          await markRemoved(ctx, council.id, row.id);
           return;
         }
         const m = parseMeeting(r.text);

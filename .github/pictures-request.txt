@@ -1,9 +1,5 @@
-# After pull request 45 went live: councils brought back, and the line saying when records were last read
+# Before the sitemap change: is the planning topic page reachable, and Edinburgh's repeated meetings
 https://www.opencouncils.com
-/hillingdon
-/stratford-on-avon
-/solihull
-/oldham
-/rushcliffe
-/api/v1/councils
-/sitemaps/sitemap/pages.xml
+/topics/planning
+/topics/housing
+/city-of-edinburgh

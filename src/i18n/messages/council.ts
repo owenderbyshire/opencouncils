@@ -102,6 +102,7 @@ export const councilMessages = defineMessages({
       location: "Where",
       time: "Time",
       cancelledNote: "This meeting was cancelled or postponed.",
+      removedNote: "The council has taken this meeting out of its calendar. It may have been moved to another date or entered again.",
     },
     declarationKinds: {
       personal: "Personal interest",
@@ -289,6 +290,7 @@ export const councilMessages = defineMessages({
       location: "Ble",
       time: "Amser",
       cancelledNote: "Cafodd y cyfarfod hwn ei ganslo neu ei ohirio.",
+      removedNote: "Mae'r cyngor wedi tynnu'r cyfarfod hwn o'i galendr. Efallai ei fod wedi'i symud i ddyddiad arall neu wedi'i nodi eto.",
     },
     declarationKinds: {
       personal: "Buddiant personol",

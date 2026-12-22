@@ -5,6 +5,7 @@ import type { MeetingSummaryContent } from "@/lib/summary";
 import { ukToday } from "@/i18n/format";
 import { isNotAMeeting } from "@/lib/agenda";
 import { addDays } from "@/lib/forward-plan";
+import { REMOVED_STATUS } from "@/lib/meeting-status";
 import { offsetFor, one, PAGE_SIZE, rows, sql } from "./db";
 
 /**
@@ -30,6 +31,8 @@ export interface MeetingRow {
   date: string;
   startTime: string | null;
   cancelled: boolean;
+  /** The council has deleted it from its own calendar. */
+  removed: boolean;
   minutesPublished: boolean;
   committeeId: number;
   committeeEn: string;
@@ -58,7 +61,7 @@ const meetingColumns = (today: string) => sql`
 `;
 
 const MEETING_COLUMNS = sql`
-  m.council_id as "councilId", m.id, m.date::text as date, m.start_time as "startTime", m.cancelled,
+  m.council_id as "councilId", m.id, m.date::text as date, m.start_time as "startTime", m.cancelled, (m.status is not distinct from ${REMOVED_STATUS}) as removed,
   m.minutes_published as "minutesPublished", c.id as "committeeId", c.name_en as "committeeEn",
   c.name_cy as "committeeCy", c.kind,
   s.content->>'overviewEn' as "overviewEn", s.content->>'overviewCy' as "overviewCy",
@@ -157,6 +160,7 @@ export async function listMeetings(
     m.council_id = ${councilId}
     ${opts.kind ? sql`and c.kind = ${opts.kind}` : sql``}
     ${opts.committeeId ? sql`and m.committee_id = ${opts.committeeId}` : sql``}
+    and m.status is distinct from ${REMOVED_STATUS}
     ${opts.hideCancelled ? sql`and not m.cancelled` : sql``}
     ${opts.when === "upcoming" ? sql`and m.date >= ${today}` : sql`and m.date < ${today}`}
   `;

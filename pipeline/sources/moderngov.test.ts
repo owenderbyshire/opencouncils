@@ -11,6 +11,7 @@ import {
   committeeKind,
   committeeRole,
   isDeclarationsItem,
+  isDeletedMeeting,
   isProceduralItem,
   parseCommittees,
   parseCommitteesByUser,
@@ -88,6 +89,23 @@ describe("parseMeeting", () => {
   it("keeps documents with their URLs", () => {
     const docs = m.items.flatMap((i) => i.documents);
     for (const d of docs) expect(d.url).toMatch(/^https:\/\//);
+  });
+});
+
+describe("isDeletedMeeting", () => {
+  // Edinburgh's reply for a meeting it had deleted, 22 December 2026.
+  const deleted = fixture("mg-meeting-deleted-8118.xml");
+
+  it("knows a meeting the council has deleted", () => {
+    expect(isDeletedMeeting(deleted, 8118)).toBe(true);
+    expect(parseMeeting(deleted)).toBeNull();
+  });
+
+  it("does not take another meeting's reply, a live meeting or an error for a deleted one", () => {
+    expect(isDeletedMeeting(deleted, 8439)).toBe(false);
+    expect(isDeletedMeeting(fixture("mg-meeting-16304.xml"), 16304)).toBe(false);
+    expect(isDeletedMeeting("<html><body>Error</body></html>", 8118)).toBe(false);
+    expect(isDeletedMeeting("", 8118)).toBe(false);
   });
 });
 
