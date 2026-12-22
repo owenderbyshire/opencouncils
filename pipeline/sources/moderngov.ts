@@ -395,6 +395,16 @@ export function parseMeeting(xml: string): MeetingDetail | null {
 }
 
 /**
+ * Whether the reply to GetMeeting for `meetingId` says the council has deleted
+ * the meeting. ModernGov then answers with meeting 0 and the status "Deleted",
+ * and names the meeting asked for only in agendaid (Edinburgh, 22 December 2026).
+ */
+export function isDeletedMeeting(xml: string, meetingId: number): boolean {
+  const m = parser.parse(xml)?.meeting;
+  return Boolean(m) && !int(m.meetingid) && int(m.agendaid) === meetingId && /^deleted\b/i.test(str(m.meetingstatus).trim());
+}
+
+/**
  * Normalises ModernGov attendance wording to a small, stable vocabulary.
  *
  * - "Present, as expected" (and ", virtual") → present

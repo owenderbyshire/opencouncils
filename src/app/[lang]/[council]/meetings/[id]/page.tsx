@@ -128,7 +128,7 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
             </>
           ) : null}
         </dl>
-        {m.cancelled ? <p className="mt-4 font-semibold">{t.meeting.cancelledNote}</p> : null}
+        {m.cancelled ? <p className="mt-4 font-semibold">{m.removed ? t.meeting.removedNote : t.meeting.cancelledNote}</p> : null}
       </PageHeader>
 
       <Section

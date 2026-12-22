@@ -14,15 +14,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { CY_ORIGIN } from "@/i18n/config";
 import { rememberFirstSource } from "@/lib/remember-source";
+import { WALES_ONLY } from "@/lib/wales-only";
 
 const CY_HOST = CY_ORIGIN ? new URL(CY_ORIGIN).host : null;
-/**
- * Sections copied from opencouncil.wales that only make sense for Wales
- * (planning, LDPs, consultations, StatsWales performance, 2027 Welsh
- * elections, and the one-decision tables under /compare, which hold only Welsh
- * councils). Their pages stay in the code, unrouted.
- */
-const WALES_ONLY = /^\/(planning|consultations|performance|issues)(\/|$)|^\/elections\/|^\/compare\/[^/]+|^\/[a-z0-9-]+\/(planning|performance|money|area|issues)(\/|$)/;
 
 export function proxy(req: NextRequest): NextResponse {
   const res = route(req);

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<meeting>
+  <meetingid>0</meetingid>
+  <meetingdate>
+  </meetingdate>
+  <meetingstatus>Deleted</meetingstatus>
+  <isdisplayallowed>False</isdisplayallowed>
+  <meetingtime>
+  </meetingtime>
+  <meetingactualstarttime>
+  </meetingactualstarttime>
+  <meetingplannedfinishtime>
+  </meetingplannedfinishtime>
+  <meetingactualfinishtime>
+  </meetingactualfinishtime>
+  <meetinglocation>
+  </meetinglocation>
+  <iswebcast>True</iswebcast>
+  <agendaid>8118</agendaid>
+  <agendapublished>False</agendapublished>
+  <decisionpublished>False</decisionpublished>
+  <minutepublished>False</minutepublished>
+  <meetingroom>
+    <roomtitle>
+    </roomtitle>
+    <roomdisplaytitle>
+    </roomdisplaytitle>
+    <bookingfromdate>
+    </bookingfromdate>
+    <bookingtodate>
+    </bookingtodate>
+    <bookedbytitle>
+    </bookedbytitle>
+    <bookingcomment>
+    </bookingcomment>
+    <directionstext>
+    </directionstext>
+    <displaylocationtitle>
+    </displaylocationtitle>
+    <addresssummary>
+    </addresssummary>
+  </meetingroom>
+  <agendaitems>
+  </agendaitems>
+</meeting>

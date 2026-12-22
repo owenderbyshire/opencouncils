@@ -1,4 +1,5 @@
 import "server-only";
+import { REMOVED_STATUS } from "@/lib/meeting-status";
 import { cacheLife, cacheTag } from "next/cache";
 import { ukToday } from "@/i18n/format";
 import { withoutPastWatch, type CouncilBriefContent } from "@/lib/council-brief";
@@ -37,7 +38,7 @@ export async function apiMeetings(council: string, from: string | null, to: stri
   cacheTag("meetings");
   const f = dateOr(from, "2000-01-01");
   const t = dateOr(to, "2100-01-01");
-  const where = sql`m.council_id = ${council} and m.date between ${f}::date and ${t}::date`;
+  const where = sql`m.council_id = ${council} and m.date between ${f}::date and ${t}::date and m.status is distinct from ${REMOVED_STATUS}`;
   const [list, n] = await Promise.all([
     rows<Row>(sql`
       select m.id, m.date::text as date, m.start_time as "startTime", c.id as "committeeId", c.name_en as "committee", c.name_cy as "committeeCy",
@@ -67,7 +68,7 @@ export async function apiMeeting(council: string, id: number): Promise<Row | nul
       coalesce((select json_agg(json_build_object('councillorId', a.councillor_id, 'status', a.status, 'role', a.role))
         from attendance a where a.council_id = m.council_id and a.meeting_id = m.id), '[]'::json) as attendance
     from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
-    where m.council_id = ${council} and m.id = ${id}`);
+    where m.council_id = ${council} and m.id = ${id} and m.status is distinct from ${REMOVED_STATUS}`);
   return m;
 }
 
@@ -100,7 +101,7 @@ export async function apiMeetingsExport(council: string | null, from: string | n
   const live = council ? [council] : LIVE_COUNCILS.map((c) => c.id);
   const cursor = parseCursor(after);
   const since = changedMoment(changedSince);
-  const where = sql`m.council_id in ${live} and m.date between ${f}::date and ${t}::date ${
+  const where = sql`m.council_id in ${live} and m.date between ${f}::date and ${t}::date and m.status is distinct from ${REMOVED_STATUS} ${
     since
       ? sql`and (m.detail_fetched_at >= ${since}::timestamptz
           or m.date >= (${since}::timestamptz at time zone 'Europe/London')::date - ${CALENDAR_DAYS}::int
