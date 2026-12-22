@@ -1,6 +1,9 @@
-# Edinburgh's calendar before the change
-https://www.opencouncils.com
-/city-of-edinburgh/meetings
-/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
-/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
-/search?q=oldham+park
+# Atlas, just after it opened (Owen: look at real pictures of the live page, at desktop and phone width)
+https://atlas.edau.uk
+/
+/commitments/wales
+/commitments/scotland
+/commitments/wales/1-2-4
+/commitments/wales/3-9-3
+/commitments/northern-ireland/1-3
+/ -> /commitments/subject/
