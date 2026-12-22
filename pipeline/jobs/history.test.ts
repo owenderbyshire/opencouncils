@@ -1,39 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { ACTIVE_COUNCILS } from "../../data/curated/councils";
 import { historyReadBefore, noReportsKey } from "../lib/history-marks";
 import { PartialFailure, type JobContext } from "../lib/job";
-import { PIPELINE_RELAY_HOSTS } from "../../src/lib/relay-hosts";
-import { ASIDE_KEY, HISTORY_AT_ONCE, HISTORY_FROM, HISTORY_GRACE_MINUTES, HISTORY_TRIES, HISTORY_MINUTES, nextRelayWindow, nextWindow, runHistory, throughRelay, WINDOW_DAYS, type HistoryDeps, type WindowResult } from "./history";
+import { ASIDE_KEY, HISTORY_AT_ONCE, HISTORY_FROM, HISTORY_GRACE_MINUTES, HISTORY_TRIES, HISTORY_MINUTES, nextWindow, runHistory, WINDOW_DAYS, type HistoryDeps, type WindowResult } from "./history";
 
-describe("a relayed council's history, a quarter at a time", () => {
-  it("reads the quarter before the earliest date read, and stops at HISTORY_FROM", () => {
-    expect(nextRelayWindow("2026-10-11")).toEqual({ from: "2026-07-11", to: "2026-10-10" });
-    expect(nextRelayWindow("2022-01-15")).toEqual({ from: HISTORY_FROM, to: "2022-01-14" });
-    expect(nextRelayWindow(HISTORY_FROM)).toBeNull();
-    expect(nextRelayWindow("2021-06-01")).toBeNull();
-  });
-
-  it("knows which councils go through the relay", () => {
-    const caerphilly = ACTIVE_COUNCILS.find((c) => c.id === "caerphilly");
-    expect(caerphilly && throughRelay(caerphilly)).toBe(true);
-    // Anglesey's firewall refuses outright, so the relay is not used for it.
-    const anglesey = ACTIVE_COUNCILS.find((c) => c.id === "anglesey");
-    expect(anglesey && throughRelay(anglesey)).toBe(false);
-    expect(throughRelay({ moderngovBase: "https://cardiff.moderngov.co.uk" })).toBe(false);
-    expect(throughRelay({ moderngovBase: null })).toBe(false);
-    expect(throughRelay({ moderngovBase: "not a url" })).toBe(false);
-  });
-
-  it("takes about five years in twenty quarters", () => {
-    let reached = "2026-10-11";
-    let runs = 0;
-    for (let w = nextRelayWindow(reached); w; w = nextRelayWindow(reached)) {
-      reached = w.from;
-      runs++;
-    }
-    expect(reached).toBe(HISTORY_FROM);
-    expect(runs).toBeGreaterThanOrEqual(19);
-    expect(runs).toBeLessThanOrEqual(21);
+describe("the next window of history", () => {
+  it("reads the stretch before the earliest date read, and stops at HISTORY_FROM", () => {
+    expect(nextWindow("2026-10-11", 92)).toEqual({ from: "2026-07-11", to: "2026-10-10" });
+    expect(nextWindow("2022-01-15", 92)).toEqual({ from: HISTORY_FROM, to: "2022-01-14" });
+    expect(nextWindow(HISTORY_FROM, 92)).toBeNull();
+    expect(nextWindow("2021-06-01", 92)).toBeNull();
   });
 });
 
@@ -80,7 +55,6 @@ function setUp(councils: HistoryDeps["councils"], opts: { held?: string[]; earli
   return { ctx, deps, state, logs, warnings, stats, reads, most: () => most };
 }
 
-const relayHost = [...PIPELINE_RELAY_HOSTS][0];
 const plain = (id: string) => ({ id, moderngovBase: `https://${id}.moderngov.co.uk` });
 
 describe("the history run", () => {
@@ -137,17 +111,6 @@ describe("the history run", () => {
     t.ctx.args.minutes = "30";
     await runHistory(t.ctx, t.deps);
     expect(t.reads.length).toBe(1);
-  });
-
-  it("gives every relayed council one quarter a run, and reads the other councils in the same run", async () => {
-    const relayed = [{ id: "r1", moderngovBase: `https://${relayHost}` }, { id: "r2", moderngovBase: `https://${relayHost}` }];
-    const t = setUp([...relayed, plain("leeds")], { earliest: { r1: "2026-10-27", r2: "2026-10-27", leeds: "2026-10-27" } });
-    await runHistory(t.ctx, t.deps);
-    expect(t.reads.filter((r) => r.council === "r1")).toEqual([{ council: "r1", from: "2026-07-27", to: "2026-10-26" }]);
-    expect(t.reads.filter((r) => r.council === "r2")).toHaveLength(1);
-    expect(t.reads.filter((r) => r.council === "leeds")).toHaveLength(5);
-    // A relayed council carries on from the place it had before this change (the same key).
-    expect(t.state.get("history-relay-r1")).toBe("2026-07-27");
   });
 
   it("leaves a council whose history is held alone", async () => {
@@ -208,9 +171,8 @@ describe("the history run", () => {
   });
 
   it("never counts a council with no committees held as read, forgets what an earlier run recorded, and sets it aside", async () => {
-    const relayed = { id: "empty", moderngovBase: `https://${relayHost}` };
-    const t = setUp([relayed, plain("none"), plain("leeds")], { noCommittees: ["empty", "none"], earliest: { leeds: "2026-10-27" } });
-    // An earlier run "read" the relayed council's quarters with no committee to ask about, down to the start.
+    const t = setUp([plain("empty"), plain("none"), plain("leeds")], { noCommittees: ["empty", "none"], earliest: { leeds: "2026-10-27" } });
+    // An earlier run "read" the empty council's windows with no committee to ask about, down to the start.
     t.state.set("history-relay-empty", HISTORY_FROM);
     for (let run = 0; run < HISTORY_TRIES; run++) await expect(runHistory(t.ctx, t.deps)).rejects.toThrow(/no committees held/);
     expect(t.reads.every((r) => r.council === "leeds")).toBe(true);

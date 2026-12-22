@@ -202,7 +202,8 @@
   "tendring",
   "adur",
   "worthing",
-  "south-norfolk"
+  "south-norfolk",
+  "brighton-and-hove"
  ],
  "councils": {
   "aberdeen-city": {
@@ -474,12 +475,11 @@
    "checked": "2026-12-21"
   },
   "brighton-and-hove": {
-   "platform": "other",
+   "platform": "moderngov",
    "base": "https://democracy.brighton-hove.gov.uk",
    "website": "https://www.brighton-hove.gov.uk",
-   "feedOk": false,
-   "checked": "2026-12-21",
-   "note": "democracy site, system not recognised"
+   "feedOk": true,
+   "checked": "2026-12-22"
   },
   "broadland": {
    "platform": "moderngov",
@@ -2810,11 +2810,5 @@
    "feedOk": false,
    "checked": "2026-12-21"
   }
- },
- "waitingForRelay": [
-  "camden",
-  "brighton-and-hove",
-  "wandsworth",
-  "bolsover"
- ]
+ }
 }

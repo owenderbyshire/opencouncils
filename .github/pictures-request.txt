@@ -1,6 +1,10 @@
-# Edinburgh's calendar before the change
+# After pull request 46, and the four Welsh councils reached through the website until now
 https://www.opencouncils.com
 /city-of-edinburgh/meetings
+/topics/planning
+/caerphilly
+/wrexham
+/brighton-and-hove
+/councils/brighton-and-hove
 /api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
-/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
-/search?q=oldham+park
+/sitemap.xml

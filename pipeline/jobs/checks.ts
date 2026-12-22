@@ -114,7 +114,7 @@ export const checksJob: Job = {
     const unread = await ctx.db.execute<{ council: string; source: string; last: string; outcome: string }>(sql`
       select council_id as council, source, (read_at at time zone 'Europe/London')::date::text as last, outcome
       from source_reads r where read_at is not null and read_at < now() - interval '4 days'
-        -- Only active councils: one switched off while it waits for the relay (Brighton and Hove, November 2026)
+        -- Only active councils: one that has been switched off
         -- keeps its old rows, which would warn for ever.
         and r.council_id = any(string_to_array(${ACTIVE_COUNCILS.map((c) => c.id).join(",")}, ','))
         -- A council run by committees (Belfast, Sheffield) has no Cabinet or forward plan: its pages read empty every
@@ -154,7 +154,7 @@ export const checksJob: Job = {
     for (const p of problems) ctx.warn(p);
     if (unexpected.length)
       throw new Error(
-        `No meetings in the last ${days} days for ${unexpected.map((q) => `${q.council} (last ${q.last ?? "never"})`).join(", ")}: check each council's ModernGov address and the relay${problems.length ? `; also ${problems.length} figure problems` : ""}`,
+        `No meetings in the last ${days} days for ${unexpected.map((q) => `${q.council} (last ${q.last ?? "never"})`).join(", ")}: check each council's ModernGov address, and whether its site still answers us (refusal-report)${problems.length ? `; also ${problems.length} figure problems` : ""}`,
       );
     if (problems.length) throw new PartialFailure(`Figure checks found ${problems.length} problems: ${problems.slice(0, 5).join("; ")}`);
   },

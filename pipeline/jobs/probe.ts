@@ -8,7 +8,7 @@
  */
 import { ACTIVE_COUNCILS } from "../../data/curated/councils";
 import { DATAMAP_WFS } from "../sources/datamap";
-import { fetchBytes, fetchText, relayCheck } from "../lib/http";
+import { fetchBytes, fetchText } from "../lib/http";
 import { pdfText } from "../lib/pdf";
 import { sql } from "drizzle-orm";
 import type { Job } from "../lib/job";
@@ -53,8 +53,7 @@ export const probeJob: Job = {
     for (const d of docs) {
       const b = await fetchBytes(d.url);
       const pdf = b.ok && b.bytes[0] === 0x25 && b.bytes[1] === 0x50;
-      const relayed = b.ok ? "" : ` (relay: ${await relayCheck(d.url)})`;
-      outcome[d.councilId] = `${outcome[d.councilId] ? `${outcome[d.councilId]}; ` : ""}${b.ok ? (pdf ? "pdf" : "not pdf") : b.error.slice(0, 60)}${relayed}`;
+      outcome[d.councilId] = `${outcome[d.councilId] ? `${outcome[d.councilId]}; ` : ""}${b.ok ? (pdf ? "pdf" : "not pdf") : b.error.slice(0, 60)}`;
     }
     for (const [id, v] of Object.entries(outcome)) ctx.stats[`doc ${id}`] = v;
     for (const d of docs) if (!/^pdf; pdf$/.test(outcome[d.councilId] ?? "")) ctx.stats[`docurl ${d.councilId}`] = d.url;

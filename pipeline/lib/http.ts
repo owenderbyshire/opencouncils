@@ -2,6 +2,7 @@
  * Polite HTTP client for the pipeline.
  *
  * - Identifies itself honestly with a User-Agent that links to the data page.
+ * - Asks every site directly. A site that refuses us is never read another way (Owen, 22 December 2026).
  * - Limits concurrency and spaces requests per host so we never hammer the
  *   councils' servers.
  * - Retries transient failures (network errors, 429, 5xx) with backoff.
@@ -15,7 +16,6 @@ import { createHash } from "node:crypto";
 import { appendFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { ACTIVE_COUNCILS } from "../../data/curated/councils";
-import { PIPELINE_RELAY_HOSTS, RELAY_HOSTS as RELAY_HOSTS_ALL, RELAY_NEVER } from "../../src/lib/relay-hosts";
 
 export const USER_AGENT =
   process.env.PIPELINE_USER_AGENT ??
@@ -119,88 +119,15 @@ function storeCookies(host: string, res: Response) {
 }
 
 /**
- * Some council sites refuse GitHub's machines (src/lib/relay-hosts.ts). Those
- * requests go through the website's relay, which runs in London, when the
- * pipeline knows where the website is.
- */
-const RELAY = process.env.PIPELINE_RELAY !== "0" && process.env.SITE_URL && process.env.REVALIDATE_SECRET ? `${process.env.SITE_URL.replace(/\/$/, "")}/api/relay` : null;
-
-function relayFor(host: string): boolean {
-  return RELAY !== null && PIPELINE_RELAY_HOSTS.has(host) && !(host in RELAY_NEVER);
-}
-
-/**
- * A relayed site's robots.txt is read through the relay first, once per run, and nothing else is relayed to the
- * site unless it allows the path. A robots.txt that cannot be read, or that closes the path, stops the request.
- */
-const relayRobots = new Map<string, Promise<import("./robots").RobotsRules>>();
-
-async function relayMayRead(url: string): Promise<void> {
-  const u = new URL(url);
-  if (u.pathname === "/robots.txt") return;
-  let rules = relayRobots.get(u.origin);
-  if (!rules) {
-    rules = (async () => {
-      const { rulesFromReply } = await import("./robots");
-      try {
-        const res = await viaRelay(`${u.origin}/robots.txt`, { headers: { "User-Agent": USER_AGENT, Accept: "text/plain,*/*;q=0.5" }, signal: AbortSignal.timeout(30_000) });
-        return rulesFromReply(res.ok ? { ok: true, text: await res.text() } : { ok: false, status: res.status });
-      } catch {
-        return rulesFromReply({ ok: false, status: null });
-      }
-    })();
-    relayRobots.set(u.origin, rules);
-  }
-  const r = await rules;
-  if (r.unknown) throw new Error(`not read: ${u.host}'s robots.txt could not be read through the relay, so its pages are left alone`);
-  if (!r.allows(`${u.pathname}${u.search}`)) throw new Error(`not read: ${u.host}'s robots.txt closes ${u.pathname}`);
-}
-
-/** Same shape as fetch: the council's reply, rebuilt from the relay's. */
-async function viaRelay(url: string, init: RequestInit): Promise<Response> {
-  const res = await fetch(RELAY!, {
-    method: "POST",
-    signal: init.signal,
-    headers: { "content-type": "application/json", authorization: `Bearer ${process.env.REVALIDATE_SECRET}` },
-    body: JSON.stringify({ url, method: init.method ?? "GET", body: typeof init.body === "string" ? init.body : null, headers: init.headers }),
-  });
-  if (res.status !== 200 || !res.headers.get("x-relay-status")) {
-    const why = await res.text().catch(() => "");
-    throw new Error(`relay refused (${res.status}): ${why.slice(0, 200)}`);
-  }
-  const headers = new Headers({ "content-type": res.headers.get("content-type") ?? "" });
-  const location = res.headers.get("x-relay-location");
-  if (location) headers.set("location", location);
-  for (const c of JSON.parse(res.headers.get("x-relay-set-cookie") ?? "[]") as string[]) headers.append("set-cookie", c);
-  const status = Number(res.headers.get("x-relay-status"));
-  // Response can't carry a body with these statuses.
-  const empty = status === 204 || status === 304 || (status >= 300 && status < 400);
-  if (empty) await res.body?.cancel();
-  return new Response(empty ? null : res.body, { status, headers });
-}
-
-/** For the probe: what a URL returns when fetched through the relay, if the relay will fetch it. */
-export async function relayCheck(url: string): Promise<string> {
-  if (!RELAY) return "no relay";
-  try {
-    const res = await viaRelay(preferHttps(url), { headers: { "User-Agent": USER_AGENT, Accept: "*/*" }, signal: AbortSignal.timeout(60_000) });
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    return `HTTP ${res.status}${bytes[0] === 0x25 && bytes[1] === 0x50 ? " pdf" : ""}`;
-  } catch (e) {
-    return (e as Error).message.slice(0, 80);
-  }
-}
-
-/**
  * Council ModernGov sites serve everything over HTTPS, but some of their web
  * services hand back document links starting http://, which can redirect in a
  * loop. Those links are read over HTTPS from the start.
  */
 const HTTPS_HOSTS = new Set(
-  [...ACTIVE_COUNCILS.flatMap((c) => [c.moderngovBase, c.welshBase]), ...RELAY_HOSTS_ALL].flatMap((u) => {
+  ACTIVE_COUNCILS.flatMap((c) => [c.moderngovBase, c.welshBase]).flatMap((u) => {
     if (!u) return [];
     try {
-      return [u.includes("://") ? new URL(u).host : u];
+      return [new URL(u).host];
     } catch {
       return [];
     }
@@ -226,8 +153,7 @@ async function fetchFollowing(
   for (let hop = 0; hop < 10; hop++) {
     const host = new URL(current).host;
     const jar = cookieJar.get(host);
-    if (relayFor(host)) await relayMayRead(current);
-    const res = await (relayFor(host) ? viaRelay : fetch)(current, {
+    const res = await fetch(current, {
       method,
       body,
       signal,
