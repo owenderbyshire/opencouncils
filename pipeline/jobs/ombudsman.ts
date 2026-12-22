@@ -1,7 +1,8 @@
 /**
  * Complaints about each English council that reached the Local Government and Social Care Ombudsman
- * (pipeline/sources/ombudsman.ts), kept as one `pipeline_state` entry, "ombudsman". The figures come out once a year, so
- * each council's page is read about once a month. A page that fails, names another council or has figures that do not
+ * (pipeline/sources/ombudsman.ts), kept as one `pipeline_state` entry, "ombudsman". Out of the
+ * nightly run: the site turned our reader away on 22 December 2026, so run it only once the ombudsman agrees. Each
+ * council's page is then read at most once a month, as the figures come out once a year. A page that fails, names another council or has figures that do not
  * add up keeps what was held.
  *
  *   pnpm pipeline ombudsman [--force] [--limit 20]

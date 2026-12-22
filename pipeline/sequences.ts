@@ -19,7 +19,6 @@ export const DAILY_SEQUENCE = [
   "ward-results",
   "regulators",
   "council-tax",
-  "ombudsman",
   "summaries",
   "index",
   "watchdogs",
