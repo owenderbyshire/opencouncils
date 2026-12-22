@@ -1,0 +1,6 @@
+404 https://www.opencouncils.com/topics/planning -> opencouncils_com__topics_planning-desktop.jpg (1018px)
+404 https://www.opencouncils.com/topics/planning -> opencouncils_com__topics_planning-phone.jpg (1513px)
+200 https://www.opencouncils.com/topics/housing -> opencouncils_com__topics_housing-desktop.jpg (9000px)
+200 https://www.opencouncils.com/topics/housing -> opencouncils_com__topics_housing-phone.jpg (9000px)
+200 https://www.opencouncils.com/city-of-edinburgh -> opencouncils_com__city_of_edinburgh-desktop.jpg (6403px)
+200 https://www.opencouncils.com/city-of-edinburgh -> opencouncils_com__city_of_edinburgh-phone.jpg (9000px)
