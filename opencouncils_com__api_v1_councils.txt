@@ -1,0 +1,2192 @@
+https://www.opencouncils.com/api/v1/councils
+
+{
+ "licence": "Open Government Licence v3.0 (council records); summaries by OpenCouncils, free to reuse with attribution; planning applications (collected by UK PlanIt): All rights reserved, as no licence is stated",
+ "source": "https://opencouncils.com",
+ "total": 218,
+ "page": 1,
+ "pageSize": 218,
+ "next": null,
+ "rows": [
+  {
+   "id": "aberdeenshire",
+   "name": "Aberdeenshire Council",
+   "nameCy": "Aberdeenshire Council",
+   "nation": "Scotland",
+   "gss": "S12000034",
+   "website": "https://www.aberdeenshire.gov.uk",
+   "records": "https://aberdeenshire.moderngov.co.uk",
+   "page": "https://opencouncils.com/aberdeenshire"
+  },
+  {
+   "id": "adur",
+   "name": "Adur District Council",
+   "nameCy": "Adur District Council",
+   "nation": "England",
+   "gss": "E07000223",
+   "website": "https://www.adur-worthing.gov.uk",
+   "records": "https://democracy.adur-worthing.gov.uk",
+   "page": "https://opencouncils.com/adur"
+  },
+  {
+   "id": "argyll-and-bute",
+   "name": "Argyll and Bute Council",
+   "nameCy": "Argyll and Bute Council",
+   "nation": "Scotland",
+   "gss": "S12000035",
+   "website": "https://www.argyll-bute.gov.uk",
+   "records": "https://www.argyll-bute.gov.uk/moderngov",
+   "page": "https://opencouncils.com/argyll-and-bute"
+  },
+  {
+   "id": "arun",
+   "name": "Arun District Council",
+   "nameCy": "Arun District Council",
+   "nation": "England",
+   "gss": "E07000224",
+   "website": "http://www.arun.gov.uk",
+   "records": "https://democracy.arun.gov.uk",
+   "page": "https://opencouncils.com/arun"
+  },
+  {
+   "id": "ashfield",
+   "name": "Ashfield District Council",
+   "nameCy": "Ashfield District Council",
+   "nation": "England",
+   "gss": "E07000170",
+   "website": "https://www.ashfield.gov.uk",
+   "records": "https://democracy.ashfield.gov.uk",
+   "page": "https://opencouncils.com/ashfield"
+  },
+  {
+   "id": "ashford",
+   "name": "Ashford Borough Council",
+   "nameCy": "Ashford Borough Council",
+   "nation": "England",
+   "gss": "E07000105",
+   "website": "https://www.ashford.gov.uk",
+   "records": "https://ashford.moderngov.co.uk",
+   "page": "https://opencouncils.com/ashford"
+  },
+  {
+   "id": "barnet",
+   "name": "London Borough of Barnet",
+   "nameCy": "London Borough of Barnet",
+   "nation": "England",
+   "gss": "E09000003",
+   "website": "https://www.barnet.gov.uk",
+   "records": "https://barnet.moderngov.co.uk",
+   "page": "https://opencouncils.com/barnet"
+  },
+  {
+   "id": "basingstoke-and-deane",
+   "name": "Basingstoke and Deane Borough Council",
+   "nameCy": "Basingstoke and Deane Borough Council",
+   "nation": "England",
+   "gss": "E07000084",
+   "website": "https://www.basingstoke.gov.uk",
+   "records": "https://democracy.basingstoke.gov.uk",
+   "page": "https://opencouncils.com/basingstoke-and-deane"
+  },
+  {
+   "id": "bassetlaw",
+   "name": "Bassetlaw District Council",
+   "nameCy": "Bassetlaw District Council",
+   "nation": "England",
+   "gss": "E07000171",
+   "website": "https://www.bassetlaw.gov.uk",
+   "records": "https://bassetlaw.moderngov.co.uk",
+   "page": "https://opencouncils.com/bassetlaw"
+  },
+  {
+   "id": "bedford",
+   "name": "Bedford Borough Council",
+   "nameCy": "Bedford Borough Council",
+   "nation": "England",
+   "gss": "E06000055",
+   "website": "https://www.bedford.gov.uk",
+   "records": "https://councillorsupport.bedford.gov.uk",
+   "page": "https://opencouncils.com/bedford"
+  },
+  {
+   "id": "belfast",
+   "name": "Belfast City Council",
+   "nameCy": "Belfast City Council",
+   "nation": "Northern Ireland",
+   "gss": "N09000003",
+   "website": "https://www.belfastcity.gov.uk",
+   "records": "https://minutes.belfastcity.gov.uk",
+   "page": "https://opencouncils.com/belfast"
+  },
+  {
+   "id": "bexley",
+   "name": "London Borough of Bexley",
+   "nameCy": "London Borough of Bexley",
+   "nation": "England",
+   "gss": "E09000004",
+   "website": "https://www.bexley.gov.uk",
+   "records": "https://democracy.bexley.gov.uk",
+   "page": "https://opencouncils.com/bexley"
+  },
+  {
+   "id": "birmingham",
+   "name": "Birmingham City Council",
+   "nameCy": "Birmingham City Council",
+   "nation": "England",
+   "gss": "E08000025",
+   "website": "https://www.birmingham.gov.uk",
+   "records": "https://birmingham.cmis.uk.com/Birmingham",
+   "page": "https://opencouncils.com/birmingham"
+  },
+  {
+   "id": "blackburn-with-darwen",
+   "name": "Blackburn with Darwen Borough Council",
+   "nameCy": "Blackburn with Darwen Borough Council",
+   "nation": "England",
+   "gss": "E06000008",
+   "website": "https://www.blackburn.gov.uk",
+   "records": "https://democracy.blackburn.gov.uk",
+   "page": "https://opencouncils.com/blackburn-with-darwen"
+  },
+  {
+   "id": "blackpool",
+   "name": "Blackpool Borough Council",
+   "nameCy": "Blackpool Borough Council",
+   "nation": "England",
+   "gss": "E06000009",
+   "website": "https://www.blackpool.gov.uk/Home.aspx",
+   "records": "https://democracy.blackpool.gov.uk",
+   "page": "https://opencouncils.com/blackpool"
+  },
+  {
+   "id": "blaenau-gwent",
+   "name": "Blaenau Gwent County Borough Council",
+   "nameCy": "Cyngor Bwrdeistref Sirol Blaenau Gwent",
+   "nation": "Wales",
+   "gss": "W06000019",
+   "website": "https://www.blaenau-gwent.gov.uk",
+   "records": "https://democracy.blaenau-gwent.gov.uk",
+   "page": "https://opencouncils.com/blaenau-gwent"
+  },
+  {
+   "id": "bolton",
+   "name": "Bolton Metropolitan Borough Council",
+   "nameCy": "Bolton Metropolitan Borough Council",
+   "nation": "England",
+   "gss": "E08000001",
+   "website": "http://www.bolton.gov.uk",
+   "records": "https://bolton.moderngov.co.uk",
+   "page": "https://opencouncils.com/bolton"
+  },
+  {
+   "id": "bracknell-forest",
+   "name": "Bracknell Forest Council",
+   "nameCy": "Bracknell Forest Council",
+   "nation": "England",
+   "gss": "E06000036",
+   "website": "https://www.bracknell-forest.gov.uk",
+   "records": "https://democratic.bracknell-forest.gov.uk",
+   "page": "https://opencouncils.com/bracknell-forest"
+  },
+  {
+   "id": "bradford",
+   "name": "City of Bradford Metropolitan District Council",
+   "nameCy": "City of Bradford Metropolitan District Council",
+   "nation": "England",
+   "gss": "E08000032",
+   "website": "https://www.bradford.gov.uk",
+   "records": "https://bradford.moderngov.co.uk",
+   "page": "https://opencouncils.com/bradford"
+  },
+  {
+   "id": "brent",
+   "name": "London Borough of Brent",
+   "nameCy": "London Borough of Brent",
+   "nation": "England",
+   "gss": "E09000005",
+   "website": "https://www.brent.gov.uk",
+   "records": "https://democracy.brent.gov.uk",
+   "page": "https://opencouncils.com/brent"
+  },
+  {
+   "id": "brentwood",
+   "name": "Brentwood Borough Council",
+   "nameCy": "Brentwood Borough Council",
+   "nation": "England",
+   "gss": "E07000068",
+   "website": "http://www.brentwood.gov.uk",
+   "records": "https://brentwood.moderngov.co.uk",
+   "page": "https://opencouncils.com/brentwood"
+  },
+  {
+   "id": "bridgend",
+   "name": "Bridgend County Borough Council",
+   "nameCy": "Cyngor Bwrdeistref Sirol Pen-y-bont ar Ogwr",
+   "nation": "Wales",
+   "gss": "W06000013",
+   "website": "https://www.bridgend.gov.uk",
+   "records": "https://democratic.bridgend.gov.uk",
+   "page": "https://opencouncils.com/bridgend"
+  },
+  {
+   "id": "broadland",
+   "name": "Broadland District Council",
+   "nameCy": "Broadland District Council",
+   "nation": "England",
+   "gss": "E07000144",
+   "website": "https://www.southnorfolkandbroadland.gov.uk",
+   "records": "https://democracy.southnorfolkandbroadland.gov.uk",
+   "page": "https://opencouncils.com/broadland"
+  },
+  {
+   "id": "bromsgrove",
+   "name": "Bromsgrove District Council",
+   "nameCy": "Bromsgrove District Council",
+   "nation": "England",
+   "gss": "E07000234",
+   "website": "http://www.bromsgrove.gov.uk",
+   "records": "https://moderngovwebpublic.bromsgrove.gov.uk",
+   "page": "https://opencouncils.com/bromsgrove"
+  },
+  {
+   "id": "broxbourne",
+   "name": "Broxbourne Borough Council",
+   "nameCy": "Broxbourne Borough Council",
+   "nation": "England",
+   "gss": "E07000095",
+   "website": "https://www.broxbourne.gov.uk",
+   "records": "https://broxbourne.moderngov.co.uk",
+   "page": "https://opencouncils.com/broxbourne"
+  },
+  {
+   "id": "broxtowe",
+   "name": "Broxtowe Borough Council",
+   "nameCy": "Broxtowe Borough Council",
+   "nation": "England",
+   "gss": "E07000172",
+   "website": "https://www.broxtowe.gov.uk",
+   "records": "https://democracy.broxtowe.gov.uk",
+   "page": "https://opencouncils.com/broxtowe"
+  },
+  {
+   "id": "buckinghamshire",
+   "name": "Buckinghamshire Council",
+   "nameCy": "Buckinghamshire Council",
+   "nation": "England",
+   "gss": "E06000060",
+   "website": "",
+   "records": "https://buckinghamshire.moderngov.co.uk",
+   "page": "https://opencouncils.com/buckinghamshire"
+  },
+  {
+   "id": "burnley",
+   "name": "Burnley Borough Council",
+   "nameCy": "Burnley Borough Council",
+   "nation": "England",
+   "gss": "E07000117",
+   "website": "https://burnley.gov.uk",
+   "records": "https://burnley.moderngov.co.uk",
+   "page": "https://opencouncils.com/burnley"
+  },
+  {
+   "id": "bury",
+   "name": "Bury Metropolitan Borough Council",
+   "nameCy": "Bury Metropolitan Borough Council",
+   "nation": "England",
+   "gss": "E08000002",
+   "website": "https://www.bury.gov.uk",
+   "records": "https://councildecisions.bury.gov.uk",
+   "page": "https://opencouncils.com/bury"
+  },
+  {
+   "id": "caerphilly",
+   "name": "Caerphilly County Borough Council",
+   "nameCy": "Cyngor Bwrdeistref Sirol Caerffili",
+   "nation": "Wales",
+   "gss": "W06000018",
+   "website": "https://www.caerphilly.gov.uk",
+   "records": "https://democracy.caerphilly.gov.uk",
+   "page": "https://opencouncils.com/caerphilly"
+  },
+  {
+   "id": "calderdale",
+   "name": "Calderdale Metropolitan Borough Council",
+   "nameCy": "Calderdale Metropolitan Borough Council",
+   "nation": "England",
+   "gss": "E08000033",
+   "website": "https://www.calderdale.gov.uk",
+   "records": "https://calderdale.moderngov.co.uk",
+   "page": "https://opencouncils.com/calderdale"
+  },
+  {
+   "id": "cambridge",
+   "name": "Cambridge City Council",
+   "nameCy": "Cambridge City Council",
+   "nation": "England",
+   "gss": "E07000008",
+   "website": "https://www.cambridge.gov.uk",
+   "records": "https://democracy.cambridge.gov.uk",
+   "page": "https://opencouncils.com/cambridge"
+  },
+  {
+   "id": "cardiff",
+   "name": "Cardiff Council",
+   "nameCy": "Cyngor Caerdydd",
+   "nation": "Wales",
+   "gss": "W06000015",
+   "website": "https://www.cardiff.gov.uk",
+   "records": "https://cardiff.moderngov.co.uk",
+   "page": "https://opencouncils.com/cardiff"
+  },
+  {
+   "id": "carmarthenshire",
+   "name": "Carmarthenshire County Council",
+   "nameCy": "Cyngor Sir Gâr",
+   "nation": "Wales",
+   "gss": "W06000010",
+   "website": "https://www.carmarthenshire.gov.wales",
+   "records": "https://democracy.carmarthenshire.gov.wales",
+   "page": "https://opencouncils.com/carmarthenshire"
+  },
+  {
+   "id": "castle-point",
+   "name": "Castle Point Borough Council",
+   "nameCy": "Castle Point Borough Council",
+   "nation": "England",
+   "gss": "E07000069",
+   "website": "https://www.castlepoint.gov.uk",
+   "records": "https://castlepoint.cmis.uk.com/Castlepoint",
+   "page": "https://opencouncils.com/castle-point"
+  },
+  {
+   "id": "ceredigion",
+   "name": "Ceredigion County Council",
+   "nameCy": "Cyngor Sir Ceredigion",
+   "nation": "Wales",
+   "gss": "W06000008",
+   "website": "https://www.ceredigion.gov.uk",
+   "records": "https://council.ceredigion.gov.uk",
+   "page": "https://opencouncils.com/ceredigion"
+  },
+  {
+   "id": "charnwood",
+   "name": "Charnwood Borough Council",
+   "nameCy": "Charnwood Borough Council",
+   "nation": "England",
+   "gss": "E07000130",
+   "website": "http://www.charnwood.gov.uk",
+   "records": "https://charnwood.moderngov.co.uk",
+   "page": "https://opencouncils.com/charnwood"
+  },
+  {
+   "id": "chesterfield",
+   "name": "Chesterfield Borough Council",
+   "nameCy": "Chesterfield Borough Council",
+   "nation": "England",
+   "gss": "E07000034",
+   "website": "https://www.chesterfield.gov.uk",
+   "records": "https://chesterfield.moderngov.co.uk",
+   "page": "https://opencouncils.com/chesterfield"
+  },
+  {
+   "id": "chichester",
+   "name": "Chichester District Council",
+   "nameCy": "Chichester District Council",
+   "nation": "England",
+   "gss": "E07000225",
+   "website": "http://www.chichester.gov.uk",
+   "records": "https://chichester.moderngov.co.uk",
+   "page": "https://opencouncils.com/chichester"
+  },
+  {
+   "id": "chorley",
+   "name": "Chorley Borough Council",
+   "nameCy": "Chorley Borough Council",
+   "nation": "England",
+   "gss": "E07000118",
+   "website": "https://chorley.gov.uk",
+   "records": "https://democracy.chorley.gov.uk",
+   "page": "https://opencouncils.com/chorley"
+  },
+  {
+   "id": "city-of-bristol",
+   "name": "Bristol City Council",
+   "nameCy": "Bristol City Council",
+   "nation": "England",
+   "gss": "E06000023",
+   "website": "https://www.bristol.gov.uk",
+   "records": "https://democracy.bristol.gov.uk",
+   "page": "https://opencouncils.com/city-of-bristol"
+  },
+  {
+   "id": "city-of-edinburgh",
+   "name": "City of Edinburgh Council",
+   "nameCy": "City of Edinburgh Council",
+   "nation": "Scotland",
+   "gss": "S12000036",
+   "website": "https://www.edinburgh.gov.uk",
+   "records": "https://democracy.edinburgh.gov.uk",
+   "page": "https://opencouncils.com/city-of-edinburgh"
+  },
+  {
+   "id": "city-of-lincoln",
+   "name": "City of Lincoln Council",
+   "nameCy": "City of Lincoln Council",
+   "nation": "England",
+   "gss": "E07000138",
+   "website": "http://www.lincoln.gov.uk",
+   "records": "https://democratic.lincoln.gov.uk",
+   "page": "https://opencouncils.com/city-of-lincoln"
+  },
+  {
+   "id": "city-of-london",
+   "name": "City of London Corporation",
+   "nameCy": "City of London Corporation",
+   "nation": "England",
+   "gss": "E09000001",
+   "website": "https://www.cityoflondon.gov.uk",
+   "records": "https://democracy.cityoflondon.gov.uk",
+   "page": "https://opencouncils.com/city-of-london"
+  },
+  {
+   "id": "conwy",
+   "name": "Conwy County Borough Council",
+   "nameCy": "Cyngor Bwrdeistref Sirol Conwy",
+   "nation": "Wales",
+   "gss": "W06000003",
+   "website": "https://www.conwy.gov.uk",
+   "records": "https://modgovpub-eng.secure.conwy.gov.uk",
+   "page": "https://opencouncils.com/conwy"
+  },
+  {
+   "id": "cornwall",
+   "name": "Cornwall Council",
+   "nameCy": "Cornwall Council",
+   "nation": "England",
+   "gss": "E06000052",
+   "website": "https://www.cornwall.gov.uk",
+   "records": "https://democracy.cornwall.gov.uk",
+   "page": "https://opencouncils.com/cornwall"
+  },
+  {
+   "id": "crawley",
+   "name": "Crawley Borough Council",
+   "nameCy": "Crawley Borough Council",
+   "nation": "England",
+   "gss": "E07000226",
+   "website": "https://crawley.gov.uk",
+   "records": "https://democracy.crawley.gov.uk",
+   "page": "https://opencouncils.com/crawley"
+  },
+  {
+   "id": "croydon",
+   "name": "London Borough of Croydon",
+   "nameCy": "London Borough of Croydon",
+   "nation": "England",
+   "gss": "E09000008",
+   "website": "http://www.croydon.gov.uk",
+   "records": "https://democracy.croydon.gov.uk",
+   "page": "https://opencouncils.com/croydon"
+  },
+  {
+   "id": "cumberland",
+   "name": "Cumberland Council",
+   "nameCy": "Cumberland Council",
+   "nation": "England",
+   "gss": "E06000063",
+   "website": "",
+   "records": "https://cumberland.moderngov.co.uk",
+   "page": "https://opencouncils.com/cumberland"
+  },
+  {
+   "id": "darlington",
+   "name": "Darlington Borough Council",
+   "nameCy": "Darlington Borough Council",
+   "nation": "England",
+   "gss": "E06000005",
+   "website": "https://www.darlington.gov.uk",
+   "records": "https://democracy.darlington.gov.uk",
+   "page": "https://opencouncils.com/darlington"
+  },
+  {
+   "id": "dartford",
+   "name": "Dartford Borough Council",
+   "nameCy": "Dartford Borough Council",
+   "nation": "England",
+   "gss": "E07000107",
+   "website": "http://www.dartford.gov.uk",
+   "records": "https://dartford.moderngov.co.uk",
+   "page": "https://opencouncils.com/dartford"
+  },
+  {
+   "id": "denbighshire",
+   "name": "Denbighshire County Council",
+   "nameCy": "Cyngor Sir Ddinbych",
+   "nation": "Wales",
+   "gss": "W06000004",
+   "website": "https://www.denbighshire.gov.uk",
+   "records": "https://moderngov.denbighshire.gov.uk",
+   "page": "https://opencouncils.com/denbighshire"
+  },
+  {
+   "id": "derbyshire",
+   "name": "Derbyshire County Council",
+   "nameCy": "Derbyshire County Council",
+   "nation": "England",
+   "gss": "E10000007",
+   "website": "",
+   "records": "https://derbyshire.moderngov.co.uk",
+   "page": "https://opencouncils.com/derbyshire"
+  },
+  {
+   "id": "derbyshire-dales",
+   "name": "Derbyshire Dales District Council",
+   "nameCy": "Derbyshire Dales District Council",
+   "nation": "England",
+   "gss": "E07000035",
+   "website": "https://www.derbyshiredales.gov.uk",
+   "records": "https://democracy.derbyshiredales.gov.uk",
+   "page": "https://opencouncils.com/derbyshire-dales"
+  },
+  {
+   "id": "doncaster",
+   "name": "City of Doncaster Council",
+   "nameCy": "City of Doncaster Council",
+   "nation": "England",
+   "gss": "E08000017",
+   "website": "http://www.doncaster.gov.uk",
+   "records": "https://doncaster.moderngov.co.uk",
+   "page": "https://opencouncils.com/doncaster"
+  },
+  {
+   "id": "dover",
+   "name": "Dover District Council",
+   "nameCy": "Dover District Council",
+   "nation": "England",
+   "gss": "E07000108",
+   "website": "https://www.dover.gov.uk",
+   "records": "https://moderngov.dover.gov.uk",
+   "page": "https://opencouncils.com/dover"
+  },
+  {
+   "id": "ealing",
+   "name": "London Borough of Ealing",
+   "nameCy": "London Borough of Ealing",
+   "nation": "England",
+   "gss": "E09000009",
+   "website": "https://www.ealing.gov.uk",
+   "records": "https://ealing.moderngov.co.uk",
+   "page": "https://opencouncils.com/ealing"
+  },
+  {
+   "id": "east-dunbartonshire",
+   "name": "East Dunbartonshire Council",
+   "nameCy": "East Dunbartonshire Council",
+   "nation": "Scotland",
+   "gss": "S12000045",
+   "website": "https://www.eastdunbarton.gov.uk",
+   "records": "https://eastdunbarton.moderngov.co.uk",
+   "page": "https://opencouncils.com/east-dunbartonshire"
+  },
+  {
+   "id": "east-hampshire",
+   "name": "East Hampshire District Council",
+   "nameCy": "East Hampshire District Council",
+   "nation": "England",
+   "gss": "E07000085",
+   "website": "http://www.easthants.gov.uk",
+   "records": "https://easthants.moderngov.co.uk",
+   "page": "https://opencouncils.com/east-hampshire"
+  },
+  {
+   "id": "east-sussex",
+   "name": "East Sussex County Council",
+   "nameCy": "East Sussex County Council",
+   "nation": "England",
+   "gss": "E10000011",
+   "website": "https://www.eastsussex.gov.uk",
+   "records": "https://democracy.eastsussex.gov.uk",
+   "page": "https://opencouncils.com/east-sussex"
+  },
+  {
+   "id": "eastbourne",
+   "name": "Eastbourne Borough Council",
+   "nameCy": "Eastbourne Borough Council",
+   "nation": "England",
+   "gss": "E07000061",
+   "website": "https://www.lewes-eastbourne.gov.uk",
+   "records": "https://democracy.lewes-eastbourne.gov.uk",
+   "page": "https://opencouncils.com/eastbourne"
+  },
+  {
+   "id": "eastleigh",
+   "name": "Eastleigh Borough Council",
+   "nameCy": "Eastleigh Borough Council",
+   "nation": "England",
+   "gss": "E07000086",
+   "website": "http://www.eastleigh.gov.uk",
+   "records": "https://eastleigh.moderngov.co.uk",
+   "page": "https://opencouncils.com/eastleigh"
+  },
+  {
+   "id": "enfield",
+   "name": "London Borough of Enfield",
+   "nameCy": "London Borough of Enfield",
+   "nation": "England",
+   "gss": "E09000010",
+   "website": "https://new.enfield.gov.uk",
+   "records": "https://enfield.moderngov.co.uk",
+   "page": "https://opencouncils.com/enfield"
+  },
+  {
+   "id": "epping-forest",
+   "name": "Epping Forest District Council",
+   "nameCy": "Epping Forest District Council",
+   "nation": "England",
+   "gss": "E07000072",
+   "website": "https://www.eppingforestdc.gov.uk",
+   "records": "https://eppingforest.moderngov.co.uk",
+   "page": "https://opencouncils.com/epping-forest"
+  },
+  {
+   "id": "epsom-and-ewell",
+   "name": "Epsom and Ewell Borough Council",
+   "nameCy": "Epsom and Ewell Borough Council",
+   "nation": "England",
+   "gss": "E07000208",
+   "website": "http://www.epsom-ewell.gov.uk",
+   "records": "https://democracy.epsom-ewell.gov.uk",
+   "page": "https://opencouncils.com/epsom-and-ewell"
+  },
+  {
+   "id": "erewash",
+   "name": "Erewash Borough Council",
+   "nameCy": "Erewash Borough Council",
+   "nation": "England",
+   "gss": "E07000036",
+   "website": "https://www.erewash.gov.uk",
+   "records": "https://erewash.moderngov.co.uk",
+   "page": "https://opencouncils.com/erewash"
+  },
+  {
+   "id": "exeter",
+   "name": "Exeter City Council",
+   "nameCy": "Exeter City Council",
+   "nation": "England",
+   "gss": "E07000041",
+   "website": "https://exeter.gov.uk",
+   "records": "https://modgov.exeter.gov.uk",
+   "page": "https://opencouncils.com/exeter"
+  },
+  {
+   "id": "fareham",
+   "name": "Fareham Borough Council",
+   "nameCy": "Fareham Borough Council",
+   "nation": "England",
+   "gss": "E07000087",
+   "website": "https://www.fareham.gov.uk",
+   "records": "https://moderngov.fareham.gov.uk",
+   "page": "https://opencouncils.com/fareham"
+  },
+  {
+   "id": "flintshire",
+   "name": "Flintshire County Council",
+   "nameCy": "Cyngor Sir y Fflint",
+   "nation": "Wales",
+   "gss": "W06000005",
+   "website": "https://www.flintshire.gov.uk",
+   "records": "https://committeemeetings.flintshire.gov.uk",
+   "page": "https://opencouncils.com/flintshire"
+  },
+  {
+   "id": "gateshead",
+   "name": "Gateshead Metropolitan Borough Council",
+   "nameCy": "Gateshead Metropolitan Borough Council",
+   "nation": "England",
+   "gss": "E08000037",
+   "website": "https://www.gateshead.gov.uk",
+   "records": "https://democracy.gateshead.gov.uk",
+   "page": "https://opencouncils.com/gateshead"
+  },
+  {
+   "id": "gedling",
+   "name": "Gedling Borough Council",
+   "nameCy": "Gedling Borough Council",
+   "nation": "England",
+   "gss": "E07000173",
+   "website": "https://www.gedling.gov.uk",
+   "records": "https://democracy.gedling.gov.uk",
+   "page": "https://opencouncils.com/gedling"
+  },
+  {
+   "id": "gloucester",
+   "name": "Gloucester City Council",
+   "nameCy": "Gloucester City Council",
+   "nation": "England",
+   "gss": "E07000081",
+   "website": "http://www.gloucester.gov.uk",
+   "records": "http://democracy.gloucester.gov.uk",
+   "page": "https://opencouncils.com/gloucester"
+  },
+  {
+   "id": "gloucestershire",
+   "name": "Gloucestershire County Council",
+   "nameCy": "Gloucestershire County Council",
+   "nation": "England",
+   "gss": "E10000013",
+   "website": "",
+   "records": "https://gloucestershire.moderngov.co.uk",
+   "page": "https://opencouncils.com/gloucestershire"
+  },
+  {
+   "id": "gosport",
+   "name": "Gosport Borough Council",
+   "nameCy": "Gosport Borough Council",
+   "nation": "England",
+   "gss": "E07000088",
+   "website": "https://www.gosport.gov.uk",
+   "records": "https://democracy.gosport.gov.uk",
+   "page": "https://opencouncils.com/gosport"
+  },
+  {
+   "id": "gravesham",
+   "name": "Gravesham Borough Council",
+   "nameCy": "Gravesham Borough Council",
+   "nation": "England",
+   "gss": "E07000109",
+   "website": "http://www.gravesham.gov.uk",
+   "records": "https://democracy.gravesham.gov.uk",
+   "page": "https://opencouncils.com/gravesham"
+  },
+  {
+   "id": "greenwich",
+   "name": "Royal Borough of Greenwich",
+   "nameCy": "Royal Borough of Greenwich",
+   "nation": "England",
+   "gss": "E09000011",
+   "website": "http://www.royalgreenwich.gov.uk",
+   "records": "https://committees.royalgreenwich.gov.uk",
+   "page": "https://opencouncils.com/greenwich"
+  },
+  {
+   "id": "guildford",
+   "name": "Guildford Borough Council",
+   "nameCy": "Guildford Borough Council",
+   "nation": "England",
+   "gss": "E07000209",
+   "website": "https://www.guildford.gov.uk",
+   "records": "https://democracy.guildford.gov.uk",
+   "page": "https://opencouncils.com/guildford"
+  },
+  {
+   "id": "gwynedd",
+   "name": "Gwynedd Council",
+   "nameCy": "Cyngor Gwynedd",
+   "nation": "Wales",
+   "gss": "W06000002",
+   "website": "https://www.gwynedd.llyw.cymru",
+   "records": "https://democracy.gwynedd.llyw.cymru",
+   "page": "https://opencouncils.com/gwynedd"
+  },
+  {
+   "id": "hackney",
+   "name": "London Borough of Hackney",
+   "nameCy": "London Borough of Hackney",
+   "nation": "England",
+   "gss": "E09000012",
+   "website": "https://hackney.gov.uk",
+   "records": "https://hackney.moderngov.co.uk",
+   "page": "https://opencouncils.com/hackney"
+  },
+  {
+   "id": "hammersmith-and-fulham",
+   "name": "London Borough of Hammersmith & Fulham",
+   "nameCy": "London Borough of Hammersmith & Fulham",
+   "nation": "England",
+   "gss": "E09000013",
+   "website": "http://www.lbhf.gov.uk",
+   "records": "https://democracy.lbhf.gov.uk",
+   "page": "https://opencouncils.com/hammersmith-and-fulham"
+  },
+  {
+   "id": "hampshire",
+   "name": "Hampshire County Council",
+   "nameCy": "Hampshire County Council",
+   "nation": "England",
+   "gss": "E10000014",
+   "website": "",
+   "records": "https://hampshire.moderngov.co.uk",
+   "page": "https://opencouncils.com/hampshire"
+  },
+  {
+   "id": "haringey",
+   "name": "London Borough of Haringey",
+   "nameCy": "London Borough of Haringey",
+   "nation": "England",
+   "gss": "E09000014",
+   "website": "https://www.haringey.gov.uk",
+   "records": "https://www.minutes.haringey.gov.uk",
+   "page": "https://opencouncils.com/haringey"
+  },
+  {
+   "id": "harlow",
+   "name": "Harlow District Council",
+   "nameCy": "Harlow District Council",
+   "nation": "England",
+   "gss": "E07000073",
+   "website": "http://www.harlow.gov.uk",
+   "records": "https://harlow.moderngov.co.uk",
+   "page": "https://opencouncils.com/harlow"
+  },
+  {
+   "id": "harrow",
+   "name": "London Borough of Harrow",
+   "nameCy": "London Borough of Harrow",
+   "nation": "England",
+   "gss": "E09000015",
+   "website": "https://www.harrow.gov.uk",
+   "records": "https://moderngov.harrow.gov.uk",
+   "page": "https://opencouncils.com/harrow"
+  },
+  {
+   "id": "hart",
+   "name": "Hart District Council",
+   "nameCy": "Hart District Council",
+   "nation": "England",
+   "gss": "E07000089",
+   "website": "https://www.hart.gov.uk",
+   "records": "https://hart.moderngov.co.uk",
+   "page": "https://opencouncils.com/hart"
+  },
+  {
+   "id": "hastings",
+   "name": "Hastings Borough Council",
+   "nameCy": "Hastings Borough Council",
+   "nation": "England",
+   "gss": "E07000062",
+   "website": "https://www.hastings.gov.uk",
+   "records": "https://hastings.moderngov.co.uk",
+   "page": "https://opencouncils.com/hastings"
+  },
+  {
+   "id": "havant",
+   "name": "Havant Borough Council",
+   "nameCy": "Havant Borough Council",
+   "nation": "England",
+   "gss": "E07000090",
+   "website": "http://www.havant.gov.uk",
+   "records": "https://havant.moderngov.co.uk",
+   "page": "https://opencouncils.com/havant"
+  },
+  {
+   "id": "herefordshire",
+   "name": "Herefordshire Council",
+   "nameCy": "Herefordshire Council",
+   "nation": "England",
+   "gss": "E06000019",
+   "website": "https://www.herefordshire.gov.uk",
+   "records": "https://councillors.herefordshire.gov.uk",
+   "page": "https://opencouncils.com/herefordshire"
+  },
+  {
+   "id": "hertfordshire",
+   "name": "Hertfordshire County Council",
+   "nameCy": "Hertfordshire County Council",
+   "nation": "England",
+   "gss": "E10000015",
+   "website": "",
+   "records": "https://hertfordshire.moderngov.co.uk",
+   "page": "https://opencouncils.com/hertfordshire"
+  },
+  {
+   "id": "hertsmere",
+   "name": "Hertsmere Borough Council",
+   "nameCy": "Hertsmere Borough Council",
+   "nation": "England",
+   "gss": "E07000098",
+   "website": "https://www.hertsmere.gov.uk/home.aspx",
+   "records": "https://hertsmere.moderngov.co.uk",
+   "page": "https://opencouncils.com/hertsmere"
+  },
+  {
+   "id": "high-peak",
+   "name": "High Peak Borough Council",
+   "nameCy": "High Peak Borough Council",
+   "nation": "England",
+   "gss": "E07000037",
+   "website": "https://www.highpeak.gov.uk",
+   "records": "https://democracy.highpeak.gov.uk",
+   "page": "https://opencouncils.com/high-peak"
+  },
+  {
+   "id": "hinckley-and-bosworth",
+   "name": "Hinckley and Bosworth Borough Council",
+   "nameCy": "Hinckley and Bosworth Borough Council",
+   "nation": "England",
+   "gss": "E07000132",
+   "website": "https://www.hinckley-bosworth.gov.uk",
+   "records": "https://moderngov.hinckley-bosworth.gov.uk",
+   "page": "https://opencouncils.com/hinckley-and-bosworth"
+  },
+  {
+   "id": "horsham",
+   "name": "Horsham District Council",
+   "nameCy": "Horsham District Council",
+   "nation": "England",
+   "gss": "E07000227",
+   "website": "https://www.horsham.gov.uk",
+   "records": "https://horsham.moderngov.co.uk",
+   "page": "https://opencouncils.com/horsham"
+  },
+  {
+   "id": "hounslow",
+   "name": "London Borough of Hounslow",
+   "nameCy": "London Borough of Hounslow",
+   "nation": "England",
+   "gss": "E09000018",
+   "website": "https://www.hounslow.gov.uk",
+   "records": "https://democraticservices.hounslow.gov.uk",
+   "page": "https://opencouncils.com/hounslow"
+  },
+  {
+   "id": "hyndburn",
+   "name": "Hyndburn Borough Council",
+   "nameCy": "Hyndburn Borough Council",
+   "nation": "England",
+   "gss": "E07000120",
+   "website": "https://www.hyndburnbc.gov.uk",
+   "records": "http://democracy.hyndburnbc.gov.uk",
+   "page": "https://opencouncils.com/hyndburn"
+  },
+  {
+   "id": "anglesey",
+   "name": "Isle of Anglesey County Council",
+   "nameCy": "Cyngor Sir Ynys Môn",
+   "nation": "Wales",
+   "gss": "W06000001",
+   "website": "https://www.anglesey.gov.wales",
+   "records": "https://democracy.anglesey.gov.wales",
+   "page": "https://opencouncils.com/anglesey"
+  },
+  {
+   "id": "isles-of-scilly",
+   "name": "Council of the Isles of Scilly",
+   "nameCy": "Council of the Isles of Scilly",
+   "nation": "England",
+   "gss": "E06000053",
+   "website": "http://www.scilly.gov.uk",
+   "records": "http://committees.scilly.gov.uk",
+   "page": "https://opencouncils.com/isles-of-scilly"
+  },
+  {
+   "id": "islington",
+   "name": "London Borough of Islington",
+   "nameCy": "London Borough of Islington",
+   "nation": "England",
+   "gss": "E09000019",
+   "website": "https://www.islington.gov.uk",
+   "records": "https://democracy.islington.gov.uk",
+   "page": "https://opencouncils.com/islington"
+  },
+  {
+   "id": "kensington-and-chelsea",
+   "name": "Royal Borough of Kensington and Chelsea",
+   "nameCy": "Royal Borough of Kensington and Chelsea",
+   "nation": "England",
+   "gss": "E09000020",
+   "website": "https://www.rbkc.gov.uk",
+   "records": "https://www.rbkc.gov.uk/Committees",
+   "page": "https://opencouncils.com/kensington-and-chelsea"
+  },
+  {
+   "id": "kent",
+   "name": "Kent County Council",
+   "nameCy": "Kent County Council",
+   "nation": "England",
+   "gss": "E10000016",
+   "website": "http://www.kent.gov.uk",
+   "records": "https://democracy.kent.gov.uk",
+   "page": "https://opencouncils.com/kent"
+  },
+  {
+   "id": "kings-lynn-and-west-norfolk",
+   "name": "Borough Council of Kings Lynn and West Norfolk",
+   "nameCy": "Borough Council of Kings Lynn and West Norfolk",
+   "nation": "England",
+   "gss": "E07000146",
+   "website": "http://www.west-norfolk.gov.uk",
+   "records": "https://www.west-norfolk.gov.uk/servicecheck?service=https://democracy.west-norfolk.gov.uk",
+   "page": "https://opencouncils.com/kings-lynn-and-west-norfolk"
+  },
+  {
+   "id": "kingston-upon-thames",
+   "name": "Royal Borough of Kingston upon Thames",
+   "nameCy": "Royal Borough of Kingston upon Thames",
+   "nation": "England",
+   "gss": "E09000021",
+   "website": "https://www.kingston.gov.uk",
+   "records": "https://moderngov.kingston.gov.uk",
+   "page": "https://opencouncils.com/kingston-upon-thames"
+  },
+  {
+   "id": "kirklees",
+   "name": "Kirklees Council",
+   "nameCy": "Kirklees Council",
+   "nation": "England",
+   "gss": "E08000034",
+   "website": "https://www.kirklees.gov.uk",
+   "records": "https://democracy.kirklees.gov.uk",
+   "page": "https://opencouncils.com/kirklees"
+  },
+  {
+   "id": "lancashire",
+   "name": "Lancashire County Council",
+   "nameCy": "Lancashire County Council",
+   "nation": "England",
+   "gss": "E10000017",
+   "website": "",
+   "records": "https://lancashire.moderngov.co.uk",
+   "page": "https://opencouncils.com/lancashire"
+  },
+  {
+   "id": "leicester",
+   "name": "Leicester City Council",
+   "nameCy": "Leicester City Council",
+   "nation": "England",
+   "gss": "E06000016",
+   "website": "https://www.leicester.gov.uk",
+   "records": "https://leicester.moderngov.co.uk",
+   "page": "https://opencouncils.com/leicester"
+  },
+  {
+   "id": "lewes",
+   "name": "Lewes District Council",
+   "nameCy": "Lewes District Council",
+   "nation": "England",
+   "gss": "E07000063",
+   "website": "https://www.lewes-eastbourne.gov.uk",
+   "records": "https://democracy.lewes-eastbourne.gov.uk",
+   "page": "https://opencouncils.com/lewes"
+  },
+  {
+   "id": "lewisham",
+   "name": "London Borough of Lewisham",
+   "nameCy": "London Borough of Lewisham",
+   "nation": "England",
+   "gss": "E09000023",
+   "website": "https://lewisham.gov.uk",
+   "records": "https://lewisham.moderngov.co.uk",
+   "page": "https://opencouncils.com/lewisham"
+  },
+  {
+   "id": "lichfield",
+   "name": "Lichfield District Council",
+   "nameCy": "Lichfield District Council",
+   "nation": "England",
+   "gss": "E07000194",
+   "website": "https://www.lichfielddc.gov.uk",
+   "records": "https://democracy.lichfielddc.gov.uk",
+   "page": "https://opencouncils.com/lichfield"
+  },
+  {
+   "id": "lincolnshire",
+   "name": "Lincolnshire County Council",
+   "nameCy": "Lincolnshire County Council",
+   "nation": "England",
+   "gss": "E10000019",
+   "website": "",
+   "records": "https://lincolnshire.moderngov.co.uk",
+   "page": "https://opencouncils.com/lincolnshire"
+  },
+  {
+   "id": "liverpool",
+   "name": "Liverpool City Council",
+   "nameCy": "Liverpool City Council",
+   "nation": "England",
+   "gss": "E08000012",
+   "website": "https://liverpool.gov.uk",
+   "records": "https://councillors.liverpool.gov.uk",
+   "page": "https://opencouncils.com/liverpool"
+  },
+  {
+   "id": "maidstone",
+   "name": "Maidstone Borough Council",
+   "nameCy": "Maidstone Borough Council",
+   "nation": "England",
+   "gss": "E07000110",
+   "website": "https://maidstone.gov.uk",
+   "records": "https://meetings.maidstone.gov.uk",
+   "page": "https://opencouncils.com/maidstone"
+  },
+  {
+   "id": "maldon",
+   "name": "Maldon District Council",
+   "nameCy": "Maldon District Council",
+   "nation": "England",
+   "gss": "E07000074",
+   "website": "https://www.maldon.gov.uk",
+   "records": "https://democracy.maldon.gov.uk",
+   "page": "https://opencouncils.com/maldon"
+  },
+  {
+   "id": "malvern-hills",
+   "name": "Malvern Hills District Council",
+   "nameCy": "Malvern Hills District Council",
+   "nation": "England",
+   "gss": "E07000235",
+   "website": "https://www.malvernhills.gov.uk",
+   "records": "http://moderngov.malvernhills.gov.uk",
+   "page": "https://opencouncils.com/malvern-hills"
+  },
+  {
+   "id": "manchester",
+   "name": "Manchester City Council",
+   "nameCy": "Manchester City Council",
+   "nation": "England",
+   "gss": "E08000003",
+   "website": "http://www.manchester.gov.uk",
+   "records": "https://democracy.manchester.gov.uk",
+   "page": "https://opencouncils.com/manchester"
+  },
+  {
+   "id": "mansfield",
+   "name": "Mansfield District Council",
+   "nameCy": "Mansfield District Council",
+   "nation": "England",
+   "gss": "E07000174",
+   "website": "https://www.mansfield.gov.uk",
+   "records": "https://mansfield.moderngov.co.uk",
+   "page": "https://opencouncils.com/mansfield"
+  },
+  {
+   "id": "melton",
+   "name": "Melton Borough Council",
+   "nameCy": "Melton Borough Council",
+   "nation": "England",
+   "gss": "E07000133",
+   "website": "http://www.melton.gov.uk",
+   "records": "https://democracy.melton.gov.uk",
+   "page": "https://opencouncils.com/melton"
+  },
+  {
+   "id": "merthyr-tydfil",
+   "name": "Merthyr Tydfil County Borough Council",
+   "nameCy": "Cyngor Bwrdeistref Sirol Merthyr Tudful",
+   "nation": "Wales",
+   "gss": "W06000024",
+   "website": "https://www.merthyr.gov.uk",
+   "records": "https://democracy.merthyr.gov.uk",
+   "page": "https://opencouncils.com/merthyr-tydfil"
+  },
+  {
+   "id": "merton",
+   "name": "London Borough of Merton",
+   "nameCy": "London Borough of Merton",
+   "nation": "England",
+   "gss": "E09000024",
+   "website": "http://www.merton.gov.uk",
+   "records": "https://democracy.merton.gov.uk",
+   "page": "https://opencouncils.com/merton"
+  },
+  {
+   "id": "mid-sussex",
+   "name": "Mid Sussex District Council",
+   "nameCy": "Mid Sussex District Council",
+   "nation": "England",
+   "gss": "E07000228",
+   "website": "http://www.midsussex.gov.uk",
+   "records": "https://midsussex.moderngov.co.uk",
+   "page": "https://opencouncils.com/mid-sussex"
+  },
+  {
+   "id": "middlesbrough",
+   "name": "Middlesbrough Borough Council",
+   "nameCy": "Middlesbrough Borough Council",
+   "nation": "England",
+   "gss": "E06000002",
+   "website": "https://www.middlesbrough.gov.uk",
+   "records": "https://moderngov.middlesbrough.gov.uk",
+   "page": "https://opencouncils.com/middlesbrough"
+  },
+  {
+   "id": "midlothian",
+   "name": "Midlothian Council",
+   "nameCy": "Midlothian Council",
+   "nation": "Scotland",
+   "gss": "S12000019",
+   "website": "https://www.midlothian.gov.uk",
+   "records": "https://midlothian.cmis.uk.com/live",
+   "page": "https://opencouncils.com/midlothian"
+  },
+  {
+   "id": "monmouthshire",
+   "name": "Monmouthshire County Council",
+   "nameCy": "Cyngor Sir Fynwy",
+   "nation": "Wales",
+   "gss": "W06000021",
+   "website": "https://www.monmouthshire.gov.uk",
+   "records": "https://democracy.monmouthshire.gov.uk",
+   "page": "https://opencouncils.com/monmouthshire"
+  },
+  {
+   "id": "moray",
+   "name": "The Moray Council",
+   "nameCy": "The Moray Council",
+   "nation": "Scotland",
+   "gss": "S12000020",
+   "website": "http://www.moray.gov.uk",
+   "records": "https://moray.cmis.uk.com/moray",
+   "page": "https://opencouncils.com/moray"
+  },
+  {
+   "id": "neath-port-talbot",
+   "name": "Neath Port Talbot Council",
+   "nameCy": "Cyngor Castell-nedd Port Talbot",
+   "nation": "Wales",
+   "gss": "W06000012",
+   "website": "https://www.npt.gov.uk",
+   "records": "https://democracy.npt.gov.uk",
+   "page": "https://opencouncils.com/neath-port-talbot"
+  },
+  {
+   "id": "newcastle-under-lyme",
+   "name": "Newcastle-under-Lyme Borough Council",
+   "nameCy": "Newcastle-under-Lyme Borough Council",
+   "nation": "England",
+   "gss": "E07000195",
+   "website": "https://www.newcastle-staffs.gov.uk",
+   "records": "https://moderngov.newcastle-staffs.gov.uk",
+   "page": "https://opencouncils.com/newcastle-under-lyme"
+  },
+  {
+   "id": "newport",
+   "name": "Newport City Council",
+   "nameCy": "Cyngor Dinas Casnewydd",
+   "nation": "Wales",
+   "gss": "W06000022",
+   "website": "https://www.newport.gov.uk",
+   "records": "https://democracy.newport.gov.uk",
+   "page": "https://opencouncils.com/newport"
+  },
+  {
+   "id": "north-hertfordshire",
+   "name": "North Hertfordshire District Council",
+   "nameCy": "North Hertfordshire District Council",
+   "nation": "England",
+   "gss": "E07000099",
+   "website": "http://www.north-herts.gov.uk",
+   "records": "https://democracy.north-herts.gov.uk",
+   "page": "https://opencouncils.com/north-hertfordshire"
+  },
+  {
+   "id": "north-lincolnshire",
+   "name": "North Lincolnshire Council",
+   "nameCy": "North Lincolnshire Council",
+   "nation": "England",
+   "gss": "E06000013",
+   "website": "https://www.northlincs.gov.uk",
+   "records": "https://northlincolnshire.moderngov.co.uk",
+   "page": "https://opencouncils.com/north-lincolnshire"
+  },
+  {
+   "id": "north-tyneside",
+   "name": "North Tyneside Council",
+   "nameCy": "North Tyneside Council",
+   "nation": "England",
+   "gss": "E08000022",
+   "website": "https://my.northtyneside.gov.uk",
+   "records": "https://northtyneside.moderngov.co.uk",
+   "page": "https://opencouncils.com/north-tyneside"
+  },
+  {
+   "id": "north-warwickshire",
+   "name": "North Warwickshire Borough Council",
+   "nameCy": "North Warwickshire Borough Council",
+   "nation": "England",
+   "gss": "E07000218",
+   "website": "https://northwarks.gov.uk",
+   "records": "https://northwarwickshire.moderngov.co.uk",
+   "page": "https://opencouncils.com/north-warwickshire"
+  },
+  {
+   "id": "north-west-leicestershire",
+   "name": "North West Leicestershire District Council",
+   "nameCy": "North West Leicestershire District Council",
+   "nation": "England",
+   "gss": "E07000134",
+   "website": "http://www.nwleics.gov.uk",
+   "records": "https://minutes-1.nwleics.gov.uk",
+   "page": "https://opencouncils.com/north-west-leicestershire"
+  },
+  {
+   "id": "northumberland",
+   "name": "Northumberland County Council",
+   "nameCy": "Northumberland County Council",
+   "nation": "England",
+   "gss": "E06000057",
+   "website": "https://www.northumberland.gov.uk",
+   "records": "https://northumberland.moderngov.co.uk",
+   "page": "https://opencouncils.com/northumberland"
+  },
+  {
+   "id": "norwich",
+   "name": "Norwich City Council",
+   "nameCy": "Norwich City Council",
+   "nation": "England",
+   "gss": "E07000148",
+   "website": "https://www.norwich.gov.uk",
+   "records": "https://cmis.norwich.gov.uk",
+   "page": "https://opencouncils.com/norwich"
+  },
+  {
+   "id": "oxford",
+   "name": "Oxford City Council",
+   "nameCy": "Oxford City Council",
+   "nation": "England",
+   "gss": "E07000178",
+   "website": "https://www.oxford.gov.uk",
+   "records": "https://mycouncil.oxford.gov.uk",
+   "page": "https://opencouncils.com/oxford"
+  },
+  {
+   "id": "pembrokeshire",
+   "name": "Pembrokeshire County Council",
+   "nameCy": "Cyngor Sir Penfro",
+   "nation": "Wales",
+   "gss": "W06000009",
+   "website": "https://www.pembrokeshire.gov.uk",
+   "records": "https://mgenglish.pembrokeshire.gov.uk",
+   "page": "https://opencouncils.com/pembrokeshire"
+  },
+  {
+   "id": "peterborough",
+   "name": "Peterborough City Council",
+   "nameCy": "Peterborough City Council",
+   "nation": "England",
+   "gss": "E06000031",
+   "website": "http://www.peterborough.gov.uk",
+   "records": "https://democracy.peterborough.gov.uk",
+   "page": "https://opencouncils.com/peterborough"
+  },
+  {
+   "id": "portsmouth",
+   "name": "Portsmouth City Council",
+   "nameCy": "Portsmouth City Council",
+   "nation": "England",
+   "gss": "E06000044",
+   "website": "https://www.portsmouth.gov.uk",
+   "records": "https://democracy.portsmouth.gov.uk",
+   "page": "https://opencouncils.com/portsmouth"
+  },
+  {
+   "id": "powys",
+   "name": "Powys County Council",
+   "nameCy": "Cyngor Sir Powys",
+   "nation": "Wales",
+   "gss": "W06000023",
+   "website": "https://www.powys.gov.uk",
+   "records": "https://powys.moderngov.co.uk",
+   "page": "https://opencouncils.com/powys"
+  },
+  {
+   "id": "preston",
+   "name": "Preston City Council",
+   "nameCy": "Preston City Council",
+   "nation": "England",
+   "gss": "E07000123",
+   "website": "https://www.preston.gov.uk",
+   "records": "https://preston.moderngov.co.uk",
+   "page": "https://opencouncils.com/preston"
+  },
+  {
+   "id": "reading",
+   "name": "Reading Borough Council",
+   "nameCy": "Reading Borough Council",
+   "nation": "England",
+   "gss": "E06000038",
+   "website": "https://www.reading.gov.uk",
+   "records": "https://democracy.reading.gov.uk",
+   "page": "https://opencouncils.com/reading"
+  },
+  {
+   "id": "redbridge",
+   "name": "London Borough of Redbridge",
+   "nameCy": "London Borough of Redbridge",
+   "nation": "England",
+   "gss": "E09000026",
+   "website": "https://www.redbridge.gov.uk",
+   "records": "https://moderngov.redbridge.gov.uk",
+   "page": "https://opencouncils.com/redbridge"
+  },
+  {
+   "id": "redditch",
+   "name": "Redditch Borough Council",
+   "nameCy": "Redditch Borough Council",
+   "nation": "England",
+   "gss": "E07000236",
+   "website": "https://www.redditchbc.gov.uk",
+   "records": "https://moderngovwebpublic.redditchbc.gov.uk",
+   "page": "https://opencouncils.com/redditch"
+  },
+  {
+   "id": "rhondda-cynon-taf",
+   "name": "Rhondda Cynon Taf County Borough Council",
+   "nameCy": "Cyngor Bwrdeistref Sirol Rhondda Cynon Taf",
+   "nation": "Wales",
+   "gss": "W06000016",
+   "website": "https://www.rctcbc.gov.uk",
+   "records": "https://rctcbc.moderngov.co.uk",
+   "page": "https://opencouncils.com/rhondda-cynon-taf"
+  },
+  {
+   "id": "ribble-valley",
+   "name": "Ribble Valley Borough Council",
+   "nameCy": "Ribble Valley Borough Council",
+   "nation": "England",
+   "gss": "E07000124",
+   "website": "https://www.ribblevalley.gov.uk",
+   "records": "https://democracy.ribblevalley.gov.uk",
+   "page": "https://opencouncils.com/ribble-valley"
+  },
+  {
+   "id": "rochdale",
+   "name": "Rochdale Metropolitan Borough Council",
+   "nameCy": "Rochdale Metropolitan Borough Council",
+   "nation": "England",
+   "gss": "E08000005",
+   "website": "http://www.rochdale.gov.uk",
+   "records": "https://democracy.rochdale.gov.uk",
+   "page": "https://opencouncils.com/rochdale"
+  },
+  {
+   "id": "rochford",
+   "name": "Rochford District Council",
+   "nameCy": "Rochford District Council",
+   "nation": "England",
+   "gss": "E07000075",
+   "website": "https://www.rochford.gov.uk",
+   "records": "https://rochford.moderngov.co.uk",
+   "page": "https://opencouncils.com/rochford"
+  },
+  {
+   "id": "rother",
+   "name": "Rother District Council",
+   "nameCy": "Rother District Council",
+   "nation": "England",
+   "gss": "E07000064",
+   "website": "http://www.rother.gov.uk",
+   "records": "https://rother.moderngov.co.uk",
+   "page": "https://opencouncils.com/rother"
+  },
+  {
+   "id": "rotherham",
+   "name": "Rotherham Metropolitan Borough Council",
+   "nameCy": "Rotherham Metropolitan Borough Council",
+   "nation": "England",
+   "gss": "E08000018",
+   "website": "https://www.rotherham.gov.uk",
+   "records": "https://moderngov.rotherham.gov.uk",
+   "page": "https://opencouncils.com/rotherham"
+  },
+  {
+   "id": "runnymede",
+   "name": "Runnymede Borough Council",
+   "nameCy": "Runnymede Borough Council",
+   "nation": "England",
+   "gss": "E07000212",
+   "website": "https://www.runnymede.gov.uk",
+   "records": "https://democracy.runnymede.gov.uk",
+   "page": "https://opencouncils.com/runnymede"
+  },
+  {
+   "id": "rushcliffe",
+   "name": "Rushcliffe Borough Council",
+   "nameCy": "Rushcliffe Borough Council",
+   "nation": "England",
+   "gss": "E07000176",
+   "website": "https://www.rushcliffe.gov.uk",
+   "records": "https://democracy.rushcliffe.gov.uk",
+   "page": "https://opencouncils.com/rushcliffe"
+  },
+  {
+   "id": "rushmoor",
+   "name": "Rushmoor Borough Council",
+   "nameCy": "Rushmoor Borough Council",
+   "nation": "England",
+   "gss": "E07000092",
+   "website": "http://www.rushmoor.gov.uk",
+   "records": "https://democracy.hants.gov.uk",
+   "page": "https://opencouncils.com/rushmoor"
+  },
+  {
+   "id": "rutland",
+   "name": "Rutland County Council",
+   "nameCy": "Rutland County Council",
+   "nation": "England",
+   "gss": "E06000017",
+   "website": "https://www.rutland.gov.uk",
+   "records": "https://rutlandcounty.moderngov.co.uk",
+   "page": "https://opencouncils.com/rutland"
+  },
+  {
+   "id": "salford",
+   "name": "Salford City Council",
+   "nameCy": "Salford City Council",
+   "nation": "England",
+   "gss": "E08000006",
+   "website": "https://www.salford.gov.uk",
+   "records": "https://salford.moderngov.co.uk",
+   "page": "https://opencouncils.com/salford"
+  },
+  {
+   "id": "sandwell",
+   "name": "Sandwell Metropolitan Borough Council",
+   "nameCy": "Sandwell Metropolitan Borough Council",
+   "nation": "England",
+   "gss": "E08000028",
+   "website": "http://www.sandwell.gov.uk",
+   "records": "https://sandwell.moderngov.co.uk",
+   "page": "https://opencouncils.com/sandwell"
+  },
+  {
+   "id": "sevenoaks",
+   "name": "Sevenoaks District Council",
+   "nameCy": "Sevenoaks District Council",
+   "nation": "England",
+   "gss": "E07000111",
+   "website": "http://www.sevenoaks.gov.uk",
+   "records": "http://cds.sevenoaks.gov.uk",
+   "page": "https://opencouncils.com/sevenoaks"
+  },
+  {
+   "id": "sheffield",
+   "name": "Sheffield City Council",
+   "nameCy": "Sheffield City Council",
+   "nation": "England",
+   "gss": "E08000019",
+   "website": "https://www.sheffield.gov.uk",
+   "records": "https://democracy.sheffield.gov.uk",
+   "page": "https://opencouncils.com/sheffield"
+  },
+  {
+   "id": "shropshire",
+   "name": "Shropshire Council",
+   "nameCy": "Shropshire Council",
+   "nation": "England",
+   "gss": "E06000051",
+   "website": "https://next.shropshire.gov.uk",
+   "records": "https://www.shropshire.gov.uk/committee-services",
+   "page": "https://opencouncils.com/shropshire"
+  },
+  {
+   "id": "slough",
+   "name": "Slough Borough Council",
+   "nameCy": "Slough Borough Council",
+   "nation": "England",
+   "gss": "E06000039",
+   "website": "https://www.slough.gov.uk",
+   "records": "https://democracy.slough.gov.uk",
+   "page": "https://opencouncils.com/slough"
+  },
+  {
+   "id": "somerset",
+   "name": "Somerset Council",
+   "nameCy": "Somerset Council",
+   "nation": "England",
+   "gss": "E06000066",
+   "website": "",
+   "records": "https://somerset.moderngov.co.uk",
+   "page": "https://opencouncils.com/somerset"
+  },
+  {
+   "id": "south-cambridgeshire",
+   "name": "South Cambridgeshire District Council",
+   "nameCy": "South Cambridgeshire District Council",
+   "nation": "England",
+   "gss": "E07000012",
+   "website": "http://www.scambs.gov.uk",
+   "records": "https://scambs.moderngov.co.uk",
+   "page": "https://opencouncils.com/south-cambridgeshire"
+  },
+  {
+   "id": "south-derbyshire",
+   "name": "South Derbyshire District Council",
+   "nameCy": "South Derbyshire District Council",
+   "nation": "England",
+   "gss": "E07000039",
+   "website": "https://www.southderbyshire.gov.uk",
+   "records": "https://south-derbys.cmis.uk.com/south-derbys",
+   "page": "https://opencouncils.com/south-derbyshire"
+  },
+  {
+   "id": "south-kesteven",
+   "name": "South Kesteven District Council",
+   "nameCy": "South Kesteven District Council",
+   "nation": "England",
+   "gss": "E07000141",
+   "website": "http://www.southkesteven.gov.uk",
+   "records": "https://moderngov.southkesteven.gov.uk",
+   "page": "https://opencouncils.com/south-kesteven"
+  },
+  {
+   "id": "south-norfolk",
+   "name": "South Norfolk District Council",
+   "nameCy": "South Norfolk District Council",
+   "nation": "England",
+   "gss": "E07000149",
+   "website": "https://www.southnorfolkandbroadland.gov.uk",
+   "records": "https://democracy.southnorfolkandbroadland.gov.uk",
+   "page": "https://opencouncils.com/south-norfolk"
+  },
+  {
+   "id": "south-oxfordshire",
+   "name": "South Oxfordshire District Council",
+   "nameCy": "South Oxfordshire District Council",
+   "nation": "England",
+   "gss": "E07000179",
+   "website": "http://www.southoxon.gov.uk",
+   "records": "https://democratic.southoxon.gov.uk",
+   "page": "https://opencouncils.com/south-oxfordshire"
+  },
+  {
+   "id": "south-ribble",
+   "name": "South Ribble Borough Council",
+   "nameCy": "South Ribble Borough Council",
+   "nation": "England",
+   "gss": "E07000126",
+   "website": "http://www.southribble.gov.uk",
+   "records": "https://southribble.moderngov.co.uk",
+   "page": "https://opencouncils.com/south-ribble"
+  },
+  {
+   "id": "southampton",
+   "name": "Southampton City Council",
+   "nameCy": "Southampton City Council",
+   "nation": "England",
+   "gss": "E06000045",
+   "website": "http://www.southampton.gov.uk",
+   "records": "https://www.southampton.gov.uk/moderngov",
+   "page": "https://opencouncils.com/southampton"
+  },
+  {
+   "id": "southend-on-sea",
+   "name": "Southend-on-Sea Borough Council",
+   "nameCy": "Southend-on-Sea Borough Council",
+   "nation": "England",
+   "gss": "E06000033",
+   "website": "http://www.southend.gov.uk",
+   "records": "https://democracy.southend.gov.uk",
+   "page": "https://opencouncils.com/southend-on-sea"
+  },
+  {
+   "id": "southwark",
+   "name": "London Borough of Southwark",
+   "nameCy": "London Borough of Southwark",
+   "nation": "England",
+   "gss": "E09000028",
+   "website": "https://www.southwark.gov.uk",
+   "records": "https://moderngov.southwark.gov.uk",
+   "page": "https://opencouncils.com/southwark"
+  },
+  {
+   "id": "spelthorne",
+   "name": "Spelthorne Borough Council",
+   "nameCy": "Spelthorne Borough Council",
+   "nation": "England",
+   "gss": "E07000213",
+   "website": "http://www.spelthorne.gov.uk",
+   "records": "https://democracy.spelthorne.gov.uk",
+   "page": "https://opencouncils.com/spelthorne"
+  },
+  {
+   "id": "st-albans",
+   "name": "St Albans City and District Council",
+   "nameCy": "St Albans City and District Council",
+   "nation": "England",
+   "gss": "E07000240",
+   "website": "https://www.stalbans.gov.uk",
+   "records": "https://stalbans.moderngov.co.uk",
+   "page": "https://opencouncils.com/st-albans"
+  },
+  {
+   "id": "st-helens",
+   "name": "St Helens Council",
+   "nameCy": "St Helens Council",
+   "nation": "England",
+   "gss": "E08000013",
+   "website": "",
+   "records": "https://sthelens.moderngov.co.uk",
+   "page": "https://opencouncils.com/st-helens"
+  },
+  {
+   "id": "staffordshire",
+   "name": "Staffordshire County Council",
+   "nameCy": "Staffordshire County Council",
+   "nation": "England",
+   "gss": "E10000028",
+   "website": "",
+   "records": "https://staffordshire.moderngov.co.uk",
+   "page": "https://opencouncils.com/staffordshire"
+  },
+  {
+   "id": "staffordshire-moorlands",
+   "name": "Staffordshire Moorlands District Council",
+   "nameCy": "Staffordshire Moorlands District Council",
+   "nation": "England",
+   "gss": "E07000198",
+   "website": "https://www.staffsmoorlands.gov.uk",
+   "records": "https://democracy.staffsmoorlands.gov.uk",
+   "page": "https://opencouncils.com/staffordshire-moorlands"
+  },
+  {
+   "id": "stockton-on-tees",
+   "name": "Stockton-on-Tees Borough Council",
+   "nameCy": "Stockton-on-Tees Borough Council",
+   "nation": "England",
+   "gss": "E06000004",
+   "website": "https://www.stockton.gov.uk",
+   "records": "https://moderngov.stockton.gov.uk",
+   "page": "https://opencouncils.com/stockton-on-tees"
+  },
+  {
+   "id": "stoke-on-trent",
+   "name": "Stoke-on-Trent City Council",
+   "nameCy": "Stoke-on-Trent City Council",
+   "nation": "England",
+   "gss": "E06000021",
+   "website": "https://www.stoke.gov.uk",
+   "records": "https://moderngov.stoke.gov.uk",
+   "page": "https://opencouncils.com/stoke-on-trent"
+  },
+  {
+   "id": "stroud",
+   "name": "Stroud District Council",
+   "nameCy": "Stroud District Council",
+   "nation": "England",
+   "gss": "E07000082",
+   "website": "http://www.stroud.gov.uk",
+   "records": "https://stroud.moderngov.co.uk",
+   "page": "https://opencouncils.com/stroud"
+  },
+  {
+   "id": "surrey-heath",
+   "name": "Surrey Heath Borough Council",
+   "nameCy": "Surrey Heath Borough Council",
+   "nation": "England",
+   "gss": "E07000214",
+   "website": "https://www.surreyheath.gov.uk",
+   "records": "https://surreyheath.moderngov.co.uk",
+   "page": "https://opencouncils.com/surrey-heath"
+  },
+  {
+   "id": "sutton",
+   "name": "London Borough of Sutton",
+   "nameCy": "London Borough of Sutton",
+   "nation": "England",
+   "gss": "E09000029",
+   "website": "https://www.sutton.gov.uk",
+   "records": "https://moderngov.sutton.gov.uk",
+   "page": "https://opencouncils.com/sutton"
+  },
+  {
+   "id": "swale",
+   "name": "Swale Borough Council",
+   "nameCy": "Swale Borough Council",
+   "nation": "England",
+   "gss": "E07000113",
+   "website": "https://www.swale.gov.uk",
+   "records": "https://democracy.swale.gov.uk",
+   "page": "https://opencouncils.com/swale"
+  },
+  {
+   "id": "swansea",
+   "name": "Swansea Council",
+   "nameCy": "Cyngor Abertawe",
+   "nation": "Wales",
+   "gss": "W06000011",
+   "website": "https://www.swansea.gov.uk",
+   "records": "https://democracy.swansea.gov.uk",
+   "page": "https://opencouncils.com/swansea"
+  },
+  {
+   "id": "swindon",
+   "name": "Swindon Borough Council",
+   "nameCy": "Swindon Borough Council",
+   "nation": "England",
+   "gss": "E06000030",
+   "website": "https://www.swindon.gov.uk",
+   "records": "https://ww5.swindon.gov.uk/moderngov",
+   "page": "https://opencouncils.com/swindon"
+  },
+  {
+   "id": "tameside",
+   "name": "Tameside Metropolitan Borough Council",
+   "nameCy": "Tameside Metropolitan Borough Council",
+   "nation": "England",
+   "gss": "E08000008",
+   "website": "https://www.tameside.gov.uk",
+   "records": "https://tameside.moderngov.co.uk",
+   "page": "https://opencouncils.com/tameside"
+  },
+  {
+   "id": "tamworth",
+   "name": "Tamworth Borough Council",
+   "nameCy": "Tamworth Borough Council",
+   "nation": "England",
+   "gss": "E07000199",
+   "website": "https://www.tamworth.gov.uk",
+   "records": "https://tamworth.moderngov.co.uk",
+   "page": "https://opencouncils.com/tamworth"
+  },
+  {
+   "id": "tandridge",
+   "name": "Tandridge District Council",
+   "nameCy": "Tandridge District Council",
+   "nation": "England",
+   "gss": "E07000215",
+   "website": "https://www.tandridge.gov.uk",
+   "records": "https://tandridge.moderngov.co.uk",
+   "page": "https://opencouncils.com/tandridge"
+  },
+  {
+   "id": "telford-and-wrekin",
+   "name": "Telford & Wrekin Council",
+   "nameCy": "Telford & Wrekin Council",
+   "nation": "England",
+   "gss": "E06000020",
+   "website": "https://www.telford.gov.uk",
+   "records": "https://democracy.telford.gov.uk",
+   "page": "https://opencouncils.com/telford-and-wrekin"
+  },
+  {
+   "id": "tendring",
+   "name": "Tendring District Council",
+   "nameCy": "Tendring District Council",
+   "nation": "England",
+   "gss": "E07000076",
+   "website": "http://www.tendringdc.gov.uk",
+   "records": "https://tdcdemocracy.tendringdc.gov.uk",
+   "page": "https://opencouncils.com/tendring"
+  },
+  {
+   "id": "test-valley",
+   "name": "Test Valley Borough Council",
+   "nameCy": "Test Valley Borough Council",
+   "nation": "England",
+   "gss": "E07000093",
+   "website": "https://www.testvalley.gov.uk",
+   "records": "https://democracy.testvalley.gov.uk",
+   "page": "https://opencouncils.com/test-valley"
+  },
+  {
+   "id": "thanet",
+   "name": "Thanet District Council",
+   "nameCy": "Thanet District Council",
+   "nation": "England",
+   "gss": "E07000114",
+   "website": "https://www.thanet.gov.uk",
+   "records": "https://democracy.thanet.gov.uk",
+   "page": "https://opencouncils.com/thanet"
+  },
+  {
+   "id": "the-scottish-borders",
+   "name": "Scottish Borders Council",
+   "nameCy": "Scottish Borders Council",
+   "nation": "Scotland",
+   "gss": "S12000026",
+   "website": "https://www.scotborders.gov.uk",
+   "records": "https://scottishborders.moderngov.co.uk",
+   "page": "https://opencouncils.com/the-scottish-borders"
+  },
+  {
+   "id": "vale-of-glamorgan",
+   "name": "Vale of Glamorgan Council",
+   "nameCy": "Cyngor Bro Morgannwg",
+   "nation": "Wales",
+   "gss": "W06000014",
+   "website": "https://www.valeofglamorgan.gov.uk",
+   "records": "https://www.valeofglamorgan.gov.uk/en/our_council/Council-Structure/minutes,_agendas_and_reports/minutes,_agendas_and_reports.aspx",
+   "page": "https://opencouncils.com/vale-of-glamorgan"
+  },
+  {
+   "id": "three-rivers",
+   "name": "Three Rivers District Council",
+   "nameCy": "Three Rivers District Council",
+   "nation": "England",
+   "gss": "E07000102",
+   "website": "http://www.threerivers.gov.uk",
+   "records": "https://moderngov.threerivers.gov.uk",
+   "page": "https://opencouncils.com/three-rivers"
+  },
+  {
+   "id": "thurrock",
+   "name": "Thurrock Council",
+   "nameCy": "Thurrock Council",
+   "nation": "England",
+   "gss": "E06000034",
+   "website": "https://www.thurrock.gov.uk",
+   "records": "https://democracy.thurrock.gov.uk",
+   "page": "https://opencouncils.com/thurrock"
+  },
+  {
+   "id": "torbay",
+   "name": "Torbay Council",
+   "nameCy": "Torbay Council",
+   "nation": "England",
+   "gss": "E06000027",
+   "website": "http://www.torbay.gov.uk",
+   "records": "https://torbay.moderngov.co.uk",
+   "page": "https://opencouncils.com/torbay"
+  },
+  {
+   "id": "torfaen",
+   "name": "Torfaen County Borough Council",
+   "nameCy": "Cyngor Bwrdeistref Sirol Torfaen",
+   "nation": "Wales",
+   "gss": "W06000020",
+   "website": "https://www.torfaen.gov.uk",
+   "records": "https://torfaen.moderngov.co.uk",
+   "page": "https://opencouncils.com/torfaen"
+  },
+  {
+   "id": "tower-hamlets",
+   "name": "London Borough of Tower Hamlets",
+   "nameCy": "London Borough of Tower Hamlets",
+   "nation": "England",
+   "gss": "E09000030",
+   "website": "https://www.towerhamlets.gov.uk",
+   "records": "http://democracy.towerhamlets.gov.uk",
+   "page": "https://opencouncils.com/tower-hamlets"
+  },
+  {
+   "id": "tunbridge-wells",
+   "name": "Tunbridge Wells Borough Council",
+   "nameCy": "Tunbridge Wells Borough Council",
+   "nation": "England",
+   "gss": "E07000116",
+   "website": "https://www.tunbridgewells.gov.uk",
+   "records": "https://democracy.tunbridgewells.gov.uk",
+   "page": "https://opencouncils.com/tunbridge-wells"
+  },
+  {
+   "id": "uttlesford",
+   "name": "Uttlesford District Council",
+   "nameCy": "Uttlesford District Council",
+   "nation": "England",
+   "gss": "E07000077",
+   "website": "https://www.uttlesford.gov.uk/home",
+   "records": "https://uttlesford.moderngov.co.uk",
+   "page": "https://opencouncils.com/uttlesford"
+  },
+  {
+   "id": "vale-of-white-horse",
+   "name": "Vale of White Horse District Council",
+   "nameCy": "Vale of White Horse District Council",
+   "nation": "England",
+   "gss": "E07000180",
+   "website": "http://www.whitehorsedc.gov.uk",
+   "records": "https://democratic.whitehorsedc.gov.uk",
+   "page": "https://opencouncils.com/vale-of-white-horse"
+  },
+  {
+   "id": "wakefield",
+   "name": "Wakefield Metropolitan District Council",
+   "nameCy": "Wakefield Metropolitan District Council",
+   "nation": "England",
+   "gss": "E08000036",
+   "website": "https://www.wakefield.gov.uk",
+   "records": "https://wakefield.moderngov.co.uk",
+   "page": "https://opencouncils.com/wakefield"
+  },
+  {
+   "id": "waltham-forest",
+   "name": "London Borough of Waltham Forest",
+   "nameCy": "London Borough of Waltham Forest",
+   "nation": "England",
+   "gss": "E09000031",
+   "website": "https://www.walthamforest.gov.uk",
+   "records": "https://democracy.walthamforest.gov.uk",
+   "page": "https://opencouncils.com/waltham-forest"
+  },
+  {
+   "id": "warwick",
+   "name": "Warwick District Council",
+   "nameCy": "Warwick District Council",
+   "nation": "England",
+   "gss": "E07000222",
+   "website": "https://www.warwickdc.gov.uk",
+   "records": "https://estates10.warwickdc.gov.uk/cmis",
+   "page": "https://opencouncils.com/warwick"
+  },
+  {
+   "id": "warwickshire",
+   "name": "Warwickshire County Council",
+   "nameCy": "Warwickshire County Council",
+   "nation": "England",
+   "gss": "E10000031",
+   "website": "",
+   "records": "https://warwickshire.moderngov.co.uk",
+   "page": "https://opencouncils.com/warwickshire"
+  },
+  {
+   "id": "watford",
+   "name": "Watford Borough Council",
+   "nameCy": "Watford Borough Council",
+   "nation": "England",
+   "gss": "E07000103",
+   "website": "https://www.watford.gov.uk",
+   "records": "https://watford.moderngov.co.uk",
+   "page": "https://opencouncils.com/watford"
+  },
+  {
+   "id": "west-dunbartonshire",
+   "name": "West Dunbartonshire Council",
+   "nameCy": "West Dunbartonshire Council",
+   "nation": "Scotland",
+   "gss": "S12000039",
+   "website": "https://www.west-dunbarton.gov.uk",
+   "records": "https://wdccmis.west-dunbarton.gov.uk/cmis5",
+   "page": "https://opencouncils.com/west-dunbartonshire"
+  },
+  {
+   "id": "west-lancashire",
+   "name": "West Lancashire Borough Council",
+   "nameCy": "West Lancashire Borough Council",
+   "nation": "England",
+   "gss": "E07000127",
+   "website": "http://www.westlancs.gov.uk",
+   "records": "https://democracy.westlancs.gov.uk",
+   "page": "https://opencouncils.com/west-lancashire"
+  },
+  {
+   "id": "west-sussex",
+   "name": "West Sussex County Council",
+   "nameCy": "West Sussex County Council",
+   "nation": "England",
+   "gss": "E10000032",
+   "website": "",
+   "records": "https://westsussex.moderngov.co.uk",
+   "page": "https://opencouncils.com/west-sussex"
+  },
+  {
+   "id": "westminster",
+   "name": "City of Westminster",
+   "nameCy": "City of Westminster",
+   "nation": "England",
+   "gss": "E09000033",
+   "website": "https://www.westminster.gov.uk",
+   "records": "https://westminster.moderngov.co.uk",
+   "page": "https://opencouncils.com/westminster"
+  },
+  {
+   "id": "westmorland-and-furness",
+   "name": "Westmorland and Furness Council",
+   "nameCy": "Westmorland and Furness Council",
+   "nation": "England",
+   "gss": "E06000064",
+   "website": "",
+   "records": "https://westmorlandandfurness.moderngov.co.uk",
+   "page": "https://opencouncils.com/westmorland-and-furness"
+  },
+  {
+   "id": "wigan",
+   "name": "Wigan Metropolitan Borough Council",
+   "nameCy": "Wigan Metropolitan Borough Council",
+   "nation": "England",
+   "gss": "E08000010",
+   "website": "https://www.wigan.gov.uk",
+   "records": "https://democracy.wigan.gov.uk",
+   "page": "https://opencouncils.com/wigan"
+  },
+  {
+   "id": "winchester",
+   "name": "Winchester City Council",
+   "nameCy": "Winchester City Council",
+   "nation": "England",
+   "gss": "E07000094",
+   "website": "https://www.winchester.gov.uk",
+   "records": "https://democracy.winchester.gov.uk",
+   "page": "https://opencouncils.com/winchester"
+  },
+  {
+   "id": "wirral",
+   "name": "Wirral Borough Council",
+   "nameCy": "Wirral Borough Council",
+   "nation": "England",
+   "gss": "E08000015",
+   "website": "http://www.wirral.gov.uk",
+   "records": "https://democracy.wirral.gov.uk",
+   "page": "https://opencouncils.com/wirral"
+  },
+  {
+   "id": "woking",
+   "name": "Woking Borough Council",
+   "nameCy": "Woking Borough Council",
+   "nation": "England",
+   "gss": "E07000217",
+   "website": "https://www.woking.gov.uk",
+   "records": "https://moderngov.woking.gov.uk",
+   "page": "https://opencouncils.com/woking"
+  },
+  {
+   "id": "wokingham",
+   "name": "Wokingham Borough Council",
+   "nameCy": "Wokingham Borough Council",
+   "nation": "England",
+   "gss": "E06000041",
+   "website": "https://www.wokingham.gov.uk",
+   "records": "https://wokingham.moderngov.co.uk",
+   "page": "https://opencouncils.com/wokingham"
+  },
+  {
+   "id": "wolverhampton",
+   "name": "City of Wolverhampton Council",
+   "nameCy": "City of Wolverhampton Council",
+   "nation": "England",
+   "gss": "E08000031",
+   "website": "http://www.wolverhampton.gov.uk",
+   "records": "https://wolverhampton.moderngov.co.uk",
+   "page": "https://opencouncils.com/wolverhampton"
+  },
+  {
+   "id": "worcestershire",
+   "name": "Worcestershire County Council",
+   "nameCy": "Worcestershire County Council",
+   "nation": "England",
+   "gss": "E10000034",
+   "website": "",
+   "records": "https://worcestershire.moderngov.co.uk",
+   "page": "https://opencouncils.com/worcestershire"
+  },
+  {
+   "id": "worthing",
+   "name": "Worthing Borough Council",
+   "nameCy": "Worthing Borough Council",
+   "nation": "England",
+   "gss": "E07000229",
+   "website": "https://www.adur-worthing.gov.uk",
+   "records": "https://democracy.adur-worthing.gov.uk",
+   "page": "https://opencouncils.com/worthing"
+  },
+  {
+   "id": "wrexham",
+   "name": "Wrexham County Borough Council",
+   "nameCy": "Cyngor Bwrdeistref Sirol Wrecsam",
+   "nation": "Wales",
+   "gss": "W06000006",
+   "website": "https://www.wrexham.gov.uk",
+   "records": "https://moderngov.wrexham.gov.uk",
+   "page": "https://opencouncils.com/wrexham"
+  },
+  {
+   "id": "wyre",
+   "name": "Wyre Borough Council",
+   "nameCy": "Wyre Borough Council",
+   "nation": "England",
+   "gss": "E07000128",
+   "website": "http://www.wyre.gov.uk",
+   "records": "https://wyre.moderngov.co.uk",
+   "page": "https://opencouncils.com/wyre"
+  }
+ ]
+}
