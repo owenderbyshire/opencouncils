@@ -23,7 +23,7 @@ export const peekJob: Job = {
     const only = (argString(ctx.args, "file") ?? "").toLowerCase();
     for (const url of urls) {
       if (/\.zip($|\?)/i.test(url)) {
-        const b = await fetchBytes(url, { timeoutMs: 120_000 });
+        const b = await fetchBytes(url);
         if (!b.ok) {
           ctx.log(`=== ${url}\nfailed: ${b.error}\n=== end`);
           continue;
@@ -36,7 +36,7 @@ export const peekJob: Job = {
           },
         });
         const text = Object.entries(files)
-          .map(([name, bytes]) => `--- ${name}\n${strFromU8(bytes.subarray(0, 20_000)).split(/\r?\n/).slice(0, rowsShown).map((l) => l.slice(0, 900)).join("\n")}`)
+          .map(([name, bytes]) => `--- ${name}\n${strFromU8(bytes.subarray(0, 20_000)).split(/\r?\n/).slice(0, rowsShown).map((l) => l.slice(0, 4000)).join("\n")}`)
           .join("\n");
         ctx.log(`=== ${url}\n${b.bytes.length} bytes: ${names.join(", ")}\n${text}\n=== end`);
         continue;
