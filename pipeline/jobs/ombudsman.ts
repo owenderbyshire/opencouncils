@@ -49,8 +49,10 @@ export const ombudsmanJob: Job = {
     });
     ctx.count("up to date", names.length - due.length);
 
+    let shut: string | null = null;
     // One page at a time: the site is slow to answer.
     await mapLimit(due.slice(0, argNumber(ctx.args, "limit") ?? due.length), 1, async ({ name, id, london }) => {
+      if (shut) return;
       let url = "";
       let page: FetchResult | null = null;
       for (url of councilPages(name, london)) {
@@ -58,6 +60,12 @@ export const ombudsmanJob: Job = {
         if (page.ok || page.status !== 404) break;
       }
       if (!page) return;
+      // The site turned to asking for JavaScript and cookies after about 140 pages (22 December 2026). That is a bot check:
+      // nothing more is asked for in this run, and what was read before it is kept.
+      if (/enable JavaScript and cookies/i.test(page.ok ? page.text : page.error) || (page.ok && !pageCouncil(page.text))) {
+        shut = name;
+        return;
+      }
       const heading = page.ok ? pageCouncil(page.text) : null;
       const figures = page.ok ? parseFigures(page.text) : null;
       // The page must be about this council: a wrong match would put one council's complaints on another's page.
@@ -70,6 +78,7 @@ export const ombudsmanJob: Job = {
       next[id] = { ...figures, readAt: new Date().toISOString(), url };
       ctx.count("read");
     });
+    if (shut) ctx.warn(`stopped at ${shut}: the site no longer sends its page to us, which reads as a bot check`);
     if (Object.keys(next).length) await ctx.setState("ombudsman", { councils: next } satisfies OmbudsmanState);
   },
 };
