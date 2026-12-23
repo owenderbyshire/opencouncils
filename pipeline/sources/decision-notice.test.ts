@@ -16,6 +16,10 @@ describe("refusal reasons", () => {
   it("reads a sentence that leads into the reasons", () => {
     expect(refusalReasons(`refuses planning permission for the following reason(s):\n${ONE}\nInformatives\n1. Appeals`)).toEqual([ONE]);
   });
+  it("splits lettered reasons, and numbers with no space after them", () => {
+    expect(refusalReasons(`Refusal Reasons:\nRefusal Reasons: (a) ${ONE} (b) ${TWO}`)).toEqual([ONE, TWO]);
+    expect(refusalReasons(`Refusal Reasons:\n1.${ONE}\n2.${TWO}`)).toEqual([ONE, TWO]);
+  });
   it("gives nothing where there is no reason to read", () => {
     expect(refusalReasons("Permission is granted subject to conditions about refuse storage.")).toEqual([]);
   });
@@ -29,5 +33,7 @@ describe("policies and kinds", () => {
   it("says what a reason is about", () => {
     expect(reasonKinds(ONE)).toEqual(["character"]);
     expect(reasonKinds(TWO)).toEqual(["neighbours"]);
+    expect(reasonKinds("The unit's associated drainage and fixings would harm the listed building.")).toEqual(["heritage"]);
+    expect(reasonKinds("The extension would not comply with j)iii) of Class A, Part 1, Schedule 2 of the Order.")).toEqual(["rules"]);
   });
 });

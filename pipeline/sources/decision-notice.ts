@@ -19,7 +19,7 @@ export function refusalReasons(text: string): string[] {
       for (const [i, l] of lines.entries()) {
         if (END.test(l)) break;
         const bare = /^\(?(\d{1,2})[.):]?\)?$/.exec(l);
-        const n = bare ?? /^\(?(\d{1,2})[.):]?\)?\s+([A-Z].*)$/.exec(l);
+        const n = bare ?? /^\(?(\d{1,2})(?:[.):]\)?\s*|\s+)([A-Z].*)$/.exec(l);
         const expected = numbered ? items.length + 1 : items.length ? 0 : 1;
         if (n && Number(n[1]) === expected && (!bare || /^[A-Z]/.test(lines[i + 1] ?? ""))) {
           numbered = true;
@@ -28,7 +28,11 @@ export function refusalReasons(text: string): string[] {
         else if (items.length) items[items.length - 1] += ` ${l}`;
         else items.push(l);
       }
-      const out = items.map((x) => x.replace(/\s+/g, " ").trim()).filter((x) => x.length > 40);
+      // Some notices repeat the heading, or letter their reasons: "(a) … (b) …".
+      const out = items
+        .map((x) => x.replace(/\s+/g, " ").replace(/^\s*refusal reasons?\s*:?\s*/i, "").trim())
+        .flatMap((x) => (/^\(a\) /.test(x) ? x.split(/(?:^|\s)\([a-h]\) (?=[A-Z])/) : [x]))
+        .filter((x) => x.length > 40);
       if (out.length) return out;
     }
   }
@@ -36,7 +40,7 @@ export function refusalReasons(text: string): string[] {
 }
 
 const CODE = "[A-Z]{1,5}\\d{1,2}[a-z]?(?:\\s?\\([a-z\\d]{1,3}\\))*";
-const POLICY = new RegExp(`polic(?:y|ies)\\s+(${CODE}(?:(?:\\s*(?:,|and|&)\\s*)+(?:policy\\s+)?${CODE})*)\\s*,?\\s+(?:of|in|within|from)\\s+(?:the\\s+)?(.{0,70}?)(local plan|national planning policy framework|nppf|london plan|neighbourhood plan)`, "gi");
+const POLICY = new RegExp(`polic(?:y|ies)\\s+(${CODE}(?:(?:\\s*(?:,|and|&)\\s*)+(?:policy\\s+)?${CODE})*)\\s*,?\\s+(?:(?:of|in|within|from)\\s+)?(?:the\\s+)?(.{0,70}?)(local plan|national planning policy framework|nppf|london plan|neighbourhood plan)`, "gi");
 
 /** The policies a reason names, kept apart by whether they are the council's own local plan's. */
 export function policiesIn(reason: string): { local: string[]; national: string[] } {
@@ -51,15 +55,17 @@ export function policiesIn(reason: string): { local: string[]; national: string[
 /** What a reason is about, in plain terms. One reason can be about several things. */
 export const REASON_KINDS = {
   character: /character|appearance|street ?scene|visual(ly)? (amenity|intrusi|harm|dominan)|out of keeping|incongruous|poor design|bulk|overly dominant|unsympathetic|host (dwelling|building|property)/i,
-  neighbours: /neighbour|adjoining (occupi|propert|resident)|overlook|loss of (privacy|light|daylight|sunlight|outlook)|overbearing|overshadow|residential amenity|noise and disturbance/i,
+  neighbours: /neighbours?\b|neighbouring (occup|propert|amenit|resident|dwelling|garden)|adjoining (occupi|propert|resident)|overlook|loss of (privacy|light|daylight|sunlight|outlook)|overbearing|overshadow|residential amenity|noise and disturbance/i,
   greenBelt: /green belt/i,
   heritage: /listed building|conservation area|heritage|historic/i,
   nature: /\btrees?\b|arboricultur|ecolog|biodiversity|habitat|protected species|special area of conservation|\bSAC\b|hedgerow/i,
-  traffic: /parking|highway|\baccess\b.*\b(safe|vehic)|visibility splay|traffic|cycle (parking|storage)/i,
-  water: /flood|drainage|sewage|foul water|nutrient|stodmarsh/i,
+  traffic: /parking|highway safety|highway network|public highway|(safe|vehicular) access|visibility splay|traffic|cycle (parking|storage)/i,
+  water: /flood|surface water|drainage (strategy|scheme|system|details)|groundwater|sewage|foul (water|drainage)|nutrient|stodmarsh/i,
   living: /(future|prospective|intended) (occupi|resident)|internal space|space standard|living conditions of|amenity space/i,
   location: /unsustainable location|outside (of )?(the |any )?(settlement|built[- ]up|defined)|open countryside|principle of (the )?development|countryside location/i,
   information: /insufficient (information|evidence|detail)|absence of (sufficient |adequate |satisfactory )?(information|details|evidence|a )|fail(s|ed)? to demonstrate|not been demonstrated|no (information|evidence) (has|was)|inadequate information/i,
+  rules: /(not|fails? to) (comply|meet|satisfy|constitute|benefit|fall)[^.]*permitted development|(not|fails? to) (comply|meet|satisfy)[^.]*(schedule|class [A-Z]+)/i,
+  change: /(not|than) a? ?non-material|(material change|material amendment)s? to|(beyond|outside) the (scope|geographical extent)/i,
   contributions: /legal agreement|section 106|\bs106\b|affordable housing|planning obligation/i,
 } as const;
 export type ReasonKind = keyof typeof REASON_KINDS;
