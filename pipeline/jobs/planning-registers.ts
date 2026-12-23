@@ -8,7 +8,7 @@
  */
 import { parse } from "node-html-parser";
 import { parseCsv } from "../sources/statswales";
-import { fetchText } from "../lib/http";
+import { fetchText, USER_AGENT } from "../lib/http";
 import type { Job } from "../lib/job";
 import { permission } from "../lib/robots";
 import { argString } from "../lib/util";
@@ -77,8 +77,10 @@ export const planningRegistersJob: Job = {
       // Why a site's robots.txt couldn't be read: one patient request each.
       await Promise.all(
         sites.split(",").map(async (host) => {
-          const r = await fetchText(`https://${host}/robots.txt`, { accept: "text/plain,*/*;q=0.5", retries: 0, timeoutMs: 60_000, fresh: true });
-          ctx.log(`ROBOTS ${host} | ${r.ok ? r.text.replace(/\s+/g, " ").slice(0, 200) : `${r.status} ${r.error.slice(0, 160)}`}`);
+          const said = await fetch(`https://${host}/robots.txt`, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(60_000) })
+            .then(async (r) => `${r.status} ${(await r.text()).replace(/\s+/g, " ").slice(0, 200)}`)
+            .catch((e: Error & { cause?: { code?: string; message?: string } }) => `${e.name} ${e.cause?.code ?? ""} ${e.cause?.message ?? e.message}`.slice(0, 200));
+          ctx.log(`ROBOTS ${host} | ${said}`);
         }),
       );
       return;
