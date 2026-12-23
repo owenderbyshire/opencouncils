@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { REGISTER } from "../../data/curated/councils";
 import type { CouncilWardResults } from "../../pipeline/jobs/ward-results";
-import type { WardByElectionsState } from "../../pipeline/jobs/ward-by-elections";
+import type { WardByElectionsState } from "../../pipeline/sources/dc-results";
 import type { WardProfilesState } from "../../pipeline/jobs/ward-profiles";
 import { byElectionRows, byElectionsByWard, type WardByElection } from "@/lib/ward-by-elections";
 import type { ApiList } from "./open-data";

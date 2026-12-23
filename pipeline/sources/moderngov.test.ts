@@ -171,6 +171,8 @@ describe("partyIdFor", () => {
     expect(partyIdFor("Labour & Co-operative")).toBe("lab");
     expect(partyIdFor("(Reform UK)")).toBe("reform");
     expect(partyIdFor("Reform")).toBe("reform");
+    expect(partyIdFor("ReformUK")).toBe("reform");
+    expect(partyIdFor("Reform-UK")).toBe("reform");
     expect(partyIdFor("Reform UK Wales Group")).toBe("reform");
     expect(partyIdFor("(Green)")).toBe("green");
     expect(partyIdFor("Lewisham Green Party Group")).toBe("green");

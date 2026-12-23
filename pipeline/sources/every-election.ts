@@ -5,7 +5,8 @@
  * divisions that have a ballot. Councils are matched on the three-letter code
  * the register shares with it.
  */
-import { fetchJson } from "../lib/http";
+import { fetchJson, fetchText } from "../lib/http";
+import { isWebPage, refusedBy, type NotRead } from "./dc-results";
 
 export const EVERY_ELECTION = "https://elections.democracyclub.org.uk";
 
@@ -73,17 +74,28 @@ export function byElectionDays(results: Pick<RawElection, "election_id" | "poll_
   return out;
 }
 
-/** Every council by-election listed for a year, by polling day. */
-export async function readByElectionDays(year: number): Promise<{ ok: true; data: Map<string, string[]> } | { ok: false; error: string }> {
+/** The wait between pages: the site is run by Democracy Club, whose firewall stopped a fast read on 23 December 2026. */
+const PAGE_WAIT_MS = 3_000;
+
+/** Every council by-election listed for a year, by polling day. Each page is asked for once. */
+export async function readByElectionDays(year: number): Promise<{ ok: true; data: Map<string, string[]> } | NotRead> {
   const all: RawElection[] = [];
   let url: string | null = `${EVERY_ELECTION}/api/elections/?election_id_regex=${encodeURIComponent(`^local\\..*\\.by\\.${year}-`)}&limit=100`;
   for (let page = 0; url; page += 1) {
-    if (page >= 20) return { ok: false, error: `more than ${page} pages of by-elections for ${year}` };
-    const r: Awaited<ReturnType<typeof fetchJson<{ next: string | null; results: RawElection[] }>>> = await fetchJson(url, { fresh: true });
-    if (!r.ok) return { ok: false, error: r.error };
-    if (!Array.isArray(r.data.results)) return { ok: false, error: "no results in the reply" };
-    all.push(...r.data.results);
-    url = r.data.next ? r.data.next.replace(/^http:/, "https:") : null;
+    if (page >= 20) return { ok: false, error: `more than ${page} pages of by-elections for ${year}`, refused: false };
+    if (page) await new Promise((done) => setTimeout(done, PAGE_WAIT_MS));
+    const r = await fetchText(url, { accept: "application/json", fresh: true, retries: 0 });
+    if (!r.ok) return { ok: false, error: r.error, refused: refusedBy(r.status) };
+    if (isWebPage(r.text)) return { ok: false, error: "a web page came back in place of the list", refused: true };
+    let data: { next: string | null; results: RawElection[] } | null = null;
+    try {
+      data = JSON.parse(r.text);
+    } catch {
+      // Told apart from an empty list below.
+    }
+    if (!Array.isArray(data?.results)) return { ok: false, error: "no results in the reply", refused: false };
+    all.push(...data.results);
+    url = data.next ? data.next.replace(/^http:/, "https:") : null;
   }
   return { ok: true, data: byElectionDays(all) };
 }
@@ -123,12 +135,12 @@ export function parseDivisionSet(raw: RawDivisionSet): DivisionSet {
 }
 
 /** A council's wards as they stand on a day, from its Every Election address. */
-export async function readDivisionSet(organisation: string, date: string): Promise<{ ok: true; data: DivisionSet } | { ok: false; error: string }> {
+export async function readDivisionSet(organisation: string, date: string): Promise<{ ok: true; data: DivisionSet } | NotRead> {
   const list = await fetchJson<{ results: RawDivisionSet[] }>(`${organisation.replace(/\/$/, "")}/divisionsets/`, { fresh: true });
-  if (!list.ok) return { ok: false, error: list.error };
+  if (!list.ok) return { ok: false, error: list.error, refused: refusedBy(list.status) };
   const url = setOnDay(list.data.results ?? [], date);
-  if (!url) return { ok: false, error: "no boundaries in force on the day" };
+  if (!url) return { ok: false, error: "no boundaries in force on the day", refused: false };
   const set = await fetchJson<RawDivisionSet>(url, { fresh: true });
-  if (!set.ok) return { ok: false, error: set.error };
+  if (!set.ok) return { ok: false, error: set.error, refused: refusedBy(set.status) };
   return { ok: true, data: parseDivisionSet(set.data) };
 }

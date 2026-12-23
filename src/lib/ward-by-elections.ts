@@ -1,5 +1,4 @@
-import type { WardByElectionsState } from "../../pipeline/jobs/ward-by-elections";
-import type { WardResult } from "../../pipeline/sources/dc-results";
+import type { WardByElectionsState, WardResult } from "../../pipeline/sources/dc-results";
 
 export interface WardByElection {
   date: string;

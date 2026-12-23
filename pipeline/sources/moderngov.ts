@@ -76,7 +76,7 @@ export function partyIdFor(label: string | null | undefined): string | null {
   if (t.includes("scottish national") || t === "snp") return "snp";
   if (t.startsWith("alba")) return "alba";
   // Reform UK by name: Sheffield's New Chartist Reform Group is a local group.
-  if (/\breform (uk|party)\b/.test(t) || /^\W*reform( group)?\W*$/.test(t)) return "reform";
+  if (/\breform[ -]?(uk|party)\b/.test(t) || /^\W*reform( group)?\W*$/.test(t)) return "reform";
   if (t.includes("conservative")) return "con";
   if (t.includes("labour")) return "lab";
   if (t.includes("liberal democrat") || t === "lib dem" || t === "libdem") return "ld";

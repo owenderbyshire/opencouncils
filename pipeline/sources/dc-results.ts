@@ -11,6 +11,7 @@
  * whole ward last voted in. Figures are kept as published: a turnout or
  * electorate the source does not give stays null.
  */
+import { fetchText } from "../lib/http";
 import type { DecidingStage, ScottishWardVotes } from "./scottish-votes";
 import { csvRecords, type CsvRecord } from "./statswales";
 
@@ -20,6 +21,24 @@ export const DC_CANDIDATES = "https://candidates.democracyclub.org.uk";
 export const RESULT_DAYS = ["2022-05-05", "2023-05-04", "2023-05-18", "2024-05-02", "2025-05-01", "2026-05-07"] as const;
 
 export const exportUrl = (date: string) => `${DC_CANDIDATES}/data/export_csv/?election_date=${date}&field_group=results`;
+
+/** `refused`: the site turned our reader away, by its status or with a web page where the data should be. It is not asked again. */
+export type NotRead = { ok: false; error: string; refused: boolean };
+export const refusedBy = (status: number | null) => status === 401 || status === 403 || status === 429;
+export const isWebPage = (text: string) => /^\uFEFF?\s*</.test(text);
+
+/** Why a reply is not the results file, or null when it is. A day with no results still has the file's heading line. */
+export function notTheExport(text: string): NotRead | null {
+  if (isWebPage(text)) return { ok: false, error: "a web page came back in place of the results", refused: true };
+  return /^[^\n]*\bballot_paper_id\b/.test(text) ? null : { ok: false, error: "the reply was not the results file", refused: false };
+}
+
+/** One election day's results, asked for once. */
+export async function readExport(date: string): Promise<{ ok: true; text: string } | NotRead> {
+  const r = await fetchText(exportUrl(date), { fresh: true, retries: 0 });
+  if (!r.ok) return { ok: false, error: r.error, refused: refusedBy(r.status) };
+  return notTheExport(r.text) ?? { ok: true, text: r.text };
+}
 
 export interface Candidate {
   /** Democracy Club's id for the person. Absent in results stored before 23 December 2026. */
@@ -117,6 +136,20 @@ export function parseByElectionsCsv(text: string): Map<string, Map<string, WardR
   }
   return all;
 }
+
+/** What the ward-by-elections job keeps in `pipeline_state`. */
+export interface WardByElectionsState {
+  readAt: string;
+  /** Past days not yet read. */
+  left?: number;
+  /** When the source refused us, whichever job was asking. Neither asks again by itself after that. */
+  refusedAt?: string;
+  /** By polling day: how many by-elections were listed, and those with a result. `council` is our id. */
+  days: Record<string, { listed: number; results: (WardResult & { council: string })[] }>;
+}
+
+/** What is held, with a refusal added. */
+export const withRefusal = (held: WardByElectionsState | null | undefined, at: string): WardByElectionsState => ({ readAt: at, days: {}, ...held, refusedAt: at });
 
 /**
  * Each ward's latest ordinary result before the coming election, for the

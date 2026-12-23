@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { byElectionRows, byElectionsByWard } from "../../src/lib/ward-by-elections";
-import { byElectionParts, parseByElectionsCsv, parseResultsCsv, type WardResult } from "../sources/dc-results";
+import { byElectionParts, notTheExport, parseByElectionsCsv, parseResultsCsv, refusedBy, withRefusal, type WardResult } from "../sources/dc-results";
 import { byElectionDays } from "../sources/every-election";
 import { daysToRead, reasonToWait } from "./ward-by-elections";
 
@@ -46,6 +46,25 @@ describe("ward by-elections", () => {
     const rows = byElectionRows(by.get("x/a"), "2023-05-04", "2025-01-01");
     expect(rows.map((r) => [r.date, r.boundariesChanged, r.elected])).toEqual([["2025-06-05", false, ["P"]], ["2024-06-06", true, ["P"]]]);
     expect(byElectionRows(undefined, null, null)).toEqual([]);
+  });
+});
+
+describe("a reply that is not the results", () => {
+  it("takes the file, and a day with nothing but its heading line", () => {
+    expect(notTheExport(sample)).toBeNull();
+    expect(notTheExport(`\uFEFF${sample.split("\n")[0]}\n`)).toBeNull();
+  });
+  it("reads a web page as a refusal, and anything else as a fault to try again", () => {
+    expect(notTheExport("<!DOCTYPE html><title>Just a moment</title>")?.refused).toBe(true);
+    expect(notTheExport("\n  <html>Down for maintenance</html>")?.refused).toBe(true);
+    expect(notTheExport("")).toMatchObject({ ok: false, refused: false });
+    expect(notTheExport("Server busy")).toMatchObject({ ok: false, refused: false });
+    expect([401, 403, 429, 404, 500, null].map(refusedBy)).toEqual([true, true, true, false, false, false]);
+  });
+  it("keeps what is held when a refusal is recorded", () => {
+    const held = { readAt: "2026-12-23T16:45:00Z", left: 237, days: { "2026-12-10": { listed: 1, results: [] } } };
+    expect(withRefusal(held, "2026-12-24T05:15:00Z")).toEqual({ ...held, refusedAt: "2026-12-24T05:15:00Z" });
+    expect(withRefusal(null, "2026-12-24T05:15:00Z")).toEqual({ readAt: "2026-12-24T05:15:00Z", days: {}, refusedAt: "2026-12-24T05:15:00Z" });
   });
 });
 
