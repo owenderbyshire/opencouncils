@@ -5,8 +5,9 @@
  *   pnpm pipeline planning-guide
  */
 import { sql } from "drizzle-orm";
-import { councilGuide, GUIDE_COUNCILS, GUIDE_FROM, type GuideApp, type GuideMore } from "../../src/lib/planning-guide";
+import { councilGuide, GUIDE_COUNCILS, GUIDE_FROM, outcome, type GuideApp, type GuideMore } from "../../src/lib/planning-guide";
 import { PartialFailure, type Job } from "../lib/job";
+import { planningTheme } from "../lib/planning-themes";
 import { arcusJob } from "./arcus";
 import { idoxJob } from "./idox";
 import { planningReasonsJob, type HeldReasons } from "./planning-reasons";
@@ -25,6 +26,16 @@ export const planningGuideJob: Job = {
         const said = await ctx.db.execute<{ state: string | null; decision: string | null; n: number }>(sql`
           select app_state as state, left(decision, 60) as decision, count(*)::int as n from planning_applications
           where authority = ${id} and start_date >= ${GUIDE_FROM}::date group by 1, 2 order by 3 desc limit 25`);
+        const set = await ctx.db.execute<GuideApp & Record<string, unknown>>(sql`
+          select reference, description, app_type as type, app_state as state, decided_date::text as decided, decision from planning_applications
+          where authority = ${id} and reference is not null and start_date >= ${GUIDE_FROM}::date`);
+        const aside = new Map<string, number>();
+        for (const x of set) {
+          if (outcome(x) !== "answered") continue;
+          const k = `${planningTheme(x.description, x.reference, x.type)} / ${x.type ?? "no type"} / ${/[A-Za-z]{2,}(?=[^A-Za-z]*$)/.exec(x.reference)?.[0] ?? "-"} / ${x.decision}`;
+          aside.set(k, (aside.get(k) ?? 0) + 1);
+        }
+        ctx.log(`ASIDE ${id} ${[...aside].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}: ${n}`).join("; ")}`);
         ctx.log(`EXPLAIN ${id} ${said.map((x) => `${x.state ?? "none"} < ${x.decision ?? "blank"}: ${x.n}`).join("; ")}`);
       }
     }
