@@ -3,6 +3,7 @@
 //   a line that is an address sets the site for the lines after it;
 //   a line that is a path is pictured;
 //   "/path -> pattern" pictures the path, then the first link on it whose address matches the pattern.
+//   "/path >> #button" presses a button on the page before the picture.
 // Only our own sites and their previews are opened, signed out, the way any visitor's browser would.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -11,7 +12,7 @@ import path from "node:path";
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_FROM || "playwright");
 
-const ALLOWED = [/^(www\.)?opencouncils\.com$/, /^(www\.)?opencouncil\.wales$/, /^(www\.)?open(westminster|holyrood|stormont)\.com$/, /^(opencouncils|localrecord)-[a-z0-9-]+\.vercel\.app$/, /^localhost(:\d+)?$/];
+const ALLOWED = [/^(www\.)?opencouncils\.com$/, /^(www\.)?opencouncil\.wales$/, /^(www\.)?open(westminster|holyrood|stormont)\.com$/, /^(opencouncils|localrecord)-[a-z0-9-]+\.vercel\.app$/, /^planning\.edau\.uk$/, /^localhost(:\d+)?$/];
 const [requestFile, outDir] = process.argv.slice(2);
 const lines = readFileSync(requestFile, "utf8").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
 mkdirSync(outDir, { recursive: true });
@@ -26,11 +27,12 @@ const report = [];
 let base = null;
 let site = "";
 
-async function shoot(context, url, name, tag) {
+async function shoot(context, url, name, tag, press) {
   const page = await context.newPage();
   try {
     const res = await page.goto(url, { waitUntil: "networkidle", timeout: 60000 }).catch(async () => page.waitForLoadState("load").then(() => null));
     await page.waitForTimeout(600);
+    if (press) await page.click(press);
     const height = Math.min(await page.evaluate(() => document.documentElement.scrollHeight), MAX_HEIGHT);
     const width = page.viewportSize().width;
     await page.setViewportSize({ width, height });
@@ -38,7 +40,7 @@ async function shoot(context, url, name, tag) {
     await page.screenshot({ path: path.join(outDir, `${name}-${tag}.jpg`), type: "jpeg", quality: 80 });
     if (tag === "desktop") writeFileSync(path.join(outDir, `${name}.txt`), `${url}\n\n` + (await page.evaluate(() => document.body.innerText)));
     const links = await page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.href));
-    report.push(`${res?.status() ?? "?"} ${url} -> ${name}-${tag}.jpg (${height}px)`);
+    report.push(`${res?.status() ?? "?"} ${url} -> ${name}-${tag}.jpg (${height}px, ${await page.evaluate(() => document.documentElement.scrollWidth)} wide${res?.headers()["x-robots-tag"] ? `, robots: ${res.headers()["x-robots-tag"]}` : ""})`);
     return links;
   } catch (e) {
     report.push(`failed ${url}: ${String(e).slice(0, 200)}`);
@@ -59,11 +61,12 @@ for (const line of lines) {
     continue;
   }
   if (!base) throw new Error("The request needs a site address before its paths");
-  const [p, follow] = line.split("->").map((s) => s.trim());
+  const [pressed, follow] = line.split("->").map((s) => s.trim());
+  const [p, press] = pressed.split(">>").map((s) => s.trim());
   let next = null;
   for (const w of widths) {
     const context = await browser.newContext({ viewport: w.viewport, deviceScaleFactor: w.deviceScaleFactor });
-    const links = await shoot(context, base + p, `${site}__${slug(p)}`, w.tag);
+    const links = await shoot(context, base + p, `${site}__${slug(p)}${press ? `_${slug(press)}` : ""}`, w.tag, press);
     if (follow && !next) {
       const re = new RegExp(follow);
       next = links.find((l) => l.startsWith(base) && re.test(new URL(l).pathname)) ?? null;
