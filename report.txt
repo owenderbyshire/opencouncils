@@ -1,0 +1,2 @@
+200 https://www.opencouncils.com/ashford -> opencouncils_com__ashford-desktop.jpg (6050px)
+200 https://www.opencouncils.com/ashford -> opencouncils_com__ashford-phone.jpg (8651px)
