@@ -14,7 +14,7 @@ import { pdfText } from "../lib/pdf";
 import { permission } from "../lib/robots";
 import { argString } from "../lib/util";
 import { auraContext } from "../sources/arcus";
-import { policiesIn, reasonKinds, refusalReasons } from "../sources/decision-notice";
+import { policiesIn, reasonKinds, refusalReasons, withoutPageHeads } from "../sources/decision-notice";
 import { ARCUS_AUTHORITIES, arcusPermission, aura } from "./arcus";
 
 type PublicFile = { Id: string; Title?: string; FileExtension?: string; arcshared__Category__c?: string };
@@ -44,6 +44,13 @@ export const planningReasonsJob: Job = {
         if (!actx) return void problems.push(`${id}: couldn't open the register`);
         const key = `planning-reasons:${id}`;
         const held = (await ctx.getState<HeldReasons>(key)) ?? {};
+        // Reasons read before page heads were taken out.
+        let tidied = 0;
+        for (const [reference, h] of Object.entries(held)) {
+          const reasons = h.reasons.map((x) => withoutPageHeads(x, reference));
+          if (reasons.join() !== h.reasons.join()) tidied++;
+          h.reasons = reasons;
+        }
         const refused = await ctx.db.execute<{ reference: string; url: string }>(sql`
           select reference, url from planning_applications
           where authority = ${id} and reference is not null and url like ${`${a.site}%`} and decision ~* 'refus' order by decided_date desc nulls last`);
@@ -77,17 +84,17 @@ export const planningReasonsJob: Job = {
           }
           failures = 0;
           const text = await pdfText(got.bytes, { layout: false }).catch(() => "");
-          const reasons = refusalReasons(text);
+          const reasons = refusalReasons(text).map((x) => withoutPageHeads(x, r.reference));
           if (reasons.length) n.read++;
           else n.unread++;
           if (dry) ctx.log(`${id}: REASONS ${r.reference} ${reasons.length} | ${mask(reasons.join(" || ")).slice(0, 1500) || `no reasons found in ${text.length} characters; lines: ${mask(text.split("\n").filter((l) => /reason|refus/i.test(l)).join(" / ")).slice(0, 500)}`} | ${JSON.stringify(policiesIn(reasons.join(" ")))} ${reasonKinds(reasons.join(" ")).join(" ")}`);
           held[r.reference] = { reasons, ...policiesIn(reasons.join(" ")), kinds: reasonKinds(reasons.join(" ")), notice: download(notice.Id), readAt: new Date().toISOString() };
         }
-        if (!dry && todo.length) {
+        if (!dry && (todo.length || tidied)) {
           await ctx.setState(key, held);
           ctx.touched.add("planning"); // the planning guide shows them
         }
-        ctx.log(`${id}: ${JSON.stringify(n)}`);
+        ctx.log(`${id}: ${JSON.stringify({ ...n, tidied })}`);
         ctx.count(`${id} refusals with reasons`, Object.values(held).filter((h) => h.reasons.length).length);
       }),
     );

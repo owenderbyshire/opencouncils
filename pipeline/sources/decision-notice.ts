@@ -39,6 +39,18 @@ export function refusalReasons(text: string): string[] {
   return [];
 }
 
+/**
+ * A notice repeats its own reference at the head of each page, and that lands mid-sentence in a reason that runs over
+ * the page. Kept where the words before it show the council meant it ("application PA/2026/1").
+ */
+export function withoutPageHeads(reason: string, reference: string): string {
+  const ref = reference.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return reason
+    .replace(new RegExp(`(\\S+)?\\s*(?<![\\w/])${ref}(?![\\w/])`, "gi"), (all, before: string | undefined) => (/^(?:applications?|permission|consent|references?|ref\.?:?|nos?\.?:?|numbers?|under|to|of|and|&|\()$/i.test(before ?? "") ? all : (before ?? "")))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 const CODE = "[A-Z]{1,5}\\d{1,2}[a-z]?(?:\\s?\\([a-z\\d]{1,3}\\))*";
 const POLICY = new RegExp(`polic(?:y|ies)\\s+(${CODE}(?:(?:\\s*(?:,|and|&)\\s*)+(?:policy\\s+)?${CODE})*)\\s*,?\\s+(?:(?:of|in|within|from)\\s+)?(?:the\\s+)?(.{0,70}?)(local plan|national planning policy framework|nppf|london plan|neighbourhood plan)`, "gi");
 

@@ -3,12 +3,12 @@
  * (pipeline/sources/arcus.ts): Anglesey, Wrexham and Carmarthenshire,
  * alongside UK PlanIt, and the English councils whose own websites link to
  * one. A register is read only where its robots.txt allows it. Each run asks for applications received in the past three weeks
- * (six months on an authority's first run) and for any changed in the past
- * four days, which brings in decisions. Rows use PlanIt's names
+ * (six months on an authority's first run) and for any changed since the day before its last read
+ * (four days at least), which brings in decisions. Rows use PlanIt's names
  * ("Anglesey/FPL/2026/232") so the two sources never duplicate, and a value
  * the register lacks keeps the one PlanIt gave.
  *
- *   pnpm pipeline arcus [--authority anglesey] [--country england] [--restart] [--dry]
+ *   pnpm pipeline arcus [--authority anglesey,ashford] [--country england] [--restart] [--dry]
  */
 import type { Job, JobContext } from "../lib/job";
 import { PartialFailure } from "../lib/job";
@@ -176,7 +176,7 @@ function toApplication(a: ArcusAuthority, r: ArcusRecord): Application {
   };
 }
 
-async function readAuthority(ctx: JobContext, a: ArcusAuthority, firstRun: boolean, problems: string[]): Promise<{ apps: Application[]; from: string; statuses: Map<string, string> } | null> {
+async function readAuthority(ctx: JobContext, a: ArcusAuthority, firstRun: boolean, lastRead: string | undefined, problems: string[]): Promise<{ apps: Application[]; from: string; statuses: Map<string, string> } | null> {
   const page = await fetchText(`${a.site}${a.page}`, { fresh: true });
   if (!page.ok) {
     problems.push(`${a.id}: ${page.error}`);
@@ -201,10 +201,12 @@ async function readAuthority(ctx: JobContext, a: ArcusAuthority, firstRun: boole
   }
   ctx.log(`${a.id}: ${fields.length} of ${ARCUS_FIELDS.length} fields shown; missing ${ARCUS_FIELDS.filter((f) => !available.has(f)).join(", ") || "none"}`);
   const from = iso(Date.now() - (firstRun ? 183 : 21) * DAY);
+  // A gap between runs would otherwise lose the decisions made in it.
+  const changedFrom = iso(Math.min(Date.now() - 4 * DAY, lastRead ? Date.parse(lastRead) - DAY : Infinity));
   const byId = new Map<string, ArcusRecord>();
   for (const r of await query(a, actx, fields, onOrAfter("arcusbuiltenv__Received_Date__c", from), problems)) byId.set(r.id, r);
   if (fields.includes("LastModifiedDate")) {
-    for (const r of await query(a, actx, fields, onOrAfter("LastModifiedDate", iso(Date.now() - 4 * DAY), true), problems)) byId.set(r.id, r);
+    for (const r of await query(a, actx, fields, onOrAfter("LastModifiedDate", changedFrom, true), problems)) byId.set(r.id, r);
   }
   if (ctx.args.dry === true) {
     const seen = new Map<string, number>();
@@ -228,11 +230,12 @@ export const arcusJob: Job = {
   ],
   description: "Planning applications read directly from councils' Arcus registers, where robots.txt allows",
   async run(ctx) {
-    const only = argString(ctx.args, "authority");
+    const only = argString(ctx.args, "authority")?.split(",");
     const country = argString(ctx.args, "country");
     const problems: string[] = [];
     const started = (await ctx.getState<Record<string, string>>("arcus-started")) ?? {};
-    for (const a of ARCUS_AUTHORITIES.filter((x) => (!only || x.id === only) && (!country || x.country === country))) {
+    const lastRead = (await ctx.getState<Record<string, string>>("arcus-read")) ?? {};
+    for (const a of ARCUS_AUTHORITIES.filter((x) => (!only || only.includes(x.id)) && (!country || x.country === country))) {
       const may = await arcusPermission(a);
       if (may !== "allowed") {
         ctx.log(`${a.id}: left alone, its robots.txt ${may === "closed" ? "asks us to stay out" : "couldn't be read"}`);
@@ -240,7 +243,9 @@ export const arcusJob: Job = {
         continue;
       }
       const firstRun = !started[a.id] || ctx.args.restart === true;
-      const got = await readAuthority(ctx, a, firstRun, problems);
+      const before = problems.length;
+      const began = new Date().toISOString();
+      const got = await readAuthority(ctx, a, firstRun, lastRead[a.id] ?? started[a.id], problems);
       if (!got) continue;
       ctx.count(`${a.id} applications`, got.apps.length);
       if (ctx.args.dry === true) {
@@ -264,6 +269,10 @@ export const arcusJob: Job = {
       }
       await locate(ctx, got.apps);
       await saveApplications(ctx, got.apps, { fill: true });
+      if (problems.length === before) {
+        lastRead[a.id] = began;
+        await ctx.setState("arcus-read", lastRead);
+      }
       if (firstRun && got.apps.length) {
         const coverage = (await ctx.getState<Record<string, string>>("planning-coverage")) ?? {};
         if (!coverage[a.id] || got.from < coverage[a.id]) {
