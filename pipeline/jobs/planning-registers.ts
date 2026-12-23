@@ -10,6 +10,7 @@ import { parse } from "node-html-parser";
 import { parseCsv } from "../sources/statswales";
 import { fetchText, USER_AGENT } from "../lib/http";
 import type { Job } from "../lib/job";
+import { missingCertificates } from "../lib/missing-certificates";
 import { permission } from "../lib/robots";
 import { argString } from "../lib/util";
 import { pagesToRead, registerKind, registerLinks, type RegisterKind } from "../sources/planning-registers";
@@ -72,6 +73,23 @@ export const planningRegistersJob: Job = {
     if (Object.values(c).some((i) => i < 0)) throw new Error(`GOV.UK's list has changed its columns: ${head.join(", ")}`);
     const wanted = rows.filter((r) => /^planning decision notices/i.test(r[c.what] ?? "") && /^https?:/.test(r[c.url] ?? ""));
     const only = argString(ctx.args, "council");
+    const incomplete = argString(ctx.args, "certificates");
+    if (incomplete) {
+      const found = new Map<string, string>();
+      await Promise.all(
+        incomplete.split(",").map((host) =>
+          missingCertificates(host).then(
+            (chain) => {
+              for (const c of chain) found.set(c.fingerprint256, `# ${c.subject.replace(/\n/g, ", ")}, until ${c.validTo}\n${c.toString().trim()}`);
+              ctx.log(`CHAIN ${host} ${chain.length}`);
+            },
+            (e: Error) => ctx.log(`CHAIN ${host} failed: ${e.message}`),
+          ),
+        ),
+      );
+      for (const pem of found.values()) for (const line of pem.split("\n")) ctx.log(`PEM ${line}`);
+      return;
+    }
     const sites = argString(ctx.args, "robots");
     if (sites) {
       // Why a site's robots.txt couldn't be read: one patient request each.
