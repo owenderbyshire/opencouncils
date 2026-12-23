@@ -24,7 +24,7 @@ export const planningReasonsProbeJob: Job = {
       }
       const page = await fetchText(`${a.site}${a.page}`, { fresh: true });
       const actx = page.ok ? auraContext(page.text) : null;
-      if (!actx) {
+      if (!page.ok || !actx) {
         ctx.log(`${id}: no framework version`);
         continue;
       }
