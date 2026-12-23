@@ -39,6 +39,7 @@ import { indexJob } from "./jobs/index";
 import { probeJob } from "./jobs/probe";
 import { refusalReportJob } from "./jobs/refusal-report";
 import { recordsReportJob } from "./jobs/records-report";
+import { misplacedRecordsJob } from "./jobs/misplaced-records";
 import { peekJob } from "./jobs/peek";
 import { compositionsJob } from "./jobs/compositions";
 import { climateJob } from "./jobs/climate";
@@ -114,6 +115,7 @@ const JOBS: Record<string, Job> = {
   probe: probeJob,
   "refusal-report": refusalReportJob,
   "records-report": recordsReportJob,
+  "misplaced-records": misplacedRecordsJob,
   peek: peekJob,
   compositions: compositionsJob,
   climate: climateJob,
