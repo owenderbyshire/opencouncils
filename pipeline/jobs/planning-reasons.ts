@@ -1,7 +1,8 @@
 /**
  * Why applications were refused, from each decision notice the council publishes on its planning register. For every
  * refusal held, asks the register for the application's documents as its public page does, reads the decision notice
- * and keeps the reasons. The notice itself, and any name or address on it, is not kept. Only registers whose
+ * and keeps the reasons. The notice itself and the applicant's details on it are not kept. A reason can name a
+ * neighbouring address in the council's own words, so mask house numbers before showing one. Only registers whose
  * robots.txt allows both the list and the download are read.
  *
  *   pnpm pipeline planning-reasons --council ashford [--limit 20] [--dry]
