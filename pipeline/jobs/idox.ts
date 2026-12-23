@@ -41,7 +41,6 @@ export const IDOX_AUTHORITIES: ReadonlyArray<{ id: string; planitName: string; b
   { id: "caerphilly", planitName: "Caerphilly", base: "https://publicaccess.caerphilly.gov.uk/PublicAccess" },
   { id: "torfaen", planitName: "Torfaen", base: "https://planningonline.torfaen.gov.uk/online-applications" },
   { id: "mansfield", planitName: "Mansfield", base: "https://planning.mansfield.gov.uk/online-applications" },
-  { id: "milton-keynes", planitName: "Milton Keynes", base: "https://publicaccess2.milton-keynes.gov.uk/online-applications" },
   { id: "tower-hamlets", planitName: "Tower Hamlets", base: "https://development.towerhamlets.gov.uk/online-applications" },
   { id: "bannau-brycheiniog", planitName: "BreconBeacons", base: "https://planningonline.beacons-npa.gov.uk/online-applications" },
 ];

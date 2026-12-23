@@ -54,23 +54,6 @@ export const REGISTER_AUTHORITIES: RegisterAuthority[] = [
     dateFormat: "iso",
     fields: { SearchPlanning: "true", SearchEnforcement: "false", SearchBuildingControl: "false" },
   },
-  ...(
-    [
-      ["south-oxfordshire", "SouthOxfordshire", "https://southoxfordshire.planning-register.co.uk"],
-      ["vale-of-white-horse", "WhiteHorse", "https://valeofwhitehorse.planning-register.co.uk"],
-      ["west-northamptonshire", "WestNorthants", "https://wnc.planning-register.co.uk"],
-    ] as const
-  ).map(([id, planitName, base]) => ({
-    id,
-    planitName,
-    base,
-    searchPage: "/Search/Advanced",
-    searchAction: "/Search/SiteResults",
-    dateFormat: "iso" as const,
-    fields: { SearchPlanning: "true", SearchEnforcement: "false", SearchBuildingControl: "false" },
-  })),
-  { id: "leicester", planitName: "Leicester", base: "https://planning.leicester.gov.uk", searchPage: "/Search/Planning/Advanced", searchAction: "/Search/Results", dateFormat: "dmy", fields: {} },
-  { id: "north-warwickshire", planitName: "NorthWarwickshire", base: "https://planning.northwarks.gov.uk", searchPage: "/Search/Planning/Advanced", searchAction: "/Search/Results", dateFormat: "dmy", fields: {} },
 ];
 
 const FORM = { "content-type": "application/x-www-form-urlencoded" };
