@@ -69,6 +69,16 @@ function stamp() {
   return new Date().toISOString().slice(11, 19);
 }
 
+/** Run logs are public. A failed query's message holds the rows it was saving, so log only why it failed. */
+export function forPublicLog(err: unknown): string {
+  if (!(err instanceof Error)) return String(err).slice(0, 500);
+  if (/^Failed query/.test(err.message)) {
+    const cause = err.cause as { code?: string; message?: string } | undefined;
+    return `Failed query: ${cause?.code ?? "no code"} ${(cause?.message ?? "").slice(0, 200)}`;
+  }
+  return err.stack ?? err.message;
+}
+
 export async function runJob(
   job: Job,
   args: Record<string, string | boolean>,
@@ -138,7 +148,7 @@ export async function runJob(
       err instanceof Error
         ? `${err.message}\n${err.stack ?? ""}`.slice(0, 4000)
         : String(err);
-    console.error(`[${stamp()}] ${job.name}: ${status.toUpperCase()}`, err);
+    console.error(`[${stamp()}] ${job.name}: ${status.toUpperCase()} ${forPublicLog(err)}`);
   }
   if (finishWatches) for (const tag of await finishWatches()) touched.add(tag);
   stats.durationMs = Date.now() - started;
