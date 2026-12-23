@@ -5,7 +5,7 @@
  * neighbouring address in the council's own words, so mask house numbers before showing one. Only registers whose
  * robots.txt allows both the list and the download are read.
  *
- *   pnpm pipeline planning-reasons --council ashford [--limit 20] [--dry]
+ *   pnpm pipeline planning-reasons --council ashford [--limit 20] [--again] [--dry]
  */
 import { sql } from "drizzle-orm";
 import { fetchBytes, fetchText } from "../lib/http";
@@ -54,7 +54,7 @@ export const planningReasonsJob: Job = {
         const refused = await ctx.db.execute<{ reference: string; url: string }>(sql`
           select reference, url from planning_applications
           where authority = ${id} and reference is not null and url like ${`${a.site}%`} and decision ~* 'refus' order by decided_date desc nulls last`);
-        const todo = refused.filter((r) => !held[r.reference]?.reasons.length).slice(0, limit);
+        const todo = refused.filter((r) => ctx.args.again === true || !held[r.reference]?.reasons.length).slice(0, limit);
         const n = { refused: refused.length, read: 0, noNotice: 0, unread: 0 };
         let failures = 0;
         for (const r of todo) {
