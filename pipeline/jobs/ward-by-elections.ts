@@ -3,6 +3,10 @@
  * Club's open results export holds the results (CC BY), the same sources as `ward-results`. Kept in `pipeline_state` under
  * "ward-by-elections" by polling day; src/data/wards.ts adds them to the ward they were held in.
  *
+ * On 23 December 2026 a trial that read 237 days in two and a half minutes was blocked by Democracy Club's firewall. So the
+ * job stops at the first refusal, waits between days and reads a few days a run. Not in the nightly run: ask Democracy
+ * Club how they would like it read first.
+ *
  * A past day's results are read once. Days in the last RECENT_DAYS are read again each time, because results are typed in
  * over the following weeks. A day that can't be read keeps what is held and is tried again next time.
  *
@@ -19,7 +23,10 @@ import type { ElectionDayState } from "./election-day";
 /** The day after the first ordinary results held (dc-results.ts). */
 export const BY_ELECTIONS_FROM = "2022-05-06";
 const RECENT_DAYS = 60;
-/** How often the nightly run looks again. */
+/** Days read in one run, and the wait between them. */
+const DAYS_A_RUN = 20;
+const WAIT_MS = 15_000;
+/** How often the job looks again. */
 const READ_EVERY_DAYS = 2;
 
 export interface WardByElectionsState {
@@ -63,10 +70,16 @@ export const wardByElectionsJob: Job = {
     const days = { ...held?.days };
     const problems: string[] = [];
     const unknown = new Set<string>();
-    for (const d of daysToRead([...listed.keys()], days, today, ctx.args.all === true)) {
+    const wanted = daysToRead([...listed.keys()], days, today, ctx.args.all === true).reverse();
+    for (const [i, d] of wanted.slice(0, DAYS_A_RUN).entries()) {
+      if (i) await new Promise((done) => setTimeout(done, WAIT_MS));
       const r = await fetchText(exportUrl(d), { fresh: true });
       if (!r.ok) {
         problems.push(`${d}: ${r.error}`);
+        if (/HTTP (401|403|429)/.test(r.error)) {
+          ctx.warn("the source refused: stopping here, and not asking again this run");
+          break;
+        }
         continue;
       }
       const results: WardByElectionsState["days"][string]["results"] = [];
@@ -83,6 +96,7 @@ export const wardByElectionsJob: Job = {
       days[d] = { listed: listed.get(d)?.length ?? 0, results };
       ctx.count("days read");
     }
+    if (wanted.length > DAYS_A_RUN) ctx.count("days left for later runs", wanted.length - DAYS_A_RUN);
     const all = Object.values(days);
     const results = all.reduce((n, x) => n + x.results.length, 0);
     ctx.count("by-elections listed", all.reduce((n, x) => n + x.listed, 0));
