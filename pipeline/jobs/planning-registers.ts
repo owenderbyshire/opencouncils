@@ -71,6 +71,7 @@ export const planningRegistersJob: Job = {
     const c = { name: col("Authority Name"), gss: col("GSS"), what: col("Description"), url: col("URL") };
     if (Object.values(c).some((i) => i < 0)) throw new Error(`GOV.UK's list has changed its columns: ${head.join(", ")}`);
     const wanted = rows.filter((r) => /^planning decision notices/i.test(r[c.what] ?? "") && /^https?:/.test(r[c.url] ?? ""));
+    const only = argString(ctx.args, "council");
     const out: Record<string, RegisterCheck> = {};
     const queue = wanted.filter((r) => !only || r[c.name].toLowerCase().includes(only));
     await Promise.all(
