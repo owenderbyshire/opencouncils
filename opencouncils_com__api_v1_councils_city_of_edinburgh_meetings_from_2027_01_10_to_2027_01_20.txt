@@ -1,0 +1,102 @@
+https://www.opencouncils.com/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
+
+{
+ "licence": "Open Government Licence v3.0 (council records); summaries by OpenCouncils, free to reuse with attribution; planning applications (collected by UK PlanIt): All rights reserved, as no licence is stated",
+ "source": "https://opencouncils.com",
+ "total": 6,
+ "page": 1,
+ "pageSize": 100,
+ "next": null,
+ "rows": [
+  {
+   "id": 8090,
+   "date": "2027-01-20",
+   "startTime": null,
+   "committeeId": 148,
+   "committee": "Development Management Sub-Committee",
+   "committeeCy": null,
+   "committeeKind": "other",
+   "location": null,
+   "cancelled": false,
+   "agendaPublished": false,
+   "minutesPublished": false,
+   "sourceUrl": null,
+   "recordingUrl": null
+  },
+  {
+   "id": 8178,
+   "date": "2027-01-19",
+   "startTime": null,
+   "committeeId": 143,
+   "committee": "Education, Children and Families Committee",
+   "committeeCy": null,
+   "committeeKind": "other",
+   "location": null,
+   "cancelled": false,
+   "agendaPublished": false,
+   "minutesPublished": false,
+   "sourceUrl": null,
+   "recordingUrl": null
+  },
+  {
+   "id": 8442,
+   "date": "2027-01-18",
+   "startTime": null,
+   "committeeId": 153,
+   "committee": "Licensing Sub-Committee",
+   "committeeCy": null,
+   "committeeKind": "regulatory",
+   "location": null,
+   "cancelled": false,
+   "agendaPublished": false,
+   "minutesPublished": false,
+   "sourceUrl": null,
+   "recordingUrl": null
+  },
+  {
+   "id": 8439,
+   "date": "2027-01-14",
+   "startTime": null,
+   "committeeId": 140,
+   "committee": "Finance and Resources Committee",
+   "committeeCy": null,
+   "committeeKind": "other",
+   "location": null,
+   "cancelled": false,
+   "agendaPublished": false,
+   "minutesPublished": false,
+   "sourceUrl": null,
+   "recordingUrl": null
+  },
+  {
+   "id": 8150,
+   "date": "2027-01-13",
+   "startTime": null,
+   "committeeId": 152,
+   "committee": "Planning Local Review Body (Panel 2)",
+   "committeeCy": null,
+   "committeeKind": "planning",
+   "location": null,
+   "cancelled": false,
+   "agendaPublished": false,
+   "minutesPublished": false,
+   "sourceUrl": null,
+   "recordingUrl": null
+  },
+  {
+   "id": 8069,
+   "date": "2027-01-11",
+   "startTime": null,
+   "committeeId": 153,
+   "committee": "Licensing Sub-Committee",
+   "committeeCy": null,
+   "committeeKind": "regulatory",
+   "location": "Dean of Guild Court Room - City Chambers",
+   "cancelled": false,
+   "agendaPublished": false,
+   "minutesPublished": false,
+   "sourceUrl": null,
+   "recordingUrl": null
+  }
+ ]
+}
