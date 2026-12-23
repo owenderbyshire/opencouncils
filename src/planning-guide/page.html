@@ -253,7 +253,7 @@ function draw(){
  $('nodet').hidden=det;$('nread').textContent=DET.length;if(!det)return;
  const hs=D[c].homes,os2=D[c].others,all=x=>x.read===x.refused?'all of them':x.read;
  $('rd').textContent=day(D[c].read);
- $('yh').textContent=`Why home projects are refused in ${N}`;$('yi').innerHTML=`<span>${hs.refused} home projects received since 15 June have been refused. We could read the reasons for ${all(hs)}. A project is often refused for more than one reason, so these can add up to more than ${hs.read}.${hs.read<20?' That is a small number, so treat it as a guide.':''}</span>`;
+ $('yh').textContent=`Why home projects are refused in ${N}`;$('yi').innerHTML=`<span>${hs.refused} home project${hs.refused===1?'':'s'} received since 15 June ${hs.refused===1?'has':'have'} been refused. We could read the reasons for ${hs.refused===1&&hs.read?'it':all(hs)}. A project is often refused for more than one reason, so these can add up to more than ${hs.read}.${hs.read<20?' That is a small number, so treat it as a guide.':''}</span>`;
  $('yb').innerHTML=hs.kinds.slice(0,5).map(([k,v])=>`<div class="why">${hb(K[k][0],v,hs.read)}<p>${K[k][1]}</p></div>`).join('');
  $('vi').innerHTML=`<span>${os2.refused} applications other than home projects and tree work have been refused, of those received since 15 June. We could read the reasons for ${all(os2)}. One refusal can give several.</span>`;
  $('vb').innerHTML=os2.kinds.slice(0,8).map(([k,v])=>hb(K[k][0],v,os2.read)).join('');$('vp').innerHTML=os2.policies.filter(([k])=>!PT[c]||PT[c][k]).slice(0,8).map(([k,v])=>hb(PT[c]?`${k} ${PT[c][k]}`:`Policy ${k}`,v,os2.read)).join('')||'<p>We could not pick out the policies in this council’s reasons.</p>';
