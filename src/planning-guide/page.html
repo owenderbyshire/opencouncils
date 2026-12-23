@@ -121,7 +121,7 @@ ol.steps ul,.plain{margin:0;padding-left:20px}li{overflow-wrap:break-word}
 
 <section class="band"><h2>What this guide does not know yet</h2><ul class="plain" style="max-width:1180px">
 <li class="det">The reasons for some refusals. We read them from each council’s decision notice, and could not read one for <span id="miss"></span> of the <span id="tot"></span> refusals here.</li>
-<li id="nodet">Why this council refuses applications. We read refusal reasons for <span id="nread"></span> councils in England so far.</li>
+<li id="nodet">Why this council refuses applications. We read refusal reasons for <span id="nread"></span> councils so far.</li>
 <li>How the council’s officer weighed each case. That sits in a longer report we have not read.</li>
 <li>Which of the refusals shown here were later overturned on appeal.</li>
 <li>Whether your address is in a conservation area or has had its rights removed. The council’s map will say.</li>
@@ -196,7 +196,7 @@ const seg=a=>{const t=a.reduce((s,x)=>s+x[0],0);return a.map(x=>`<i style="flex:
 const key=a=>a.map(x=>`<li style="--c:var(${x[1]})">${esc(x[2])}: ${n(x[0])}</li>`).join('');
 const pick=(id,o,cur,fn)=>{$(id).innerHTML=Object.entries(o).map(([k,v])=>`<button type="button" id="${id}-${k}" aria-pressed="${k===cur}">${esc(Array.isArray(v)?v[0]:v)}</button>`).join('');for(const b of $(id).children)b.onclick=()=>{fn(b.id.slice(id.length+1));show();$(b.id)?.focus()}};
 const span=f=>`${day(f.from)} to ${day(f.to)}`,list=x=>x.length<2?x.join(''):x.slice(0,-1).join(', ')+' and '+x.at(-1);
-const opts=()=>`<optgroup label="Decisions and refusal reasons">${DET.map(k=>[k,C[k]]).sort((x,y)=>x[1].localeCompare(y[1])).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</optgroup>`+Object.keys(NAT).map(k=>`<optgroup label="${NAT[k]}: official figures">${(F[k]?.authorities||[]).filter(x=>!DET.includes(x.id)).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
+const opts=()=>`<optgroup label="Decisions and refusal reasons">${DET.filter(k=>A[k]).map(k=>[k,C[k]]).sort((x,y)=>x[1].localeCompare(y[1])).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</optgroup>`+Object.keys(NAT).map(k=>`<optgroup label="${NAT[k]}: official figures">${(F[k]?.authorities||[]).filter(x=>!DET.includes(x.id)).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
 const tot=x=>x[0]+x[1];
 /** Shows the tool for the council chosen, fetching its decisions the first time. */
 async function show(push){
@@ -234,7 +234,7 @@ function draw(){
  $('ow').textContent=!o?`${NAT[nat]}’s figures don’t count changes of use on their own.`:!any?`${N} decided no ${words} in the year.`:`of ${N}’s decisions on ${words} were approvals.`+(o[0]+o[1]<30?` That is only ${o[0]+o[1]} decisions, so treat it with care.`:'');
  const os=!any?[]:[[o[0],'--yes','Approved'],[o[1],'--no','Refused']];$('ob').innerHTML=seg(os);$('ok').innerHTML=key(os);
  $('oe').textContent=!any?'':`Across ${NAT[nat]} it was ${r0(pct(e))}%.`+(home?' The official count puts all home projects together.':'')+(t&&t.approved+t.refused>=10?` Among ${NM[p]} received since June, ${N} has approved ${t.approved} and refused ${t.refused}.`:'');
- if(!eng){const w=nat==='wales';$('ab').innerHTML=`<span>${w?'Wales':'Northern Ireland'} has its own planning rules, so the permission check, fees and steps in this guide don’t apply here. ${w?`The Welsh Government explains ${L('https://gov.wales/planning-permission-extensions','when an extension needs permission')} and ${L('https://gov.wales/planning-permission-common-projects','other common projects')}.`:`The Northern Ireland government website explains ${L('https://www.nidirect.gov.uk/articles/planning-permission-when-to-apply','when you need permission')}.`} Then ask the council before you pay for drawings.</span>`;$('nread').textContent=DET.length;$('nodet').hidden=false;return}
+ if(!eng){const w=nat==='wales';$('ab').innerHTML=`<span>${w?'Wales':'Northern Ireland'} has its own planning rules, so the permission check, fees and steps in this guide don’t apply here. ${w?`The Welsh Government explains ${L('https://gov.wales/planning-permission-extensions','when an extension needs permission')} and ${L('https://gov.wales/planning-permission-common-projects','other common projects')}.`:`The Northern Ireland government website explains ${L('https://www.nidirect.gov.uk/articles/planning-permission-when-to-apply','when you need permission')}.`} Then ask the council before you pay for drawings.</span>`;}else{
  const s=A[c].time,all3=s[0]+s[1]+s[2];
  $('sh').textContent='How long it takes';
  const big=t&&t.speedBase>=10;
@@ -261,6 +261,7 @@ function draw(){
   const xs=some?[[ax[0],'--yes','Allowed'],[ax[1],'--no','Dismissed']]:[];$('xb').innerHTML=seg(xs);$('xk').innerHTML=key(xs);
   $('xe').textContent=`Across England inspectors allowed ${r0(pct(ae))}%.`+(some&&tot(ax)<30?' This council’s number is small, so treat it with care.':'')+' Only some people who are refused appeal, so this is not the chance that yours would succeed.';
   $('xn').innerHTML=`Appeals decided from ${day(AP.from)} to ${day(AP.to)}, from ${L(AP.page,'the Planning Inspectorate’s records')}. Split decisions are left out.`}
+ }
  $('nodet').hidden=det;$('nread').textContent=DET.length;if(!det)return;
  const hs=D[c].homes,os2=D[c].others,all=x=>x.read===x.refused?'all of them':x.read;
  $('rd').textContent=day(D[c].read);

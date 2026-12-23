@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import { councilGuide, GUIDE_COUNCILS, GUIDE_FROM, type GuideApp } from "../../src/lib/planning-guide";
 import { PartialFailure, type Job } from "../lib/job";
 import { arcusJob } from "./arcus";
+import { idoxJob } from "./idox";
 import { planningReasonsJob, type HeldReasons } from "./planning-reasons";
 
 export const planningGuideJob: Job = {
@@ -17,7 +18,7 @@ export const planningGuideJob: Job = {
   async run(ctx) {
     const councils = GUIDE_COUNCILS.join(",");
     const problems: string[] = [];
-    for (const [job, args] of [[arcusJob, { authority: councils }], [planningReasonsJob, { council: councils }]] as const) {
+    for (const [job, args] of [[arcusJob, { authority: councils }], [idoxJob, { authority: "mansfield" }], [planningReasonsJob, { council: councils }]] as const) {
       try {
         await job.run({ ...ctx, args: { ...ctx.args, ...args } });
       } catch (e) {
