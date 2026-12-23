@@ -1,4 +1,4 @@
-/** Strings for "Complaints to the ombudsman" on an English council's page. English only, as the rest of OpenCouncils. */
+/** Strings for "Complaints to the ombudsman" on a council's page, in England and in Wales. English only, as the rest of OpenCouncils. */
 import { defineMessages } from "../server";
 
 const en = {
@@ -23,6 +23,23 @@ const en = {
   notForUs: "Too early, or not for this ombudsman",
   source: "The ombudsman's figures for this council",
   sourceBy: "Local Government and Social Care Ombudsman, read {date}.",
+  wales: {
+    what: "The Public Services Ombudsman for Wales is the last step for a complaint about a council in Wales, once the council has had its own chance to answer. It is independent and free to use.",
+    label: "Closed complaints about {name} where the ombudsman stepped in, {year}",
+    of: "{n} of {closed}",
+    help: "Stepped in means the ombudsman upheld the complaint after an investigation, or the council agreed to settle it or put it right early.",
+    average: "Across Wales's 22 councils, the ombudsman stepped in on {pct} of the complaints it closed.",
+    received: "{n} complaints received in the year",
+    receivedOne: "One complaint received in the year",
+    rate: "That is {rate} for every 1,000 people living in the council's area.",
+    rateWales: "Across Wales it was {rate}.",
+    subjects: "The most common subjects",
+    marked: "The ombudsman's letter says some councils' figures, this one's among them, include complaints about another body.",
+    recommendations: "{due} of the ombudsman's recommendations to the council fell due in the year. {pct} were carried out on time.",
+    recommendationsOne: "One of the ombudsman's recommendations to the council fell due in the year. {pct} was carried out on time.",
+    source: "The ombudsman's letter to this council",
+    sourceBy: "Public Services Ombudsman for Wales, April to March {year}, read {date}. Open Government Licence.",
+  },
 };
 
 export const ombudsmanMessages = defineMessages({ en, cy: en });
