@@ -5,7 +5,7 @@
  */
 export const REMOVED = "[address removed]";
 
-const STREET = "(?:Road|Street|Lane|Avenue|Close|Drive|Way|Gardens|Crescent|Place|Court|Terrace|Rise|Grove|Walk|Mews|Row|Square|Parade|Cottages)";
+const STREET = "(?:Road|Street|Lane|Avenue|Close|Drive|Way|Gardens|Crescent|Place|Court|Terrace|Rise|Grove|Walk|Mews|Row|Square|Parade|Cottages|Hill(?! [A-Z]))";
 const NUM = "(?:nos?\\.? ?)?\\d{1,4}[a-zA-Z]?(?:\\s*(?:-|–|,|/|&|and|to)\\s*(?:nos?\\.? ?)?\\d{1,4}[a-zA-Z]?)*";
 /** Words before a number that make it something other than a house number. */
 const NOT_A_HOUSE = "(?<!(?:polic(?:y|ies)|conditions?|class(?:es)?|parts?|schedule|sections?|articles?|chapters?|paragraphs?|grade|figure|table|appendix|sheet|drawings?|plans?|phase|a|b|of|up to|provide|erection|from|to|for|than|least|the|and|by|x|,|-)\\s)";

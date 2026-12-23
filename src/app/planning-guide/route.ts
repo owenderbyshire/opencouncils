@@ -8,7 +8,7 @@ import { planningGuide } from "@/data/planning-guide";
 import { SITE } from "@/lib/site";
 
 export async function GET(): Promise<Response> {
-  const [page, data] = await Promise.all([readFile(join(process.cwd(), "src/planning-guide/page.html"), "utf8"), planningGuide().catch(() => null)]);
+  const [page, data] = await Promise.all([readFile(join(process.cwd(), "src/planning-guide/page.html"), "utf8"), planningGuide()]);
   const headers = { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" };
   if (!data) return new Response("The planning guide has no records to show at the moment. Please try again later.", { status: 503, headers: { ...headers, "content-type": "text/plain; charset=utf-8" } });
   // "<" is escaped so no council's text can end the script.

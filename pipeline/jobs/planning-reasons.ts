@@ -83,7 +83,10 @@ export const planningReasonsJob: Job = {
           if (dry) ctx.log(`${id}: REASONS ${r.reference} ${reasons.length} | ${mask(reasons.join(" || ")).slice(0, 1500) || `no reasons found in ${text.length} characters; lines: ${mask(text.split("\n").filter((l) => /reason|refus/i.test(l)).join(" / ")).slice(0, 500)}`} | ${JSON.stringify(policiesIn(reasons.join(" ")))} ${reasonKinds(reasons.join(" ")).join(" ")}`);
           held[r.reference] = { reasons, ...policiesIn(reasons.join(" ")), kinds: reasonKinds(reasons.join(" ")), notice: download(notice.Id), readAt: new Date().toISOString() };
         }
-        if (!dry) await ctx.setState(key, held);
+        if (!dry && todo.length) {
+          await ctx.setState(key, held);
+          ctx.touched.add("planning"); // the planning guide shows them
+        }
         ctx.log(`${id}: ${JSON.stringify(n)}`);
         ctx.count(`${id} refusals with reasons`, Object.values(held).filter((h) => h.reasons.length).length);
       }),
