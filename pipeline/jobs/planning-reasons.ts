@@ -13,12 +13,12 @@ import { pdfText } from "../lib/pdf";
 import { permission } from "../lib/robots";
 import { argString } from "../lib/util";
 import { auraContext } from "../sources/arcus";
-import { policiesIn, refusalReasons } from "../sources/decision-notice";
+import { policiesIn, reasonKinds, refusalReasons } from "../sources/decision-notice";
 import { ARCUS_AUTHORITIES, arcusPermission, aura } from "./arcus";
 
 type PublicFile = { Id: string; Title?: string; FileExtension?: string; arcshared__Category__c?: string };
 /** Kept in pipeline_state under planning-reasons:<council>. `reasons` is empty where the notice gave none we could read. */
-export type HeldReasons = Record<string, { reasons: string[]; policies: string[]; notice: string | null; readAt: string }>;
+export type HeldReasons = Record<string, { reasons: string[]; local: string[]; national: string[]; kinds: string[]; notice: string | null; readAt: string }>;
 
 /** Run logs are public: no house numbers or postcodes. */
 const mask = (t: string) => t.replace(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/g, "#").replace(/\b\d{1,3}[a-zA-Z]?(?=,? [A-Z][a-z])/g, "#");
@@ -79,8 +79,8 @@ export const planningReasonsJob: Job = {
           const reasons = refusalReasons(text);
           if (reasons.length) n.read++;
           else n.unread++;
-          if (dry) ctx.log(`${id}: REASONS ${r.reference} ${reasons.length} | ${mask(reasons.join(" || ")).slice(0, 1500) || `no reasons found in ${text.length} characters; lines: ${mask(text.split("\n").filter((l) => /reason|refus/i.test(l)).join(" / ")).slice(0, 500)}`} | ${policiesIn(reasons.join(" ")).join(" ")}`);
-          held[r.reference] = { reasons, policies: policiesIn(reasons.join(" ")), notice: download(notice.Id), readAt: new Date().toISOString() };
+          if (dry) ctx.log(`${id}: REASONS ${r.reference} ${reasons.length} | ${mask(reasons.join(" || ")).slice(0, 1500) || `no reasons found in ${text.length} characters; lines: ${mask(text.split("\n").filter((l) => /reason|refus/i.test(l)).join(" / ")).slice(0, 500)}`} | ${JSON.stringify(policiesIn(reasons.join(" ")))} ${reasonKinds(reasons.join(" ")).join(" ")}`);
+          held[r.reference] = { reasons, ...policiesIn(reasons.join(" ")), kinds: reasonKinds(reasons.join(" ")), notice: download(notice.Id), readAt: new Date().toISOString() };
         }
         if (!dry) await ctx.setState(key, held);
         ctx.log(`${id}: ${JSON.stringify(n)}`);

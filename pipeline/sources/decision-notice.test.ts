@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { policiesIn, reasonKinds, refusalReasons } from "./decision-notice";
+
+const ONE = "The proposed extension would be out of keeping with the character of the street and harm its appearance.";
+const TWO = "The proposed extension would cause a loss of privacy for the neighbours, contrary to Policy DM9 of the Epping Forest District Local Plan 2011-2033.";
+
+describe("refusal reasons", () => {
+  it("reads numbered reasons under their heading, without the signature or drawings", () => {
+    const t = `DECISION: REFUSE for the following reasons\nSigned A PERSON\nPLANNING SERVICES DIRECTOR\nRefusal Reasons: (2)\n1 ${ONE}\n2 The proposed extension would cause a loss of\nprivacy for the neighbours, contrary to Policy DM9 of the Epping Forest District Local Plan 2011-2033.\nThe following drawings and documents have been marked as refused`;
+    expect(refusalReasons(t)).toEqual([ONE, TWO]);
+  });
+  it("reads numbers on their own line, and drops page numbers", () => {
+    expect(refusalReasons(`Refusal Reasons:\n1.\n${ONE}\n2.\n${TWO}\nInformatives`)).toEqual([ONE, TWO]);
+    expect(refusalReasons(`Refusal Reasons:\n${ONE}\n1\f\nIf you are aggrieved by the decision`)).toEqual([ONE]);
+  });
+  it("reads a sentence that leads into the reasons", () => {
+    expect(refusalReasons(`refuses planning permission for the following reason(s):\n${ONE}\nInformatives\n1. Appeals`)).toEqual([ONE]);
+  });
+  it("gives nothing where there is no reason to read", () => {
+    expect(refusalReasons("Permission is granted subject to conditions about refuse storage.")).toEqual([]);
+  });
+});
+
+describe("policies and kinds", () => {
+  it("keeps local plan policies apart from national ones", () => {
+    const r = "Trees T5 and T10 would be lost, contrary to Policies SP6, HOU3a and ENV14 of the Ashford Local Plan 2030 and Policies DP3, HE4 and N3(1) of the National Planning Policy Framework (2026).";
+    expect(policiesIn(r)).toEqual({ local: ["SP6", "HOU3a", "ENV14"], national: ["DP3", "HE4", "N3"] });
+  });
+  it("says what a reason is about", () => {
+    expect(reasonKinds(ONE)).toEqual(["character"]);
+    expect(reasonKinds(TWO)).toEqual(["neighbours"]);
+  });
+});
