@@ -1,6 +1,4 @@
 # Live pages after the page-copies fix
 https://www.opencouncils.com
-/woking/meetings/1241
-/woking/councillors
-/woking/committees/264
-/city-of-edinburgh/meetings
+/woking/councillors/112
+/woking/wards/canalside
