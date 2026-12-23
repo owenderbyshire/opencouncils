@@ -70,10 +70,13 @@ export const wardByElectionsJob: Job = {
     const days = { ...held?.days };
     const problems: string[] = [];
     const unknown = new Set<string>();
-    const wanted = daysToRead([...listed.keys()], days, today, ctx.args.all === true).reverse();
+    const wanted = daysToRead([...listed.keys()], days, today, ctx.args.all === true)
+      .reverse()
+      // Days never read come before recent ones read again.
+      .sort((a, b) => Number(!!days[a]) - Number(!!days[b]));
     for (const [i, d] of wanted.slice(0, DAYS_A_RUN).entries()) {
       if (i) await new Promise((done) => setTimeout(done, WAIT_MS));
-      const r = await fetchText(exportUrl(d), { fresh: true });
+      const r = await fetchText(exportUrl(d), { fresh: true, retries: 0 });
       if (!r.ok) {
         problems.push(`${d}: ${r.error}`);
         if (/HTTP (401|403|429)/.test(r.error)) {
