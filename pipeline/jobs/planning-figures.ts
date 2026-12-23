@@ -43,9 +43,10 @@ export const planningFiguresJob: Job = {
     const current = (nation: string) => REGISTER.filter((c) => c.current && c.nation === nation && c.kind !== "combined" && c.kind !== "county");
     const named = (list: AuthorityFigures[], find: (name: string) => RegisterEntry | null | undefined) =>
       list.map((a) => {
-        const c = find(a.name);
-        if (!c) ctx.log(`no council in the register for "${a.name}"`);
-        return { ...a, id: c?.id ?? a.name.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, ""), name: c?.short ?? a.name };
+        const name = a.name.replace(/\uFFFD/g, "’"); // the file is not in UTF-8
+        const c = find(name);
+        if (!c) ctx.log(`no council in the register for "${name}"`);
+        return { ...a, id: c?.id ?? name.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, ""), name: c?.short ?? name };
       });
     const keep = (nation: keyof PlanningFigures, least: number, about: Pick<NationFigures, "from" | "to" | "page">, authorities: AuthorityFigures[], gaps: string[]) => {
       if (authorities.length < least) return void problems.push(`${nation}: only ${authorities.length} authorities read; keeping what was held`);

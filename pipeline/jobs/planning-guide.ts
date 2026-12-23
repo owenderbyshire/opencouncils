@@ -4,10 +4,11 @@
  *
  *   pnpm pipeline planning-guide
  */
-import { GUIDE_COUNCILS } from "../../src/lib/planning-guide";
+import { sql } from "drizzle-orm";
+import { councilGuide, GUIDE_COUNCILS, GUIDE_FROM, type GuideApp } from "../../src/lib/planning-guide";
 import { PartialFailure, type Job } from "../lib/job";
 import { arcusJob } from "./arcus";
-import { planningReasonsJob } from "./planning-reasons";
+import { planningReasonsJob, type HeldReasons } from "./planning-reasons";
 
 export const planningGuideJob: Job = {
   name: "planning-guide",
@@ -24,6 +25,14 @@ export const planningGuideJob: Job = {
         if (!(e instanceof PartialFailure)) throw e;
         problems.push(e.message);
       }
+    }
+    // What the guide will show for each council, as counts only: run logs are public.
+    for (const id of GUIDE_COUNCILS) {
+      const apps = await ctx.db.execute<GuideApp & Record<string, unknown>>(sql`
+        select reference, description, app_type as type, app_state as state, start_date::text as start, decided_date::text as decided, decision, ward, address, url
+        from planning_applications where authority = ${id} and reference is not null and start_date >= ${GUIDE_FROM}::date`);
+      const g = councilGuide([...apps], (await ctx.getState<HeldReasons>(`planning-reasons:${id}`)) ?? {}, new Date().toISOString().slice(0, 10));
+      ctx.log(`GUIDE ${JSON.stringify({ id, total: g.total, homes: g.homes, others: g.others })}`);
     }
     if (problems.length) throw new PartialFailure(problems.join("; "));
   },
