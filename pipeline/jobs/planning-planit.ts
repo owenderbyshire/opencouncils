@@ -17,11 +17,13 @@ import { GUIDE_COUNCILS, GUIDE_FROM, OLD, type GuideMore } from "../../src/lib/p
 import { planningStatus } from "../../src/lib/planning-status";
 import { councilMatcher } from "../lib/council-names";
 import { fetchText } from "../lib/http";
-import { PartialFailure, type Job } from "../lib/job";
+import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { listReady, PLANNING_WATCHES } from "../lib/planning-ready";
+import { planningTheme } from "../lib/planning-themes";
 import { argNumber, argString } from "../lib/util";
 import { changedUrl, evening, mayRead, PLANIT, receivedUrl, stretches, toApplication, UK, UK_PAGE, type Application, type PlanitArea, type Reading } from "../sources/planit";
 import { saveApplications } from "./planning";
+import type { PlanningFigures } from "./planning-figures";
 
 const APART = 65_000;
 const DAILY = 90;
@@ -59,12 +61,35 @@ const COUNCILS = REGISTER.filter(
   .sort((a, b) => Number(b.nation === "Scotland") - Number(a.nation === "Scotland") || (b.population ?? 0) - (a.population ?? 0))
   .map((c) => c.id);
 
+/** Each council's share refused among the kinds of application the official figures count, beside the official share. Counts only. */
+async function compareWithOfficial(ctx: JobContext) {
+  const figures = await ctx.getState<PlanningFigures>("planning-figures");
+  const official = new Map([figures?.england, figures?.wales, figures?.ni].flatMap((f) => (f?.authorities ?? []).map((a) => [a.id, a] as const)));
+  const held = await ctx.db.execute<{ authority: string; reference: string; description: string | null; app_type: string | null; app_state: string | null; decided: string | null; decision: string | null; start: string }>(sql`
+    select authority, reference, left(description, 300) as description, app_type, app_state, decided_date::text as decided, decision, start_date::text as start
+    from planning_applications where reference is not null and start_date >= ${GUIDE_FROM}::date`);
+  const by = Map.groupBy([...held], (x) => x.authority);
+  const old = new Date(Date.now() - OLD * DAY).toISOString().slice(0, 10);
+  for (const [id, all] of [...by].sort()) {
+    const like = all.filter((x) => !["conditions", "trees", "amendment", "certificate"].includes(planningTheme(x.description, x.reference, x.app_type)));
+    const share = (list: typeof like) => {
+      const s = (w: string) => list.filter((x) => planningStatus({ appState: x.app_state, decidedDate: x.decided, decision: x.decision }) === w).length;
+      return `${s("refused")}/${s("refused") + s("approved")} (${Math.round((1000 * s("refused")) / Math.max(1, s("refused") + s("approved"))) / 10}%), waiting ${s("waiting")}, decided ${s("decided")}, unknown ${s("unknown")}, withdrawn ${s("withdrawn")}`;
+    };
+    const a = official.get(id)?.all;
+    ctx.log(`SHARE ${id} all ${share(like)}; older ${share(like.filter((x) => x.start <= old))}; official ${a ? `${a[1]}/${a[0] + a[1]} (${Math.round((1000 * a[1]) / (a[0] + a[1])) / 10}%)` : "none"}`);
+  }
+}
+
 export const planningPlanitJob: Job = {
   name: "planning-planit",
   watches: PLANNING_WATCHES,
   description: "Planning applications from UK PlanIt, in the evening and within its guidelines",
   async run(ctx) {
-    if (ctx.args.report === true) return void (await listReady(ctx));
+    if (ctx.args.report === true) {
+      await listReady(ctx);
+      return void (await compareWithOfficial(ctx));
+    }
     const today = new Date().toISOString().slice(0, 10);
     const state: PlanitState = (await ctx.getState<PlanitState>("planit-uk")) ?? { day: today, used: 0, areas: {}, done: {}, read: {} };
     if (state.day !== today) Object.assign(state, { day: today, used: 0 });
