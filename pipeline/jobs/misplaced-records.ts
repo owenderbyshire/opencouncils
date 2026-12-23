@@ -114,13 +114,16 @@ async function heldFor(tx: Tx, council: string): Promise<Held> {
   };
 }
 
+/** The tables whose rows belong to a meeting. */
+const BY_MEETING = ["search_items", "issue_items", "council_papers", "summaries", "declarations", "decisions", "documents", "agenda_items", "attendance"];
+
 /** Every table a copy has rows in, with the rows that go, in the order they go. */
 function rowsOf(c: Copies): Array<[table: string, where: SQL]> {
   const list = (ids: number[]) => sql`any(string_to_array(${ids.join(",")}, ',')::int[])`;
   const ofMeeting = sql`meeting_id = ${list(c.meetings)}`;
   const ofPerson = sql`councillor_id = ${list(c.councillors)}`;
   return [
-    ...["search_items", "issue_items", "council_papers", "summaries", "declarations", "decisions", "documents", "agenda_items", "attendance"].map((t): [string, SQL] => [t, ofMeeting]),
+    ...BY_MEETING.map((t): [string, SQL] => [t, ofMeeting]),
     ["meetings", sql`id = ${list(c.meetings)}`],
     ["committee_members", sql`(committee_id = ${list(c.committees)} or ${ofPerson})`],
     ["executive_posts", ofPerson],
@@ -148,15 +151,20 @@ export const misplacedRecordsJob: Job = {
           if (both && remove) throw new Error(`${council}: ${both} of ${from}'s councillors still show as serving there. Read its committees and councillors from its own site first`);
           const copies = copiesOf(council, mine, theirs);
           const counts: Record<string, number> = {};
-          const fewer: Record<string, number> = {};
+          const fewer: Record<string, number[]> = {};
           for (const [table, where] of rowsOf(copies)) {
-            const rows = (id: string) => sql`${sql.identifier(table)} where council_id = ${id} and ${where}`;
-            const count = async (id: string) => Number((await tx.execute<{ n: number }>(sql`select count(*)::int as n from ${rows(id)}`))[0].n);
-            counts[table] = await count(council);
-            // The other council's own rows for the same meetings and people: where it has fewer, something would be lost.
-            const kept = await count(from);
-            if (kept < counts[table]) fewer[table] = kept;
-            if (remove) await tx.execute(sql`delete from ${rows(council)}`);
+            const rows = sql`${sql.identifier(table)} where council_id = ${council} and ${where}`;
+            counts[table] = Number((await tx.execute<{ n: number }>(sql`select count(*)::int as n from ${rows}`))[0].n);
+            if (BY_MEETING.includes(table)) {
+              // The meetings the other council holds fewer of these for: there, taking the copy out would lose something.
+              const short = await tx.execute<{ id: number }>(sql`
+                select meeting_id as id from ${sql.identifier(table)} where council_id in (${council}, ${from}) and ${where}
+                group by meeting_id
+                having count(*) filter (where council_id = ${council}) > count(*) filter (where council_id = ${from})
+                order by meeting_id`);
+              if (short.length) fewer[table] = short.map((m) => m.id);
+            }
+            if (remove) await tx.execute(sql`delete from ${rows}`);
             ctx.count(table, counts[table]);
           }
           const own = { committees: mine.committees.length - counts.committees, meetings: mine.meetings.length - counts.meetings, councillors: mine.councillors.length - counts.councillors, wards: mine.wards.length - counts.wards };
@@ -164,7 +172,7 @@ export const misplacedRecordsJob: Job = {
             `${council}: ${remove ? "took out" : "would take out"} copies of ${from}'s records: ${JSON.stringify(counts)}`,
             `its own that stay: ${JSON.stringify(own)}`,
           ];
-          if (Object.keys(fewer).length) notes.push(`${from} itself holds fewer of these: ${JSON.stringify(fewer)}`);
+          for (const [table, ids] of Object.entries(fewer)) notes.push(`${from} itself holds fewer ${table} for ${ids.length} of these meetings: ${ids.slice(0, 20).join(", ")}`);
           if (both) notes.push(`${both} of ${from}'s councillors still show as serving here, so its own list has not been read yet`);
           const stay = servingThere(mine, theirs).filter((p) => !p.current && !copies.councillors.includes(p.id)).length;
           if (stay) notes.push(`${stay} of ${from}'s councillors stay, because they attended a meeting that stays`);
