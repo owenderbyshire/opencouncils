@@ -18,6 +18,9 @@ import { WALES_ONLY } from "@/lib/wales-only";
 
 const CY_HOST = CY_ORIGIN ? new URL(CY_ORIGIN).host : null;
 
+const PLANNING_HOST = "planning.edau.uk";
+const PLANNING_GUIDE = "/planning-guide";
+
 export function proxy(req: NextRequest): NextResponse {
   const res = route(req);
   rememberFirstSource(req, res);
@@ -26,8 +29,17 @@ export function proxy(req: NextRequest): NextResponse {
 
 function route(req: NextRequest): NextResponse {
   const { pathname, search } = req.nextUrl;
-  if (pathname.startsWith("/api/")) return NextResponse.next();
   const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase();
+  // planning.edau.uk is the planning guide and nothing else of this site.
+  if (host === PLANNING_HOST) {
+    const url = req.nextUrl.clone();
+    if (pathname !== "/") return NextResponse.redirect(new URL(`https://${PLANNING_HOST}/`), 307);
+    url.pathname = PLANNING_GUIDE;
+    return NextResponse.rewrite(url);
+  }
+  // Test builds and local runs show the guide at its own path. On the live site that path is not found.
+  if (pathname === PLANNING_GUIDE && process.env.VERCEL_ENV !== "production") return NextResponse.next();
+  if (pathname.startsWith("/api/")) return NextResponse.next();
   // OpenCouncils is English only: any Welsh address goes to its English page.
   if (pathname === "/cy" || pathname.startsWith("/cy/")) {
     const url = req.nextUrl.clone();
