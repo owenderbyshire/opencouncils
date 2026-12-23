@@ -220,6 +220,9 @@ async function readAuthority(ctx: JobContext, a: ArcusAuthority, firstRun: boole
   return { apps: [...byId.values()].map((r) => toApplication(a, r)), from, statuses };
 }
 
+/** Owen's brief of 22 December 2026 leaves these out. Only Owen's yes takes one off this list. */
+const ON_HOLD = new Set(["bracknell-forest", "bromley", "erewash"]);
+
 export const arcusJob: Job = {
   name: "arcus",
   watches: [
@@ -235,7 +238,7 @@ export const arcusJob: Job = {
     const problems: string[] = [];
     const started = (await ctx.getState<Record<string, string>>("arcus-started")) ?? {};
     const lastRead = (await ctx.getState<Record<string, string>>("arcus-read")) ?? {};
-    for (const a of ARCUS_AUTHORITIES.filter((x) => (!only || only.includes(x.id)) && (!country || x.country === country))) {
+    for (const a of ARCUS_AUTHORITIES.filter((x) => !ON_HOLD.has(x.id) && (!only || only.includes(x.id)) && (!country || x.country === country))) {
       const may = await arcusPermission(a);
       if (may !== "allowed") {
         ctx.log(`${a.id}: left alone, its robots.txt ${may === "closed" ? "asks us to stay out" : "couldn't be read"}`);

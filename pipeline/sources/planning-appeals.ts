@@ -8,7 +8,7 @@ import type { Sheet } from "../lib/ods";
 
 /** Allowed, dismissed. A split decision counts as neither. */
 export type AppealPair = [allowed: number, dismissed: number];
-export type CouncilAppeals = { name: string; gss: string; homes: AppealPair; others: AppealPair };
+export type CouncilAppeals = { name: string; homes: AppealPair; others: AppealPair };
 
 /** Excel keeps a date as days since 30 December 1899. */
 export const excelDay = (cell: string): string | null => (/^\d{5}(\.\d+)?$/.test(cell) ? new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(cell)) * 86_400_000).toISOString().slice(0, 10) : null);
@@ -30,7 +30,6 @@ export function countAppeals(sheets: Sheet[], from: string, to: string): Council
     return i;
   };
   const c = { kind: col("Type of Casework"), name: col("LPA Name"), day: col("Decision Date"), decision: col("Decision") };
-  const gss = head.findIndex((h) => /latest|current|new/i.test(h) && /code/i.test(h));
   const out = new Map<string, CouncilAppeals>();
   for (const r of rows) {
     const kind = r[c.kind] ?? "";
@@ -43,7 +42,7 @@ export function countAppeals(sheets: Sheet[], from: string, to: string): Council
     if (at === null) continue;
     const name = (r[c.name] ?? "").trim();
     if (!name) continue;
-    const mine = out.get(name) ?? { name, gss: gss < 0 ? "" : (r[gss] ?? ""), homes: [0, 0], others: [0, 0] };
+    const mine = out.get(name) ?? { name, homes: [0, 0], others: [0, 0] };
     mine[homes ? "homes" : "others"][at]++;
     out.set(name, mine);
   }
