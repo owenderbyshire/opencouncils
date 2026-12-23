@@ -70,16 +70,9 @@ export const planningRegistersJob: Job = {
     const col = (name: string) => head.findIndex((h) => h.trim().toLowerCase() === name.toLowerCase());
     const c = { name: col("Authority Name"), gss: col("GSS"), what: col("Description"), url: col("URL") };
     if (Object.values(c).some((i) => i < 0)) throw new Error(`GOV.UK's list has changed its columns: ${head.join(", ")}`);
-    const planning = rows.filter((r) => /planning/i.test(r[c.what] ?? ""));
-    if (ctx.args.dry === true) for (const w of new Set(planning.map((r) => r[c.what]))) ctx.log(`SERVICE ${w}: ${planning.filter((r) => r[c.what] === w && r[c.url]).length}`);
-    const only = argString(ctx.args, "council");
-    const wanted = planning.filter((r) => /register|view|search|find|application/i.test(r[c.what]) && /^https?:/.test(r[c.url] ?? ""));
-    // One address a council: the one that names a register, else one about looking at applications.
-    const best = new Map<string, string[]>();
-    const rank = (r: string[]) => (registerKind(r[c.url]) ? 0 : /register|decision/i.test(r[c.what]) ? 1 : 2);
-    for (const r of wanted) if (!best.has(r[c.gss]) || rank(r) < rank(best.get(r[c.gss])!)) best.set(r[c.gss], r);
+    const wanted = rows.filter((r) => /^planning decision notices/i.test(r[c.what] ?? "") && /^https?:/.test(r[c.url] ?? ""));
     const out: Record<string, RegisterCheck> = {};
-    const queue = [...best.values()].filter((r) => !only || r[c.name].toLowerCase().includes(only));
+    const queue = wanted.filter((r) => !only || r[c.name].toLowerCase().includes(only));
     await Promise.all(
       Array.from({ length: 25 }, async () => {
         for (let r = queue.shift(); r; r = queue.shift()) {
