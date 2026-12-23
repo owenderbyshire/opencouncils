@@ -1,4 +1,6 @@
-# Live pages after the page-copies fix
+# Edinburgh's calendar before the change
 https://www.opencouncils.com
-/woking/councillors/112
-/woking/wards/canalside
+/city-of-edinburgh/meetings
+/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
+/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
+/search?q=oldham+park
