@@ -36,13 +36,6 @@ export const planningGuideJob: Job = {
           aside.set(k, (aside.get(k) ?? 0) + 1);
         }
         ctx.log(`ASIDE ${id} ${[...aside].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}: ${n}`).join("; ")}`);
-        // Notices of a larger home extension give its depth, height and eaves: how each council answers them.
-        const larger = new Map<string, number>();
-        for (const x of set.filter((x) => /eaves/i.test(x.description ?? "") && /prior (approval|notification)|larger|notification/i.test(x.description ?? ""))) {
-          const k = `${x.state ?? "none"} < ${x.decision ?? "blank"} > ${outcome(x)}`;
-          larger.set(k, (larger.get(k) ?? 0) + 1);
-        }
-        if (larger.size) ctx.log(`LARGER ${id} ${[...larger].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}: ${n}`).join("; ")}`);
         ctx.log(`EXPLAIN ${id} ${said.map((x) => `${x.state ?? "none"} < ${x.decision ?? "blank"}: ${x.n}`).join("; ")}`);
       }
     }

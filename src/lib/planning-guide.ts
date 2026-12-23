@@ -95,12 +95,14 @@ export const wardName = (w: string | null): string => {
  * comments on another body's application, advice, whether an environmental report is needed, a notice that prior approval
  * will be needed ("answered"), and a few refusals.
  */
-export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision">): PlanningStatus | "answered" {
+export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision"> & { description?: string | null }): PlanningStatus | "answered" {
   const said = a.decision ?? "";
   // "Not lawful" was once read as an approval, and records saved then still say so.
   if (/not lawful/i.test(said)) return "refused";
   const status = planningStatus({ appState: a.state, decidedDate: a.decided, decision: said });
   if (status !== "approved") return status;
+  // Notice of a larger home extension gives its depth, height and eaves. Manchester answers "No Objection" when it may go ahead.
+  if (/no objection/i.test(said) && /\beaves\b/i.test(a.description ?? "")) return "approved";
   if (/no (objection|observation)|\bobs\b|observations|comments|response sent|advice|screening|scoping|\beia\b|environmental/i.test(said)) return "answered";
   if (/split|part.*refus|refus.*part/i.test(said)) return "decided";
   if (/refus/i.test(said)) return "refused";

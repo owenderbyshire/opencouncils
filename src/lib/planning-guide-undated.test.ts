@@ -51,6 +51,11 @@ describe("answers filed as permissions", () => {
   it("sets aside answers that permit nothing", () => {
     for (const d of ["Prior Approval IS required", "AGR Planning Permission Required", "No Objection", "Raise No Objection", "Screening Application EIA not required", "Z20 EIA-Development not requiring ES", "Scoping Opinion", "Advice Given", "Fringe Comments", "Response sent", "No observations (OBS)"]) expect([d, said(d)]).toEqual([d, "answered"]);
   });
+  it("keeps Manchester's go-ahead for a larger home extension, which it words as no objection", () => {
+    const answer = (description: string) => outcome({ state: "Permitted", decided: "2026-08-20", decision: "No Objection", description });
+    expect(answer("Prior approval for a rear extension: depth 6 metres, maximum height 3 metres, height to eaves 2.8 metres")).toBe("approved");
+    expect(answer("Consultation from a neighbouring council about 40 homes")).toBe("answered");
+  });
   it("counts a refusal as one, and a split decision as neither", () => {
     expect(["Discharge of Planning Condition Refused", "Not Lawful"].map((d) => said(d, "Conditions"))).toEqual(["refused", "refused"]);
     expect(["Part Refused_Part Approved", "Split Decision with Conditions", "Part-Approved / Part Refused"].map((d) => said(d, "Conditions"))).toEqual(["decided", "decided", "decided"]);

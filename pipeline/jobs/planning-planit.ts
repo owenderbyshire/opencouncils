@@ -89,6 +89,8 @@ export const planningPlanitJob: Job = {
   description: "Planning applications from UK PlanIt, in the evening and within its guidelines",
   async run(ctx) {
     if (ctx.args.report === true) {
+      const [size] = await ctx.db.execute<{ n: number; mb: number }>(sql`select count(*)::int as n, (pg_total_relation_size('planning_applications') / 1048576.0)::float8 as mb from planning_applications`);
+      ctx.log(`SIZE ${size.n} applications take ${Math.round(size.mb)} MB`);
       await listReady(ctx);
       return void (await compareWithOfficial(ctx));
     }
