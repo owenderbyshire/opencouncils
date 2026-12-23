@@ -20,6 +20,11 @@ describe("refusal reasons", () => {
     expect(refusalReasons(`Refusal Reasons:\nRefusal Reasons: (a) ${ONE} (b) ${TWO}`)).toEqual([ONE, TWO]);
     expect(refusalReasons(`Refusal Reasons:\n1.${ONE}\n2.${TWO}`)).toEqual([ONE, TWO]);
   });
+  it("reads the headings other councils use, and stops at the small print", () => {
+    expect(refusalReasons(`DECISION: REFUSE PERMISSION\nRefusal(s) (1)\n1 ${ONE}\nThe Local Planning Authority’s reasons for its decision are set out in the report`)).toEqual([ONE]);
+    expect(refusalReasons(`Refusal of Planning Permission\nReason(s) for decision\n1) ${ONE}\n2) ${TWO}\n1. If the applicant is aggrieved by the decision`)).toEqual([ONE, TWO]);
+    expect(refusalReasons(`The reason(s) for the Council's decision to refuse consent is/are:\nReasons:\n1. ${ONE}\nIn coming to its decision, the Council considered the plans\n2. Your attention is drawn to`)).toEqual([ONE]);
+  });
   it("gives nothing where there is no reason to read", () => {
     expect(refusalReasons("Permission is granted subject to conditions about refuse storage.")).toEqual([]);
   });

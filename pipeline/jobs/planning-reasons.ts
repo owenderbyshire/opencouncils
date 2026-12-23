@@ -23,7 +23,7 @@ export type HeldReasons = Record<string, { reasons: string[]; local: string[]; n
 
 /** Run logs are public: no house numbers or postcodes. */
 const mask = (t: string) => t.replace(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/g, "#").replace(/\b\d{1,3}[a-zA-Z]?(?=,? [A-Z][a-z])/g, "#");
-const isNotice = (f: PublicFile) => /decision/i.test(`${f.Title} ${f.arcshared__Category__c}`) && /notice|decision letter|refus/i.test(`${f.Title} ${f.arcshared__Category__c}`) && !/draft|appeal|previous/i.test(f.Title ?? "") && /^pdf$/i.test(f.FileExtension ?? "");
+const isNotice = (f: PublicFile) => /decision/i.test(`${f.Title} ${f.arcshared__Category__c}`) && (/notice|decision letter|refus/i.test(`${f.Title} ${f.arcshared__Category__c}`) || /^(dm )?decision\b/i.test(f.Title ?? "")) && !/draft|appeal|previous/i.test(f.Title ?? "") && /^pdf$/i.test(f.FileExtension ?? "");
 
 export const planningReasonsJob: Job = {
   name: "planning-reasons",
