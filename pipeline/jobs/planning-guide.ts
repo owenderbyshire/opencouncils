@@ -36,6 +36,8 @@ export const planningGuideJob: Job = {
           aside.set(k, (aside.get(k) ?? 0) + 1);
         }
         ctx.log(`ASIDE ${id} ${[...aside].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}: ${n}`).join("; ")}`);
+        const notices = set.filter((x) => /no objection/i.test(x.decision ?? "") && planningTheme(x.description, x.reference, x.type) === "extension");
+        if (notices.length) ctx.log(`NOTICES ${id} ${notices.length}: eaves ${notices.filter((x) => /eaves/i.test(x.description ?? "")).length}, metres ${notices.filter((x) => /\d ?m(etres)?\b/i.test(x.description ?? "")).length}, prior ${notices.filter((x) => /prior (approval|notification)|larger|notification/i.test(x.description ?? "")).length}, consult ${notices.filter((x) => /consult|adjoining|neighbouring (authority|borough)|observations/i.test(x.description ?? "")).length}`);
         ctx.log(`EXPLAIN ${id} ${said.map((x) => `${x.state ?? "none"} < ${x.decision ?? "blank"}: ${x.n}`).join("; ")}`);
       }
     }

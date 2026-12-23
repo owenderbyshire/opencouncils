@@ -61,8 +61,8 @@ export type CouncilGuide = {
   total: number;
   /** False where the records come from UK PlanIt, which has no reasons for refusal. */
   why: boolean;
-  /** By type: received, approved, refused, undecided, applications old enough to judge speed on, median days (null: over half undecided). */
-  themes: Partial<Record<PlanningTheme, { received: number; approved: number; refused: number; waiting: number; speedBase: number; median: number | null }>>;
+  /** By type: received, approved, refused, undecided, withdrawn, applications old enough to judge speed on, median days (null: over half undecided). */
+  themes: Partial<Record<PlanningTheme, { received: number; approved: number; refused: number; waiting: number; withdrawn: number; speedBase: number; median: number | null }>>;
   homes: Tally;
   others: Tally;
   homeRefusals: ShownRefusal[];
@@ -133,7 +133,7 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: st
     const told = mine.filter((r) => r.status === "approved" || r.status === "refused");
     if (told.filter((r) => r.days === null).length > told.length / 7 || old.filter((r) => r.status === "unknown").length > old.length / 7) days.length = 0;
     const median = days.length ? days[Math.ceil(days.length / 2) - 1] : null;
-    themes[t] = { received: mine.length, approved: count("approved"), refused: count("refused"), waiting: count("waiting"), speedBase: days.length, median: median === null || median === Infinity ? null : median };
+    themes[t] = { received: mine.length, approved: count("approved"), refused: count("refused"), waiting: count("waiting"), withdrawn: count("withdrawn"), speedBase: days.length, median: median === null || median === Infinity ? null : median };
   }
 
   const newest = rows.filter((r) => r.decided || r.status === "refused").sort((a, b) => (b.decided ?? "").localeCompare(a.decided ?? "") || a.reference.localeCompare(b.reference));
