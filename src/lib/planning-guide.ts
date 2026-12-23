@@ -4,7 +4,7 @@
  */
 import { policiesIn, reasonKinds } from "../../pipeline/sources/decision-notice";
 import { planningTheme, type PlanningTheme } from "../../pipeline/lib/planning-themes";
-import { planningStatus } from "./planning-status";
+import { planningStatus, type PlanningStatus } from "./planning-status";
 
 /** The councils whose decisions and refusal reasons the guide reads. Cumberland is left out: its register covers part of its area. */
 export const GUIDE_COUNCILS = ["anglesey", "ashford", "bracknell-forest", "bromley", "burnley", "epping-forest", "erewash", "folkestone-and-hythe", "haringey", "havant", "manchester", "reading", "rochdale", "salford", "wrexham"] as const;
@@ -90,13 +90,29 @@ export const wardName = (w: string | null): string => {
   return b !== undefined && !more.length && a.trim() === b.trim() ? a.trim() : [a, ...(b === undefined ? [] : [b]), ...more].join("/");
 };
 
+/**
+ * What became of an application. Registers, and PlanIt after them, file as permissions some answers that are not one:
+ * comments on another body's application, advice, whether an environmental report is needed, a notice that prior approval
+ * will be needed ("answered"), and a few refusals.
+ */
+export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision">): PlanningStatus | "answered" {
+  const said = a.decision ?? "";
+  // "Not lawful" was once read as an approval, and records saved then still say so.
+  if (/not lawful/i.test(said)) return "refused";
+  const status = planningStatus({ appState: a.state, decidedDate: a.decided, decision: said });
+  if (status !== "approved") return status;
+  if (/no (objection|observation)|\bobs\b|observations|comments|response sent|advice|screening|scoping|\beia\b|environmental/i.test(said)) return "answered";
+  if (/split|part.*refus|refus.*part/i.test(said)) return "decided";
+  if (/refus/i.test(said)) return "refused";
+  return /required/i.test(said) && !/not req|grant|approved/i.test(said) ? "answered" : "approved";
+}
+
 /** `reasons` is null for a council read from UK PlanIt: its refusals are then shown without any. */
 export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: string, takenOff: ReadonlySet<string> = TAKEN_OFF): CouncilGuide {
   const rows = apps.map((a) => ({
     ...a,
     theme: planningTheme(a.description, a.reference, a.type),
-    // "Not lawful" was once read as an approval, and records saved then still say so.
-    status: /not lawful/i.test(a.decision ?? "") ? ("refused" as const) : planningStatus({ appState: a.state, decidedDate: a.decided, decision: a.decision }),
+    status: outcome(a),
     days: a.start && a.decided && a.decided >= a.start ? Math.round((Date.parse(a.decided) - Date.parse(a.start)) / DAY) : null,
     // One of Erewash's layouts runs the pointer to its reasons into the first of them.
     why: (reasons?.[a.reference]?.reasons ?? []).map((x) => x.replace(/^\W*(?:are )?set out in part \d below\.?\s*(?:part \d:\s*)?(?:reasons?\(s\) for refusal:?)?\s*/i, "")),
@@ -108,14 +124,14 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: st
     const mine = rows.filter((r) => r.theme === t);
     const count = (s: string) => mine.filter((r) => r.status === s).length;
     // Speed is judged only on applications received at least 91 days before the last read, undecided ones included.
-    const days = mine
-      .filter((r) => r.start && r.start <= oldEnough && !["withdrawn", "unknown", "referred"].includes(r.status))
-      .map((r) => (r.status === "waiting" ? Infinity : (r.days ?? NaN)))
+    const old = mine.filter((r) => r.start && r.start <= oldEnough && !["withdrawn", "referred", "answered"].includes(r.status));
+    const days = old
+      .map((r) => (r.status === "waiting" ? Infinity : r.status === "unknown" ? NaN : (r.days ?? NaN)))
       .filter((d) => !Number.isNaN(d))
       .sort((a, b) => a - b);
-    // Some registers leave out the day of many decisions. Those left would mislead, so no time is given.
+    // Some registers leave out the day of many decisions, or whether there has been one. Those left would mislead, so no time is given.
     const told = mine.filter((r) => r.status === "approved" || r.status === "refused");
-    if (told.filter((r) => r.days === null).length > told.length / 7) days.length = 0;
+    if (told.filter((r) => r.days === null).length > told.length / 7 || old.filter((r) => r.status === "unknown").length > old.length / 7) days.length = 0;
     const median = days.length ? days[Math.ceil(days.length / 2) - 1] : null;
     themes[t] = { received: mine.length, approved: count("approved"), refused: count("refused"), waiting: count("waiting"), speedBase: days.length, median: median === null || median === Infinity ? null : median };
   }
