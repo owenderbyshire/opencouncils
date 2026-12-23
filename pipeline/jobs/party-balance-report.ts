@@ -48,15 +48,15 @@ export const partyBalanceReportJob: Job = {
             })}`,
           );
         }
-        // Where a directly elected mayor sits in the council's own list, and who has no party there: ward names and counts only.
-        const wardsOf = await tx.execute<{ council: string; ward: string | null; n: number }>(sql`
-          select council_id as council, ward_slug as ward, count(*)::int as n from councillors
-          where current and council_id in (${sql.join("bedford croydon doncaster hackney leicester lewisham mansfield middlesbrough newham north-tyneside salford tower-hamlets watford".split(" ").map((id) => sql`${id}`), sql`, `)}) group by 1, 2 order by 1, 2`);
-        for (const [id, list] of by(wardsOf)) ctx.log(`mayor: ${JSON.stringify([id, list.map((w) => [w.ward, Number(w.n)])])}`);
-        const noParty = await tx.execute<{ council: string; ward: string | null; n: number; vacant: number }>(sql`
-          select council_id as council, ward_slug as ward, count(*)::int as n, count(*) filter (where name ~* 'vacan')::int as vacant
-          from councillors where current and nullif(trim(party_label), '') is null and council_id <> 'city-of-london' group by 1, 2 order by 1, 2`);
-        for (const r of noParty) ctx.log(`no party: ${JSON.stringify([r.council, r.ward, Number(r.n), Number(r.vacant)])}`);
+        // People in a council's own list who hold no ward seat, such as a directly elected mayor: ward names and counts only.
+        const odd = await tx.execute<{ council: string; ward: string | null; party: string | null; n: number }>(sql`
+          select council_id as council, ward_slug as ward, party_id as party, count(*)::int as n from councillors
+          where current and (ward_slug is null or ward_slug in ('no-ward', 'all', 'citywide', 'borough-wide', 'district-wide', 'city-wide', council_id) or ward_slug ~ 'mayor|co-?opt|church|represent|alderm|elected|honorary')
+          group by 1, 2, 3 order by 1, 2`);
+        for (const [id, list] of by(odd)) ctx.log(`no ward seat: ${JSON.stringify([id, list.map((w) => [w.ward, w.party, Number(w.n)])])}`);
+        const single = await tx.execute<{ council: string; ward: string | null; n: number }>(sql`
+          select council_id as council, count(distinct ward_slug)::int as ward, count(*)::int as n from councillors where current group by 1 having count(distinct ward_slug) < 5 order by 1`);
+        for (const r of single) ctx.log(`few wards: ${JSON.stringify([r.council, r.ward, Number(r.n)])}`);
         ctx.count("councils", CURRENT_COUNCILS.length);
         ctx.count("with their own list", ownBy.size);
         ctx.count("with a yearly count", snapBy.size);
