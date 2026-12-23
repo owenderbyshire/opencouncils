@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COPIED_FROM, copiesOf, servingBoth, type Held } from "./misplaced-records";
 
-const person = (id: number, name: string, ward: string, current = true) => ({ id, name, ward, current });
+const person = (id: number, name: string, ward: string, current = true, attended: number[] = []) => ({ id, name, ward, current, attended });
 
 describe("records read from another council's site (Rushmoor)", () => {
   const county: Held = {
@@ -85,6 +85,14 @@ describe("records of two councils that share a site (High Peak and Staffordshire
   it("splits them by committee name, keeps a joint committee for both and places a former councillor by ward", () => {
     expect(copiesOf("high-peak", highPeak, moorlands)).toEqual({ committees: [200], meetings: [2], councillors: [20, 21, 22], wards: ["cheadle-west", "endon"] });
     expect(copiesOf("staffordshire-moorlands", moorlands, highPeak)).toEqual({ committees: [143], meetings: [1], councillors: [10], wards: ["corbar"] });
+  });
+
+  it("keeps someone from the other council who attended a meeting that stays", () => {
+    const [eve, finn, ...rest] = highPeak.councillors;
+    const seen = (attended: number[]) => copiesOf("high-peak", { ...highPeak, councillors: [eve, { ...finn, attended }, ...rest] }, moorlands);
+    // Meeting 2 goes with the other council's committee; meeting 3 is a joint committee's.
+    expect(seen([2]).councillors).toEqual([20, 21, 22]);
+    expect(seen([2, 3])).toMatchObject({ councillors: [21, 22], wards: ["endon"] });
   });
 
   it("finds the same share for the second council after the first has been put right", () => {

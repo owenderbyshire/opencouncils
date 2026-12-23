@@ -4,7 +4,9 @@
  * whole for both before they were told apart (data/curated/shared-sites.ts).
  *
  * Only copies go: a meeting, committee, councillor or ward leaves only if the council it belongs to holds the same one
- * under the same number. A council's own records, and anything the other council does not hold, stay.
+ * under the same number. A council's own records, and anything the other council does not hold, stay. So does anyone who
+ * attended a meeting that stays, so its attendance stays whole. That is why Worthing is not here: it lists 23 of Adur's
+ * councillors as former ones of its own, but they sit on the two councils' joint committees.
  *
  *   pnpm pipeline misplaced-records                               # counts what would go; reads only
  *   pnpm pipeline misplaced-records --council rushmoor --remove   # takes the copies out of the councils named
@@ -23,14 +25,14 @@ export const COPIED_FROM: Record<string, string> = {
   rushmoor: "hampshire",
   "high-peak": "staffordshire-moorlands",
   "staffordshire-moorlands": "high-peak",
-  worthing: "adur",
 };
 
 /** What is held under one council, as far as this job needs it. */
 export interface Held {
   committees: Array<{ id: number; name: string; category: string | null }>;
   meetings: Array<{ id: number; date: string; committeeId: number }>;
-  councillors: Array<{ id: number; name: string; current: boolean; ward: string | null }>;
+  /** `attended`: the meetings whose attendance names them. */
+  councillors: Array<{ id: number; name: string; current: boolean; ward: string | null; attended: number[] }>;
   wards: string[];
 }
 
@@ -44,11 +46,14 @@ export interface Copies {
 const person = (p: { id: number; name: string }) => `${p.id} ${p.name}`;
 const meeting = (m: Held["meetings"][number]) => `${m.id} ${m.date} ${m.committeeId}`;
 
-/** How many people both councils show as serving, under the same number and name. */
-export function servingBoth(mine: Held, theirs: Held): number {
+/** The people held here who serve on the other council, by number and name. */
+function servingThere(mine: Held, theirs: Held): Held["councillors"] {
   const there = new Set(theirs.councillors.filter((p) => p.current).map(person));
-  return mine.councillors.filter((p) => p.current && there.has(person(p))).length;
+  return mine.councillors.filter((p) => there.has(person(p)));
 }
+
+/** How many people both councils show as serving. */
+export const servingBoth = (mine: Held, theirs: Held): number => servingThere(mine, theirs).filter((p) => p.current).length;
 
 /** The records under `council` that are copies of the other council's. */
 export function copiesOf(council: string, mine: Held, theirs: Held): Copies {
@@ -70,6 +75,7 @@ export function copiesOf(council: string, mine: Held, theirs: Held): Copies {
   const inUse = new Set(mine.meetings.filter((m) => !meetings.has(m.id)).map((m) => m.committeeId));
 
   // Someone the other council lists as serving is theirs. Someone who serves on neither is theirs if their ward is.
+  // Anyone who attended a meeting that stays is kept.
   const wardsServed = (h: Held) => new Set(h.councillors.filter((p) => p.current).map((p) => p.ward));
   const [ourWards, theirWards] = [wardsServed(mine), wardsServed(theirs)];
   const theirPeople = new Map(theirs.councillors.map((p) => [person(p), p]));
@@ -77,7 +83,7 @@ export function copiesOf(council: string, mine: Held, theirs: Held): Copies {
     mine.councillors
       .filter((p) => {
         const same = theirPeople.get(person(p));
-        if (!same || p.current) return false;
+        if (!same || p.current || p.attended.some((m) => !meetings.has(m))) return false;
         return same.current || (theirWards.has(p.ward) && !ourWards.has(p.ward));
       })
       .map((p) => p.id),
@@ -100,7 +106,10 @@ async function heldFor(tx: Tx, council: string): Promise<Held> {
   return {
     committees: [...(await tx.execute<Held["committees"][number]>(sql`select id, name_en as name, category from committees where council_id = ${council}`))],
     meetings: [...(await tx.execute<Held["meetings"][number]>(sql`select id, date::text as date, committee_id as "committeeId" from meetings where council_id = ${council}`))],
-    councillors: [...(await tx.execute<Held["councillors"][number]>(sql`select id, name, current, ward_slug as ward from councillors where council_id = ${council}`))],
+    councillors: [...(await tx.execute<Held["councillors"][number]>(sql`
+        select p.id, p.name, p.current, p.ward_slug as ward,
+          coalesce((select json_agg(a.meeting_id) from attendance a where a.council_id = p.council_id and a.councillor_id = p.id), '[]'::json) as attended
+        from councillors p where p.council_id = ${council}`))],
     wards: (await tx.execute<{ slug: string }>(sql`select slug from wards where council_id = ${council}`)).map((w) => w.slug),
   };
 }
@@ -111,8 +120,7 @@ function rowsOf(c: Copies): Array<[table: string, where: SQL]> {
   const ofMeeting = sql`meeting_id = ${list(c.meetings)}`;
   const ofPerson = sql`councillor_id = ${list(c.councillors)}`;
   return [
-    ...["search_items", "issue_items", "council_papers", "summaries", "declarations", "decisions", "documents", "agenda_items"].map((t): [string, SQL] => [t, ofMeeting]),
-    ["attendance", sql`(${ofMeeting} or ${ofPerson})`],
+    ...["search_items", "issue_items", "council_papers", "summaries", "declarations", "decisions", "documents", "agenda_items", "attendance"].map((t): [string, SQL] => [t, ofMeeting]),
     ["meetings", sql`id = ${list(c.meetings)}`],
     ["committee_members", sql`(committee_id = ${list(c.committees)} or ${ofPerson})`],
     ["executive_posts", ofPerson],
@@ -138,8 +146,9 @@ export const misplacedRecordsJob: Job = {
           const [mine, theirs] = [await heldFor(tx, council), await heldFor(tx, from)];
           const both = servingBoth(mine, theirs);
           if (both && remove) throw new Error(`${council}: ${both} of ${from}'s councillors still show as serving there. Read its committees and councillors from its own site first`);
+          const copies = copiesOf(council, mine, theirs);
           const counts: Record<string, number> = {};
-          for (const [table, where] of rowsOf(copiesOf(council, mine, theirs))) {
+          for (const [table, where] of rowsOf(copies)) {
             const rows = sql`${sql.identifier(table)} where council_id = ${council} and ${where}`;
             const [{ n }] = remove
               ? await tx.execute<{ n: number }>(sql`with gone as (delete from ${rows} returning 1) select count(*)::int as n from gone`)
@@ -148,7 +157,14 @@ export const misplacedRecordsJob: Job = {
             ctx.count(table, Number(n));
           }
           const own = { committees: mine.committees.length - counts.committees, meetings: mine.meetings.length - counts.meetings, councillors: mine.councillors.length - counts.councillors, wards: mine.wards.length - counts.wards };
-          ctx.log(`${council}: ${remove ? "took out" : "would take out"} copies of ${from}'s records: ${JSON.stringify(counts)}; its own that stay: ${JSON.stringify(own)}${both ? `; ${both} of ${from}'s councillors still show as serving here, so its own list has not been read yet` : ""}`);
+          const notes = [
+            `${council}: ${remove ? "took out" : "would take out"} copies of ${from}'s records: ${JSON.stringify(counts)}`,
+            `its own that stay: ${JSON.stringify(own)}`,
+          ];
+          if (both) notes.push(`${both} of ${from}'s councillors still show as serving here, so its own list has not been read yet`);
+          const stay = servingThere(mine, theirs).filter((p) => !p.current && !copies.councillors.includes(p.id)).length;
+          if (stay) notes.push(`${stay} of ${from}'s councillors stay, because they attended a meeting that stays`);
+          ctx.log(notes.join("; "));
         },
         { accessMode: remove ? "read write" : "read only" },
       );
