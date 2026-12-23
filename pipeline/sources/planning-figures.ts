@@ -12,6 +12,8 @@ import type { Sheet } from "./ods";
 export type Pair = [number, number];
 export type AuthorityFigures = {
   name: string;
+  /** Our id for the council, or one made from the name for a national park or development corporation. */
+  id?: string;
   /** Every kind of application. */
   all: Pair;
   /** Home extensions and alterations. */
@@ -83,7 +85,7 @@ export function parseNiDataset(text: string): AuthorityFigures[] {
   const [head, ...rows] = parseCsv(text);
   const col = (r: string[], c: string) => (r[head.findIndex((h) => h.replace(/^\uFEFF/, "").trim() === c)] ?? "").trim();
   const out: AuthorityFigures[] = [];
-  for (const [name, mine] of group(rows.filter((r) => /^N\d+$/.test(col(r, "LPA19CD"))), (r) => col(r, "Authority"))) {
+  for (const [name, mine] of group(rows.filter((r) => /^N\d+$/.test(col(r, "LPA19CD")) && !/strategic planning/i.test(col(r, "Authority"))), (r) => col(r, "Authority"))) {
     const pair = (f: (r: string[]) => boolean): Pair => {
       const these = mine.filter(f);
       return [these.filter((r) => col(r, "Decision_Withdrawal") === "Approved").length, these.filter((r) => col(r, "Decision_Withdrawal") === "Refused").length];
