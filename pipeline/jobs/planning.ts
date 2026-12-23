@@ -207,12 +207,21 @@ export const planningJob: Job = {
   },
 };
 
+/** A register can hold two records under one reference (Bromley does). Keeps the decided one, or the later decision. */
+export function oncePerName<T extends { name: string; decidedDate?: string | null }>(apps: T[]): T[] {
+  const by = new Map<string, T>();
+  for (const a of apps) if (!by.has(a.name) || (a.decidedDate ?? "") >= (by.get(a.name)!.decidedDate ?? "")) by.set(a.name, a);
+  return [...by.values()];
+}
+
 /**
  * Inserts or updates applications by name. With `fill`, a value the new row lacks keeps the one already held,
  * so a second source (an Idox register) adds to PlanIt's rows without blanking what PlanIt gave.
  */
 export async function saveApplications(ctx: JobContext, apps: NonNullable<ReturnType<typeof toApplication>>[], opts: { fill?: boolean } = {}) {
-  for (const batch of chunks(apps, 200)) {
+  const once = oncePerName(apps);
+  if (once.length < apps.length) ctx.count("same reference twice on the register", apps.length - once.length);
+  for (const batch of chunks(once, 200)) {
     await ctx.db
       .insert(planningApplications)
       .values(batch)

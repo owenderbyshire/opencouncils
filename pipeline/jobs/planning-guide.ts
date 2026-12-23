@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import { councilGuide, GUIDE_COUNCILS, GUIDE_FROM, type GuideApp } from "../../src/lib/planning-guide";
 import { PartialFailure, type Job } from "../lib/job";
 import { arcusJob } from "./arcus";
+import { idoxJob } from "./idox";
 import { planningReasonsJob, type HeldReasons } from "./planning-reasons";
 
 export const planningGuideJob: Job = {
@@ -17,7 +18,16 @@ export const planningGuideJob: Job = {
   async run(ctx) {
     const councils = GUIDE_COUNCILS.join(",");
     const problems: string[] = [];
-    for (const [job, args] of [[arcusJob, { authority: councils }], [planningReasonsJob, { council: councils }]] as const) {
+    // --explain: read nothing, and count how each register words its decisions beside the outcome we took from it.
+    if (ctx.args.explain === true) {
+      for (const id of GUIDE_COUNCILS) {
+        const said = await ctx.db.execute<{ state: string | null; decision: string | null; n: number }>(sql`
+          select app_state as state, left(decision, 60) as decision, count(*)::int as n from planning_applications
+          where authority = ${id} and start_date >= ${GUIDE_FROM}::date group by 1, 2 order by 3 desc limit 25`);
+        ctx.log(`EXPLAIN ${id} ${said.map((x) => `${x.state ?? "none"} < ${x.decision ?? "blank"}: ${x.n}`).join("; ")}`);
+      }
+    }
+    for (const [job, args] of ctx.args.explain === true ? [] : [[arcusJob, { authority: councils }], [idoxJob, { authority: "mansfield" }], [planningReasonsJob, { council: councils }]] as const) {
       try {
         await job.run({ ...ctx, args: { ...ctx.args, ...args } });
       } catch (e) {

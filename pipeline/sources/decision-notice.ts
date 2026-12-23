@@ -7,10 +7,13 @@ const STARTS = [
   /reasons?(?:\(s\))? for the council[’']s decision to refuse[^:]{0,60}:\s*(?:reasons:)?/gi,
   /^[ \t]*reasons?\(s\) for decision\s*:?/gim,
   /are refused for\s+the reasons?(?:\(s\))? set out below\.?/gi,
-  /(?:for the following reasons?(?:\(s\))?|reasons? for (?:the )?refusal|on the following grounds?|grounds? of refusal|for the reason(?:s|\(s\))? (?:given|listed|set out) below)\s*[:;.\-]*/gi,
+  /(?:for the following reasons?(?:\(s\))?|reasons?(?:\(s\))? for (?:the )?refusal|on the following grounds?|grounds? of refusal|for the reason(?:s|\(s\))? (?:given|listed|set out) below)\s*[:;.\-]*/gi,
+  // Wrexham's: a heading, then a box about the application, then the reasons.
+  /^[ \t]*reason\(s\)[ \t]*\n[\s\S]{0,900}?decision date\s+\d{2}\/\d{2}\/\d{4}/gim,
+  /^[ \t]*reason\(s\)[ \t]*$/gim,
 ];
 const END =
-  /^(?:informatives?\b|notes? (?:to|for) (?:the )?applicant|positive and proactive|the following (?:drawings|plans|documents)|(?:list of )?(?:refused|relevant) (?:plans|drawings)|plans? (?:considered|refused)|the plans? (?:and|considered)|drawings? (?:nos?|numbers?|considered)|dated?\s*[:\d]|date of decision|signed\b|yours (?:faithfully|sincerely)|notes?:?$|appeals? to the secretary|important\b|(?:\d{1,2}[.)] ?)?if (?:you are|the applicant is) (?:aggrieved|unhappy)|the local planning authority[’']s reasons for its decision|statement (?:pursuant|of positive)|in coming to its decision|other important information|your attention is drawn|this decision (?:relates|refers|is based)|(?:assistant|interim|executive|service|head|planning services|director|strategic)\b.*\b(?:director|manager|head of|officer)\b)/i;
+  /^(?:informatives?\b|you are further informed|part \d: (?!reason)|the applicant is advised|(?:first|second) schedule\b|note\(s\)|notes? (?:to|for) (?:the )?applicant|positive and proactive|the following (?:drawings|plans|documents)|(?:list of )?(?:refused|relevant) (?:plans|drawings)|plans? (?:considered|refused)|the plans? (?:and|considered)|drawings? (?:nos?|numbers?|considered)|dated?\s*[:\d]|date of decision|signed\b|yours (?:faithfully|sincerely)|notes?:?$|appeals? to the secretary|important\b|(?:\d{1,2}[.)] ?)?if (?:you are|the applicant is) (?:aggrieved|unhappy)|the local planning authority[’']s reasons for its decision|statement (?:pursuant|of positive)|in coming to its decision|other important information|your attention is drawn|this decision (?:relates|refers|is based)|(?:assistant|interim|executive|service|head|planning services|director|strategic)\b.*\b(?:director|manager|head of|officer)\b)/i;
 
 /** The numbered reasons, or one where the notice doesn't number them. Empty where they can't be told apart from the rest. */
 export function refusalReasons(text: string): string[] {
@@ -34,7 +37,9 @@ export function refusalReasons(text: string): string[] {
       }
       // Some notices repeat the heading, or letter their reasons: "(a) … (b) …".
       const out = items
-        .map((x) => x.replace(/\s+/g, " ").replace(/^\s*refusal reasons?\s*:?\s*/i, "").trim())
+        .map((x) => x.replace(/\s+/g, " ").replace(/^\s*(?:refusal reasons?\s*:?|(?:\(s\):?\s*)?(?:part \d:\s*)?reasons?\(s\) for refusal:?|reason(?:s)? for refusal:|reason description)\s*/i, "").trim())
+        // The officer's signature, straight after the last sentence.
+        .map((x) => x.replace(/([.)])\s+[A-Z][a-z]+(?: [A-Z][A-Za-z'’-]+){1,2}$/, "$1"))
         .flatMap((x) => (/^\(a\) /.test(x) ? x.split(/(?:^|\s)\([a-h]\) (?=[A-Z])/) : [x]))
         .filter((x) => x.length > 40);
       if (out.length) return out;
@@ -55,16 +60,22 @@ export function withoutPageHeads(reason: string, reference: string): string {
     .trim();
 }
 
-const CODE = "[A-Z]{1,5}\\d{1,2}[a-z]?(?:\\s?\\([a-z\\d]{1,3}\\))*";
-const POLICY = new RegExp(`polic(?:y|ies)\\s+(${CODE}(?:(?:\\s*(?:,|and|&)\\s*)+(?:policy\\s+)?${CODE})*)\\s*,?\\s+(?:(?:of|in|within|from)\\s+)?(?:the\\s+)?(.{0,70}?)(local plan|core strategy|national planning policy framework|nppf|london plan|neighbourhood plan)`, "gi");
+// "HOU8", "LP 33", or a bare number ("Policy 37 of the Bromley Local Plan"), with any part in brackets after it.
+const CODE = "(?:[A-Z]{1,5}\\s?\\d{1,2}[a-z]?|\\d{1,3})(?![\\w])(?:\\s?\\([a-z\\d]{1,3}\\))*";
+const CODES = `polic(?:y|ies)\\s+(${CODE}(?:(?:\\s*(?:,|and|&)\\s*)+(?:policy\\s+)?${CODE})*)`;
+const POLICY = new RegExp(`(?<!nppf\\s|framework\\s|core strategy\\s)${CODES}\\s*,?\\s+(?:(?:of|in|within|from)\\s+)?(?:the\\s+)?(.{0,70}?)(local plan|core strategy|unitary development plan|national planning policy framework|nppf|london plan|neighbourhood plan)`, "gi");
+/** The plan named first: "NPPF policies F4 and F7", "Core Strategy policy 10". */
+const NAMED_FIRST = new RegExp(`(nppf|framework|core strategy)\\s+${CODES}`, "gi");
 
 /** The policies a reason names, kept apart by whether they are the council's own local plan's. */
 export function policiesIn(reason: string): { local: string[]; national: string[] } {
   const out = { local: new Set<string>(), national: new Set<string>() };
-  for (const m of reason.matchAll(POLICY)) {
-    const to = /local plan|core strategy/i.test(m[3]) ? out.local : /framework|nppf/i.test(m[3]) ? out.national : null;
-    for (const c of m[1].matchAll(/[A-Z]{1,5}\d{1,2}[a-z]?/g)) to?.add(c[0]);
-  }
+  const add = (plan: string, codes: string) => {
+    const to = /local plan|core strategy|unitary/i.test(plan) ? out.local : /framework|nppf/i.test(plan) ? out.national : null;
+    for (const c of codes.matchAll(/[A-Z]{1,5}\s?\d{1,2}[a-z]?|(?<![\w(])\d{1,3}(?![\w)])/g)) to?.add(c[0].replace(/\s/g, ""));
+  };
+  for (const m of reason.matchAll(POLICY)) add(m[3], m[1]);
+  for (const m of reason.matchAll(NAMED_FIRST)) add(m[1], m[2]);
   return { local: [...out.local], national: [...out.national] };
 }
 

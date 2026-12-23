@@ -50,3 +50,35 @@ describe("policies and kinds", () => {
     expect(reasonKinds("The extension would not comply with j)iii) of Class A, Part 1, Schedule 2 of the Order.")).toEqual(["rules"]);
   });
 });
+
+describe("other councils' notices", () => {
+  const why = "The extension, by reason of its height and depth, would harm the light and outlook of the home next door.";
+  it("skips the box about the application in Wrexham's", () => {
+    expect(refusalReasons(`Particulars of decision : REFUSED\nReason(s)\nIn pursuance\nof its powers\nApplicant\nA Person\nReference\nP/2026/0001\nDecision Date\n23/12/2026\n1. ${why}\n2. ${why}`)).toEqual([why, why]);
+  });
+  it("stops at the next part of Erewash's, and at Bromley's list of documents", () => {
+    expect(refusalReasons(`Part 3: Reason(s) For Refusal\n${why}\nPart 4: Positive and proactive statement\nThe council has worked with the applicant.`)).toEqual([why]);
+    expect(refusalReasons(`Reason for refusal:\n${why}\nYou are further informed that:\nThe application has been assessed`)).toEqual([why]);
+  });
+  it("leaves out the column headings in Bracknell Forest's", () => {
+    expect(refusalReasons(`Reasons for refusal\nReason Description\n${why}`)).toEqual([why]);
+  });
+});
+
+describe("policies as other councils write them", () => {
+  it("reads spaced codes, bare numbers and older plans", () => {
+    expect(policiesIn("contrary to policies LP 28, LP 30 of the Bracknell Forest Local Plan and policy F6 of the NPPF").local).toEqual(["LP28", "LP30"]);
+    expect(policiesIn("contrary to Policies 6 and 37 of the Bromley Local Plan Policy D3 of the London Plan and the Urban Design Guide").local).toEqual(["6", "37"]);
+    expect(policiesIn("conflicts with policies EC9 and GDP1 of the Wrexham Unitary Development Plan").local).toEqual(["EC9", "GDP1"]);
+  });
+  it("reads the plan named first", () => {
+    expect(policiesIn("contrary to NPPF policies F4 and F7, Core Strategy policy 10 and Saved Policy DC7 (Flood Risk).")).toEqual({ local: ["10"], national: ["F4", "F7"] });
+  });
+});
+
+describe("the end of a notice", () => {
+  it("leaves out the officer's signature and the schedules", () => {
+    const why = "The extension would harm the light and outlook of the home next door.";
+    expect(refusalReasons(`Reasons for refusal\n${why}\nPat Example\nSecond Schedule\n1 High Street`)).toEqual([why]);
+  });
+});

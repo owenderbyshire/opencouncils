@@ -53,7 +53,7 @@ export const planningReasonsJob: Job = {
         }
         const refused = await ctx.db.execute<{ reference: string; url: string }>(sql`
           select reference, url from planning_applications
-          where authority = ${id} and reference is not null and url like ${`${a.site}%`} and decision ~* 'refus' order by decided_date desc nulls last`);
+          where authority = ${id} and reference is not null and url like ${`${a.site}%`} and decision ~* '(refus|not lawful)' order by decided_date desc nulls last`);
         const todo = refused.filter((r) => ctx.args.again === true || !held[r.reference]?.reasons.length).slice(0, limit);
         const n = { refused: refused.length, read: 0, noNotice: 0, unread: 0 };
         let failures = 0;
@@ -87,7 +87,7 @@ export const planningReasonsJob: Job = {
           const reasons = refusalReasons(text).map((x) => withoutPageHeads(x, r.reference));
           if (reasons.length) n.read++;
           else n.unread++;
-          if (dry) ctx.log(`${id}: REASONS ${r.reference} ${reasons.length} | ${mask(reasons.join(" || ")).slice(0, 1500) || `no reasons found in ${text.length} characters; lines: ${mask(text.split("\n").filter((l) => /reason|refus/i.test(l)).join(" / ")).slice(0, 500)}`} | ${JSON.stringify(policiesIn(reasons.join(" ")))} ${reasonKinds(reasons.join(" ")).join(" ")}`);
+          if (dry) ctx.log(`${id}: REASONS ${r.reference} ${reasons.length} | ${mask(reasons.join(" || ")).slice(0, 1500) || `no reasons found in ${text.length} characters; lines: ${mask(text.split("\n").filter((l) => /reason|refus/i.test(l)).join(" / ")).slice(0, 500)}`} | ${JSON.stringify(policiesIn(reasons.join(" ")))} ${!reasons.length ? `after: ${mask((text.split(/reason\(?s?\)?/i)[1] ?? "").replace(/\s*\n\s*/g, " / ")).slice(0, 450)}` : ""} ${reasonKinds(reasons.join(" ")).join(" ")}`);
           held[r.reference] = { reasons, ...policiesIn(reasons.join(" ")), kinds: reasonKinds(reasons.join(" ")), notice: download(notice.Id), readAt: new Date().toISOString() };
         }
         if (!dry && (todo.length || tidied)) {

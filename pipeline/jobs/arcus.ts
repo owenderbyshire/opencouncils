@@ -8,13 +8,13 @@
  * ("Anglesey/FPL/2026/232") so the two sources never duplicate, and a value
  * the register lacks keeps the one PlanIt gave.
  *
- *   pnpm pipeline arcus [--authority anglesey,ashford] [--country england] [--restart] [--dry]
+ *   pnpm pipeline arcus [--authority anglesey,ashford] [--country england] [--restart] [--days 192] [--dry]
  */
 import type { Job, JobContext } from "../lib/job";
 import { PartialFailure } from "../lib/job";
 import { fetchText } from "../lib/http";
 import { permission, type Permission } from "../lib/robots";
-import { argString } from "../lib/util";
+import { argNumber, argString } from "../lib/util";
 import type { Application } from "../sources/planit";
 import { idoxAppState, idoxAppType, postcodeIn } from "../sources/idox";
 import { ARCUS_FIELDS, ARCUS_OBJECT, arcusQuery, arcusRecords, auraBody, auraContext, onOrAfter, type ArcusRecord, type AuraContext, type AuraReply } from "../sources/arcus";
@@ -138,7 +138,7 @@ export async function query(a: ArcusAuthority, ctx: AuraContext, fields: string[
 /** A decision only counts once the register says it's been made: some fill the field in at recommendation. */
 function finalDecision(r: ArcusRecord): string | null {
   if (!r.decision || /^pending$/i.test(r.decision)) return null;
-  return r.decided || /closed|decision made|decided|determined/i.test(r.status ?? "") ? r.decision : null;
+  return r.decided || /closed|decision (made|issued)|decided|determined/i.test(r.status ?? "") ? r.decision : null;
 }
 
 /** The state, or null where the register doesn't say, so PlanIt's stands. */
@@ -200,7 +200,7 @@ async function readAuthority(ctx: JobContext, a: ArcusAuthority, firstRun: boole
     return null;
   }
   ctx.log(`${a.id}: ${fields.length} of ${ARCUS_FIELDS.length} fields shown; missing ${ARCUS_FIELDS.filter((f) => !available.has(f)).join(", ") || "none"}`);
-  const from = iso(Date.now() - (firstRun ? 183 : 21) * DAY);
+  const from = iso(Date.now() - (argNumber(ctx.args, "days") ?? (firstRun ? 183 : 21)) * DAY);
   // A gap between runs would otherwise lose the decisions made in it.
   const changedFrom = iso(Math.min(Date.now() - 4 * DAY, lastRead ? Date.parse(lastRead) - DAY : Infinity));
   const byId = new Map<string, ArcusRecord>();
@@ -249,7 +249,7 @@ export const arcusJob: Job = {
       if (!got) continue;
       ctx.count(`${a.id} applications`, got.apps.length);
       if (ctx.args.dry === true) {
-        for (const x of got.apps.slice(0, 5)) ctx.log(`DRY ${x.name} | ${x.appState} | ${x.startDate} | ${x.address?.slice(0, 60)}`);
+        for (const x of got.apps.slice(0, 5)) ctx.log(`DRY ${x.name} | ${x.appState} | ${x.startDate}`);
         continue;
       }
       // Closed on the register with no outcome shown: if what we hold still says waiting, it's out of date, so say

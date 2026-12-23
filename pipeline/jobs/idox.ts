@@ -14,6 +14,7 @@ import { sql } from "drizzle-orm";
 import { planningApplications } from "../../src/db/schema";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
+import { permission } from "../lib/robots";
 import { argNumber, argString } from "../lib/util";
 import type { Application } from "../sources/planit";
 import {
@@ -39,6 +40,8 @@ export const IDOX_AUTHORITIES: ReadonlyArray<{ id: string; planitName: string; b
   { id: "rhondda-cynon-taf", planitName: "Rhondda", base: "https://planonline.rctcbc.gov.uk/online-applications" },
   { id: "caerphilly", planitName: "Caerphilly", base: "https://publicaccess.caerphilly.gov.uk/PublicAccess" },
   { id: "torfaen", planitName: "Torfaen", base: "https://planningonline.torfaen.gov.uk/online-applications" },
+  { id: "mansfield", planitName: "Mansfield", base: "https://planning.mansfield.gov.uk/online-applications" },
+  { id: "tower-hamlets", planitName: "Tower Hamlets", base: "https://development.towerhamlets.gov.uk/online-applications" },
   { id: "bannau-brycheiniog", planitName: "BreconBeacons", base: "https://planningonline.beacons-npa.gov.uk/online-applications" },
 ];
 
@@ -204,9 +207,13 @@ export const idoxJob: Job = {
   ],
   description: "Planning applications read directly from Idox registers PlanIt doesn't cover",
   async run(ctx) {
-    const only = argString(ctx.args, "authority");
+    const only = argString(ctx.args, "authority")?.split(",");
     const problems: string[] = [];
-    for (const a of IDOX_AUTHORITIES.filter((x) => !only || x.id === only)) {
+    for (const a of IDOX_AUTHORITIES.filter((x) => !only || only.includes(x.id))) {
+      if ((await permission(`${a.base}/search.do?action=weeklyList&searchType=Application`)) !== "allowed" || (await permission(`${a.base}/applicationDetails.do?activeTab=summary&keyVal=X`)) !== "allowed") {
+        ctx.log(`${a.id}: left alone, its robots.txt doesn't allow it`);
+        continue;
+      }
       // The first run reads up to six months of weeks and, if that reaches further back than anything held, moves
       // the authority's start back to the oldest week read.
       const started = (await ctx.getState<Record<string, string>>("idox-started")) ?? {};
@@ -246,6 +253,12 @@ export const idoxJob: Job = {
         else failed++;
       }
       if (failed > keys.size * 0.1) problems.push(`${a.id}: ${failed} of ${keys.size} applications could not be read`);
+      if (ctx.args.dry === true) {
+        // Counts only: run logs are public.
+        const n = (f: (x: Application) => unknown) => apps.filter(f).length;
+        ctx.log(`DRY ${a.id}: ${keys.size} listed, read ${apps.length}, received ${n((x) => x.startDate)}, decided ${n((x) => x.decidedDate)}, states ${JSON.stringify(Object.fromEntries([...new Set(apps.map((x) => `${x.appState}: ${x.decision}`))].map((k) => [k, n((x) => `${x.appState}: ${x.decision}` === k)])))}`);
+        continue;
+      }
       await locate(ctx, apps);
       await saveApplications(ctx, apps, { fill: true });
       ctx.count(`${a.id} applications`, apps.length);
