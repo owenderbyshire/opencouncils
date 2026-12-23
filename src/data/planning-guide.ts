@@ -12,7 +12,7 @@ export async function planningGuide(): Promise<Record<GuideCouncil, CouncilGuide
     GUIDE_COUNCILS.map(async (id) => {
       const [apps, held] = await Promise.all([
         rows<GuideApp & { read: string }>(sql`
-          select reference, description, app_type as type, app_state as state, start_date::text as start, decided_date::text as decided, decision, ward, url,
+          select reference, description, app_type as type, app_state as state, start_date::text as start, decided_date::text as decided, decision, ward, address, url,
             (max(updated_at) over ())::date::text as read
           from planning_applications where authority = ${id} and reference is not null and start_date >= ${GUIDE_FROM}::date`),
         one<{ value: Reasons }>(sql`select value from pipeline_state where key = ${`planning-reasons:${id}`}`),

@@ -103,7 +103,7 @@ ol.steps ul,.plain{margin:0;padding-left:20px}li{overflow-wrap:break-word}
 <section class="band"><div class="two"><div><h2 id="lh"></h2><div id="lb"></div></div>
 <div class="dev"><h2 id="th"></h2><p class="note">Applications received since 15 June 2026, sorted by the words in their description. A few will be in the wrong group.</p><ul class="rows" id="tb"></ul></div></div></section>
 
-<section class="band wash hm"><h2 id="dh"></h2><p><span>The newest refusals and approvals of this kind. It is not a sample to work out odds from. Home addresses are taken out, and we don’t link to the household’s record.</span></p><ul class="rows dec" id="dl"></ul></section>
+<section class="band wash hm"><h2 id="dh"></h2><p><span>The newest refusals and approvals of this kind. It is not a sample to work out odds from. Follow a link to see the plans.</span></p><ul class="rows dec" id="dl"></ul></section>
 
 <section class="band"><h2>What this guide does not know yet</h2><ul class="plain" style="max-width:1180px">
 <li>The reasons for some refusals. We read them from each council’s decision notice, and could not read one for <span id="miss"></span> of the <span id="tot"></span> refusals here.</li>
@@ -111,7 +111,7 @@ ol.steps ul,.plain{margin:0;padding-left:20px}li{overflow-wrap:break-word}
 <li>Which decisions were later overturned on appeal.</li>
 <li>Whether your address is in a conservation area or has had its rights removed. The council’s map will say.</li>
 <li>Anything outside England. Scotland, Wales and Northern Ireland have their own rules.</li></ul>
-<h3 style="margin-top:22px">People’s details</h3><p>Councils have to publish planning applications and decision notices. We read them to show what gets refused and why, which we think helps people apply well. We don’t keep decision notices or show applicants’ names. We take addresses out of the council’s words, and leave out any record that mentions someone’s health, family, faith or background. A computer does this, so tell us if it has missed something. If a record here is about you and you want it taken off, write to <a href="mailto:{{contact}}?subject=Planning%20guide">{{contact}}</a>. DC Group publishes this guide and is responsible for the details in it. You can also complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner</a>.</p>
+<h3 style="margin-top:22px">People’s details</h3><p>Councils have to publish planning applications and decision notices. We read them to show what gets refused and why, which we think helps people apply well. We show the address and the council’s own words, as the council published them. We don’t keep the decision notices themselves. If a record here is about you and you want it taken off, write to <a href="mailto:{{contact}}?subject=Planning%20guide">{{contact}}</a>. DC Group publishes this guide and is responsible for the details in it. You can also complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner</a>.</p>
 <h3 style="margin-top:22px">Sources</h3><ul class="plain" id="src" style="max-width:1180px"></ul></section>
 </main>
 <script>{
@@ -153,8 +153,8 @@ const PT={ashford:{SP1:'Strategic objectives',SP2:'Approach to housing delivery'
 reading:{CC7:'Design and the public realm',CC8:'Safeguarding amenity',CC5:'Waste storage',CR2:'Design in central Reading',CR6:'Living in central Reading',EN1:'Historic environment',EN3:'Conservation areas',EN4:'Locally important heritage',EN6:'New building in a historic context',EN14:'Trees, hedges and woodland',EN15:'Air quality',EN16:'Pollution and water',EN17:'Noise',EN18:'Flooding and drainage',H3:'Affordable housing',H5:'Standards for new housing',H8:'Residential conversions',H9:'House extensions',H10:'Outdoor space',OU4:'Advertisements',OU5:'Shopfronts',TR3:'Access and highways',TR5:'Parking'}};
 const tally=(l,f)=>{const m={};for(const x of l)for(const k of new Set(f(x)))m[k]=(m[k]||0)+1;return Object.entries(m).sort((x,y)=>y[1]-x[1]||(x[0]<y[0]?-1:1))};
 const hb=(t,v,mx)=>`<div class="hb"><span>${esc(t)}</span><i style="width:${v/mx*100}%"></i><b>${v}</b></div>`;
-const mon=m=>new Date(m+'-15T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),when=q=>(q.on?' on '+day(q.on):q.month?' in '+mon(q.month):'')+(q.w?', '+esc(q.w):'');
-const rec=q=>`<li><b><span class="dot r" style="background:var(--no)"></span>Refused</b>${when(q)}<br>${esc(q.d)}${q.r.map(x=>`<blockquote>${esc(x)}</blockquote>`).join('')}${q.u?L(q.u,'Council record '+esc(q.ref)):''}</li>`;
+const loc=q=>q.a?'<br><small>'+esc(q.a)+'</small>':'',when=q=>(q.on?' on '+day(q.on):'')+(q.w?', '+esc(q.w):'');
+const rec=q=>`<li><b><span class="dot r" style="background:var(--no)"></span>Refused</b>${when(q)}<br>${esc(q.d)}${loc(q)}${q.r.map(x=>`<blockquote>${esc(x)}</blockquote>`).join('')}${q.r.length?'':'<br>'}${q.u?L(q.u,'Council record '+esc(q.ref)):''}</li>`;
 const pct=([a,b])=>a/(a+b)*100,r0=x=>Math.round(x),n=x=>x.toLocaleString('en-GB'),day=s=>new Date(s+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
 const seg=a=>{const t=a.reduce((s,x)=>s+x[0],0);return a.map(x=>`<i style="flex:${x[0]/t} 1 0;background:var(${x[1]})" title="${esc(x[2])}: ${n(x[0])}"></i>`).join('')};
 const key=a=>a.map(x=>`<li style="--c:var(${x[1]})">${esc(x[2])}: ${n(x[0])}</li>`).join('');
@@ -204,10 +204,10 @@ function draw(){
  const ts=Object.entries(D[c].themes).filter(([k])=>k!=='other').map(([k,v])=>[k,v.received]).sort((a,b)=>b[1]-a[1]).slice(0,10),mx=ts[0][1];
  $('tb').innerHTML=ts.map(([k,v])=>`<li class="hb"><span>${TN[k]}</span><i style="width:${v/mx*100}%" title="${TN[k]}: ${v}"></i><b>${v}</b></li>`).join('')+`<li class="note" style="padding-top:8px">The ten largest groups, out of ${n(D[c].total)} applications.</li>`;
  const x=D[c].approvals.filter(q=>q.t===p),bad=D[c].homeRefusals.filter(q=>q.t===p);$('dh').textContent=`Recent decisions in ${N}: ${NM[p]||'large housing schemes'}`;
- $('dl').innerHTML=bad.map(rec).join('')+x.map(q=>`<li><b><span class="dot" style="background:var(--yes)"></span>Approved</b>${when(q)}, after ${q.days} days<br>${esc(q.d)}</li>`).join('')+(bad.length+x.length?'':'<li>We hold no recent decisions of this kind yet.</li>');
+ $('dl').innerHTML=bad.map(rec).join('')+x.map(q=>`<li><b><span class="dot" style="background:var(--yes)"></span>Approved</b> on ${day(q.on)}, after ${q.days} days${q.w?', '+esc(q.w):''}<br>${esc(q.d)}${loc(q)}<br>${q.u?L(q.u,'Council record '+esc(q.ref)):''}</li>`).join('')+(bad.length+x.length?'':'<li>We hold no recent decisions of this kind yet.</li>');
 }
-function lib(){const t=$('ft').value,k=$('fk').value,w=$('fq').value.trim().toLowerCase(),l=D[c].refusals.filter(q=>(!t||q.t===t)&&(!k||q.k.includes(k))&&(!w||[q.d,q.ref,q.w,...q.r].join(' ').toLowerCase().includes(w)));
- $('fc').textContent=`${l.length} of ${D[c].refusals.length} refusals in ${C[c]}, newest first. Work on an existing home or a listed building is counted above but not listed.`;$('fl').innerHTML=l.slice(0,shown).map(rec).join('');$('fm').hidden=l.length<=shown}
+function lib(){const t=$('ft').value,k=$('fk').value,w=$('fq').value.trim().toLowerCase(),l=D[c].refusals.filter(q=>(!t||q.t===t)&&(!k||q.k.includes(k))&&(!w||[q.d,q.a,q.ref,q.w,...q.r].join(' ').toLowerCase().includes(w)));
+ $('fc').textContent=`${l.length} of ${D[c].refusals.length} refusals in ${C[c]}, newest first.`;$('fl').innerHTML=l.slice(0,shown).map(rec).join('');$('fm').hidden=l.length<=shown}
 for(const i of['ft','fk','fq'])$(i).addEventListener('input',()=>{shown=6;lib()});$('fm').onclick=()=>{shown+=10;lib()};
 function cost(){const h=Math.floor(+$('nh').value);if(!(h>=1)){$('nc').textContent='Enter a number of homes.';return}
  const f=h<10?h*752:h<50?h*818:Math.min(49*818+(h-49)*236,513512),m=h>=10;$('nc').innerHTML=`<div><b>£${n(f)}</b>application fee</div><div><b>${m?13:8} weeks</b>normal limit for a decision</div><div><b>${m?'Major':'Minor'}</b>how the application is classed</div>`}
