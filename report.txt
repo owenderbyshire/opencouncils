@@ -1,0 +1,2 @@
+200 https://opencouncils-git-claude-project-thread-e28q3y-datblygu.vercel.app/planning-guide -> opencouncils_git_claude_project_thread_e28q3y_datblygu_vercel_app__planning_guide-desktop.jpg (900px)
+200 https://opencouncils-git-claude-project-thread-e28q3y-datblygu.vercel.app/planning-guide -> opencouncils_git_claude_project_thread_e28q3y_datblygu_vercel_app__planning_guide-phone.jpg (844px)
