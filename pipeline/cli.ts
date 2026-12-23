@@ -25,6 +25,7 @@ import { planningProbeJob } from "./jobs/planning-probe";
 import { planningJoinReportJob } from "./jobs/planning-join-report";
 import { planningSourcesReportJob } from "./jobs/planning-sources-report";
 import { planningDraftReportJob } from "./jobs/planning-draft-report";
+import { planningReasonsProbeJob } from "./jobs/planning-reasons-probe";
 import { planningOfficialJob } from "./jobs/planning-official";
 import { topicBriefsJob } from "./jobs/topic-briefs";
 import { councilBriefsJob } from "./jobs/council-briefs";
