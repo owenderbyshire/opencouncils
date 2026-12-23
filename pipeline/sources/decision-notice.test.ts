@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { policiesIn, reasonKinds, refusalReasons } from "./decision-notice";
+import { policiesIn, reasonKinds, refusalReasons, withoutPageHeads } from "./decision-notice";
 
 const ONE = "The proposed extension would be out of keeping with the character of the street and harm its appearance.";
 const TWO = "The proposed extension would cause a loss of privacy for the neighbours, contrary to Policy DM9 of the Epping Forest District Local Plan 2011-2033.";
@@ -20,8 +20,21 @@ describe("refusal reasons", () => {
     expect(refusalReasons(`Refusal Reasons:\nRefusal Reasons: (a) ${ONE} (b) ${TWO}`)).toEqual([ONE, TWO]);
     expect(refusalReasons(`Refusal Reasons:\n1.${ONE}\n2.${TWO}`)).toEqual([ONE, TWO]);
   });
+  it("reads the headings other councils use, and stops at the small print", () => {
+    expect(refusalReasons(`DECISION: REFUSE PERMISSION\nRefusal(s) (1)\n1 ${ONE}\nThe Local Planning Authority’s reasons for its decision are set out in the report`)).toEqual([ONE]);
+    expect(refusalReasons(`Refusal of Planning Permission\nReason(s) for decision\n1) ${ONE}\n2) ${TWO}\n1. If the applicant is aggrieved by the decision`)).toEqual([ONE, TWO]);
+    expect(refusalReasons(`The reason(s) for the Council's decision to refuse consent is/are:\nReasons:\n1. ${ONE}\nIn coming to its decision, the Council considered the plans\n2. Your attention is drawn to`)).toEqual([ONE]);
+  });
   it("gives nothing where there is no reason to read", () => {
     expect(refusalReasons("Permission is granted subject to conditions about refuse storage.")).toEqual([]);
+  });
+});
+
+describe("a notice's own reference", () => {
+  it("goes where it is a page head, and stays where the council wrote it", () => {
+    expect(withoutPageHeads("avoid harm or secure any necessary mitigation, PA/2026/1388 compensation or", "PA/2026/1388")).toBe("avoid harm or secure any necessary mitigation, compensation or");
+    expect(withoutPageHeads("The works in application PA/2026/1388 would harm trees.", "PA/2026/1388")).toBe("The works in application PA/2026/1388 would harm trees.");
+    expect(withoutPageHeads("PA/2026/1388 The works, unlike PA/2026/13881, harm trees.", "PA/2026/1388")).toBe("The works, unlike PA/2026/13881, harm trees.");
   });
 });
 

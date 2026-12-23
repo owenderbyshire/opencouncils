@@ -3,10 +3,14 @@
 /** Where the reasons begin: the notice's own heading first, then the sentence that leads into them. */
 const STARTS = [
   /refusal reasons?\s*:?\s*(?:\(\d{1,2}\))?/gi,
+  /^[ \t]*refusal\(s\)\s*\(\d{1,2}\)/gim,
+  /reasons?(?:\(s\))? for the council[’']s decision to refuse[^:]{0,60}:\s*(?:reasons:)?/gi,
+  /^[ \t]*reasons?\(s\) for decision\s*:?/gim,
+  /are refused for\s+the reasons?(?:\(s\))? set out below\.?/gi,
   /(?:for the following reasons?(?:\(s\))?|reasons? for (?:the )?refusal|on the following grounds?|grounds? of refusal|for the reason(?:s|\(s\))? (?:given|listed|set out) below)\s*[:;.\-]*/gi,
 ];
 const END =
-  /^(?:informatives?\b|notes? (?:to|for) (?:the )?applicant|positive and proactive|the following (?:drawings|plans|documents)|(?:list of )?(?:refused|relevant) (?:plans|drawings)|plans? (?:considered|refused)|the plans? (?:and|considered)|drawings? (?:nos?|numbers?|considered)|dated?\s*[:\d]|date of decision|signed\b|yours (?:faithfully|sincerely)|notes?:?$|appeals? to the secretary|important\b|if you are aggrieved|statement (?:pursuant|of positive)|this decision (?:relates|refers|is based)|(?:assistant|interim|executive|service|head|planning services|director|strategic)\b.*\b(?:director|manager|head of|officer)\b)/i;
+  /^(?:informatives?\b|notes? (?:to|for) (?:the )?applicant|positive and proactive|the following (?:drawings|plans|documents)|(?:list of )?(?:refused|relevant) (?:plans|drawings)|plans? (?:considered|refused)|the plans? (?:and|considered)|drawings? (?:nos?|numbers?|considered)|dated?\s*[:\d]|date of decision|signed\b|yours (?:faithfully|sincerely)|notes?:?$|appeals? to the secretary|important\b|(?:\d{1,2}[.)] ?)?if (?:you are|the applicant is) (?:aggrieved|unhappy)|the local planning authority[’']s reasons for its decision|statement (?:pursuant|of positive)|in coming to its decision|other important information|your attention is drawn|this decision (?:relates|refers|is based)|(?:assistant|interim|executive|service|head|planning services|director|strategic)\b.*\b(?:director|manager|head of|officer)\b)/i;
 
 /** The numbered reasons, or one where the notice doesn't number them. Empty where they can't be told apart from the rest. */
 export function refusalReasons(text: string): string[] {
@@ -39,14 +43,26 @@ export function refusalReasons(text: string): string[] {
   return [];
 }
 
+/**
+ * A notice repeats its own reference at the head of each page, and that lands mid-sentence in a reason that runs over
+ * the page. Kept where the words before it show the council meant it ("application PA/2026/1").
+ */
+export function withoutPageHeads(reason: string, reference: string): string {
+  const ref = reference.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return reason
+    .replace(new RegExp(`(\\S+)?\\s*(?<![\\w/])${ref}(?![\\w/])`, "gi"), (all, before: string | undefined) => (/^(?:applications?|permission|consent|references?|ref\.?:?|nos?\.?:?|numbers?|under|to|of|and|&|\()$/i.test(before ?? "") ? all : (before ?? "")))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 const CODE = "[A-Z]{1,5}\\d{1,2}[a-z]?(?:\\s?\\([a-z\\d]{1,3}\\))*";
-const POLICY = new RegExp(`polic(?:y|ies)\\s+(${CODE}(?:(?:\\s*(?:,|and|&)\\s*)+(?:policy\\s+)?${CODE})*)\\s*,?\\s+(?:(?:of|in|within|from)\\s+)?(?:the\\s+)?(.{0,70}?)(local plan|national planning policy framework|nppf|london plan|neighbourhood plan)`, "gi");
+const POLICY = new RegExp(`polic(?:y|ies)\\s+(${CODE}(?:(?:\\s*(?:,|and|&)\\s*)+(?:policy\\s+)?${CODE})*)\\s*,?\\s+(?:(?:of|in|within|from)\\s+)?(?:the\\s+)?(.{0,70}?)(local plan|core strategy|national planning policy framework|nppf|london plan|neighbourhood plan)`, "gi");
 
 /** The policies a reason names, kept apart by whether they are the council's own local plan's. */
 export function policiesIn(reason: string): { local: string[]; national: string[] } {
   const out = { local: new Set<string>(), national: new Set<string>() };
   for (const m of reason.matchAll(POLICY)) {
-    const to = /local plan/i.test(m[3]) ? out.local : /framework|nppf/i.test(m[3]) ? out.national : null;
+    const to = /local plan|core strategy/i.test(m[3]) ? out.local : /framework|nppf/i.test(m[3]) ? out.national : null;
     for (const c of m[1].matchAll(/[A-Z]{1,5}\d{1,2}[a-z]?/g)) to?.add(c[0]);
   }
   return { local: [...out.local], national: [...out.national] };

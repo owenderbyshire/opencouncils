@@ -6,7 +6,8 @@ import { policiesIn, reasonKinds } from "../../pipeline/sources/decision-notice"
 import { planningTheme, type PlanningTheme } from "../../pipeline/lib/planning-themes";
 import { planningStatus } from "./planning-status";
 
-export const GUIDE_COUNCILS = ["ashford", "epping-forest", "reading"] as const;
+/** The councils whose decisions and refusal reasons the guide reads. Cumberland is left out: its register covers part of its area. */
+export const GUIDE_COUNCILS = ["ashford", "burnley", "epping-forest", "folkestone-and-hythe", "haringey", "havant", "manchester", "reading", "rochdale", "salford"] as const;
 export type GuideCouncil = (typeof GUIDE_COUNCILS)[number];
 /** Applications received from this day on are held for every council in the guide. */
 export const GUIDE_FROM = "2026-06-15";

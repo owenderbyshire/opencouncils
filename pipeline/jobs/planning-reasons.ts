@@ -5,7 +5,7 @@
  * neighbouring address in the council's own words, so mask house numbers before showing one. Only registers whose
  * robots.txt allows both the list and the download are read.
  *
- *   pnpm pipeline planning-reasons --council ashford [--limit 20] [--dry]
+ *   pnpm pipeline planning-reasons --council ashford [--limit 20] [--again] [--dry]
  */
 import { sql } from "drizzle-orm";
 import { fetchBytes, fetchText } from "../lib/http";
@@ -14,7 +14,7 @@ import { pdfText } from "../lib/pdf";
 import { permission } from "../lib/robots";
 import { argString } from "../lib/util";
 import { auraContext } from "../sources/arcus";
-import { policiesIn, reasonKinds, refusalReasons } from "../sources/decision-notice";
+import { policiesIn, reasonKinds, refusalReasons, withoutPageHeads } from "../sources/decision-notice";
 import { ARCUS_AUTHORITIES, arcusPermission, aura } from "./arcus";
 
 type PublicFile = { Id: string; Title?: string; FileExtension?: string; arcshared__Category__c?: string };
@@ -23,7 +23,7 @@ export type HeldReasons = Record<string, { reasons: string[]; local: string[]; n
 
 /** Run logs are public: no house numbers or postcodes. */
 const mask = (t: string) => t.replace(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/g, "#").replace(/\b\d{1,3}[a-zA-Z]?(?=,? [A-Z][a-z])/g, "#");
-const isNotice = (f: PublicFile) => /decision/i.test(`${f.Title} ${f.arcshared__Category__c}`) && /notice|decision letter|refus/i.test(`${f.Title} ${f.arcshared__Category__c}`) && !/draft|appeal|previous/i.test(f.Title ?? "") && /^pdf$/i.test(f.FileExtension ?? "");
+const isNotice = (f: PublicFile) => /decision/i.test(`${f.Title} ${f.arcshared__Category__c}`) && (/notice|decision letter|refus/i.test(`${f.Title} ${f.arcshared__Category__c}`) || /^(dm )?decision\b/i.test(f.Title ?? "")) && !/draft|appeal|previous/i.test(f.Title ?? "") && /^pdf$/i.test(f.FileExtension ?? "");
 
 export const planningReasonsJob: Job = {
   name: "planning-reasons",
@@ -44,10 +44,17 @@ export const planningReasonsJob: Job = {
         if (!actx) return void problems.push(`${id}: couldn't open the register`);
         const key = `planning-reasons:${id}`;
         const held = (await ctx.getState<HeldReasons>(key)) ?? {};
+        // Reasons read before page heads were taken out.
+        let tidied = 0;
+        for (const [reference, h] of Object.entries(held)) {
+          const reasons = h.reasons.map((x) => withoutPageHeads(x, reference));
+          if (reasons.join() !== h.reasons.join()) tidied++;
+          h.reasons = reasons;
+        }
         const refused = await ctx.db.execute<{ reference: string; url: string }>(sql`
           select reference, url from planning_applications
           where authority = ${id} and reference is not null and url like ${`${a.site}%`} and decision ~* 'refus' order by decided_date desc nulls last`);
-        const todo = refused.filter((r) => !held[r.reference]?.reasons.length).slice(0, limit);
+        const todo = refused.filter((r) => ctx.args.again === true || !held[r.reference]?.reasons.length).slice(0, limit);
         const n = { refused: refused.length, read: 0, noNotice: 0, unread: 0 };
         let failures = 0;
         for (const r of todo) {
@@ -66,7 +73,7 @@ export const planningReasonsJob: Job = {
           const notice = files.find(isNotice);
           if (!notice) {
             n.noNotice++;
-            if (dry) ctx.log(`${id}: NONE ${r.reference} of ${files.length} files; kinds ${[...new Set(files.map((f) => f.arcshared__Category__c ?? "-"))].join(", ")}; ${files.filter((f) => /decision|refus|notice/i.test(f.Title ?? "")).length} titles mention a decision`);
+            if (dry) ctx.log(`${id}: NONE ${r.reference} of ${files.length} files; kinds ${[...new Set(files.map((f) => f.arcshared__Category__c ?? "-"))].join(", ")}; titles: ${files.map((f) => f.Title ?? "").filter((t) => /decision|refus|notice/i.test(t)).map((t) => mask(t).replace(/\d/g, "#").slice(0, 60)).join(" / ")}`);
             continue;
           }
           const got = await fetchBytes(download(notice.Id));
@@ -77,17 +84,17 @@ export const planningReasonsJob: Job = {
           }
           failures = 0;
           const text = await pdfText(got.bytes, { layout: false }).catch(() => "");
-          const reasons = refusalReasons(text);
+          const reasons = refusalReasons(text).map((x) => withoutPageHeads(x, r.reference));
           if (reasons.length) n.read++;
           else n.unread++;
           if (dry) ctx.log(`${id}: REASONS ${r.reference} ${reasons.length} | ${mask(reasons.join(" || ")).slice(0, 1500) || `no reasons found in ${text.length} characters; lines: ${mask(text.split("\n").filter((l) => /reason|refus/i.test(l)).join(" / ")).slice(0, 500)}`} | ${JSON.stringify(policiesIn(reasons.join(" ")))} ${reasonKinds(reasons.join(" ")).join(" ")}`);
           held[r.reference] = { reasons, ...policiesIn(reasons.join(" ")), kinds: reasonKinds(reasons.join(" ")), notice: download(notice.Id), readAt: new Date().toISOString() };
         }
-        if (!dry && todo.length) {
+        if (!dry && (todo.length || tidied)) {
           await ctx.setState(key, held);
           ctx.touched.add("planning"); // the planning guide shows them
         }
-        ctx.log(`${id}: ${JSON.stringify(n)}`);
+        ctx.log(`${id}: ${JSON.stringify({ ...n, tidied })}`);
         ctx.count(`${id} refusals with reasons`, Object.values(held).filter((h) => h.reasons.length).length);
       }),
     );
