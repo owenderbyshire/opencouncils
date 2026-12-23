@@ -7,13 +7,13 @@ const KINDS: Array<[RegisterKind, RegExp]> = [
   ["ni", /planningregister\.planningsystemni\.gov\.uk/i],
   ["idox", /online-applications|\/(publicaccess[^/]*|[a-z]*pa|eplanning|planning-publicaccess)\/(search|applicationDetails|simpleSearch|weeklyList)[^/]*\.do|\/search\.do\?|https?:\/\/(publicaccess|pa|planningpublicaccess)[^/]*\/?$/i],
   ["arcus", /\/s\/(be-)?register-view|arcus_be|\.my\.site\.com\/(pr|en)|arcusbe\./i],
-  ["northgate", /planningexplorer|\/northgate\//i],
+  ["northgate", /planningexplorer|\/northgate\/|\/Presentation\/Planning\//i],
   ["ocella", /ocella/i],
   ["tascomi", /tascomi|\/planning\/index\.html\?fa=/i],
   ["agile", /agileapplications/i],
-  ["planning-register", /planning-register\.co\.uk|\/Search\/Planning\/Advanced|\/Planning\/Display/i],
+  ["planning-register", /planning-register\.co\.uk|\/Search\/Planning\/Advanced|\/Planning\/Display|\/Disclaimer\?returnUrl/i],
   ["swift", /swiftlg|wphappcriteria|swift\/apas/i],
-  ["civica", /civica|w2webparts|\/planningpages/i],
+  ["civica", /civica(?!epay)|w2webparts|\/planningpages/i],
 ];
 
 export const registerKind = (url: string): RegisterKind | null => KINDS.find(([, re]) => re.test(url))?.[0] ?? null;
@@ -45,5 +45,6 @@ export function pagesToRead(kind: RegisterKind, url: string): string[] {
     const base = `${u.origin}${folder}`;
     return [`${base}/search.do?action=weeklyList&searchType=Application`, `${base}/weeklyListResults.do?action=firstPage`, `${base}/applicationDetails.do?activeTab=summary&keyVal=X`];
   }
+  if (kind === "arcus") return [url, `${u.origin}${u.pathname.replace(/\/s\/.*$/, "")}/s/sfsites/aura`];
   return [url];
 }

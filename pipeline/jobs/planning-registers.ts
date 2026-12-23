@@ -28,7 +28,7 @@ export interface RegisterCheck {
   access: string;
 }
 
-const BOT_CHECK = /captcha|cf-challenge|just a moment|checking your browser|_incapsula_|awswaf|access denied|request unsuccessful/i;
+const BOT_CHECK = /cf-challenge|just a moment|checking your browser|_incapsula_|awswaf|azwaf|not a robot|human verification|access denied|request unsuccessful/i;
 
 async function check(from: string): Promise<Pick<RegisterCheck, "kind" | "url" | "access">> {
   let url = from;
