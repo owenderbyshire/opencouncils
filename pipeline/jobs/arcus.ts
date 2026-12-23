@@ -138,7 +138,7 @@ export async function query(a: ArcusAuthority, ctx: AuraContext, fields: string[
 /** A decision only counts once the register says it's been made: some fill the field in at recommendation. */
 function finalDecision(r: ArcusRecord): string | null {
   if (!r.decision || /^pending$/i.test(r.decision)) return null;
-  return r.decided || /closed|decision made|decided|determined/i.test(r.status ?? "") ? r.decision : null;
+  return r.decided || /closed|decision (made|issued)|decided|determined/i.test(r.status ?? "") ? r.decision : null;
 }
 
 /** The state, or null where the register doesn't say, so PlanIt's stands. */

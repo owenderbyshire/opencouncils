@@ -109,7 +109,7 @@ export function idoxAppState(status: string | null, decision: string | null): st
   const s = (status ?? "").toLowerCase();
   const d = (decision ?? "").toLowerCase();
   if (/withdrawn/.test(d) || /withdrawn/.test(s)) return "Withdrawn";
-  if (/refus|reject|declin|unacceptable|not acceptable/.test(d)) return "Rejected";
+  if (/refus|reject|declin|unacceptable|not acceptable|not lawful/.test(d)) return "Rejected";
   // "Prior approval required" or "permission required" means a further application is needed: no outcome yet.
   if (/\brequired\b/.test(d) && !/not required/.test(d) && !/grant|approved\b|given/.test(d)) return "Unresolved";
   // Conditions: discharged is approval; partly or not discharged is not.
