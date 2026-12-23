@@ -87,7 +87,7 @@ export const planningReasonsJob: Job = {
           const reasons = refusalReasons(text).map((x) => withoutPageHeads(x, r.reference));
           if (reasons.length) n.read++;
           else n.unread++;
-          if (dry) ctx.log(`${id}: REASONS ${r.reference} ${reasons.length} | ${mask(reasons.join(" || ")).slice(0, 1500) || `no reasons found in ${text.length} characters; lines: ${mask(text.split("\n").filter((l) => /reason|refus/i.test(l)).join(" / ")).slice(0, 500)}`} | ${JSON.stringify(policiesIn(reasons.join(" ")))} ${reasonKinds(reasons.join(" ")).join(" ")}`);
+          if (dry) ctx.log(`${id}: REASONS ${r.reference} ${reasons.length} | ${mask(reasons.join(" || ")).slice(0, 1500) || `no reasons found in ${text.length} characters; lines: ${mask(text.split("\n").filter((l) => /reason|refus/i.test(l)).join(" / ")).slice(0, 500)}`} | ${JSON.stringify(policiesIn(reasons.join(" ")))} ${!reasons.length ? `after: ${mask((text.split(/reason\(?s?\)?/i)[1] ?? "").replace(/\s*\n\s*/g, " / ")).slice(0, 450)}` : ""} ${reasonKinds(reasons.join(" ")).join(" ")}`);
           held[r.reference] = { reasons, ...policiesIn(reasons.join(" ")), kinds: reasonKinds(reasons.join(" ")), notice: download(notice.Id), readAt: new Date().toISOString() };
         }
         if (!dry && (todo.length || tidied)) {
