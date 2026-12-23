@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { byElectionRows, byElectionsByWard } from "../../src/lib/ward-by-elections";
 import { byElectionParts, parseByElectionsCsv, parseResultsCsv, type WardResult } from "../sources/dc-results";
 import { byElectionDays } from "../sources/every-election";
-import { daysToRead } from "./ward-by-elections";
+import { daysToRead, reasonToWait } from "./ward-by-elections";
 
 const sample = readFileSync(new URL("../fixtures/dc-results/by-elections-2026-12-10-sample.csv", import.meta.url), "utf8");
 
@@ -46,5 +46,20 @@ describe("ward by-elections", () => {
     const rows = byElectionRows(by.get("x/a"), "2023-05-04", "2025-01-01");
     expect(rows.map((r) => [r.date, r.boundariesChanged, r.elected])).toEqual([["2025-06-05", false, ["P"]], ["2024-06-06", true, ["P"]]]);
     expect(byElectionRows(undefined, null, null)).toEqual([]);
+  });
+});
+
+describe("reasonToWait", () => {
+  const now = Date.parse("2026-12-24T05:15:00Z");
+  const readAt = "2026-12-23T16:45:00Z";
+  it("reads every night while past days are left, then weekly", () => {
+    expect(reasonToWait(undefined, now)).toBeNull();
+    expect(reasonToWait({ readAt }, now)).toBeNull();
+    expect(reasonToWait({ readAt, left: 217 }, now)).toBeNull();
+    expect(reasonToWait({ readAt, left: 0 }, now)).toMatch(/next read after 7 days/);
+    expect(reasonToWait({ readAt: "2026-12-16T05:00:00Z", left: 0 }, now)).toBeNull();
+  });
+  it("never asks again by itself after a refusal", () => {
+    expect(reasonToWait({ readAt: "2026-01-01T00:00:00Z", left: 217, refusedAt: readAt }, now)).toMatch(/refused us/);
   });
 });

@@ -23,6 +23,8 @@ import { argString } from "../lib/util";
 
 /** How often the nightly run reads the results again. */
 export const READ_EVERY_DAYS = 7;
+/** The wait between files: Democracy Club blocked a faster read on 23 December 2026. */
+const WAIT_MS = 15_000;
 import { exportUrl, latestByWard, parseResultsCsv, RESULT_DAYS, withScottishVotes, type WardResult } from "../sources/dc-results";
 import { parseScottishVotes, SCOTTISH_VOTES_DAY, SCOTTISH_VOTES_URL, type ScottishWardVotes } from "../sources/scottish-votes";
 import { REGISTER } from "../../data/curated/councils";
@@ -93,6 +95,12 @@ export const wardResultsJob: Job = {
       ctx.log(`read ${held.readAt}; next read after ${READ_EVERY_DAYS} days (--force to read now)`);
       return;
     }
+    // The by-elections job reads the same source and records a refusal: neither asks again by itself after one.
+    const refused = (await ctx.getState<{ refusedAt?: string }>("ward-by-elections"))?.refusedAt;
+    if (refused && !dir && ctx.args.force !== true) {
+      ctx.warn(`the source refused us on ${refused}; keeping what was held`);
+      return;
+    }
     const entries = Object.entries(day.councils).filter(([id]) => !only || id === only);
     const slugs = new Set(entries.map(([, e]) => slugOf(e.id)));
 
@@ -102,7 +110,8 @@ export const wardResultsJob: Job = {
       let text: string;
       if (dir) text = readFileSync(path.join(dir, `results-${date}.csv`), "utf8");
       else {
-        const r = await fetchText(exportUrl(date), { fresh: true });
+        if (days.length) await new Promise((done) => setTimeout(done, WAIT_MS));
+        const r = await fetchText(exportUrl(date), { fresh: true, retries: 0 });
         if (!r.ok) {
           ctx.warn(`${date}: could not be read (${r.error}); keeping what was held`);
           return;

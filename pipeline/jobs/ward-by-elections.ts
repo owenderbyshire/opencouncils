@@ -4,8 +4,8 @@
  * "ward-by-elections" by polling day; src/data/wards.ts adds them to the ward they were held in.
  *
  * On 23 December 2026 a trial that read 237 days in two and a half minutes was blocked by Democracy Club's firewall. So the
- * job stops at the first refusal, waits between days and reads a few days a run. Not in the nightly run: ask Democracy
- * Club how they would like it read first.
+ * job waits between days and reads a few days a night (Owen, 23 December 2026: 20 a night). A refusal is kept in the state
+ * and stops every later run, until someone runs it by hand with --force.
  *
  * A past day's results are read once. Days in the last RECENT_DAYS are read again each time, because results are typed in
  * over the following weeks. A day that can't be read keeps what is held and is tried again next time.
@@ -26,11 +26,15 @@ const RECENT_DAYS = 60;
 /** Days read in one run, and the wait between them. */
 const DAYS_A_RUN = 20;
 const WAIT_MS = 15_000;
-/** How often the job looks again. */
-const READ_EVERY_DAYS = 2;
+/** How often the job looks again once every past day is held. Until then it reads some each night. */
+const READ_EVERY_DAYS = 7;
 
 export interface WardByElectionsState {
   readAt: string;
+  /** Past days not yet read. */
+  left?: number;
+  /** When the source refused us. The job does not ask again by itself after that. */
+  refusedAt?: string;
   /** By polling day: how many by-elections were listed, and those with a result. `council` is our id. */
   days: Record<string, { listed: number; results: (WardResult & { council: string })[] }>;
 }
@@ -41,6 +45,13 @@ export function daysToRead(listed: string[], held: WardByElectionsState["days"],
   return listed.filter((d) => d >= BY_ELECTIONS_FROM && d <= today && (all || !held[d] || d >= recent)).sort();
 }
 
+/** Why tonight's run should not read, or null when it should. */
+export function reasonToWait(held: Pick<WardByElectionsState, "readAt" | "left" | "refusedAt"> | null | undefined, now: number): string | null {
+  if (held?.refusedAt) return `the source refused us on ${held.refusedAt}; not asking again (--force to ask by hand)`;
+  if (!held || held.left !== 0) return null;
+  return now - Date.parse(held.readAt) < READ_EVERY_DAYS * 86_400_000 ? `read ${held.readAt}; next read after ${READ_EVERY_DAYS} days (--force to read now)` : null;
+}
+
 export const wardByElectionsJob: Job = {
   name: "ward-by-elections",
   watches: [{ tags: ["reference"], sources: [{ table: "pipeline_state", where: "key = 'ward-by-elections'", expr: "(value - 'readAt')::text" }] }],
@@ -48,8 +59,9 @@ export const wardByElectionsJob: Job = {
   async run(ctx) {
     const dry = ctx.args.dry === true;
     const held = await ctx.getState<WardByElectionsState>("ward-by-elections");
-    if (!dry && ctx.args.force !== true && ctx.args.all !== true && held && Date.now() - Date.parse(held.readAt) < READ_EVERY_DAYS * 86_400_000) {
-      ctx.log(`read ${held.readAt}; next read after ${READ_EVERY_DAYS} days (--force to read now)`);
+    const wait = ctx.args.force === true ? null : reasonToWait(held, Date.now());
+    if (wait) {
+      ctx.log(wait);
       return;
     }
     // Our id for each council, by the name Democracy Club's ballots use.
@@ -69,6 +81,7 @@ export const wardByElectionsJob: Job = {
     }
     const days = { ...held?.days };
     const problems: string[] = [];
+    let refusedAt: string | undefined;
     const unknown = new Set<string>();
     const wanted = daysToRead([...listed.keys()], days, today, ctx.args.all === true)
       .reverse()
@@ -80,7 +93,8 @@ export const wardByElectionsJob: Job = {
       if (!r.ok) {
         problems.push(`${d}: ${r.error}`);
         if (/HTTP (401|403|429)/.test(r.error)) {
-          ctx.warn("the source refused: stopping here, and not asking again this run");
+          refusedAt = new Date().toISOString();
+          ctx.warn("the source refused: stopping here, and not asking again until someone runs this by hand");
           break;
         }
         continue;
@@ -106,7 +120,7 @@ export const wardByElectionsJob: Job = {
     ctx.count("by-elections with a result", results);
     if (unknown.size) ctx.log(`councils not in our register (abolished, or under another name): ${[...unknown].sort().join(", ")}`);
     if (!results) throw new Error("no by-election results found: the source may have changed");
-    if (!dry) await ctx.setState("ward-by-elections", { readAt: new Date().toISOString(), days } satisfies WardByElectionsState);
+    if (!dry) await ctx.setState("ward-by-elections", { readAt: new Date().toISOString(), left: [...listed.keys()].filter((d) => d >= BY_ELECTIONS_FROM && d <= today && !days[d]).length, refusedAt, days } satisfies WardByElectionsState);
     if (problems.length) throw new PartialFailure(problems.join("; "));
   },
 };
