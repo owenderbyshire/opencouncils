@@ -79,8 +79,8 @@ ol.steps ul,.plain{margin:0;padding-left:20px}li{overflow-wrap:break-word}
 </div><p class="note"><span><span id="fs"></span> They leave out applications that were withdrawn.<span class="det"> Recent times come from the council’s own register, for applications received from 15 June 2026 and last read on <span id="rd"></span>.</span></span></p></section>
 
 <section class="band hm det"><h2 id="yh"></h2><p id="yi"></p><div id="yb"></div></section>
-<section class="band dev det"><h2>Why schemes are refused</h2><p id="vi"></p><div class="two"><div><h3>What the reasons are about</h3><div id="vb"></div></div><div><h3>Local plan policies cited most</h3><div id="vp"></div></div></div><p class="note" id="vn"></p></section>
-<section class="band wash dev det"><h2>Search the refusals</h2><div class="form">
+<section class="band dev det"><h2>Why schemes are refused</h2><p id="vi"></p><div class="two why-dev"><div><h3>What the reasons are about</h3><div id="vb"></div></div><div><h3>Local plan policies cited most</h3><div id="vp"></div></div></div><p class="note why-dev" id="vn"></p></section>
+<section class="band wash dev det why-dev"><h2>Search the refusals</h2><div class="form">
 <label class="f"><span>Type of application</span><select id="ft"></select></label>
 <label class="f"><span>Reason</span><select id="fk"></select></label>
 <label class="f"><span>Policy or word</span><input type="search" id="fq" placeholder="For example DM9 or noise"></label></div>
@@ -263,11 +263,11 @@ function draw(){
   $('xn').innerHTML=`Appeals decided from ${day(AP.from)} to ${day(AP.to)}, from ${L(AP.page,'the Planning Inspectorate’s records')}. Split decisions are left out.`}
  }
  $('nodet').hidden=det;$('nread').textContent=DET.length;if(!det)return;
- const hs=D[c].homes,os2=D[c].others,all=x=>x.read===x.refused?'all of them':x.read;
+ const hs=D[c].homes,os2=D[c].others,all=x=>x.read===x.refused?'all of them':x.read;for(const e of document.querySelectorAll('.why-dev'))e.hidden=!os2.read;
  $('rd').textContent=day(D[c].read);
- $('yh').textContent=`Why home projects are refused in ${N}`;$('yi').innerHTML=`<span>${hs.refused} home project${hs.refused===1?'':'s'} received since 15 June ${hs.refused===1?'has':'have'} been refused. We could read the reasons for ${hs.refused===1&&hs.read?'it':all(hs)}. A project is often refused for more than one reason, so these can add up to more than ${hs.read}.${hs.read<20?' That is a small number, so treat it as a guide.':''}</span>`;
+ $('yh').textContent=`Why home projects are refused in ${N}`;$('yi').innerHTML=`<span>${hs.refused} home project${hs.refused===1?'':'s'} received since 15 June ${hs.refused===1?'has':'have'} been refused. ${!hs.refused?'':!hs.read?`We could not find ${hs.refused===1?'its':'their'} decision notice${hs.refused===1?'':'s'} on the council’s register, so we can’t say why.`:`We could read the reasons for ${hs.refused===1&&hs.read?'it':all(hs)}. A project is often refused for more than one reason, so these can add up to more than ${hs.read}.${hs.read<20?' That is a small number, so treat it as a guide.':''}`}</span>`;
  $('yb').innerHTML=hs.kinds.slice(0,5).map(([k,v])=>`<div class="why">${hb(K[k][0],v,hs.read)}<p>${K[k][1]}</p></div>`).join('');
- $('vi').innerHTML=`<span>${os2.refused} applications other than home projects and tree work have been refused, of those received since 15 June. We could read the reasons for ${all(os2)}. One refusal can give several.</span>`;
+ $('vi').innerHTML=`<span>${os2.refused} applications other than home projects and tree work have been refused, of those received since 15 June. ${os2.read?`We could read the reasons for ${all(os2)}. One refusal can give several.`:'We could not find their decision notices on the council’s register, so we can’t say why.'}</span>`;
  $('vb').innerHTML=os2.kinds.slice(0,8).map(([k,v])=>hb(K[k][0],v,os2.read)).join('');$('vp').innerHTML=os2.policies.filter(([k])=>!PT[c]||PT[c][k]).slice(0,8).map(([k,v])=>hb(PT[c]?`${k} ${PT[c][k]}`:`Policy ${k}`,v,os2.read)).join('')||'<p>We could not pick out the policies in this council’s reasons.</p>';
  $('vn').textContent=`Bars are out of ${os2.read} refusals. We sort reasons by the words the council used, so a few will be in the wrong group. These bars cover every type of application, including listed building work, adverts and sign-off of conditions.`;
  $('miss').textContent=hs.refused-hs.read+os2.refused-os2.read;$('tot').textContent=hs.refused+os2.refused;

@@ -64,3 +64,21 @@ describe("other councils' notices", () => {
     expect(refusalReasons(`Reasons for refusal\nReason Description\n${why}`)).toEqual([why]);
   });
 });
+
+describe("policies as other councils write them", () => {
+  it("reads spaced codes, bare numbers and older plans", () => {
+    expect(policiesIn("contrary to policies LP 28, LP 30 of the Bracknell Forest Local Plan and policy F6 of the NPPF").local).toEqual(["LP28", "LP30"]);
+    expect(policiesIn("contrary to Policies 6 and 37 of the Bromley Local Plan Policy D3 of the London Plan and the Urban Design Guide").local).toEqual(["6", "37"]);
+    expect(policiesIn("conflicts with policies EC9 and GDP1 of the Wrexham Unitary Development Plan").local).toEqual(["EC9", "GDP1"]);
+  });
+  it("reads the plan named first", () => {
+    expect(policiesIn("contrary to NPPF policies F4 and F7, Core Strategy policy 10 and Saved Policy DC7 (Flood Risk).")).toEqual({ local: ["10"], national: ["F4", "F7"] });
+  });
+});
+
+describe("the end of a notice", () => {
+  it("leaves out the officer's signature and the schedules", () => {
+    const why = "The extension would harm the light and outlook of the home next door.";
+    expect(refusalReasons(`Reasons for refusal\n${why}\nPat Example\nSecond Schedule\n1 High Street`)).toEqual([why]);
+  });
+});
