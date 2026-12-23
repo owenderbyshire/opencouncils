@@ -1,6 +1,6 @@
-# Edinburgh's calendar before the change
+# Folkestone and Hythe, switched on 23 December
 https://www.opencouncils.com
-/city-of-edinburgh/meetings
-/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
-/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
-/search?q=oldham+park
+/folkestone-and-hythe
+/folkestone-and-hythe/meetings
+/folkestone-and-hythe/councillors
+/folkestone-and-hythe
