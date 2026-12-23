@@ -1,0 +1,72 @@
+/** The reasons a planning decision notice gives for refusing, from the notice's own words. */
+
+/** Where the reasons begin: the notice's own heading first, then the sentence that leads into them. */
+const STARTS = [
+  /refusal reasons?\s*:?\s*(?:\(\d{1,2}\))?/gi,
+  /(?:for the following reasons?(?:\(s\))?|reasons? for (?:the )?refusal|on the following grounds?|grounds? of refusal|for the reason(?:s|\(s\))? (?:given|listed|set out) below)\s*[:;.\-]*/gi,
+];
+const END =
+  /^(?:informatives?\b|notes? (?:to|for) (?:the )?applicant|positive and proactive|the following (?:drawings|plans|documents)|(?:list of )?(?:refused|relevant) (?:plans|drawings)|plans? (?:considered|refused)|the plans? (?:and|considered)|drawings? (?:nos?|numbers?|considered)|dated?\s*[:\d]|date of decision|signed\b|yours (?:faithfully|sincerely)|notes?:?$|appeals? to the secretary|important\b|if you are aggrieved|statement (?:pursuant|of positive)|this decision (?:relates|refers|is based)|(?:assistant|interim|executive|service|head|planning services|director|strategic)\b.*\b(?:director|manager|head of|officer)\b)/i;
+
+/** The numbered reasons, or one where the notice doesn't number them. Empty where they can't be told apart from the rest. */
+export function refusalReasons(text: string): string[] {
+  const clean = text.replace(/\f/g, "\n").replace(/[ \t ]+/g, " ");
+  for (const start of STARTS) {
+    for (const at of clean.matchAll(start)) {
+      const lines = clean.slice(at.index + at[0].length).split("\n").map((l) => l.trim()).filter((l) => l && !/^page \d+( of \d+)?$/i.test(l) && !/^\d+ of \d+$/.test(l));
+      const items: string[] = [];
+      let numbered = false;
+      for (const [i, l] of lines.entries()) {
+        if (END.test(l)) break;
+        const bare = /^\(?(\d{1,2})[.):]?\)?$/.exec(l);
+        const n = bare ?? /^\(?(\d{1,2})(?:[.):]\)?\s*|\s+)([A-Z].*)$/.exec(l);
+        const expected = numbered ? items.length + 1 : items.length ? 0 : 1;
+        if (n && Number(n[1]) === expected && (!bare || /^[A-Z]/.test(lines[i + 1] ?? ""))) {
+          numbered = true;
+          items.push(n[2] ?? "");
+        } else if (bare) continue; // a page number
+        else if (items.length) items[items.length - 1] += ` ${l}`;
+        else items.push(l);
+      }
+      // Some notices repeat the heading, or letter their reasons: "(a) … (b) …".
+      const out = items
+        .map((x) => x.replace(/\s+/g, " ").replace(/^\s*refusal reasons?\s*:?\s*/i, "").trim())
+        .flatMap((x) => (/^\(a\) /.test(x) ? x.split(/(?:^|\s)\([a-h]\) (?=[A-Z])/) : [x]))
+        .filter((x) => x.length > 40);
+      if (out.length) return out;
+    }
+  }
+  return [];
+}
+
+const CODE = "[A-Z]{1,5}\\d{1,2}[a-z]?(?:\\s?\\([a-z\\d]{1,3}\\))*";
+const POLICY = new RegExp(`polic(?:y|ies)\\s+(${CODE}(?:(?:\\s*(?:,|and|&)\\s*)+(?:policy\\s+)?${CODE})*)\\s*,?\\s+(?:(?:of|in|within|from)\\s+)?(?:the\\s+)?(.{0,70}?)(local plan|national planning policy framework|nppf|london plan|neighbourhood plan)`, "gi");
+
+/** The policies a reason names, kept apart by whether they are the council's own local plan's. */
+export function policiesIn(reason: string): { local: string[]; national: string[] } {
+  const out = { local: new Set<string>(), national: new Set<string>() };
+  for (const m of reason.matchAll(POLICY)) {
+    const to = /local plan/i.test(m[3]) ? out.local : /framework|nppf/i.test(m[3]) ? out.national : null;
+    for (const c of m[1].matchAll(/[A-Z]{1,5}\d{1,2}[a-z]?/g)) to?.add(c[0]);
+  }
+  return { local: [...out.local], national: [...out.national] };
+}
+
+/** What a reason is about, in plain terms. One reason can be about several things. */
+export const REASON_KINDS = {
+  character: /character|appearance|street ?scene|visual(ly)? (amenity|intrusi|harm|dominan)|out of keeping|incongruous|poor design|bulk|overly dominant|unsympathetic|host (dwelling|building|property)/i,
+  neighbours: /neighbours?\b|neighbouring (occup|propert|amenit|resident|dwelling|garden)|adjoining (occupi|propert|resident)|overlook|loss of (privacy|light|daylight|sunlight|outlook)|overbearing|overshadow|residential amenity|noise and disturbance/i,
+  greenBelt: /green belt/i,
+  heritage: /listed building|conservation area|heritage|historic/i,
+  nature: /\btrees?\b|arboricultur|ecolog|biodiversity|habitat|protected species|special area of conservation|\bSAC\b|hedgerow/i,
+  traffic: /parking|highway safety|highway network|public highway|(safe|vehicular) access|visibility splay|traffic|cycle (parking|storage)/i,
+  water: /flood|surface water|drainage (strategy|scheme|system|details)|groundwater|sewage|foul (water|drainage)|nutrient|stodmarsh/i,
+  living: /(future|prospective|intended) (occupi|resident)|internal space|space standard|living conditions of|amenity space/i,
+  location: /unsustainable location|outside (of )?(the |any )?(settlement|built[- ]up|defined)|open countryside|principle of (the )?development|countryside location/i,
+  information: /insufficient (information|evidence|detail)|absence of (sufficient |adequate |satisfactory )?(information|details|evidence|a )|fail(s|ed)? to demonstrate|not been demonstrated|no (information|evidence) (has|was)|inadequate information/i,
+  rules: /(not|fails? to) (comply|meet|satisfy|constitute|benefit|fall)[^.]*permitted development|(not|fails? to) (comply|meet|satisfy)[^.]*(schedule|class [A-Z]+)/i,
+  change: /(not|than) a? ?non-material|(material change|material amendment)s? to|(beyond|outside) the (scope|geographical extent)/i,
+  contributions: /legal agreement|section 106|\bs106\b|affordable housing|planning obligation/i,
+} as const;
+export type ReasonKind = keyof typeof REASON_KINDS;
+export const reasonKinds = (reason: string): ReasonKind[] => (Object.keys(REASON_KINDS) as ReasonKind[]).filter((k) => REASON_KINDS[k].test(reason));

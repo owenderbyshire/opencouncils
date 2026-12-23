@@ -8,6 +8,7 @@
 import { sql } from "drizzle-orm";
 import { planningStatus } from "../../src/lib/planning-status";
 import type { Job } from "../lib/job";
+import type { HeldReasons } from "./planning-reasons";
 import { planningTheme } from "../lib/planning-themes";
 import { argString } from "../lib/util";
 
@@ -34,6 +35,16 @@ export const planningDraftReportJob: Job = {
         status: planningStatus({ appState: a.state, decidedDate: a.decided, decision: a.decision }),
         days: a.start && a.decided && a.decided >= a.start ? Math.round((Date.parse(a.decided) - Date.parse(a.start)) / DAY) : null,
       }));
+      if (ctx.args.reasons === true) {
+        // The reasons held (planning-reasons), beside what each application was for.
+        const held = (await ctx.getState<HeldReasons>(`planning-reasons:${id}`)) ?? {};
+        for (const r of rows.filter((x) => x.status === "refused")) {
+          const h = held[r.reference];
+          const hide = (t: string) => t.replace(/\s+/g, " ").replace(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/g, "").replace(/\b(?:nos?\.? ?)?\d{1,3}[a-zA-Z]?(?=,? [A-Z][a-z]+ (?:Road|Street|Lane|Avenue|Close|Drive|Way|Hill|Gardens|Crescent|Place|Court|Green|Terrace|Rise|Grove))/gi, "[number]").replace(/\bnos?\.? ?\d+[a-zA-Z]?\b/gi, "[number]");
+          ctx.log(`${id}: REFUSED ${JSON.stringify({ t: r.theme, ref: r.reference, decided: r.decided, ward: r.ward, url: r.url, d: hide(r.description ?? "").slice(0, 220), k: h?.kinds ?? [], l: h?.local ?? [], n: h?.national ?? [], r: (h?.reasons ?? []).map((x) => hide(x).slice(0, 700)) })}`);
+        }
+        continue;
+      }
       ctx.log(`${id}: ${rows.length} received since 2026-06-15`);
       const themes = [...new Set(rows.map((r) => r.theme))].sort();
       for (const t of themes) {
