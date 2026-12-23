@@ -6,6 +6,7 @@
  *
  *   pnpm pipeline planning-planit --council leeds,highland [--budget 90]
  *   pnpm pipeline planning-planit --compare reading    checks PlanIt against a register we read ourselves; saves nothing
+ *   pnpm pipeline planning-planit --report             asks PlanIt nothing: how many of each month's applications have an outcome
  *
  * Works through each council a month at a time, and carries on the next evening from where it stopped.
  */
@@ -15,7 +16,7 @@ import { PartialFailure, type Job } from "../lib/job";
 import { councilMatcher } from "../lib/council-names";
 import { argNumber, argString } from "../lib/util";
 import { GUIDE_FROM } from "../../src/lib/planning-guide";
-import { planningStatus } from "../../src/lib/planning-status";
+import { planningStatus, planningStatusSql } from "../../src/lib/planning-status";
 import { mayRead, months, PLANIT, receivedUrl, toApplication, UK, UK_PAGE, type Application, type PlanitArea } from "../sources/planit";
 import { saveApplications } from "./planning";
 
@@ -40,6 +41,19 @@ export const planningPlanitJob: Job = {
   description: "Planning applications from UK PlanIt, in the evening and within its guidelines",
   async run(ctx) {
     const today = new Date().toISOString().slice(0, 10);
+    if (ctx.args.report === true) {
+      const held = await ctx.db.execute<{ authority: string; month: string; n: number; out: number; dated: number; moved: number; newest: string }>(sql`
+        select authority, to_char(start_date, 'YYYY-MM') as month, count(*)::int as n,
+          count(*) filter (where ${planningStatusSql("")} not in ('waiting', 'unknown'))::int as out,
+          count(decided_date)::int as dated,
+          count(*) filter (where last_changed::date > start_date + 21)::int as moved,
+          max(last_changed)::date::text as newest
+        from planning_applications where start_date >= ${GUIDE_FROM}::date group by 1, 2 order by 1, 2`);
+      const by = new Map<string, string[]>();
+      for (const h of held) by.set(h.authority, [...(by.get(h.authority) ?? []), `${h.month} ${h.out}/${h.n} dated ${h.dated} moved ${h.moved} to ${h.newest}`]);
+      for (const [id, months] of by) ctx.log(`HELD ${id} ${months.join("; ")}`);
+      return;
+    }
     const state: State = (await ctx.getState<State>("planit-uk")) ?? { day: today, used: 0, areas: {}, done: {}, read: {} };
     if (state.day !== today) Object.assign(state, { day: today, used: 0 });
     const cap = Math.min(DAILY, state.used + (argNumber(ctx.args, "budget") ?? DAILY));
