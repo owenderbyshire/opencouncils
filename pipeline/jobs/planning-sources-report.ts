@@ -41,6 +41,13 @@ export const planningSourcesReportJob: Job = {
       const rows = data.filter((r) => r[1] === n);
       ctx.log(`COUNCIL ${n} (${rows.length} quarters): ${line(rows)}`);
     }
+    // By development type, for the councils in the draft tool and for every authority with a full year of figures.
+    const types = head.filter((h) => /^Total granted; .*\(all\)$/.test(h)).map((h) => h.slice("Total granted; ".length));
+    const byType = (rows: string[][]) =>
+      types.map((k) => [k, add(rows, `Total granted; ${k}`), add(rows, `Total refused; ${k}`)] as const).filter(([, g, x]) => g || x).map(([k, g, x]) => `${k.replace(/ \(all\)$/, "")} ${g}/${x}`).join(" ~ ");
+    for (const n of names.filter((x) => /^(ashford|epping forest|reading)$/i.test(x))) ctx.log(`TYPES ${n}: ${byType(data.filter((r) => r[1] === n))}`);
+    const full = names.map((n) => data.filter((r) => r[1] === n)).filter((rows) => rows.length === 4 && add(rows, "Total granted; grand total (all)") !== null);
+    ctx.log(`TYPES England, ${full.length} authorities with four full quarters: ${byType(full.flat())}`);
     ctx.log(`GAPS authorities without four full quarters: ${names.filter((n) => data.filter((r) => r[1] === n).length < 4 || add(data.filter((r) => r[1] === n), "Total granted; grand total (all)") === null).join(", ")}`);
 
     const plans = await fetchText(PLANS, { fresh: true, timeoutMs: 60_000 });
