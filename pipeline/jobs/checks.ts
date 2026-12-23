@@ -11,6 +11,8 @@
  *   councils' records;
  * - every council switched on whose records are held is still in the nightly run: one that drops out keeps its records
  *   but loses its pages and its place in the search index (Oldham and three others, December 2026);
+ * - no two councils with the same people serving under the same numbers: one is then showing the other's records (an
+ *   address that leads to another council's site, or a shared site missing from data/curated/shared-sites.ts);
  * - a summary that reports decisions only where the meeting has minutes;
  * - summaries whose English and Welsh carry the same number of sentences;
  * - every active council has held a meeting in the last 30 days (45 over
@@ -85,6 +87,13 @@ export const checksJob: Job = {
         where council_id = any(string_to_array(${out.join(",")}, ',')) group by 1 order by 1`);
       for (const d of dropped) problems.push(`${d.council} is switched on and has ${d.meetings} meetings held, but has dropped out of the nightly run: check its entry in platforms.json`);
     }
+
+    // Numbers belong to one council's site, so two councils never share a councillor's number and name by chance.
+    const alike = await ctx.db.execute<{ a: string; b: string; n: number }>(sql`
+      select x.council_id as a, y.council_id as b, count(*)::int as n
+      from councillors x join councillors y on y.id = x.id and y.council_id > x.council_id and y.name = x.name
+      where x.current and y.current group by 1, 2 having count(*) >= 5 order by 1, 2`);
+    for (const p of alike) problems.push(`${p.a} and ${p.b} show the same ${p.n} councillors: one holds the other's records (see its address in platforms.json, and shared-sites.ts)`);
 
     const [unminuted] = await ctx.db.execute<{ n: number }>(sql`
       select count(*)::int as n from summaries s
