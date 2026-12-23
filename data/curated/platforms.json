@@ -1998,11 +1998,12 @@
    "checked": "2026-12-21"
   },
   "rossendale": {
-   "platform": "moderngov",
-   "base": "https://council.lancashire.gov.uk",
+   "platform": "unknown",
+   "base": null,
    "website": "https://www.rossendale.gov.uk",
-   "feedOk": true,
-   "checked": "2026-12-21"
+   "feedOk": false,
+   "checked": "2026-12-23",
+   "note": "links to https://council.lancashire.gov.uk: not clearly this council's own"
   },
   "rother": {
    "platform": "moderngov",
@@ -2043,10 +2044,10 @@
   },
   "rushmoor": {
    "platform": "moderngov",
-   "base": "https://democracy.hants.gov.uk",
+   "base": "https://democracy.rushmoor.gov.uk",
    "website": "http://www.rushmoor.gov.uk",
    "feedOk": true,
-   "checked": "2026-12-21"
+   "checked": "2026-12-23"
   },
   "rutland": {
    "platform": "moderngov",
