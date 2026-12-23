@@ -33,6 +33,7 @@ import { planningAppealsJob } from "./jobs/planning-appeals";
 import { planningPlanitJob } from "./jobs/planning-planit";
 import { planningPlansJob } from "./jobs/planning-plans";
 import { planningRegistersJob } from "./jobs/planning-registers";
+import { planningWalesJob } from "./jobs/planning-wales";
 import { topicBriefsJob } from "./jobs/topic-briefs";
 import { councilBriefsJob } from "./jobs/council-briefs";
 import { councilPapersJob } from "./jobs/council-papers";
@@ -109,6 +110,7 @@ const JOBS: Record<string, Job> = {
   "planning-planit": planningPlanitJob,
   "planning-plans": planningPlansJob,
   "planning-registers": planningRegistersJob,
+  "planning-wales": planningWalesJob,
   "topic-briefs": topicBriefsJob,
   "council-briefs": councilBriefsJob,
   "council-papers": councilPapersJob,
