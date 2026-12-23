@@ -22,6 +22,7 @@ import { ldpAreasJob } from "./jobs/ldp-areas";
 import { ldpWatchJob } from "./jobs/ldp-watch";
 import { planningHistoryJob } from "./jobs/planning-history";
 import { planningProbeJob } from "./jobs/planning-probe";
+import { planningJoinReportJob } from "./jobs/planning-join-report";
 import { planningOfficialJob } from "./jobs/planning-official";
 import { topicBriefsJob } from "./jobs/topic-briefs";
 import { councilBriefsJob } from "./jobs/council-briefs";
@@ -88,6 +89,7 @@ const JOBS: Record<string, Job> = {
   "ldp-watch": ldpWatchJob,
   "planning-history": planningHistoryJob,
   "planning-probe": planningProbeJob,
+  "planning-join-report": planningJoinReportJob,
   "planning-official": planningOfficialJob,
   "topic-briefs": topicBriefsJob,
   "council-briefs": councilBriefsJob,
