@@ -1,0 +1,6 @@
+200 https://www.edau.uk/topic/health -> edau_uk__topic_health-desktop.jpg (8325px)
+200 https://www.edau.uk/topic/health -> edau_uk__topic_health-phone.jpg (9000px)
+200 https://www.edau.uk/topics -> edau_uk__topics-desktop.jpg (2742px)
+200 https://www.edau.uk/topics -> edau_uk__topics-phone.jpg (4961px)
+200 https://www.edau.uk/commitments/wales/3-9-3 -> edau_uk__commitments_wales_3_9_3-desktop.jpg (2265px)
+200 https://www.edau.uk/commitments/wales/3-9-3 -> edau_uk__commitments_wales_3_9_3-phone.jpg (3277px)
