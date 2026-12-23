@@ -19,7 +19,7 @@
  *   /api/v1/topic-briefs                      ?topic=     the latest AI-written monthly overview of each topic
  *   /api/v1/planned-decisions/coverage        which councils' lists can be read, and when each last was
  *   /api/v1/wards                             ?council=   every ward voting on the next election day: last result, boundaries, census figures
- *   /api/v1/past-results                      ?council=   for each council voting next: the seats each party won at each election held, and each ward's results before its last one
+ *   /api/v1/past-results                      ?council=   for each council voting next: the ward map it votes on, the seats each party won at each election held, and each ward's results before its last one
  *   /api/v1/party-balance                     ?council=   who holds each council now: seats by party, majority, elected mayor, Cabinet
  */
 import type { NextRequest } from "next/server";

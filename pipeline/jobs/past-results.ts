@@ -11,7 +11,7 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { FILE_WAIT_MS, refusals, wait } from "../lib/democracy-club";
+import { daySummary, FILE_WAIT_MS, refusals, wait } from "../lib/democracy-club";
 import type { Job } from "../lib/job";
 import { argString } from "../lib/util";
 import { councilElections, pastResults, type ElectionTotals, type PastResult } from "../../src/lib/past-results";
@@ -74,8 +74,7 @@ export const pastResultsJob: Job = {
         text = r.text;
       }
       const parsed = parseResultsCsv(text);
-      const wards = [...parsed.values()].flatMap((w) => [...w.values()]);
-      ctx.log(`${date}: ${wards.length} wards in ${parsed.size} councils, ${wards.filter((w) => w.candidates.every((c) => c.votes !== null)).length} with every vote counted, ${wards.filter((w) => w.candidates.some((c) => c.elected)).length} with a winner named, ${wards.filter((w) => w.uncontested).length} won without a vote`);
+      ctx.log(daySummary(date, parsed));
       days.push(parsed);
     }
     const readAt = new Date().toISOString();

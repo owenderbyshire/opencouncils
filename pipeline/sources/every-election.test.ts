@@ -36,10 +36,11 @@ describe("ward boundaries", () => {
     expect(setOnDay(sets, "2027-05-06")).toBe("https://x/2022/");
     expect(setOnDay(sets.slice(0, 1), "2027-05-06")).toBeNull();
   });
-  it("keeps each ward's GSS code", async () => {
+  it("keeps each ward's name and GSS code", async () => {
     const { parseDivisionSet } = await import("./every-election");
-    const s = parseDivisionSet({ url: "u", start_date: "2022-05-05", end_date: null, short_title: "Order 2021", divisions: [{ slug: "adamsdown", official_identifier: "gss:W05001270" }, { slug: "odd", official_identifier: "x" }] });
+    const s = parseDivisionSet({ url: "u", start_date: "2022-05-05", end_date: null, short_title: "Order 2021", divisions: [{ slug: "adamsdown", name: "Adamsdown", official_identifier: "gss:W05001270" }, { slug: "odd", official_identifier: "x" }] });
     expect(s.codes).toEqual({ adamsdown: "W05001270" });
+    expect(s.names).toEqual({ adamsdown: "Adamsdown", odd: "odd" });
     expect(s.title).toBe("Order 2021");
   });
 });

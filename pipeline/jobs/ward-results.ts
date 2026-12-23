@@ -11,6 +11,10 @@
  * boundaries in force on election day, and with each council the seats every
  * party won on each of those election days.
  *
+ * Where the coming ballots are not listed yet, a council that elects all its
+ * wards at once is given every ward on its map. Where the map comes without
+ * official codes, they are matched by name (pipeline/lib/ward-codes.ts).
+ *
  * Scottish wards' first-preference votes come from a second open file
  * (pipeline/sources/scottish-votes.ts), joined by candidate id.
  *
@@ -21,7 +25,8 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { COUNCIL_WAIT_MS, FILE_WAIT_MS, refusals, wait } from "../lib/democracy-club";
+import { COUNCIL_WAIT_MS, daySummary, FILE_WAIT_MS, refusals, wait } from "../lib/democracy-club";
+import { CENSUS_WARDS_DAY, codesByName } from "../lib/ward-codes";
 import { fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
 import { argString } from "../lib/util";
@@ -32,6 +37,7 @@ import { REGISTER } from "../../data/curated/councils";
 import { ELECTION_DAY } from "../../data/curated/elections";
 import { readDivisionSet, type DivisionSet } from "../sources/every-election";
 import type { ElectionDayState } from "./election-day";
+import type { WardProfilesState } from "./ward-profiles";
 
 /** How often the nightly run reads the results again. */
 export const READ_EVERY_DAYS = 7;
@@ -42,14 +48,17 @@ export interface CouncilWardResults {
   readAt: string;
   /** The wards voting next time that have a result, in the coming ballot's order where known. */
   wards: WardResult[];
-  /** Wards voting next time with no ordinary result under the same id since 2022. */
+  /** Wards voting next time with no ordinary result under the same id since 2022, and their names where known. */
   newWards: string[];
+  newNames?: Record<string, string>;
+  /** False until the coming ballots are listed: the wards here are then the ones on the council's map, or that voted before. */
+  ballotsListed?: boolean;
   /**
    * The ward boundaries in force on election day, with each ward's GSS code (for joining census
-   * figures). Null when Every Election could not be read. Boundaries that started after a ward's
-   * last result mean that result was won on different boundaries.
+   * figures). Null when Every Election could not be read. Where they started after a ward's last
+   * result, the council's map has changed since; which of its wards moved is not said.
    */
-  boundaries: Omit<DivisionSet, "codes"> | null;
+  boundaries: Omit<DivisionSet, "codes" | "names"> | null;
   codes: Record<string, string>;
   /** By ward id, results before its last one on the same boundaries, newest first. Absent in lists stored before 24 December 2026. */
   earlier?: Record<string, PastResult[]>;
@@ -69,17 +78,28 @@ export interface WardResultsSummary {
 /** A council's slug in Every Election's ids: "local.cardiff.2027-05-06" → "cardiff". */
 export const slugOf = (election: string) => election.split(".")[1] ?? "";
 
+/** The wards to list for a council: its coming ballots, or until they are listed its map if it elects every ward at once, or the wards on it that have voted. */
+function wardsVoting(ballots: string[] | undefined, known: Map<string, WardResult[]>, set: DivisionSet | null): string[] {
+  if (ballots?.length) return ballots;
+  const voted = [...known.keys()].sort();
+  const names = Object.keys(set?.names ?? {});
+  if (!names.length) return voted;
+  const electionDays = new Set([...known.values()].flat().map((w) => w.date));
+  return electionDays.size > 1 ? voted.filter((id) => names.includes(id)) : names;
+}
+
 /** Matches each coming ballot to the ward's results, newest first; wards with none are listed apart. */
 export function councilResults(election: string, ballots: string[] | undefined, held: Map<string, WardResult[]> | undefined, readAt: string, set: DivisionSet | null = null): CouncilWardResults {
   const known = held ?? new Map<string, WardResult[]>();
-  const order = ballots?.length ? ballots : [...known.keys()].sort();
   const wards: WardResult[] = [];
   const newWards: string[] = [];
+  const newNames: Record<string, string> = {};
   const earlier: Record<string, PastResult[]> = {};
-  for (const id of order) {
+  for (const id of wardsVoting(ballots, known, set)) {
     const [last, ...before] = known.get(id) ?? [];
     if (!last) {
       newWards.push(id);
+      if (set?.names[id]) newNames[id] = set.names[id];
       continue;
     }
     wards.push(last);
@@ -87,8 +107,14 @@ export function councilResults(election: string, ballots: string[] | undefined, 
     const same = set ? pastResults(before.filter((w) => w.date >= set.start)) : [];
     if (same.length) earlier[id] = same;
   }
-  const { codes = {}, ...boundaries } = set ?? {};
-  return { election, readAt, wards, newWards, boundaries: set ? (boundaries as Omit<DivisionSet, "codes">) : null, codes, earlier };
+  const boundaries = set && { start: set.start, end: set.end, title: set.title, legislation: set.legislation };
+  return { election, readAt, wards, newWards, newNames, ballotsListed: !!ballots?.length, boundaries, codes: set?.codes ?? {}, earlier };
+}
+
+/** The boundaries as last stored, for a night when they can't be read, with the name of every ward stored and not only the new ones: a council whose ballots are not listed yet takes its wards from here. */
+export function heldSet(c: CouncilWardResults | null | undefined): DivisionSet | null {
+  if (!c?.boundaries) return null;
+  return { ...c.boundaries, codes: c.codes, names: { ...Object.fromEntries(c.wards.map((w) => [w.ward, w.name])), ...c.newNames } };
 }
 
 export const wardResultsJob: Job = {
@@ -141,6 +167,7 @@ export const wardResultsJob: Job = {
         return;
       }
       counts[date] = n;
+      ctx.log(daySummary(date, parsed));
       days.push(parsed);
     }
 
@@ -161,6 +188,7 @@ export const wardResultsJob: Job = {
     let wards = 0;
     let fresh = 0;
     let asked = 0;
+    let census: WardProfilesState["wards"] | null = null;
     for (const [id, e] of entries) {
       let set: DivisionSet | null = null;
       if (e.organisation && !dir) {
@@ -170,8 +198,12 @@ export const wardResultsJob: Job = {
         else {
           ctx.warn(`${id}: ward boundaries could not be read (${r.error}); keeping those held`);
           if (r.refused) return refused();
-          const before = await ctx.getState<CouncilWardResults>(`ward-results:${id}`);
-          if (before?.boundaries) set = { ...before.boundaries, codes: before.codes };
+          set = heldSet(await ctx.getState<CouncilWardResults>(`ward-results:${id}`));
+        }
+        if (set && set.start <= CENSUS_WARDS_DAY && Object.keys(set.codes).length < Object.keys(set.names).length / 2) {
+          const found = codesByName(set.names, (census ??= (await ctx.getState<WardProfilesState>("ward-profiles"))?.wards ?? {}), nations.get(id) ?? "");
+          ctx.count("ward codes matched by name", Object.keys(found).length);
+          set = { ...set, codes: { ...found, ...set.codes } };
         }
       }
       const elections = councilElections(days, slugOf(e.id));
@@ -194,6 +226,7 @@ export const wardResultsJob: Job = {
       if (nation === "Scotland") ctx.count("Scottish wards with a deciding stage", c.wards.filter((w) => w.decidingStage).length);
       wards += c.wards.length;
       fresh += c.newWards.length;
+      if (!c.ballotsListed) ctx.count("councils whose ballots are not listed yet");
       ctx.count("wards won without a vote", c.wards.filter((w) => w.uncontested).length);
       ctx.count("wards with an earlier result on the same boundaries", Object.keys(c.earlier ?? {}).length);
       ctx.count("council election days with every winner named", elections.length);

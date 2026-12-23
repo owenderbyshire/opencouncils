@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { REGISTER } from "@data/curated/councils";
+import type { CouncilWardResults } from "../../pipeline/jobs/ward-results";
 import type { WardByElectionsState } from "../../pipeline/sources/dc-results";
 import { earlierRows, electionRows, type EarlierResult, type ElectionRow, type ElectionTotals, type PastResult } from "@/lib/past-results";
 import { byElectionsByWard } from "@/lib/ward-by-elections";
@@ -20,6 +21,8 @@ const PAGE_MAX = 20;
 export interface PastResultsRow {
   council: string;
   councilName: string | null;
+  /** The ward map the council votes on next: the day it began, and the order that made it where the source names one. Null where it could not be read. */
+  boundaries: { from: string; title: string | null; order: string | null } | null;
   /** Every ward that voted each day, whatever its boundaries since. Councils that elect by thirds fill about a third of their seats at a time. A day is left out where the source has not named every winner. */
   elections: ElectionRow[];
   /** Only the wards with a result to give: held on the boundaries they vote on next. */
@@ -28,8 +31,8 @@ export interface PastResultsRow {
 
 interface Held {
   id: string;
-  /** When the coming election's boundaries began. */
-  start: string | null;
+  /** The coming election's boundaries. */
+  map: CouncilWardResults["boundaries"];
   wards: { ward: string; name: string; date: string }[] | null;
   earlier: Record<string, PastResult[]> | null;
   elections: ElectionTotals[] | null;
@@ -45,7 +48,7 @@ export async function apiPastResults(council: string | null, page: number, asked
   const [count, held, byElections] = await Promise.all([
     one<{ n: number }>(sql`select count(*)::int as n from pipeline_state where ${wanted}`),
     rows<Held>(sql`
-      select split_part(r.key, ':', 2) as id, r.value->'boundaries'->>'start' as start,
+      select split_part(r.key, ':', 2) as id, r.value->'boundaries' as map,
         (select jsonb_agg(jsonb_build_object('ward', w->'ward', 'name', w->'name', 'date', w->'date') order by n) from jsonb_array_elements(r.value->'wards') with ordinality as x(w, n)) as wards,
         r.value->'earlier' as earlier, r.value->'elections' as elections,
         (select p.value from pipeline_state p where p.key = 'past-results:' || split_part(r.key, ':', 2)) as before
@@ -54,12 +57,13 @@ export async function apiPastResults(council: string | null, page: number, asked
   ]);
   const names = new Map(REGISTER.map((c) => [c.id, c.name]));
   const since = byElectionsByWard(byElections?.value ?? null);
-  const list: PastResultsRow[] = held.map(({ id, start, wards, earlier, elections, before }) => ({
+  const list: PastResultsRow[] = held.map(({ id, map, wards, earlier, elections, before }) => ({
     council: id,
     councilName: names.get(id) ?? null,
+    boundaries: map && { from: map.start, title: map.title || null, order: map.legislation },
     elections: electionRows([elections ?? [], before?.elections]),
     wards: (wards ?? [])
-      .map(({ ward, name, date }) => ({ ward, name, results: earlierRows([earlier?.[ward], before?.wards[ward]], since.get(`${id}/${ward}`), date, start) }))
+      .map(({ ward, name, date }) => ({ ward, name, results: earlierRows([earlier?.[ward], before?.wards[ward]], since.get(`${id}/${ward}`), date, map?.start ?? null) }))
       .filter((w) => w.results.length),
   }));
   return { total: count?.n ?? 0, page, pageSize, rows: list as unknown as ApiList["rows"] };

@@ -9,8 +9,8 @@
  * Only ordinary contests are kept: by-elections ("<ward>.by.<date>") are left
  * out, so a ward's latest result is the one the whole ward last voted in. The
  * source marks a poll as cancelled when no more people stood than there were
- * seats. Those wards are kept, as won without a vote (`uncontested`); polls
- * cancelled for any other reason are left out. Figures are kept as published:
+ * seats. Those wards are kept, as won without a vote (`uncontested`); a poll
+ * put off to another day is left out. Figures are kept as published:
  * a turnout or electorate the source does not give stays null.
  */
 import { fetchText } from "../lib/http";
@@ -72,6 +72,8 @@ export interface WardResult {
   candidates: Candidate[];
   /** No more people stood than there were seats, so all of them were elected without a vote. */
   uncontested?: true;
+  /** Cancelled with no more people than seats, but the source does not say they were elected. Never shown: kept so that the council's seats that day are not given short. */
+  cancelled?: true;
   /** Single transferable vote (Scotland and Northern Ireland): each candidate's votes are first preferences. */
   stv?: true;
   /** Where the votes came from, when not Democracy Club ("indylive"). */
@@ -130,10 +132,14 @@ export function parseResults(rows: CsvRecord[], partsOf = ballotParts): Map<stri
     for (const [ward, w] of wards) {
       w.candidates.sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || a.name.localeCompare(b.name));
       if (!cancelled.has(w)) continue;
-      if (w.candidates.length <= w.seats && w.candidates.every((c) => c.elected)) {
-        w.uncontested = true;
-        for (const c of w.candidates) c.votes = null;
-      } else wards.delete(ward);
+      // More people than seats: the vote was put off, as when a candidate dies, and held on another day.
+      if (w.candidates.length > w.seats) {
+        wards.delete(ward);
+        continue;
+      }
+      for (const c of w.candidates) c.votes = null;
+      if (w.candidates.every((c) => c.elected)) w.uncontested = true;
+      else w.cancelled = true;
     }
     if (!wards.size) out.delete(council);
   }
@@ -178,7 +184,7 @@ export function resultsByWard(days: Map<string, Map<string, WardResult>>[], coun
       if (!councils.has(council)) continue;
       let held = out.get(council);
       if (!held) out.set(council, (held = new Map()));
-      for (const [ward, w] of wards) held.set(ward, [...(held.get(ward) ?? []), w]);
+      for (const [ward, w] of wards) if (!w.cancelled) held.set(ward, [...(held.get(ward) ?? []), w]);
     }
   }
   for (const wards of out.values()) for (const list of wards.values()) list.sort((a, b) => b.date.localeCompare(a.date));

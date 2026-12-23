@@ -100,7 +100,7 @@ export async function readByElectionDays(year: number): Promise<{ ok: true; data
   return { ok: true, data: byElectionDays(all) };
 }
 
-/** A set of ward boundaries: the order that made them and the wards with their GSS codes. */
+/** A set of ward boundaries: the order that made them and its wards. */
 export interface DivisionSet {
   start: string;
   end: string | null;
@@ -108,6 +108,8 @@ export interface DivisionSet {
   legislation: string | null;
   /** Ward id ("adamsdown") → GSS code ("W05001270"); wards without a GSS code are left out. */
   codes: Record<string, string>;
+  /** Ward id → name, for every ward in the set. */
+  names: Record<string, string>;
 }
 
 interface RawDivisionSet {
@@ -116,7 +118,7 @@ interface RawDivisionSet {
   end_date: string | null;
   short_title: string;
   legislation_url?: string | null;
-  divisions?: { slug: string; official_identifier: string }[];
+  divisions?: { slug: string; name?: string; official_identifier: string }[];
 }
 
 /** The set in force on a day: started on or before it and not ended before it. */
@@ -127,11 +129,13 @@ export function setOnDay(sets: Pick<RawDivisionSet, "url" | "start_date" | "end_
 
 export function parseDivisionSet(raw: RawDivisionSet): DivisionSet {
   const codes: Record<string, string> = {};
+  const names: Record<string, string> = {};
   for (const d of raw.divisions ?? []) {
+    names[d.slug] = d.name || d.slug;
     const m = /^gss:([EWSN]\d{8})$/.exec(d.official_identifier ?? "");
     if (m) codes[d.slug] = m[1];
   }
-  return { start: raw.start_date, end: raw.end_date, title: raw.short_title, legislation: raw.legislation_url || null, codes };
+  return { start: raw.start_date, end: raw.end_date, title: raw.short_title, legislation: raw.legislation_url || null, codes, names };
 }
 
 /** A council's wards as they stand on a day, from its Every Election address. */
