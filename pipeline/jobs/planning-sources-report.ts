@@ -6,36 +6,11 @@
  */
 import { fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
+import { parseCsv } from "../sources/statswales";
 
 const PS2 = "https://assets.publishing.service.gov.uk/media/6ab280b6a9c3d267bcccecfb/PS2_data_-_last_four_quarters_open_data_table__202606_.csv";
 const PLANS = "https://files.planning.data.gov.uk/dataset/local-plan.csv";
 const NAMES = /ashford|burnley|cumberland|epping|folkestone|haringey|havant|manchester|reading|rochdale|salford/i;
-
-export function parseCsv(text: string): string[][] {
-  const out: string[][] = [];
-  let row: string[] = [];
-  let cell = "";
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') cell += text[i++];
-      else if (c === '"') quoted = false;
-      else cell += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ",") {
-      row.push(cell);
-      cell = "";
-    } else if (c === "\n") {
-      row.push(cell.replace(/\r$/, ""));
-      out.push(row);
-      row = [];
-      cell = "";
-    } else cell += c;
-  }
-  if (cell || row.length) out.push([...row, cell]);
-  return out;
-}
 
 export const planningSourcesReportJob: Job = {
   name: "planning-sources-report",

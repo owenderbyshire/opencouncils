@@ -203,7 +203,8 @@
   "adur",
   "worthing",
   "south-norfolk",
-  "brighton-and-hove"
+  "brighton-and-hove",
+  "folkestone-and-hythe"
  ],
  "councils": {
   "aberdeen-city": {
@@ -1075,12 +1076,11 @@
    "note": "home page: HTTP 403: Just a moment... *{box-sizing:border-box;margin:0;"
   },
   "folkestone-and-hythe": {
-   "platform": "unknown",
-   "base": null,
-   "website": null,
-   "feedOk": false,
-   "checked": "2026-12-21",
-   "note": "no website from GOV.UK"
+   "platform": "moderngov",
+   "base": "https://service.folkestone-hythe.gov.uk/moderngov",
+   "website": "https://www.folkestone-hythe.gov.uk",
+   "feedOk": true,
+   "checked": "2026-12-23"
   },
   "forest-of-dean": {
    "platform": "unknown",
