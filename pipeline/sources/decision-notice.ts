@@ -3,10 +3,14 @@
 /** Where the reasons begin: the notice's own heading first, then the sentence that leads into them. */
 const STARTS = [
   /refusal reasons?\s*:?\s*(?:\(\d{1,2}\))?/gi,
+  /^[ \t]*refusal\(s\)\s*\(\d{1,2}\)/gim,
+  /reasons?(?:\(s\))? for the council[’']s decision to refuse[^:]{0,60}:\s*(?:reasons:)?/gi,
+  /^[ \t]*reasons?\(s\) for decision\s*:?/gim,
+  /are refused for\s+the reasons?(?:\(s\))? set out below\.?/gi,
   /(?:for the following reasons?(?:\(s\))?|reasons? for (?:the )?refusal|on the following grounds?|grounds? of refusal|for the reason(?:s|\(s\))? (?:given|listed|set out) below)\s*[:;.\-]*/gi,
 ];
 const END =
-  /^(?:informatives?\b|notes? (?:to|for) (?:the )?applicant|positive and proactive|the following (?:drawings|plans|documents)|(?:list of )?(?:refused|relevant) (?:plans|drawings)|plans? (?:considered|refused)|the plans? (?:and|considered)|drawings? (?:nos?|numbers?|considered)|dated?\s*[:\d]|date of decision|signed\b|yours (?:faithfully|sincerely)|notes?:?$|appeals? to the secretary|important\b|if you are aggrieved|statement (?:pursuant|of positive)|this decision (?:relates|refers|is based)|(?:assistant|interim|executive|service|head|planning services|director|strategic)\b.*\b(?:director|manager|head of|officer)\b)/i;
+  /^(?:informatives?\b|notes? (?:to|for) (?:the )?applicant|positive and proactive|the following (?:drawings|plans|documents)|(?:list of )?(?:refused|relevant) (?:plans|drawings)|plans? (?:considered|refused)|the plans? (?:and|considered)|drawings? (?:nos?|numbers?|considered)|dated?\s*[:\d]|date of decision|signed\b|yours (?:faithfully|sincerely)|notes?:?$|appeals? to the secretary|important\b|if (?:you are|the applicant is) (?:aggrieved|unhappy)|the local planning authority[’']s reasons for its decision|statement (?:pursuant|of positive)|this decision (?:relates|refers|is based)|(?:assistant|interim|executive|service|head|planning services|director|strategic)\b.*\b(?:director|manager|head of|officer)\b)/i;
 
 /** The numbered reasons, or one where the notice doesn't number them. Empty where they can't be told apart from the rest. */
 export function refusalReasons(text: string): string[] {

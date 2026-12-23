@@ -73,7 +73,7 @@ export const planningReasonsJob: Job = {
           const notice = files.find(isNotice);
           if (!notice) {
             n.noNotice++;
-            if (dry) ctx.log(`${id}: NONE ${r.reference} of ${files.length} files; kinds ${[...new Set(files.map((f) => f.arcshared__Category__c ?? "-"))].join(", ")}; ${files.filter((f) => /decision|refus|notice/i.test(f.Title ?? "")).length} titles mention a decision`);
+            if (dry) ctx.log(`${id}: NONE ${r.reference} of ${files.length} files; kinds ${[...new Set(files.map((f) => f.arcshared__Category__c ?? "-"))].join(", ")}; titles: ${files.map((f) => f.Title ?? "").filter((t) => /decision|refus|notice/i.test(t)).map((t) => mask(t).replace(/\d/g, "#").slice(0, 60)).join(" / ")}`);
             continue;
           }
           const got = await fetchBytes(download(notice.Id));
