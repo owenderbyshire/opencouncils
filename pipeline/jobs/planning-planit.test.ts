@@ -1,0 +1,115 @@
+/** What we have promised PlanIt: when we ask, how often, how much, and that we stop when told to. */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { REGISTER } from "../../data/curated/councils";
+import type { JobContext } from "../lib/job";
+import { planningPlanitJob, type PlanitState } from "./planning-planit";
+
+const HOUR = 3_600_000;
+const DAY = 86_400_000;
+type Reply = { ok: true; text: string } | { ok: false; status: number; error: string };
+const fake = vi.hoisted(() => ({ asked: [] as { at: number; q: URLSearchParams; records: number }[], saved: new Set<string>(), reply: null as unknown as (q: URLSearchParams) => Reply }));
+
+vi.mock("../lib/http", () => ({
+  fetchText: async (url: string) => {
+    const q = new URL(url).searchParams;
+    const r = fake.reply(q);
+    fake.asked.push({ at: Date.now(), q, records: r.ok ? JSON.parse(r.text).records.length : 0 });
+    return r;
+  },
+}));
+vi.mock("./planning", () => ({ saveApplications: async (_: unknown, apps: { name: string }[]) => apps.forEach((a) => fake.saved.add(a.name)) }));
+vi.mock("../lib/planning-ready", () => ({ PLANNING_WATCHES: [], listReady: async () => ({}) }));
+
+/** A council that receives `perDay` applications every day, answered 300 at a time. */
+const council = (perDay: number) => (q: URLSearchParams): Reply => {
+  const all: string[] = [];
+  for (let d = Date.parse(q.get("start_date")!); d <= Date.parse(q.get("end_date") ?? "2027-01-31"); d += DAY)
+    for (let i = 0; i < perDay; i++) all.push(`${q.get("auth")}/${new Date(d).toISOString().slice(0, 10)}/${i}`);
+  const page = all.slice((Number(q.get("page")) - 1) * 300, Number(q.get("page")) * 300);
+  return { ok: true, text: JSON.stringify({ records: page.map((name) => ({ name, uid: name, app_state: "Undecided", start_date: name.split("/")[1] })) }) };
+};
+const TOO_MUCH: Reply = { ok: false, status: 400, error: "HTTP 400" };
+
+let state: Record<string, unknown>;
+const planit = () => state["planit-uk"] as PlanitState;
+/** An evening's run, started at a time given in UTC, which in winter is London's. */
+async function evening(at: string, args: Record<string, string | true> = {}): Promise<string> {
+  vi.setSystemTime(new Date(at));
+  const ctx = { args, stats: {}, log: () => {}, warn: () => {}, count: () => {}, db: { execute: async () => [] }, getState: async (k: string) => structuredClone(state[k]), setState: async (k: string, v: unknown) => void (state[k] = structuredClone(v)) };
+  const run = planningPlanitJob.run(ctx as unknown as JobContext).then(() => "finished", (e: Error) => e.message);
+  await vi.advanceTimersByTimeAsync(6 * HOUR);
+  return run;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  fake.asked.length = 0;
+  fake.saved.clear();
+  state = { "planit-uk": { day: "2026-12-23", used: 44, areas: { "glasgow-city": "Glasgow", fife: "Fife" }, done: {}, read: {} } satisfies PlanitState };
+});
+afterEach(() => void vi.useRealTimers());
+
+describe("an evening with PlanIt", () => {
+  it("asks from 18:00 to 22:00, over a minute apart, for 4,000 records an hour at most", async () => {
+    fake.reply = council(60);
+    expect(await evening("2026-12-24T17:30:00Z")).toBe("finished");
+    expect(fake.asked).toEqual([]);
+    await evening("2026-12-24T18:01:00Z");
+    expect(fake.asked.length).toBeGreaterThan(30);
+    for (const [i, a] of fake.asked.entries()) {
+      if (i) expect(a.at - fake.asked[i - 1].at).toBeGreaterThanOrEqual(65_000);
+      expect(a.at).toBeLessThan(Date.parse("2026-12-24T22:00:00Z"));
+      expect(fake.asked.filter((b) => b.at <= a.at && b.at > a.at - HOUR).reduce((n, b) => n + b.records, 0)).toBeLessThanOrEqual(4_000);
+    }
+  });
+
+  it("asks 90 times a day at most, however often it is started, and carries on the next day", async () => {
+    fake.reply = council(1);
+    const scotland = REGISTER.filter((c) => c.nation === "Scotland" && c.current).map((c) => [c.id, c.name]);
+    state["planit-uk"] = { ...planit(), areas: Object.fromEntries(scotland) };
+    await evening("2026-12-24T18:01:00Z");
+    await evening("2026-12-24T20:30:00Z");
+    expect(fake.asked).toHaveLength(90);
+    expect(planit()).toMatchObject({ day: "2026-12-24", used: 90 });
+    await evening("2026-12-25T18:01:00Z");
+    // Four questions a council, each asked once.
+    expect(fake.asked).toHaveLength(scotland.length * 4);
+    expect(new Set(fake.asked.map((a) => `${a.q}`.replace(/end_date=[^&]*/, ""))).size).toBe(scotland.length * 4);
+    expect(Object.keys(planit().read)).toHaveLength(scotland.length);
+  });
+
+  it("asks nothing more that day once told to stop, then picks up where it left off", async () => {
+    const usual = council(4);
+    fake.reply = (q) => (fake.asked.length === 2 ? { ok: false, status: 429, error: "HTTP 429 Volume limits exceeded" } : usual(q));
+    expect(await evening("2026-12-24T18:01:00Z")).toContain("429");
+    expect(fake.asked).toHaveLength(3);
+    expect(await evening("2026-12-24T20:30:00Z")).toBe("finished");
+    expect(fake.asked).toHaveLength(3);
+    expect(planit().failed).toEqual({});
+    await evening("2026-12-25T18:01:00Z");
+    // The two stretches read before the stop aren't asked for again.
+    expect(fake.asked.filter((a) => a.q.get("auth") === "Glasgow" && a.q.get("start_date") === "2026-06-15")).toHaveLength(1);
+    expect(Object.keys(planit().read).sort()).toEqual(["fife", "glasgow-city"]);
+  });
+
+  it("halves a question that is too much for PlanIt, and misses no day", async () => {
+    const usual = council(1);
+    fake.reply = (q) => (Date.parse(q.get("end_date")!) - Date.parse(q.get("start_date")!) > 20 * DAY ? TOO_MUCH : usual(q));
+    await evening("2026-12-24T18:01:00Z", { council: "fife" });
+    expect([...fake.saved].map((x) => x.split("/")[1]).sort()).toEqual(Array.from({ length: 193 }, (_, i) => new Date(Date.parse("2026-06-15") + i * DAY).toISOString().slice(0, 10)));
+  });
+
+  it("asks a council in the guide what has changed, and reads it right through where that is too much", async () => {
+    const usual = council(2);
+    fake.reply = (q) => (q.has("changed_start") && q.get("auth") === "Fife" ? TOO_MUCH : usual(q));
+    state["planning-guide-more"] = { fife: { read: "2026-12-01" }, "glasgow-city": { read: "2026-12-02" } };
+    state["planit-uk"] = { ...planit(), read: { fife: "2026-12-01T18:30:00Z", "glasgow-city": "2026-12-02T18:30:00Z" } };
+    await evening("2026-12-24T18:01:00Z");
+    expect(fake.asked.map((a) => [a.q.get("auth"), a.q.get("changed_start")])).toEqual([["Fife", "2026-11-30"], ...Array(4).fill(["Fife", null]), ["Glasgow", "2026-12-01"], ["Glasgow", "2026-12-01"]]);
+    // It stays in the guide meanwhile, and nothing more is due the next day.
+    expect(planit().read.fife.slice(0, 10)).toBe("2026-12-24");
+    fake.asked.length = 0;
+    await evening("2026-12-25T18:01:00Z");
+    expect(fake.asked).toEqual([]);
+  });
+});

@@ -29,7 +29,7 @@ export type Older = {
   received: number;
   /** Decided, withdrawn or sent elsewhere. */
   outcome: number;
-  /** Still undecided when PlanIt last went back to the council's register, not long before the read. Null: not known. */
+  /** Undecided, and lately looked at again: PlanIt's share when the council was read right through, of those undecided now. Null: not known. */
   checked: number | null;
   /** Decisions the council would make in as many days, going by its official yearly figure. Null: we hold none. */
   official: number | null;

@@ -44,8 +44,11 @@ export type PlanitState = Reading & {
   areas: Record<string, string>;
   /** First day of each stretch read so far, for a council cut short. */
   done: Record<string, string[]>;
-  /** Of a council's older applications, how many were still undecided when PlanIt went back to the register, in the 45 days before we read it. */
-  checked?: Record<string, number>;
+  /**
+   * Of a council's older applications still undecided when we read it right through: how many PlanIt had gone back to the
+   * register for in the 45 days before, and how many there were.
+   */
+  checked?: Record<string, [number, number]>;
 };
 
 type Pages = {
@@ -195,14 +198,13 @@ export const planningPlanitJob: Job = {
         const got = await pages(id, (page) => changedUrl(state.areas[id], GUIDE_FROM, since, page), true);
         if (got && got !== "heavy") updated[id] = new Date().toISOString();
         ctx.log(`CHANGED ${id} since ${since}: ${got && got !== "heavy" ? got.apps.length : (got ?? "cut short")}`);
-        // Too much has changed for one answer: read it right through instead, when its turn comes.
-        if (got === "heavy") delete state.read[id];
-        continue;
+        // Where too much has changed for one answer, read the council right through instead.
+        if (got !== "heavy") continue;
       }
       const all: Application[] = [];
       const parts = stretches(GUIDE_FROM, today);
       const done = new Set(compare ? [] : (state.done[id] ?? []));
-      if (!compare && !done.size) checked[id] = 0;
+      if (!compare && !done.size) checked[id] = [0, 0];
       // How long ago PlanIt went back to each older application it still shows as undecided, in days.
       const ages: number[] = [];
       for (const [from, to] of parts) {
@@ -217,7 +219,8 @@ export const planningPlanitJob: Job = {
         done.add(from);
         if (!compare) {
           state.done[id] = [...done];
-          checked[id] += looked.filter((d) => d <= 45).length;
+          const [recent, undecided] = checked[id] ?? [0, 0];
+          checked[id] = [recent + looked.filter((d) => d <= 45).length, undecided + looked.length];
         }
       }
       const n = (s: string) => all.filter((x) => planningStatus(x) === s).length;
