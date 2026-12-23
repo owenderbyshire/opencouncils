@@ -11,6 +11,10 @@ describe("plansByAuthority", () => {
     expect(got.adopted[0]).toEqual({ name: "Local Plan", adopted: "2023-03-06", until: 2033, url: "https://example.gov.uk/plan" });
     expect(got.coming).toBeNull();
   });
+  it("lists a plan once when it is there under two names, and keeps different plans of one day", () => {
+    const got = plansByAuthority(`${HEAD}1,London Borough of Example Local Plan 2019,2019-01-16,2034-01-01,,\n1,Example Local Plan,2019-01-16,,,\n1,Example Local Plan Part 2: Sites,2019-01-16,,,`, AUTHORITIES).get("E07000001")!;
+    expect(got.adopted.map((p) => p.name)).toEqual(["Example Local Plan", "Example Local Plan Part 2: Sites"]);
+  });
   it("shows a new plan that runs further ahead, and leaves out councils that no longer exist", () => {
     const got = plansByAuthority(`${HEAD}3,Local Plan,2019-02-01,2030-01-01,,\n3,New Local Plan,,2042-01-01,javascript:x,\n2,Old Plan,2010-01-01,2026-01-01,,`, AUTHORITIES);
     expect(got.get("E07000003")!.coming).toEqual({ name: "New Local Plan", adopted: null, until: 2042, url: null });

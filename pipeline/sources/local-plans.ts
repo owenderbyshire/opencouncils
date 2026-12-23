@@ -3,6 +3,9 @@ import { csvRecords } from "./statswales";
 
 export type LocalPlan = { name: string; adopted: string | null; until: number | null; url: string | null };
 
+/** A plan's name without years or the council's style, to tell when two entries are one plan. */
+const bare = (n: string) => n.toLowerCase().replace(/london borough of|royal borough of|borough council|city council|district council|council|borough|district|adopted|\d{4}|\bto\b|[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+
 const web = (u: string | undefined) => (u && /^https:\/\/[^\s"<>]+$/.test(u) ? u : null);
 
 /** Plans by the authority's GSS code: those adopted, newest first, and the newest one still being made. */
@@ -18,7 +21,9 @@ export function plansByAuthority(plansCsv: string, authoritiesCsv: string): Map<
   }
   const out = new Map<string, { adopted: LocalPlan[]; coming: LocalPlan | null }>();
   for (const [code, plans] of by) {
-    const adopted = plans.filter((p) => p.adopted).sort((a, b) => b.adopted!.localeCompare(a.adopted!));
+    // The list sometimes holds one plan twice under two names ("Bromley Local Plan", "London Borough of Bromley Local Plan 2019").
+    const twice = (p: LocalPlan, i: number, all: LocalPlan[]) => /local plan/i.test(p.name) && all.findIndex((q) => q.adopted === p.adopted && /local plan/i.test(q.name) && bare(q.name) === bare(p.name)) < i;
+    const adopted = plans.filter((p) => p.adopted).sort((a, b) => b.adopted!.localeCompare(a.adopted!) || a.name.length - b.name.length).filter((p, i, all) => !twice(p, i, all));
     // A draft of the plan that was later adopted stays on the list. One that runs further ahead is a new plan.
     const reach = Math.max(0, ...adopted.map((p) => p.until ?? 0));
     const coming = plans.filter((p) => !p.adopted && p.until && p.until > reach && (reach > 0 || !adopted.length)).sort((a, b) => b.until! - a.until!)[0] ?? null;
