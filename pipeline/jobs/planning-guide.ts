@@ -18,7 +18,7 @@ export const planningGuideJob: Job = {
   async run(ctx) {
     const councils = GUIDE_COUNCILS.join(",");
     const problems: string[] = [];
-    // --explain: only count how each register words its decisions beside the outcome we took from it.
+    // --explain: read nothing, and count how each register words its decisions beside the outcome we took from it.
     if (ctx.args.explain === true) {
       for (const id of GUIDE_COUNCILS) {
         const said = await ctx.db.execute<{ state: string | null; decision: string | null; n: number }>(sql`
@@ -26,9 +26,8 @@ export const planningGuideJob: Job = {
           where authority = ${id} and start_date >= ${GUIDE_FROM}::date group by 1, 2 order by 3 desc limit 25`);
         ctx.log(`EXPLAIN ${id} ${said.map((x) => `${x.state ?? "none"} < ${x.decision ?? "blank"}: ${x.n}`).join("; ")}`);
       }
-      return;
     }
-    for (const [job, args] of [[arcusJob, { authority: councils }], [idoxJob, { authority: "mansfield" }], [planningReasonsJob, { council: councils }]] as const) {
+    for (const [job, args] of ctx.args.explain === true ? [] : [[arcusJob, { authority: councils }], [idoxJob, { authority: "mansfield" }], [planningReasonsJob, { council: councils }]] as const) {
       try {
         await job.run({ ...ctx, args: { ...ctx.args, ...args } });
       } catch (e) {
