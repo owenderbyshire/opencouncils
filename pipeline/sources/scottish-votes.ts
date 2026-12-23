@@ -20,7 +20,7 @@ export interface ScottishWardVotes {
   candidates: { id: string; name: string; first: number }[];
   electorate: number | null;
   /** Null where the file does not show who the last seat was between. */
-  decidingStage: DecidingStage | null;
+  decidingStage: ReadStage | null;
 }
 
 export interface DecidingStage {
@@ -28,6 +28,15 @@ export interface DecidingStage {
   /** Votes held at that stage by the candidate who took the last seat, and by the closest one who did not. */
   lastElected: number;
   notElected: number;
+  /** Those two candidates' parties, as Democracy Club names them (added by withScottishVotes). */
+  lastElectedParty?: string;
+  notElectedParty?: string;
+}
+
+/** The deciding stage as read here, with the file's ids of the two candidates it was between. */
+export interface ReadStage extends DecidingStage {
+  lastElectedId: string;
+  notElectedId: string;
 }
 
 const num = (s: string | undefined) => (s === undefined || s.trim() === "" || !Number.isFinite(Number(s)) ? null : Number(s));
@@ -58,7 +67,7 @@ export function parseScottishVotes(csv: string): Map<string, ScottishWardVotes> 
  * the last seat was filled. Where everyone else had been excluded, it is the stage of the last exclusion: that
  * candidate went out because someone still without a seat held more.
  */
-function decidingStage(rows: Record<string, string>[]): DecidingStage | null {
+function decidingStage(rows: Record<string, string>[]): ReadStage | null {
   const at = (r: Record<string, string>, stage: number) => (stage === 1 ? num(r.first_prefs) : num(r[`total_votes${String(stage).padStart(2, "0")}`]));
   const when = (r: Record<string, string>) => num(r.occurred_on_count) ?? 0;
   const elected = rows.filter((r) => r.elected === "1");
@@ -66,11 +75,12 @@ function decidingStage(rows: Record<string, string>[]): DecidingStage | null {
   const standing = lost.filter((r) => r.status === "Not elected");
   const stage = Math.max(0, ...(standing.length ? elected : lost).map(when));
   if (!stage) return null;
-  const winners = elected.filter((r) => when(r) >= stage).map((r) => at(r, stage));
-  const losers = (standing.length ? standing : lost.filter((r) => when(r) === stage)).map((r) => at(r, stage));
-  if (!winners.length || !losers.length || [...winners, ...losers].some((v) => v === null)) return null;
-  const lastElected = Math.min(...(winners as number[]));
-  const notElected = Math.max(...(losers as number[]));
+  const held = (list: Record<string, string>[]) => list.map((r) => ({ id: r.id, votes: at(r, stage) }));
+  const winners = held(elected.filter((r) => when(r) >= stage));
+  const losers = held(standing.length ? standing : lost.filter((r) => when(r) === stage));
+  if (!winners.length || !losers.length || [...winners, ...losers].some((x) => x.votes === null)) return null;
+  const last = winners.reduce((a, b) => (b.votes! < a.votes! ? b : a));
+  const next = losers.reduce((a, b) => (b.votes! > a.votes! ? b : a));
   const round = (n: number) => Math.round(n * 100) / 100;
-  return lastElected < notElected ? null : { stage, lastElected: round(lastElected), notElected: round(notElected) };
+  return last.votes! < next.votes! ? null : { stage, lastElected: round(last.votes!), notElected: round(next.votes!), lastElectedId: last.id, notElectedId: next.id };
 }

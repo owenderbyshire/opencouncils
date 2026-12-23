@@ -37,8 +37,8 @@ export interface WardRow {
   voting: "stv" | "most-votes";
   /** "indylive" where the votes are Gerry Mulvenna's (CC BY-SA); null where they are Democracy Club's or there are none. */
   votesFrom: "indylive" | null;
-  /** Under "stv", the votes held when the last seat was settled, by the candidate who took it and the closest who did not. */
-  decidingStage: { stage: number; lastElected: number; notElected: number } | null;
+  /** Under "stv", the votes held when the last seat was settled, by the candidate who took it and the closest who did not, with each one's party. */
+  decidingStage: { stage: number; lastElected: number; notElected: number; lastElectedParty?: string; notElectedParty?: string } | null;
   resultSource: string | null;
   /** Census shares in per cent: 2021 in England and Wales, 2022 in Scotland. Empty where the ward is new since then or in Northern Ireland. */
   census: Record<string, number>;

@@ -7,25 +7,21 @@ import { Suspense } from "react";
 import { MeetingItem } from "@/components/meeting-item";
 import { PageHeader, Section } from "@/components/page-header";
 import { BlockSkeleton, ListSkeleton } from "@/components/skeleton";
-import { busiestCommitteeIds, getCommittee, listMeetings } from "@/data/council";
+import { getCommittee, listMeetings } from "@/data/council";
 import { href, type Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
-import { councilName, liveCouncil, LIVE_COUNCILS } from "@/lib/councils";
+import { councilName, liveCouncil } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { committeeUrl } from "@/lib/official-urls";
-import { atLeastOne } from "@/lib/params";
 import { partyColour, partyName } from "@/lib/parties";
 import { councilFrom, idFrom, isId } from "@/lib/route";
 
 type Params = Promise<{ council: string; id: string }>;
 
-export async function generateStaticParams() {
-  const out = [];
-  for (const c of LIVE_COUNCILS) for (const id of await busiestCommitteeIds(c.id, 3)) out.push({ council: c.id, id: String(id) });
-  return atLeastOne(out, { council: LIVE_COUNCILS[0]?.id ?? "cardiff", id: "0" });
-}
+// No generateStaticParams: with it, every committee page anyone opens is saved as its own copy, and Vercel
+// bills each save (AGENTS.md, Conventions). tests/page-copies.test.ts holds this line.
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/committees/[id]">): Promise<Metadata> {
   const locale = await getLocale();
