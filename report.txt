@@ -1,0 +1,4 @@
+200 https://www.opencouncils.com/woking/councillors/112 -> opencouncils_com__woking_councillors_112-desktop.jpg (2379px, 1360 wide)
+200 https://www.opencouncils.com/woking/councillors/112 -> opencouncils_com__woking_councillors_112-phone.jpg (3303px, 390 wide)
+200 https://www.opencouncils.com/woking/wards/canalside -> opencouncils_com__woking_wards_canalside-desktop.jpg (1251px, 1360 wide)
+200 https://www.opencouncils.com/woking/wards/canalside -> opencouncils_com__woking_wards_canalside-phone.jpg (1680px, 390 wide)
