@@ -1,0 +1,8 @@
+200 https://www.opencouncils.com/woking/meetings/1241 -> opencouncils_com__woking_meetings_1241-desktop.jpg (4309px, 1360 wide)
+200 https://www.opencouncils.com/woking/meetings/1241 -> opencouncils_com__woking_meetings_1241-phone.jpg (5688px, 390 wide)
+200 https://www.opencouncils.com/woking/councillors -> opencouncils_com__woking_councillors-desktop.jpg (1554px, 1360 wide)
+200 https://www.opencouncils.com/woking/councillors -> opencouncils_com__woking_councillors-phone.jpg (2657px, 390 wide)
+200 https://www.opencouncils.com/woking/committees/264 -> opencouncils_com__woking_committees_264-desktop.jpg (1818px, 1360 wide)
+200 https://www.opencouncils.com/woking/committees/264 -> opencouncils_com__woking_committees_264-phone.jpg (2597px, 390 wide)
+200 https://www.opencouncils.com/city-of-edinburgh/meetings -> opencouncils_com__city_of_edinburgh_meetings-desktop.jpg (4120px, 1360 wide)
+200 https://www.opencouncils.com/city-of-edinburgh/meetings -> opencouncils_com__city_of_edinburgh_meetings-phone.jpg (6292px, 390 wide)
