@@ -14,6 +14,7 @@ import { sql } from "drizzle-orm";
 import { planningApplications } from "../../src/db/schema";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
+import { permission } from "../lib/robots";
 import { argNumber, argString } from "../lib/util";
 import type { Application } from "../sources/planit";
 import { idoxAppState, idoxAppType, postcodeIn } from "../sources/idox";
@@ -53,6 +54,23 @@ export const REGISTER_AUTHORITIES: RegisterAuthority[] = [
     dateFormat: "iso",
     fields: { SearchPlanning: "true", SearchEnforcement: "false", SearchBuildingControl: "false" },
   },
+  ...(
+    [
+      ["south-oxfordshire", "SouthOxfordshire", "https://southoxfordshire.planning-register.co.uk"],
+      ["vale-of-white-horse", "WhiteHorse", "https://valeofwhitehorse.planning-register.co.uk"],
+      ["west-northamptonshire", "WestNorthants", "https://wnc.planning-register.co.uk"],
+    ] as const
+  ).map(([id, planitName, base]) => ({
+    id,
+    planitName,
+    base,
+    searchPage: "/Search/Advanced",
+    searchAction: "/Search/SiteResults",
+    dateFormat: "iso" as const,
+    fields: { SearchPlanning: "true", SearchEnforcement: "false", SearchBuildingControl: "false" },
+  })),
+  { id: "leicester", planitName: "Leicester", base: "https://planning.leicester.gov.uk", searchPage: "/Search/Planning/Advanced", searchAction: "/Search/Results", dateFormat: "dmy", fields: {} },
+  { id: "north-warwickshire", planitName: "NorthWarwickshire", base: "https://planning.northwarks.gov.uk", searchPage: "/Search/Planning/Advanced", searchAction: "/Search/Results", dateFormat: "dmy", fields: {} },
 ];
 
 const FORM = { "content-type": "application/x-www-form-urlencoded" };
@@ -145,10 +163,15 @@ export const planningRegisterJob: Job = {
   ],
   description: "Planning applications read directly from Bridgend's and the Vale of Glamorgan's registers",
   async run(ctx) {
-    const only = argString(ctx.args, "authority");
+    const only = argString(ctx.args, "authority")?.split(",");
     const problems: string[] = [];
     const started = (await ctx.getState<Record<string, string>>("register-started")) ?? {};
-    for (const a of REGISTER_AUTHORITIES.filter((x) => !only || x.id === only)) {
+    for (const a of REGISTER_AUTHORITIES.filter((x) => !only || only.includes(x.id))) {
+      const may = await permission(`${a.base}/Planning/Display/X`);
+      if (may !== "allowed" || (await permission(`${a.base}${a.searchPage}`)) !== "allowed") {
+        ctx.log(`${a.id}: left alone, its robots.txt doesn't allow it`);
+        continue;
+      }
       const firstRun = !started[a.id] || ctx.args.restart === true;
       if (!(await acceptDisclaimer(a))) {
         problems.push(`${a.id}: the register didn't answer`);
@@ -180,6 +203,12 @@ export const planningRegisterJob: Job = {
         else failed++;
       }
       if (failed > refs.size * 0.1) problems.push(`${a.id}: ${failed} of ${refs.size} applications could not be read`);
+      if (ctx.args.dry === true) {
+        // Counts only: run logs are public.
+        const n = (f: (x: Application) => unknown) => apps.filter(f).length;
+        ctx.log(`DRY ${a.id}: ${refs.size} references, read ${apps.length}, with a description ${n((x) => x.description)}, received ${n((x) => x.startDate)}, decided ${n((x) => x.decidedDate)}, states ${JSON.stringify(Object.fromEntries([...new Set(apps.map((x) => `${x.appState}: ${x.decision}`))].map((k) => [k, n((x) => `${x.appState}: ${x.decision}` === k)])))}`);
+        continue;
+      }
       await locate(ctx, apps);
       await saveApplications(ctx, apps, { fill: true });
       ctx.count(`${a.id} applications`, apps.length);

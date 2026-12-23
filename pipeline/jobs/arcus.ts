@@ -249,7 +249,7 @@ export const arcusJob: Job = {
       if (!got) continue;
       ctx.count(`${a.id} applications`, got.apps.length);
       if (ctx.args.dry === true) {
-        for (const x of got.apps.slice(0, 5)) ctx.log(`DRY ${x.name} | ${x.appState} | ${x.startDate} | ${x.address?.slice(0, 60)}`);
+        for (const x of got.apps.slice(0, 5)) ctx.log(`DRY ${x.name} | ${x.appState} | ${x.startDate}`);
         continue;
       }
       // Closed on the register with no outcome shown: if what we hold still says waiting, it's out of date, so say
