@@ -1,10 +1,9 @@
 /**
  * What the public planning guide (planning.edau.uk) is given about each council, worked out from the applications and
- * refusal reasons held. Records that planning-privacy.ts keeps back are counted and never shown.
+ * refusal reasons held. Records are shown as the councils publish them, addresses included (Owen, 23 December 2026).
  */
 import { policiesIn, reasonKinds } from "../../pipeline/sources/decision-notice";
 import { planningTheme, type PlanningTheme } from "../../pipeline/lib/planning-themes";
-import { mayShow } from "./planning-privacy";
 import { planningStatus } from "./planning-status";
 
 export const GUIDE_COUNCILS = ["ashford", "epping-forest", "reading"] as const;
@@ -32,6 +31,9 @@ export type CouncilGuide = {
   approvals: (Shown & { days: number })[];
 };
 
+/** References of records taken off the guide because the person asked. They are still counted. */
+const TAKEN_OFF = new Set<string>([]);
+
 const DAY = 86_400_000;
 const HOMES: PlanningTheme[] = ["extension", "loft", "outbuilding", "access", "windows-doors"];
 const APPROVED_SHOWN: PlanningTheme[] = ["extension", "loft", "outbuilding", "new-homes", "change-of-use"];
@@ -43,7 +45,7 @@ const tally = (lists: string[][]): [string, number][] => {
   return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 };
 
-export function councilGuide(apps: GuideApp[], reasons: Reasons, read: string): CouncilGuide {
+export function councilGuide(apps: GuideApp[], reasons: Reasons, read: string, takenOff: ReadonlySet<string> = TAKEN_OFF): CouncilGuide {
   const rows = apps.map((a) => ({
     ...a,
     theme: planningTheme(a.description, a.reference, a.type),
@@ -87,7 +89,7 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons, read: string): 
     const told = list.filter((r) => r.why.length).map((r) => r.why.join(" "));
     return { refused: list.length, read: told.length, kinds: tally(told.map(reasonKinds)), policies: tally(told.map((x) => policiesIn(x).local)) };
   };
-  const fit = refused.filter((r) => r.why.length && mayShow([r.description, ...r.why].join(" ")));
+  const fit = refused.filter((r) => r.why.length && !takenOff.has(r.reference));
   const seen: Partial<Record<PlanningTheme, number>> = {};
   return {
     read,
@@ -98,7 +100,7 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons, read: string): 
     homeRefusals: ["extension", "loft", "outbuilding"].flatMap((t) => fit.filter((r) => r.theme === t).slice(0, 4).map(refusal)),
     refusals: fit.filter((r) => !HOMES.includes(r.theme)).map(refusal),
     approvals: newest
-      .filter((r) => r.status === "approved" && r.days !== null && APPROVED_SHOWN.includes(r.theme) && (r.description ?? "").length > 25 && mayShow(r.description ?? ""))
+      .filter((r) => r.status === "approved" && r.days !== null && APPROVED_SHOWN.includes(r.theme) && (r.description ?? "").length > 25 && !takenOff.has(r.reference))
       .filter((r) => (seen[r.theme] = (seen[r.theme] ?? 0) + 1) <= 4)
       .map((r) => ({ ...show(r), days: r.days! })),
   };

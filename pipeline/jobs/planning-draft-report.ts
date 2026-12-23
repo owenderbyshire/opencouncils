@@ -4,13 +4,10 @@
  * printed. Every query runs in a read-only transaction. The report is in the run log.
  *
  *   pnpm pipeline planning-draft-report --council ashford,epping-forest,reading
- *   pnpm pipeline planning-draft-report --privacy     checks what the public guide would show about people
  */
 import { sql } from "drizzle-orm";
 import { planningStatus } from "../../src/lib/planning-status";
-import { councilGuide, GUIDE_FROM, type GuideApp, type Reasons } from "../../src/lib/planning-guide";
-import { mayShow } from "../../src/lib/planning-privacy";
-import type { Job, JobContext } from "../lib/job";
+import type { Job } from "../lib/job";
 import type { HeldReasons } from "./planning-reasons";
 import { planningTheme } from "../lib/planning-themes";
 import { argString } from "../lib/util";
@@ -21,35 +18,11 @@ const DAY = 86_400_000;
 /** The registers were last read on this day, so nothing later is known. */
 const READ = "2026-12-15";
 
-/** What the public planning guide would show for a council, as counts: nothing about a person's health, family or name. */
-async function privacyCheck(ctx: JobContext, id: string) {
-  const apps = [...(await ctx.db.execute<GuideApp & { read: string }>(sql`
-    select reference, description, app_type as type, app_state as state, start_date::text as start, decided_date::text as decided, decision, ward, address, url,
-      (max(updated_at) over ())::date::text as read
-    from planning_applications where authority = ${id} and reference is not null and start_date >= ${GUIDE_FROM}::date`))];
-  const guide = councilGuide(apps, (await ctx.getState<Reasons>(`planning-reasons:${id}`)) ?? {}, apps[0].read);
-  const shown = [...guide.homeRefusals, ...guide.refusals, ...guide.approvals];
-  const failing = shown.filter((s) => !mayShow([s.d, ...("r" in s ? s.r : [])].join(" "))).length;
-  ctx.log(`${id}: PRIVACY ${JSON.stringify({ read: guide.read, applications: guide.total, shown: shown.length, failing, withAddress: shown.filter((s) => s.a).length, linked: shown.filter((s) => s.u).length, homes: [guide.homes.refused, guide.homes.read], others: [guide.others.refused, guide.others.read], listed: guide.refusals.length, keptBack: guide.others.read - guide.refusals.length })}`);
-}
-
 export const planningDraftReportJob: Job = {
   name: "planning-draft-report",
   description: "Read-only: outcomes, speed and themes in the planning records held for given councils",
   async run(ctx) {
-    if (ctx.args.api === true) {
-      // Which fields of planning applications our own public API gives out, as counts.
-      const site = process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.opencouncils.com";
-      const res = await fetch(`${site.replace(/\/$/, "")}/api/v1/planning?from=2026-06-15&size=1000`);
-      const got = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-      const list = (Object.values(got ?? {}).find(Array.isArray) ?? []) as Record<string, unknown>[];
-      ctx.log(`API ${res.status}: total ${String(got?.total)}, read ${list.length}, authorities ${new Set(list.map((r) => r.authority)).size}, with address ${list.filter((r) => r.address).length}, postcode ${list.filter((r) => r.postcode).length}, map point ${list.filter((r) => r.lat).length}`);
-    }
     for (const id of (argString(ctx.args, "council") ?? "ashford,epping-forest,reading").split(",")) {
-      if (ctx.args.privacy === true) {
-        await privacyCheck(ctx, id);
-        continue;
-      }
       const apps = await ctx.db.transaction(
         async (tx) => [...(await tx.execute<App>(sql`
           select reference, description, app_type as type, app_state as state, start_date::text as start, decided_date::text as decided, decision, decided_by as level, ward, url
