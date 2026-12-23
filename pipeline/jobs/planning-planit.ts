@@ -36,6 +36,8 @@ export type PlanitState = Reading & {
   /** Requests made on the latest day. */
   day: string;
   used: number;
+  /** The day PlanIt last told us to slow down, or answered with anything else unexpected. Nothing more is asked that day. */
+  stopped?: string;
   /** Records received, with the time in milliseconds, to keep any hour under HOURLY. */
   received?: [number, number][];
   /** Our council id to PlanIt's name for the area. */
@@ -113,6 +115,7 @@ export const planningPlanitJob: Job = {
       }
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       if (!mayRead(new Date())) stop = "outside the hours we read PlanIt";
+      else if (state.stopped === today) stop = "PlanIt has already stopped us today";
       else if (state.used >= cap) stop = "out of requests for today";
       if (stop) return null;
       state.used++;
@@ -121,9 +124,11 @@ export const planningPlanitJob: Job = {
       last = Date.now();
       if (!r.ok && r.status === 400) return "heavy";
       if (!r.ok) {
-        // Told to slow down, or anything else unexpected: leave it until tomorrow.
+        // Told to slow down, or anything else unexpected: leave it until tomorrow, even if this job is started again.
         stop = r.error.slice(0, 160);
         problems.push(stop);
+        state.stopped = today;
+        await ctx.setState("planit-uk", state);
         return null;
       }
       const got = JSON.parse(r.text) as T;
@@ -231,7 +236,7 @@ export const planningPlanitJob: Job = {
         state.read[id] = updated[id] = new Date().toISOString();
         delete state.done[id];
         delete failed[id];
-      } else if (!stop || !/hours we read|out of requests|429/.test(stop)) failed[id] = new Date().toISOString();
+      } else if (!stop || !/hours we read|out of requests|already stopped|429/.test(stop)) failed[id] = new Date().toISOString();
     }
     await ctx.setState("planit-uk", state);
     if (!compare) await listReady(ctx);
