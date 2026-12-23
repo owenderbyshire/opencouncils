@@ -4,12 +4,12 @@
  * printed. Every query runs in a read-only transaction. The report is in the run log.
  *
  *   pnpm pipeline planning-draft-report --council ashford,epping-forest,reading
- *   pnpm pipeline planning-draft-report --privacy     checks what the public guide would show for addresses and names
+ *   pnpm pipeline planning-draft-report --privacy     checks what the public guide would show about people
  */
 import { sql } from "drizzle-orm";
 import { planningStatus } from "../../src/lib/planning-status";
 import { councilGuide, GUIDE_FROM, type GuideApp, type Reasons } from "../../src/lib/planning-guide";
-import { REMOVED } from "../../src/lib/planning-privacy";
+import { mayShow } from "../../src/lib/planning-privacy";
 import type { Job, JobContext } from "../lib/job";
 import type { HeldReasons } from "./planning-reasons";
 import { planningTheme } from "../lib/planning-themes";
@@ -21,25 +21,16 @@ const DAY = 86_400_000;
 /** The registers were last read on this day, so nothing later is known. */
 const READ = "2026-12-15";
 
-/**
- * What the public planning guide would show for a council, checked against each application's own address on the
- * register: is any part of it still there? Prints counts, and the words around a miss with every digit hidden.
- */
+/** What the public planning guide would show for a council, as counts: nothing about a person's health, family or name. */
 async function privacyCheck(ctx: JobContext, id: string) {
-  const apps = [...(await ctx.db.execute<GuideApp & { address: string | null; read: string }>(sql`
-    select reference, description, app_type as type, app_state as state, start_date::text as start, decided_date::text as decided, decision, ward, url, address,
+  const apps = [...(await ctx.db.execute<GuideApp & { read: string }>(sql`
+    select reference, description, app_type as type, app_state as state, start_date::text as start, decided_date::text as decided, decision, ward, address, url,
       (max(updated_at) over ())::date::text as read
     from planning_applications where authority = ${id} and reference is not null and start_date >= ${GUIDE_FROM}::date`))];
   const guide = councilGuide(apps, (await ctx.getState<Reasons>(`planning-reasons:${id}`)) ?? {}, apps[0].read);
   const shown = [...guide.homeRefusals, ...guide.refusals, ...guide.approvals];
-  const words = shown.map((s) => [s.d, ...("r" in s ? s.r : [])].join(" "));
-  // The first line of every address held for the council, without its number: the street or the house's name.
-  const places = new Set(apps.flatMap((a) => (a.address ?? "").split(",").slice(0, 2)).map((x) => x.replace(/^[\s\d\w]*\d\w*\s+/, "").trim()).filter((x) => /^[A-Z][a-z]+ [A-Z]/.test(x)));
-  const left = words.flatMap((w) => [...places].filter((p) => w.includes(p)).map((p) => w.slice(Math.max(0, w.indexOf(p) - 40), w.indexOf(p) + p.length + 25)));
-  const names = words.filter((w) => /\b(?:Mr|Mrs|Ms|Miss|Dr)\b/.test(w)).length;
-  const homeLinks = shown.filter((s) => ["extension", "loft", "outbuilding", "listed"].includes(s.t) && (s.u || s.ref || s.w)).length;
-  ctx.log(`${id}: PRIVACY ${JSON.stringify({ read: guide.read, applications: guide.total, shown: shown.length, addressesRemoved: words.join(" ").split(REMOVED).length - 1, placesChecked: places.size, left: left.length, names, homeLinks, homes: [guide.homes.refused, guide.homes.read], others: [guide.others.refused, guide.others.read], listed: guide.refusals.length })}`);
-  for (const x of new Set(left)) ctx.log(`${id}: LEFT ${x.replace(/\d/g, "#")}`);
+  const failing = shown.filter((s) => !mayShow([s.d, ...("r" in s ? s.r : [])].join(" "))).length;
+  ctx.log(`${id}: PRIVACY ${JSON.stringify({ read: guide.read, applications: guide.total, shown: shown.length, failing, withAddress: shown.filter((s) => s.a).length, linked: shown.filter((s) => s.u).length, homes: [guide.homes.refused, guide.homes.read], others: [guide.others.refused, guide.others.read], listed: guide.refusals.length, keptBack: guide.others.read - guide.refusals.length })}`);
 }
 
 export const planningDraftReportJob: Job = {
