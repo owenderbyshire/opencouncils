@@ -148,19 +148,23 @@ export const misplacedRecordsJob: Job = {
           if (both && remove) throw new Error(`${council}: ${both} of ${from}'s councillors still show as serving there. Read its committees and councillors from its own site first`);
           const copies = copiesOf(council, mine, theirs);
           const counts: Record<string, number> = {};
+          const fewer: Record<string, number> = {};
           for (const [table, where] of rowsOf(copies)) {
-            const rows = sql`${sql.identifier(table)} where council_id = ${council} and ${where}`;
-            const [{ n }] = remove
-              ? await tx.execute<{ n: number }>(sql`with gone as (delete from ${rows} returning 1) select count(*)::int as n from gone`)
-              : await tx.execute<{ n: number }>(sql`select count(*)::int as n from ${rows}`);
-            counts[table] = Number(n);
-            ctx.count(table, Number(n));
+            const rows = (id: string) => sql`${sql.identifier(table)} where council_id = ${id} and ${where}`;
+            const count = async (id: string) => Number((await tx.execute<{ n: number }>(sql`select count(*)::int as n from ${rows(id)}`))[0].n);
+            counts[table] = await count(council);
+            // The other council's own rows for the same meetings and people: where it has fewer, something would be lost.
+            const kept = await count(from);
+            if (kept < counts[table]) fewer[table] = kept;
+            if (remove) await tx.execute(sql`delete from ${rows(council)}`);
+            ctx.count(table, counts[table]);
           }
           const own = { committees: mine.committees.length - counts.committees, meetings: mine.meetings.length - counts.meetings, councillors: mine.councillors.length - counts.councillors, wards: mine.wards.length - counts.wards };
           const notes = [
             `${council}: ${remove ? "took out" : "would take out"} copies of ${from}'s records: ${JSON.stringify(counts)}`,
             `its own that stay: ${JSON.stringify(own)}`,
           ];
+          if (Object.keys(fewer).length) notes.push(`${from} itself holds fewer of these: ${JSON.stringify(fewer)}`);
           if (both) notes.push(`${both} of ${from}'s councillors still show as serving here, so its own list has not been read yet`);
           const stay = servingThere(mine, theirs).filter((p) => !p.current && !copies.councillors.includes(p.id)).length;
           if (stay) notes.push(`${stay} of ${from}'s councillors stay, because they attended a meeting that stays`);
