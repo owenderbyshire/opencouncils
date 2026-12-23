@@ -70,7 +70,7 @@ ol.steps ul,.plain{margin:0;padding-left:20px}li{overflow-wrap:break-word}
 <div class="landing"><section class="band wash"><h2>How it goes across England</h2><div class="two"><div><p class="big" id="np"></p><p id="nw"></p><div class="bar" id="nb"></div><ul class="key" id="nk"></ul></div>
 <div><h3>Share approved, by type</h3><div id="nt"></div><h3 style="margin-top:22px">Were they on time?</h3><div class="bar" id="ntb"></div><ul class="key" id="ntk"></ul></div></div><p class="note" id="nn"></p></section>
 <section class="band"><h2>Wales and Northern Ireland</h2><div class="two" id="nations"></div><p class="note"><span>Each nation counts its applications in its own way and over its own year, so these figures can’t be set against each other or against England’s. We don’t hold Scotland’s figures yet.</span></p></section>
-<section class="band wash"><h2>Why councils say no</h2><p id="ri"></p><div class="two"><div><h3>Home projects</h3><div id="rh"></div></div><div><h3>Everything else</h3><div id="ro"></div></div></div><p class="note"><span>We sort reasons by the words the council used, so a few will be in the wrong group. A refusal can give more than one.</span></p></section>
+<section class="band wash"><h2>Why councils say no</h2><p id="ri"></p><div class="two"><div><h3>Home projects</h3><div id="rh"></div></div><div><h3>Everything else</h3><div id="ro"></div></div></div><p class="note"><span>We sort reasons by the words the council used, so a few will be in the wrong group. A refusal can give more than one.</span></p><h3 style="margin-top:22px" id="ia"></h3><p id="iw"></p></section>
 <section class="band"><h2>Before you rely on it</h2><p>This is an early version. It is general information, not legal or professional advice, and the council’s own answer always comes first.</p><p>DC Group publishes this guide. To report a mistake, write to <a href="mailto:{{contact}}?subject=Planning%20guide">{{contact}}</a>.</p></section></div>
 <main class="tool">
 <section class="band wash" aria-live="polite"><div class="two">
@@ -114,6 +114,7 @@ ol.steps ul,.plain{margin:0;padding-left:20px}li{overflow-wrap:break-word}
 <section class="band wash eng" id="guide"><h2 id="gh"></h2><p id="gi"></p><ol class="steps" id="gs"></ol></section>
 
 <section class="band eng"><div class="two"><div><h2 id="lh"></h2><div id="lb"></div></div>
+<div id="apl"><h2>If you appeal a refusal</h2><p class="big" id="xp"></p><p id="xw"></p><div class="bar" id="xb"></div><ul class="key" id="xk"></ul><p id="xe"></p><p class="note" id="xn"></p></div>
 <div class="dev det"><h2 id="th"></h2><p class="note">Applications received since 15 June 2026, sorted by the words in their description. A few will be in the wrong group.</p><ul class="rows" id="tb"></ul></div></div></section>
 
 <section class="band wash hm det"><h2 id="dh"></h2><p><span>The newest refusals and approvals of this kind. It is not a sample to work out odds from. Follow a link to see the plans.</span></p><ul class="rows dec" id="dl"></ul></section>
@@ -122,7 +123,7 @@ ol.steps ul,.plain{margin:0;padding-left:20px}li{overflow-wrap:break-word}
 <li class="det">The reasons for some refusals. We read them from each council’s decision notice, and could not read one for <span id="miss"></span> of the <span id="tot"></span> refusals here.</li>
 <li id="nodet">Why this council refuses applications. We read refusal reasons for <span id="nread"></span> councils in England so far.</li>
 <li>How the council’s officer weighed each case. That sits in a longer report we have not read.</li>
-<li>Which decisions were later overturned on appeal.</li>
+<li>Which of the refusals shown here were later overturned on appeal.</li>
 <li>Whether your address is in a conservation area or has had its rights removed. The council’s map will say.</li>
 <li>Scotland’s figures. The permission check, fees and steps are for England only, because each nation has its own rules.</li></ul>
 <h3 style="margin-top:22px">People’s details</h3><p>Councils have to publish planning applications and decision notices. We read them to show what gets refused and why, which we think helps people apply well. We show the address and the council’s own words, as the council published them. We don’t keep the decision notices themselves. If a record here is about you and you want it taken off, write to <a href="mailto:{{contact}}?subject=Planning%20guide">{{contact}}</a>. DC Group publishes this guide and is responsible for the details in it. You can also complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner</a>.</p>
@@ -134,6 +135,10 @@ const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#
 const F=O.figures,NAT={england:'England',wales:'Wales',ni:'Northern Ireland'},DET=O.read.map(x=>x.id);
 // every authority with official figures, by id: hh home projects, nh one to nine homes, mj ten or more, cu change of use, time in the limit, agreed later, late
 const A={};for(const k in NAT)for(const x of F[k]?.authorities||[])A[x.id]={...x,nation:k};
+const AP=O.appeals,PL=O.plans?.councils||{};
+// the council's plans on the Government's list, for councils whose own pages we have not read
+const planList=id=>{const x=PL[id];if(!x)return '';const nm=q=>q.url?L(q.url,esc(q.name)):esc(q.name),up=q=>q.until?`, covering the years to ${q.until}`:'';
+ return (x.adopted.length?`<p><strong>In force:</strong></p><ul class="plain">${x.adopted.slice(0,3).map(q=>`<li>${nm(q)}, adopted on ${day(q.adopted)}${up(q)}</li>`).join('')}</ul>`:'<p>The Government’s list shows no plan in force here. Ask the council which one applies.</p>')+(x.adopted.length>3?`<p>The list has ${x.adopted.length-3} more, all older.</p>`:'')+(x.coming?`<p><strong>On the way:</strong> ${nm(x.coming)}${up(x.coming)}.</p>`:'')+`<p>This comes from ${L(O.plans.page,'the Government’s list of local plans')}, read on ${day(O.plans.readAt.slice(0,10))}. The list is still being filled in, so check the council’s website for anything newer.</p>`};
 const C=new Proxy({},{get:(_,k)=>A[k]?.name});
 const P={extension:['Extension','hh','home extensions and alterations'],loft:['Loft or dormer','hh','home extensions and alterations'],outbuilding:['Garden building or garage','hh','home extensions and alterations'],'new-homes':['One to nine homes','nh','schemes of one to nine homes'],major:['Ten homes or more','mj','schemes of ten homes or more'],'change-of-use':['Change of use','cu','changes of use']};
 const NM={extension:'extensions',loft:'loft and dormer projects',outbuilding:'garden building and garage projects','new-homes':'new home projects','change-of-use':'changes of use'};
@@ -215,6 +220,7 @@ function landing(){
  const h=sum('homes'),o=sum('others'),kb=x=>x.kinds.map(([k,v])=>hb(K[k][0],v,x.read)).join('');
  $('ri').innerHTML=`<span>We read the decision notices of ${DET.length} councils, for applications received since 15 June 2026. They refused ${n(h.ref)} home projects, and we could read the reasons for ${n(h.read)}. They refused ${n(o.ref)} other applications, leaving out tree work, and we could read ${n(o.read)}.</span>`;
  $('rh').innerHTML=kb(h);$('ro').innerHTML=kb(o);
+ if(AP){const {homes:x,others:y}=AP.england;$('ia').textContent='What happens on appeal';$('iw').innerHTML=`If the council refuses, you can ask a planning inspector to look again. In England inspectors allowed ${r0(pct(x))}% of the ${n(tot(x))} appeals about home projects decided from ${day(AP.from)} to ${day(AP.to)}, and ${r0(pct(y))}% of the ${n(tot(y))} about other planning applications. Split decisions are left out. These are ${L(AP.page,'the Planning Inspectorate’s records')}.`}
 }
 function draw(){
  const det=!!D[c],nat=A[c].nation,eng=nat==='england';document.body.className=[a,det&&'det',eng&&'eng'].filter(Boolean).join(' ');document.title=`${C[c]}: planning guide`;for(const k of['home','devel'])$('who-'+k).setAttribute('aria-pressed',k===a);
@@ -249,7 +255,12 @@ function draw(){
  st.push(['Wait for the decision',(kind==='mj'?`The normal limit is 13 weeks. ${g.maj||'Councillors may decide a large scheme at a public meeting, if it raises significant issues.'}`:`The normal limit is 8 weeks. Since 31 October 2026 a planning officer decides ${home?'home applications, unless the work is already done':kind==='nh'?'small housing schemes':'many smaller applications'}, not councillors at a meeting. Comments still count, but they need to be about planning. ${L('https://www.legislation.gov.uk/uksi/2026/854','The rule')}.`)]);
  st.push(['If the answer is no',`Read the reasons and ask the officer what would change the answer. A new, better application is often the simplest route. ${home?`You can appeal within 12 weeks. For home appeals decided in September 2026, half took 12 weeks or less. ${L('https://www.gov.uk/appeal-householder-planning-decision/how-long-you-have-to-appeal','How to appeal')}.`:`You usually have six months to appeal. For written appeals decided in September 2026, half took 18 weeks or less. ${L('https://www.gov.uk/guidance/appeals-average-timescales-for-arranging-inquiries-and-hearings','Appeal times')}.`}`]);
  $('gs').innerHTML=st.map(([h,b])=>`<li><div><h3>${h}</h3><p>${b}</p></div></li>`).join('');
- $('lh').textContent=`${N}’s local plan`;$('lb').innerHTML='<p>A local plan says where building can go and what it should be like. Decisions start from it.</p>'+g.plan+(c==='reading'&&home?`<p>${g.loc}</p>`:'');
+ $('lh').textContent=`${N}’s local plan`;$('lb').innerHTML='<p>A local plan says where building can go and what it should be like. Decisions start from it.</p>'+(G[c]?g.plan:planList(c)||g.plan)+(c==='reading'&&home?`<p>${g.loc}</p>`:'');
+ const ax=AP?.councils[c]?.[home?'homes':'others'],ae=AP?.england[home?'homes':'others'];$('apl').hidden=!AP;
+ if(AP){const some=ax&&tot(ax)>0;$('xp').textContent=some?`${n(ax[0])} of ${n(tot(ax))}`:'None decided';$('xw').textContent=some?`appeals about ${home?'home projects':'other planning applications'} in ${N} were allowed. That means a planning inspector overturned the council’s decision.`:`We found no decided appeals about ${home?'home projects':'other planning applications'} in ${N} in the year.`;
+  const xs=some?[[ax[0],'--yes','Allowed'],[ax[1],'--no','Dismissed']]:[];$('xb').innerHTML=seg(xs);$('xk').innerHTML=key(xs);
+  $('xe').textContent=`Across England inspectors allowed ${r0(pct(ae))}%.`+(some&&tot(ax)<30?' This council’s number is small, so treat it with care.':'')+' Only some people who are refused appeal, so this is not the chance that yours would succeed.';
+  $('xn').innerHTML=`Appeals decided from ${day(AP.from)} to ${day(AP.to)}, from ${L(AP.page,'the Planning Inspectorate’s records')}. Split decisions are left out.`}
  $('nodet').hidden=det;$('nread').textContent=DET.length;if(!det)return;
  const hs=D[c].homes,os2=D[c].others,all=x=>x.read===x.refused?'all of them':x.read;
  $('rd').textContent=day(D[c].read);
@@ -274,7 +285,7 @@ function cost(){const h=Math.floor(+$('nh').value);if(!(h>=1)){$('nc').textConte
  const f=h<10?h*752:h<50?h*818:Math.min(49*818+(h-49)*236,513512),m=h>=10;$('nc').innerHTML=`<div><b>£${n(f)}</b>application fee</div><div><b>${m?13:8} weeks</b>normal limit for a decision</div><div><b>${m?'Major':'Minor'}</b>how the application is classed</div>`}
 $('nh').addEventListener('input',cost);
 for(const k of['home','devel'])$('who-'+k).onclick=()=>{if(a!==k){a=k;p=(k==='home'?HOME:DEV)[0];shown=6;show()}};
-$('src').innerHTML=[[F.england.page,'Government planning application statistics, year to September 2026'],...['wales','ni'].filter(k=>F[k]).map(k=>[F[k].page,k==='wales'?'Welsh Government development management survey, year to March 2026':'Northern Ireland planning statistics, year to March 2026']),['https://www.gov.uk/guidance/determining-a-planning-application','Government guidance on decision times'],[FEES,'Planning fees from 8 December 2026'],['https://www.legislation.gov.uk/uksi/2026/854','Who decides applications, in force 31 October 2026']].map(([u,t])=>`<li>${L(u,t)}</li>`).join('')+'<li>The public planning registers of the councils we read, and the decision notices on them</li><li>Each council’s own planning pages, linked where we use them</li>';
+$('src').innerHTML=[[F.england.page,'Government planning application statistics, year to September 2026'],...['wales','ni'].filter(k=>F[k]).map(k=>[F[k].page,k==='wales'?'Welsh Government development management survey, year to March 2026':'Northern Ireland planning statistics, year to March 2026']),...(AP?[[AP.page,'Planning Inspectorate appeals records']]:[]),...(O.plans?[[O.plans.page,'Government list of local plans']]:[]),['https://www.gov.uk/guidance/determining-a-planning-application','Government guidance on decision times'],[FEES,'Planning fees from 8 December 2026'],['https://www.legislation.gov.uk/uksi/2026/854','Who decides applications, in force 31 October 2026']].map(([u,t])=>`<li>${L(u,t)}</li>`).join('')+'<li>The public planning registers of the councils we read, and the decision notices on them</li><li>Each council’s own planning pages, linked where we use them</li>';
 const ids=['home','what','depth','back','width','vol','height','near','front','cons','list','art'];
 function check(){
  const v=i=>$(i).value,k=i=>$(i).checked,num=i=>parseFloat(v(i)),w=v('what'),h=v('home'),det=h==='d',show={depth:'r1r2',back:'r2',width:'sd',vol:'lo',height:'r1sdou',near:'r1sdou',front:'r1r2sdloou'};
