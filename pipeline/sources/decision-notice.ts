@@ -7,10 +7,13 @@ const STARTS = [
   /reasons?(?:\(s\))? for the council[’']s decision to refuse[^:]{0,60}:\s*(?:reasons:)?/gi,
   /^[ \t]*reasons?\(s\) for decision\s*:?/gim,
   /are refused for\s+the reasons?(?:\(s\))? set out below\.?/gi,
-  /(?:for the following reasons?(?:\(s\))?|reasons? for (?:the )?refusal|on the following grounds?|grounds? of refusal|for the reason(?:s|\(s\))? (?:given|listed|set out) below)\s*[:;.\-]*/gi,
+  /(?:for the following reasons?(?:\(s\))?|reasons?(?:\(s\))? for (?:the )?refusal|on the following grounds?|grounds? of refusal|for the reason(?:s|\(s\))? (?:given|listed|set out) below)\s*[:;.\-]*/gi,
+  // Wrexham's: a heading, then a box about the application, then the reasons.
+  /^[ \t]*reason\(s\)[ \t]*\n[\s\S]{0,900}?decision date\s+\d{2}\/\d{2}\/\d{4}/gim,
+  /^[ \t]*reason\(s\)[ \t]*$/gim,
 ];
 const END =
-  /^(?:informatives?\b|notes? (?:to|for) (?:the )?applicant|positive and proactive|the following (?:drawings|plans|documents)|(?:list of )?(?:refused|relevant) (?:plans|drawings)|plans? (?:considered|refused)|the plans? (?:and|considered)|drawings? (?:nos?|numbers?|considered)|dated?\s*[:\d]|date of decision|signed\b|yours (?:faithfully|sincerely)|notes?:?$|appeals? to the secretary|important\b|(?:\d{1,2}[.)] ?)?if (?:you are|the applicant is) (?:aggrieved|unhappy)|the local planning authority[’']s reasons for its decision|statement (?:pursuant|of positive)|in coming to its decision|other important information|your attention is drawn|this decision (?:relates|refers|is based)|(?:assistant|interim|executive|service|head|planning services|director|strategic)\b.*\b(?:director|manager|head of|officer)\b)/i;
+  /^(?:informatives?\b|you are further informed|part \d: (?!reason)|the applicant is advised|notes? (?:to|for) (?:the )?applicant|positive and proactive|the following (?:drawings|plans|documents)|(?:list of )?(?:refused|relevant) (?:plans|drawings)|plans? (?:considered|refused)|the plans? (?:and|considered)|drawings? (?:nos?|numbers?|considered)|dated?\s*[:\d]|date of decision|signed\b|yours (?:faithfully|sincerely)|notes?:?$|appeals? to the secretary|important\b|(?:\d{1,2}[.)] ?)?if (?:you are|the applicant is) (?:aggrieved|unhappy)|the local planning authority[’']s reasons for its decision|statement (?:pursuant|of positive)|in coming to its decision|other important information|your attention is drawn|this decision (?:relates|refers|is based)|(?:assistant|interim|executive|service|head|planning services|director|strategic)\b.*\b(?:director|manager|head of|officer)\b)/i;
 
 /** The numbered reasons, or one where the notice doesn't number them. Empty where they can't be told apart from the rest. */
 export function refusalReasons(text: string): string[] {
@@ -34,7 +37,7 @@ export function refusalReasons(text: string): string[] {
       }
       // Some notices repeat the heading, or letter their reasons: "(a) … (b) …".
       const out = items
-        .map((x) => x.replace(/\s+/g, " ").replace(/^\s*refusal reasons?\s*:?\s*/i, "").trim())
+        .map((x) => x.replace(/\s+/g, " ").replace(/^\s*(?:refusal reasons?\s*:?|(?:\(s\):?\s*)?(?:part \d:\s*)?reasons?\(s\) for refusal:?|reason description)\s*/i, "").trim())
         .flatMap((x) => (/^\(a\) /.test(x) ? x.split(/(?:^|\s)\([a-h]\) (?=[A-Z])/) : [x]))
         .filter((x) => x.length > 40);
       if (out.length) return out;

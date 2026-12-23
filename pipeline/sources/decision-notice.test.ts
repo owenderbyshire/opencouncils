@@ -50,3 +50,17 @@ describe("policies and kinds", () => {
     expect(reasonKinds("The extension would not comply with j)iii) of Class A, Part 1, Schedule 2 of the Order.")).toEqual(["rules"]);
   });
 });
+
+describe("other councils' notices", () => {
+  const why = "The extension, by reason of its height and depth, would harm the light and outlook of the home next door.";
+  it("skips the box about the application in Wrexham's", () => {
+    expect(refusalReasons(`Particulars of decision : REFUSED\nReason(s)\nIn pursuance\nof its powers\nApplicant\nA Person\nReference\nP/2026/0001\nDecision Date\n23/12/2026\n1. ${why}\n2. ${why}`)).toEqual([why, why]);
+  });
+  it("stops at the next part of Erewash's, and at Bromley's list of documents", () => {
+    expect(refusalReasons(`Part 3: Reason(s) For Refusal\n${why}\nPart 4: Positive and proactive statement\nThe council has worked with the applicant.`)).toEqual([why]);
+    expect(refusalReasons(`Reason for refusal:\n${why}\nYou are further informed that:\nThe application has been assessed`)).toEqual([why]);
+  });
+  it("leaves out the column headings in Bracknell Forest's", () => {
+    expect(refusalReasons(`Reasons for refusal\nReason Description\n${why}`)).toEqual([why]);
+  });
+});
