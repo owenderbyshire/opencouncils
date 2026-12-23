@@ -95,6 +95,7 @@ const JOBS: Record<string, Job> = {
   "planning-join-report": planningJoinReportJob,
   "planning-sources-report": planningSourcesReportJob,
   "planning-draft-report": planningDraftReportJob,
+  "planning-reasons-probe": planningReasonsProbeJob,
   "planning-official": planningOfficialJob,
   "topic-briefs": topicBriefsJob,
   "council-briefs": councilBriefsJob,
