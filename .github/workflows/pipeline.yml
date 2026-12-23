@@ -41,8 +41,6 @@ jobs:
       DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
       DATABASE_URL: ${{ secrets.DATABASE_URL_DIRECT }}
       SITE_URL: ${{ vars.SITE_URL }}
-      # Certificates some council sites leave out (pipeline/lib/missing-certificates.ts).
-      NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/data/curated/certificates.pem
       REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
       EMAIL_TOKEN_SECRET: ${{ secrets.EMAIL_TOKEN_SECRET }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -70,6 +68,8 @@ jobs:
         run: pnpm exec playwright install ${{ runner.environment != 'self-hosted' && '--with-deps' || '' }} chromium
       - name: Run pipeline
         env:
+          # Certificates some council sites leave out (pipeline/lib/missing-certificates.ts).
+          NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/data/curated/certificates.txt
           JOB: ${{ github.event.schedule == '45 */6 * * *' && 'history-runs' || github.event.schedule == '20 2 * * *' && 'planning-alerts' || github.event.inputs.job || 'daily' }}
           ARGS: ${{ github.event.inputs.args }}
           # The daily planning run spends what three runs a day used to.

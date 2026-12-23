@@ -1,7 +1,7 @@
 /**
  * Some council sites leave out the certificate that links theirs to a public authority. Browsers fetch it from the
  * address the site's own certificate gives; Node does not, and refuses the site. This finds the missing certificates so
- * that they can be kept in data/curated/certificates.pem, which the pipeline loads with NODE_EXTRA_CA_CERTS. Every
+ * that they can be kept in data/curated/certificates.txt, which the pipeline loads with NODE_EXTRA_CA_CERTS. Every
  * certificate must lead to an authority Node already trusts, so a site is checked as strictly as before.
  */
 import { X509Certificate } from "node:crypto";
