@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import { BlockSkeleton } from "@/components/skeleton";
-import { getWard, someWardSlugs } from "@/data/council";
+import { getWard } from "@/data/council";
 import { href, type Locale } from "@/i18n/config";
 import { formatNumber } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
@@ -12,9 +12,8 @@ import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
 import { softMutate } from "@/i18n/welsh";
-import { councilName, liveCouncil, LIVE_COUNCILS } from "@/lib/councils";
+import { councilName, liveCouncil } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
-import { atLeastOne } from "@/lib/params";
 import { partyColour, partyName } from "@/lib/parties";
 import { councilFrom } from "@/lib/route";
 
@@ -22,11 +21,8 @@ type Params = Promise<{ council: string; slug: string }>;
 
 const isSlug = (s: string) => /^[a-z0-9-]{1,80}$/.test(s);
 
-export async function generateStaticParams() {
-  const out = [];
-  for (const c of LIVE_COUNCILS) for (const slug of await someWardSlugs(c.id, 3)) out.push({ council: c.id, slug });
-  return atLeastOne(out, { council: LIVE_COUNCILS[0]?.id ?? "cardiff", slug: "placeholder" });
-}
+// No generateStaticParams: with it, every ward page anyone opens is saved as its own copy, and Vercel
+// bills each save (AGENTS.md, Conventions). tests/page-copies.test.ts holds this line.
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/wards/[slug]">): Promise<Metadata> {
   const locale = await getLocale();
