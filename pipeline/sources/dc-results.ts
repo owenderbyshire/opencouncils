@@ -136,5 +136,8 @@ export function withScottishVotes(w: WardResult, byCandidate: Map<string, Scotti
   const found = w.candidates.map((c) => votes.candidates.find((v) => v.id === c.id) ?? votes.candidates.find((v) => plainName(v.name) === plainName(c.name)));
   if (found.some((v) => !v) || new Set(found).size !== found.length) return w;
   const candidates = w.candidates.map((c, i) => ({ ...c, votes: found[i]!.first })).sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
-  return { ...w, candidates, electorate: w.electorate ?? votes.electorate, votesFrom: "indylive", ...(votes.decidingStage ? { decidingStage: votes.decidingStage } : {}) };
+  const partyOf = (id: string) => w.candidates[found.findIndex((v) => v!.id === id)].party;
+  const s = votes.decidingStage;
+  const decidingStage = s && { stage: s.stage, lastElected: s.lastElected, notElected: s.notElected, lastElectedParty: partyOf(s.lastElectedId), notElectedParty: partyOf(s.notElectedId) };
+  return { ...w, candidates, electorate: w.electorate ?? votes.electorate, votesFrom: "indylive", ...(decidingStage ? { decidingStage } : {}) };
 }
