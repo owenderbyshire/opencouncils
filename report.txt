@@ -1,0 +1,8 @@
+200 https://planning.edau.uk/ -> planning_edau_uk__home-desktop.jpg (2541px, 1360 wide, robots: noindex)
+200 https://planning.edau.uk/ -> planning_edau_uk__home-phone.jpg (4106px, 390 wide, robots: noindex)
+200 https://planning.edau.uk/#manchester/devel/new-homes -> planning_edau_uk__manchester_devel_new_homes-desktop.jpg (6594px, 1360 wide, robots: noindex)
+200 https://planning.edau.uk/#manchester/devel/new-homes -> planning_edau_uk__manchester_devel_new_homes-phone.jpg (9000px, 390 wide, robots: noindex)
+200 https://planning.edau.uk/#leeds/home/extension -> planning_edau_uk__leeds_home_extension-desktop.jpg (3862px, 1360 wide, robots: noindex)
+200 https://planning.edau.uk/#leeds/home/extension -> planning_edau_uk__leeds_home_extension-phone.jpg (6567px, 390 wide, robots: noindex)
+200 https://planning.edau.uk/#cardiff/home/extension -> planning_edau_uk__cardiff_home_extension-desktop.jpg (1915px, 1360 wide, robots: noindex)
+200 https://planning.edau.uk/#cardiff/home/extension -> planning_edau_uk__cardiff_home_extension-phone.jpg (2656px, 390 wide, robots: noindex)
