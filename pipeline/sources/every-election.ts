@@ -63,6 +63,31 @@ export async function readElections(date: string): Promise<{ ok: true; data: Map
   return { ok: true, data: parseElections(all, date) };
 }
 
+/** The by-election ballots in one page of the list, by polling day. Cancelled and deleted ones are left out. */
+export function byElectionDays(results: Pick<RawElection, "election_id" | "poll_open_date" | "cancelled" | "deleted">[]): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const r of results) {
+    if (r.cancelled || r.deleted || !/^local\.[^.]+\.[^.]+\.by\.\d{4}-\d{2}-\d{2}$/.test(r.election_id)) continue;
+    out.set(r.poll_open_date, [...(out.get(r.poll_open_date) ?? []), r.election_id]);
+  }
+  return out;
+}
+
+/** Every council by-election listed for a year, by polling day. */
+export async function readByElectionDays(year: number): Promise<{ ok: true; data: Map<string, string[]> } | { ok: false; error: string }> {
+  const all: RawElection[] = [];
+  let url: string | null = `${EVERY_ELECTION}/api/elections/?election_id_regex=${encodeURIComponent(`^local\\..*\\.by\\.${year}-`)}&limit=100`;
+  for (let page = 0; url; page += 1) {
+    if (page >= 20) return { ok: false, error: `more than ${page} pages of by-elections for ${year}` };
+    const r: Awaited<ReturnType<typeof fetchJson<{ next: string | null; results: RawElection[] }>>> = await fetchJson(url, { fresh: true });
+    if (!r.ok) return { ok: false, error: r.error };
+    if (!Array.isArray(r.data.results)) return { ok: false, error: "no results in the reply" };
+    all.push(...r.data.results);
+    url = r.data.next ? r.data.next.replace(/^http:/, "https:") : null;
+  }
+  return { ok: true, data: byElectionDays(all) };
+}
+
 /** A set of ward boundaries: the order that made them and the wards with their GSS codes. */
 export interface DivisionSet {
   start: string;

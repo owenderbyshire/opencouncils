@@ -2,7 +2,9 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { REGISTER } from "../../data/curated/councils";
 import type { CouncilWardResults } from "../../pipeline/jobs/ward-results";
+import type { WardByElectionsState } from "../../pipeline/jobs/ward-by-elections";
 import type { WardProfilesState } from "../../pipeline/jobs/ward-profiles";
+import { byElectionRows, byElectionsByWard, type WardByElection } from "@/lib/ward-by-elections";
 import type { ApiList } from "./open-data";
 import { one, rows, sql } from "./db";
 
@@ -40,6 +42,8 @@ export interface WardRow {
   /** Under "stv", the votes held when the last seat was settled, by the candidate who took it and the closest who did not, with each one's party. */
   decidingStage: { stage: number; lastElected: number; notElected: number; lastElectedParty?: string; notElectedParty?: string } | null;
   resultSource: string | null;
+  /** By-elections in the ward since that result, newest first. In Scotland and Northern Ireland the votes are first preferences, and are often not published there. */
+  byElections: WardByElection[];
   /** Census shares in per cent: 2021 in England and Wales, 2022 in Scotland. Empty where the ward is new since then or in Northern Ireland. */
   census: Record<string, number>;
 }
@@ -53,13 +57,15 @@ export async function wardRows(council: string | null): Promise<WardRow[]> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("reference");
-  const [states, profiles] = await Promise.all([
+  const [states, byElectionState, profiles] = await Promise.all([
     councilState(),
+    one<{ value: WardByElectionsState }>(sql`select value from pipeline_state where key = 'ward-by-elections'`).catch(() => null),
     one<{ value: WardProfilesState }>(sql`select value from pipeline_state where key = 'ward-profiles'`).catch(() => null),
   ]);
   const census = profiles?.value?.wards ?? {};
   const names = new Map(REGISTER.map((c) => [c.id, c.name]));
   const stv = new Set(REGISTER.filter((c) => c.nation === "Scotland" || c.nation === "Northern Ireland").map((c) => c.id));
+  const since = byElectionsByWard(byElectionState?.value ?? null);
   const out: WardRow[] = [];
   for (const { id, value } of states) {
     if (council && id !== council) continue;
@@ -84,12 +90,13 @@ export async function wardRows(council: string | null): Promise<WardRow[]> {
         votesFrom: w.votesFrom ?? null,
         decidingStage: w.decidingStage ?? null,
         resultSource: w.source,
+        byElections: byElectionRows(since.get(`${id}/${w.ward}`), w.date, start),
         census: (gss && census[gss]?.figures) || {},
       });
     }
     for (const ward of value.newWards) {
       const gss = value.codes?.[ward] ?? null;
-      out.push({ council: id, councilName: names.get(id) ?? null, ward, name: ward, gss, seats: 0, lastVoted: null, boundariesChanged: true, turnout: null, electorate: null, elected: [], candidates: [], voting, votesFrom: null, decidingStage: null, resultSource: null, census: (gss && census[gss]?.figures) || {} });
+      out.push({ council: id, councilName: names.get(id) ?? null, ward, name: ward, gss, seats: 0, lastVoted: null, boundariesChanged: true, turnout: null, electorate: null, elected: [], candidates: [], voting, votesFrom: null, decidingStage: null, resultSource: null, byElections: byElectionRows(since.get(`${id}/${ward}`), null, start), census: (gss && census[gss]?.figures) || {} });
     }
   }
   return out;

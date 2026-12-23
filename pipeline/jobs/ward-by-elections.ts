@@ -1,0 +1,95 @@
+/**
+ * Every council by-election in the UK since May 2022, with its votes and winner. Every Election lists them and Democracy
+ * Club's open results export holds the results (CC BY), the same sources as `ward-results`. Kept in `pipeline_state` under
+ * "ward-by-elections" by polling day; src/data/wards.ts adds them to the ward they were held in.
+ *
+ * A past day's results are read once. Days in the last RECENT_DAYS are read again each time, because results are typed in
+ * over the following weeks. A day that can't be read keeps what is held and is tried again next time.
+ *
+ *   pnpm pipeline ward-by-elections [--force] [--all] [--dry]   (--all reads every day again; --dry stores nothing)
+ */
+import { REGISTER } from "../../data/curated/councils";
+import { fetchText } from "../lib/http";
+import { PartialFailure, type Job } from "../lib/job";
+import { exportUrl, parseByElectionsCsv, type WardResult } from "../sources/dc-results";
+import { readByElectionDays } from "../sources/every-election";
+import { slugOf } from "./ward-results";
+import type { ElectionDayState } from "./election-day";
+
+/** The day after the first ordinary results held (dc-results.ts). */
+export const BY_ELECTIONS_FROM = "2022-05-06";
+const RECENT_DAYS = 60;
+/** How often the nightly run looks again. */
+const READ_EVERY_DAYS = 2;
+
+export interface WardByElectionsState {
+  readAt: string;
+  /** By polling day: how many by-elections were listed, and those with a result. `council` is our id. */
+  days: Record<string, { listed: number; results: (WardResult & { council: string })[] }>;
+}
+
+/** The days to read: those not held, those recent enough to change, and with `all` every one. */
+export function daysToRead(listed: string[], held: WardByElectionsState["days"], today: string, all = false): string[] {
+  const recent = new Date(Date.parse(today) - RECENT_DAYS * 86_400_000).toISOString().slice(0, 10);
+  return listed.filter((d) => d >= BY_ELECTIONS_FROM && d <= today && (all || !held[d] || d >= recent)).sort();
+}
+
+export const wardByElectionsJob: Job = {
+  name: "ward-by-elections",
+  watches: [{ tags: ["reference"], sources: [{ table: "pipeline_state", where: "key = 'ward-by-elections'", expr: "(value - 'readAt')::text" }] }],
+  description: "Council by-elections across the UK since May 2022, from Democracy Club",
+  async run(ctx) {
+    const dry = ctx.args.dry === true;
+    const held = await ctx.getState<WardByElectionsState>("ward-by-elections");
+    if (!dry && ctx.args.force !== true && ctx.args.all !== true && held && Date.now() - Date.parse(held.readAt) < READ_EVERY_DAYS * 86_400_000) {
+      ctx.log(`read ${held.readAt}; next read after ${READ_EVERY_DAYS} days (--force to read now)`);
+      return;
+    }
+    // Our id for each council, by the name Democracy Club's ballots use.
+    const day = await ctx.getState<ElectionDayState>("election-day");
+    const ids = new Map(Object.entries(day?.councils ?? {}).map(([id, e]) => [slugOf(e.id), id]));
+    for (const c of REGISTER) if (!ids.has(c.id)) ids.set(c.id, c.id);
+
+    const today = new Date().toISOString().slice(0, 10);
+    const listed = new Map<string, string[]>();
+    for (let y = Number(BY_ELECTIONS_FROM.slice(0, 4)); y <= Number(today.slice(0, 4)); y += 1) {
+      const r = await readByElectionDays(y);
+      if (!r.ok) {
+        ctx.warn(`${y}: the list of by-elections could not be read (${r.error}); keeping what was held`);
+        return;
+      }
+      for (const [d, ballots] of r.data) listed.set(d, ballots);
+    }
+    const days = { ...held?.days };
+    const problems: string[] = [];
+    const unknown = new Set<string>();
+    for (const d of daysToRead([...listed.keys()], days, today, ctx.args.all === true)) {
+      const r = await fetchText(exportUrl(d), { fresh: true });
+      if (!r.ok) {
+        problems.push(`${d}: ${r.error}`);
+        continue;
+      }
+      const results: WardByElectionsState["days"][string]["results"] = [];
+      for (const [slug, wards] of parseByElectionsCsv(r.text)) {
+        const council = ids.get(slug);
+        if (!council) unknown.add(slug);
+        else for (const w of wards.values()) results.push({ council, ...w });
+      }
+      // Results are added to, not taken away: a much shorter reply is a fault at the source.
+      if (days[d] && results.length < days[d].results.length) {
+        problems.push(`${d}: ${results.length} results, fewer than the ${days[d].results.length} held`);
+        continue;
+      }
+      days[d] = { listed: listed.get(d)?.length ?? 0, results };
+      ctx.count("days read");
+    }
+    const all = Object.values(days);
+    const results = all.reduce((n, x) => n + x.results.length, 0);
+    ctx.count("by-elections listed", all.reduce((n, x) => n + x.listed, 0));
+    ctx.count("by-elections with a result", results);
+    if (unknown.size) ctx.log(`councils not in our register (abolished, or under another name): ${[...unknown].sort().join(", ")}`);
+    if (!results) throw new Error("no by-election results found: the source may have changed");
+    if (!dry) await ctx.setState("ward-by-elections", { readAt: new Date().toISOString(), days } satisfies WardByElectionsState);
+    if (problems.length) throw new PartialFailure(problems.join("; "));
+  },
+};

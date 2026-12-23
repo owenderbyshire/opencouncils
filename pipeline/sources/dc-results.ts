@@ -69,12 +69,18 @@ export function ballotParts(ballot: string): { council: string; ward: string } |
   return m ? { council: m[1], ward: m[2] } : null;
 }
 
-/** Every ordinary council ward contest in one export, by council slug, then ward. */
-export function parseResults(rows: CsvRecord[]): Map<string, Map<string, WardResult>> {
+/** "local.bolton.westhoughton-south.by.2026-12-10" → council "bolton", ward "westhoughton-south"; null for an ordinary contest or anything else. */
+export function byElectionParts(ballot: string): { council: string; ward: string } | null {
+  const m = /^local\.([^.]+)\.([^.]+)\.by\.(\d{4}-\d{2}-\d{2})$/.exec(ballot);
+  return m ? { council: m[1], ward: m[2] } : null;
+}
+
+/** Every ordinary council ward contest in one export, by council slug, then ward. With `partsOf`, the contests it names instead. */
+export function parseResults(rows: CsvRecord[], partsOf = ballotParts): Map<string, Map<string, WardResult>> {
   const out = new Map<string, Map<string, WardResult>>();
   for (const r of rows) {
     if (r.cancelled_poll === "t") continue;
-    const parts = ballotParts(r.ballot_paper_id ?? "");
+    const parts = partsOf(r.ballot_paper_id ?? "");
     if (!parts) continue;
     let wards = out.get(parts.council);
     if (!wards) out.set(parts.council, (wards = new Map()));
@@ -101,6 +107,16 @@ export function parseResults(rows: CsvRecord[]): Map<string, Map<string, WardRes
 }
 
 export const parseResultsCsv = (text: string) => parseResults(csvRecords(text));
+
+/** Every council by-election in one export that has a winner recorded, by council slug, then ward. */
+export function parseByElectionsCsv(text: string): Map<string, Map<string, WardResult>> {
+  const all = parseResults(csvRecords(text), byElectionParts);
+  for (const [council, wards] of all) {
+    for (const [ward, w] of wards) if (!w.candidates.some((c) => c.elected)) wards.delete(ward);
+    if (!wards.size) all.delete(council);
+  }
+  return all;
+}
 
 /**
  * Each ward's latest ordinary result before the coming election, for the
