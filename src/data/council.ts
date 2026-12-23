@@ -278,17 +278,6 @@ export async function getMeeting(councilId: string, id: number): Promise<Meeting
   };
 }
 
-/** A few recent meeting IDs, for generateStaticParams. */
-export async function recentMeetingIds(councilId: string, limit = 3): Promise<number[]> {
-  "use cache";
-  cacheLife("pipeline");
-  cacheTag("meetings");
-  const r = await rows<{ id: number }>(sql`
-    select id from meetings where council_id = ${councilId} order by date desc limit ${limit}
-  `);
-  return r.map((x) => x.id);
-}
-
 /* -------------------------------------------------------------------------- */
 /* Committees                                                                  */
 /* -------------------------------------------------------------------------- */
@@ -344,17 +333,6 @@ export async function getCommittee(councilId: string, id: number): Promise<Commi
     order by case x.role when 'chair' then 0 when 'vice-chair' then 1 when 'member' then 2 else 3 end, p.name
   `);
   return { ...c, members };
-}
-
-export async function busiestCommitteeIds(councilId: string, limit = 3): Promise<number[]> {
-  "use cache";
-  cacheLife("pipeline");
-  cacheTag("committees");
-  const r = await rows<{ id: number }>(sql`
-    select committee_id as id from meetings where council_id = ${councilId}
-    group by committee_id order by count(*) desc limit ${limit}
-  `);
-  return r.map((x) => x.id);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -587,16 +565,6 @@ async function mentionsOf(councilId: string, name: string, id: number): Promise<
   `);
 }
 
-export async function someCouncillorIds(councilId: string, limit = 3): Promise<number[]> {
-  "use cache";
-  cacheLife("pipeline");
-  cacheTag("councillors");
-  const r = await rows<{ id: number }>(sql`
-    select id from councillors where council_id = ${councilId} and current order by id limit ${limit}
-  `);
-  return r.map((x) => x.id);
-}
-
 export interface WardDetail {
   slug: string;
   nameEn: string;
@@ -620,14 +588,6 @@ export async function getWard(councilId: string, slug: string): Promise<WardDeta
     order by p.name
   `);
   return { ...w, councillors };
-}
-
-export async function someWardSlugs(councilId: string, limit = 3): Promise<string[]> {
-  "use cache";
-  cacheLife("pipeline");
-  cacheTag("councillors");
-  const r = await rows<{ slug: string }>(sql`select slug from wards where council_id = ${councilId} order by slug limit ${limit}`);
-  return r.map((x) => x.slug);
 }
 
 export async function councilFacts(councilId: string): Promise<{ councillors: number; wards: number }> {

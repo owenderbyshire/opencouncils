@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader, Section } from "@/components/page-header";
 import { BlockSkeleton } from "@/components/skeleton";
-import { getMeeting, recentMeetingIds, type MeetingDetail } from "@/data/council";
+import { getMeeting, type MeetingDetail } from "@/data/council";
 import { absUrl, href, type Locale } from "@/i18n/config";
 import { Rich } from "@/i18n/rich";
 import { summaryMismatches } from "@/lib/summary";
@@ -14,7 +14,7 @@ import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
-import { councilName, liveCouncil, LIVE_COUNCILS, type CouncilConfig } from "@/lib/councils";
+import { councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
 import { excerpt, pageMetadata } from "@/lib/metadata";
 import { meetingUrl } from "@/lib/official-urls";
 import { issuesForMeeting } from "@/data/issues";
@@ -23,7 +23,6 @@ import { issueMessages } from "@/i18n/messages/issues";
 import { FollowLinks } from "@/components/follow-links";
 import { TakePart } from "@/components/take-part";
 import { engageMessages } from "@/i18n/messages/engage";
-import { atLeastOne } from "@/lib/params";
 import { partyColour, partyName } from "@/lib/parties";
 import { tidyMinute, tidyTitle } from "@/lib/agenda";
 import { councilFrom, idFrom, isId } from "@/lib/route";
@@ -33,11 +32,8 @@ import { meetingLines } from "@/lib/meeting-picture";
 
 type Params = Promise<{ council: string; id: string }>;
 
-export async function generateStaticParams() {
-  const out = [];
-  for (const c of LIVE_COUNCILS) for (const id of await recentMeetingIds(c.id, 3)) out.push({ council: c.id, id: String(id) });
-  return atLeastOne(out, { council: LIVE_COUNCILS[0]?.id ?? "cardiff", id: "0" });
-}
+// No generateStaticParams: with it, every meeting page anyone opens is saved as its own copy, and Vercel
+// bills each save (AGENTS.md, Conventions). tests/page-copies.test.ts holds this line.
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/meetings/[id]">): Promise<Metadata> {
   const locale = await getLocale();
