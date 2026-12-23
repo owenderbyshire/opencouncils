@@ -41,6 +41,8 @@ jobs:
       DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
       DATABASE_URL: ${{ secrets.DATABASE_URL_DIRECT }}
       SITE_URL: ${{ vars.SITE_URL }}
+      # Certificates some council sites leave out (pipeline/lib/missing-certificates.ts).
+      NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/data/curated/certificates.pem
       REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
       EMAIL_TOKEN_SECRET: ${{ secrets.EMAIL_TOKEN_SECRET }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
