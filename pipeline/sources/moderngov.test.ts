@@ -166,6 +166,22 @@ describe("partyIdFor", () => {
     expect(partyIdFor("Scottish Labour")).toBe("lab");
   });
 
+  it("reads the names Open Council Data and councils really use", () => {
+    expect(partyIdFor("SDLP (Social Democratic & Labour Party)")).toBe("sdlp");
+    expect(partyIdFor("Labour & Co-operative")).toBe("lab");
+    expect(partyIdFor("(Reform UK)")).toBe("reform");
+    expect(partyIdFor("Reform")).toBe("reform");
+    expect(partyIdFor("Reform UK Wales Group")).toBe("reform");
+    expect(partyIdFor("(Green)")).toBe("green");
+    expect(partyIdFor("Lewisham Green Party Group")).toBe("green");
+    expect(partyIdFor("Wales Green Party")).toBe("green");
+  });
+
+  it("leaves local groups whose name only sounds like a party", () => {
+    expect(partyIdFor("Guildford Greenbelt Group")).toBeNull();
+    expect(partyIdFor("New Chartist Reform Group")).toBeNull();
+  });
+
   it("tells the Greens from Plaid Cymru", () => {
     expect(partyIdFor("Green Party / Plaid Werdd")).toBe("green");
     expect(partyIdFor("Wales Green Party / Plaid Werdd Cymru")).toBe("green");
