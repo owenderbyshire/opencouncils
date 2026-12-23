@@ -240,7 +240,7 @@ function draw(){
  const big=t&&t.speedBase>=10;
  if(big&&t.median!==null){$('sp').textContent=t.median+' days';$('sw').textContent=`Half of recent ${NM[p]} in ${N} were decided within this time. It counts from the day the council logged them, and rests on ${t.speedBase} applications.`}
  else if(big){$('sp').textContent='Over 13 weeks';$('sw').textContent=`More than half of recent ${NM[p]} in ${N} were still undecided when we last looked. This rests on ${t.speedBase} applications.`}
- else{$('sp').textContent=kind==='mj'?'13 weeks':'8 weeks';$('sw').textContent=`is the normal limit set in law. ${det?`We hold too few recent decisions of this kind in ${N} to give a typical time.`:`We have not read ${N}’s decisions, so we can’t give a typical time.`}`}
+ else{$('sp').textContent=kind==='mj'?'13 weeks':'8 weeks';$('sw').textContent=`is the normal limit set in law. ${det?`We hold too few recent decisions of this kind in ${N} with a date to give a typical time.`:`We have not read ${N}’s decisions, so we can’t give a typical time.`}`}
  const ss=[[s[0],'--yes','Within the normal limit'],[s[1],'--yes2','Within a longer deadline agreed with the applicant'],[s[2],'--no','Late']];$('sb').innerHTML=seg(ss);$('sk').innerHTML=key(ss);
  $('se').textContent=`The bar covers all ${n(all3)} of ${N}’s decisions in the year. ${r0(s[1]/all3*100)}% met a longer deadline that was agreed along the way, so be ready to be asked for more time.`;
  $('gh').textContent=home?`Step by step: a home project in ${N}`:`Step by step: ${pn.toLowerCase()} in ${N}`;

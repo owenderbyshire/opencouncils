@@ -53,7 +53,7 @@ export const planningReasonsJob: Job = {
         }
         const refused = await ctx.db.execute<{ reference: string; url: string }>(sql`
           select reference, url from planning_applications
-          where authority = ${id} and reference is not null and url like ${`${a.site}%`} and decision ~* 'refus' order by decided_date desc nulls last`);
+          where authority = ${id} and reference is not null and url like ${`${a.site}%`} and decision ~* '(refus|not lawful)' order by decided_date desc nulls last`);
         const todo = refused.filter((r) => ctx.args.again === true || !held[r.reference]?.reasons.length).slice(0, limit);
         const n = { refused: refused.length, read: 0, noNotice: 0, unread: 0 };
         let failures = 0;

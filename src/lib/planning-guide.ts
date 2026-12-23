@@ -50,7 +50,8 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons, read: string, t
   const rows = apps.map((a) => ({
     ...a,
     theme: planningTheme(a.description, a.reference, a.type),
-    status: planningStatus({ appState: a.state, decidedDate: a.decided, decision: a.decision }),
+    // "Not lawful" was once read as an approval, and records saved then still say so.
+    status: /not lawful/i.test(a.decision ?? "") ? ("refused" as const) : planningStatus({ appState: a.state, decidedDate: a.decided, decision: a.decision }),
     days: a.start && a.decided && a.decided >= a.start ? Math.round((Date.parse(a.decided) - Date.parse(a.start)) / DAY) : null,
     why: reasons[a.reference]?.reasons ?? [],
   }));
@@ -66,11 +67,14 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons, read: string, t
       .map((r) => (r.status === "waiting" ? Infinity : (r.days ?? NaN)))
       .filter((d) => !Number.isNaN(d))
       .sort((a, b) => a - b);
+    // Some registers leave out the day of many decisions. Those left would mislead, so no time is given.
+    const told = mine.filter((r) => r.status === "approved" || r.status === "refused");
+    if (told.filter((r) => r.days === null).length > told.length / 7) days.length = 0;
     const median = days.length ? days[Math.ceil(days.length / 2) - 1] : null;
     themes[t] = { received: mine.length, approved: count("approved"), refused: count("refused"), speedBase: days.length, median: median === null || median === Infinity ? null : median };
   }
 
-  const newest = rows.filter((r) => r.decided).sort((a, b) => b.decided!.localeCompare(a.decided!) || a.reference.localeCompare(b.reference));
+  const newest = rows.filter((r) => r.decided || r.status === "refused").sort((a, b) => (b.decided ?? "").localeCompare(a.decided ?? "") || a.reference.localeCompare(b.reference));
   const tidy = (t: string) => t.replace(/\s+/g, " ").trim();
   const show = (r: (typeof rows)[number]): Shown => ({
     t: r.theme,
