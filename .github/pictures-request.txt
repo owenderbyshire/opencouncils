@@ -1,6 +1,6 @@
-# Edinburgh's calendar before the change
+# Live pages after the page-copies fix
 https://www.opencouncils.com
+/woking/meetings/1241
+/woking/councillors
+/woking/committees/264
 /city-of-edinburgh/meetings
-/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
-/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
-/search?q=oldham+park
