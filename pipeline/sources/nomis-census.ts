@@ -10,8 +10,7 @@
  * other table about who people are rather than how they live. These pages
  * are read by campaigners and must never invite targeting by identity.
  *
- * Scotland's census is published separately (Scotland's Census) and is not
- * read yet; Scottish wards have no census figures here.
+ * Scotland's census is published separately: see scotland-census.ts.
  */
 import { fetchText } from "../lib/http";
 import { csvRecords } from "./statswales";

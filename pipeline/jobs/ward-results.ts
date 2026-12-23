@@ -7,10 +7,13 @@
  * same id since 2022 (new or renamed by a boundary review) is listed in
  * `newWards`, never matched by guesswork.
  *
+ * Scottish wards' first-preference votes come from a second open file
+ * (pipeline/sources/scottish-votes.ts), joined by candidate id.
+ *
  * Results since 2022 don't change, so a failed read keeps what is held. In the
  * nightly run it reads again only when the summary is a week old:
  *
- *   pnpm pipeline ward-results [--force] [--dir saved-exports] [--council cardiff]
+ *   pnpm pipeline ward-results [--force] [--dir saved-exports] [--council cardiff] [--dry]   (--dry reads and counts, and stores nothing)
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -20,7 +23,9 @@ import { argString } from "../lib/util";
 
 /** How often the nightly run reads the results again. */
 export const READ_EVERY_DAYS = 7;
-import { exportUrl, latestByWard, parseResultsCsv, RESULT_DAYS, type WardResult } from "../sources/dc-results";
+import { exportUrl, latestByWard, parseResultsCsv, RESULT_DAYS, withScottishVotes, type WardResult } from "../sources/dc-results";
+import { parseScottishVotes, SCOTTISH_VOTES_DAY, SCOTTISH_VOTES_URL, type ScottishWardVotes } from "../sources/scottish-votes";
+import { REGISTER } from "../../data/curated/councils";
 import { ELECTION_DAY } from "../../data/curated/elections";
 import { readDivisionSet, type DivisionSet } from "../sources/every-election";
 import type { ElectionDayState } from "./election-day";
@@ -81,7 +86,8 @@ export const wardResultsJob: Job = {
     }
     const only = argString(ctx.args, "council");
     const dir = argString(ctx.args, "dir");
-    const force = ctx.args.force === true;
+    const dry = ctx.args.dry === true;
+    const force = ctx.args.force === true || dry;
     const held = await ctx.getState<WardResultsSummary>("ward-results");
     if (!force && !only && !dir && held && Date.now() - Date.parse(held.readAt) < READ_EVERY_DAYS * 86_400_000) {
       ctx.log(`read ${held.readAt}; next read after ${READ_EVERY_DAYS} days (--force to read now)`);
@@ -114,6 +120,18 @@ export const wardResultsJob: Job = {
       days.push(parsed);
     }
 
+    // Scotland's vote counts. A failed read stops the run, so counts already held are never lost.
+    let scottish = new Map<string, ScottishWardVotes>();
+    if (!dir) {
+      const r = await fetchText(SCOTTISH_VOTES_URL, { fresh: true });
+      if (r.ok) scottish = parseScottishVotes(r.text);
+      if (scottish.size < 2000) {
+        ctx.warn(`Scottish vote counts: ${r.ok ? `only ${scottish.size} candidates` : r.error}; keeping what was held`);
+        return;
+      }
+    }
+    const nations = new Map(REGISTER.map((c) => [c.id, c.nation]));
+
     const latest = latestByWard(days, slugs);
     const readAt = new Date().toISOString();
     let wards = 0;
@@ -126,17 +144,27 @@ export const wardResultsJob: Job = {
         else ctx.warn(`${id}: ward boundaries could not be read (${r.error})`);
       }
       const c = councilResults(e.id, e.ballots, latest.get(slugOf(e.id)), readAt, set);
+      const nation = nations.get(id);
+      if (nation === "Scotland" || nation === "Northern Ireland") {
+        c.wards = c.wards.map((w) => ({ ...(w.date === SCOTTISH_VOTES_DAY ? withScottishVotes(w, scottish) : w), stv: true }));
+        if (nation === "Scotland") {
+          ctx.count("Scottish wards with votes", c.wards.filter((w) => w.votesFrom).length);
+          ctx.count("Scottish wards without votes", c.wards.filter((w) => !w.votesFrom).length);
+        }
+      }
       if (!c.wards.length) {
         ctx.warn(`${id}: no results found for ${e.id}`);
         ctx.count("councils without results");
         continue;
       }
-      await ctx.setState(`ward-results:${id}`, c);
+      if (!dry) await ctx.setState(`ward-results:${id}`, c);
+      else if (nation === "Scotland") for (const w of c.wards.filter((x) => !x.votesFrom)) ctx.log(`${id}: ${w.ward} has no votes; candidates ${w.candidates.map((x) => `${x.id} ${x.name}${scottish.has(x.id ?? "") ? "" : " (not in the file)"}`).join(", ")}`);
+      if (nation === "Scotland") ctx.count("Scottish wards with a deciding stage", c.wards.filter((w) => w.decidingStage).length);
       wards += c.wards.length;
       fresh += c.newWards.length;
       ctx.count("councils");
     }
-    if (!only) await ctx.setState("ward-results", { readAt, days: counts, councils: entries.length, wards, newWards: fresh } satisfies WardResultsSummary);
+    if (!only && !dry) await ctx.setState("ward-results", { readAt, days: counts, councils: entries.length, wards, newWards: fresh } satisfies WardResultsSummary);
     ctx.count("wards with a result", wards);
     ctx.count("wards new since their last result", fresh);
   },
