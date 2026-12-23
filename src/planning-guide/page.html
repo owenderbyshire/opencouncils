@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planning guide: what gets permission, and why applications are refused</title>
+<meta name="description" content="What gets planning permission in Ashford, Epping Forest and Reading, how long it takes, why applications are refused and what to do first.">
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:"IBM Plex Sans";src:url(/planning-guide/plex.woff2) format("woff2");font-weight:100 700;font-display:swap}
+@font-face{font-family:Newsreader;src:url(/planning-guide/newsreader.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12181e);--wash:light-dark(#f3f5f7,#1a222a);--ink:light-dark(#1c2630,#e8edf1);--ink2:light-dark(#475563,#b4bfc9);--rule:light-dark(#d5dce2,#34404b);--red:light-dark(#c8202f,#ff6b72);--yes:light-dark(#2a78d6,#4b97ec);--yes2:light-dark(#8fbcef,#2c5f98);--no:light-dark(#d55e00,#e8803a);--paper:light-dark(#e9eef2,#1f2a34)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.band>*{max-width:1180px;margin-inline:auto}
+.wash{background:var(--wash)}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px);margin:0 auto 12px}h2{font-size:clamp(26px,3.4vw,34px);margin:0 auto 10px}h3{font-size:21px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}.band>p{margin-inline:auto}.band>p>span{display:block;max-width:68ch}
+a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
+small,.note{font-size:14px;color:var(--ink2)}
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-bottom:26px}.who button{text-align:left;padding:14px 18px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font-family:inherit;font-size:16px;line-height:1.4;border-radius:4px;cursor:pointer}.who b{display:block;font:600 24px/1.2 Newsreader,Georgia,serif}.who button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:light-dark(#fff,#12181e)}
+.why{padding:14px 0;border-top:1px solid var(--rule)}.why .hb{padding:0 0 4px}.why .hb span{font-weight:600}.why p{margin:0;font-size:15px;color:var(--ink2)}
+blockquote{margin:8px 0;padding:0;max-width:78ch}blockquote:before{content:"The council’s reason: ";font-weight:600}
+.more{font-family:inherit;font-size:16px;font-weight:500;min-height:44px;padding:8px 18px;border:1.5px solid var(--ink);background:none;color:var(--ink);border-radius:4px;cursor:pointer;margin-top:14px}
+.cost{display:flex;flex-wrap:wrap;gap:16px 40px;margin:14px 0}.cost div b{display:block;font:600 34px/1.1 Newsreader,serif}
+.home .dev,.devel .hm{display:none!important}
+.draft{border:2px solid var(--red);padding:10px 14px;margin-bottom:22px;font-size:15px}
+fieldset{border:0;padding:0;margin:0 0 14px}legend,.f>span{font-weight:600;padding:0;margin-bottom:6px;display:block}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{font-family:inherit;font-size:16px;font-weight:500;line-height:1.2;min-height:44px;padding:8px 16px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px clamp(24px,4vw,56px)}
+.big{font:600 clamp(52px,8vw,84px)/1 Newsreader,Georgia,serif;margin:0 0 4px}
+.bar{display:flex;gap:2px;height:26px;margin:12px 0 10px}.bar i{display:block;border-radius:3px;min-width:2px}
+.key{list-style:none;margin:0 0 12px;padding:0}.key li{padding:3px 0 3px 22px;position:relative}.key li:before{content:"";position:absolute;left:0;top:10px;width:13px;height:13px;border-radius:3px;background:var(--c)}
+.rows{list-style:none;padding:0;margin:0}
+.hb{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 3em;gap:10px;align-items:center;padding:5px 0}.hb i{display:block;height:16px;background:var(--yes);border-radius:0 4px 4px 0}.hb b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;align-items:end}
+select,input[type=number],input[type=search]{font-family:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--ink2);border-radius:4px;background:var(--bg);color:var(--ink)}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px}.ck input{width:22px;height:22px;flex:none;accent-color:var(--red)}
+.ans{border-top:4px solid var(--red);padding-top:12px;margin-top:18px}.ans h3{font-size:26px}
+svg{display:block;width:100%;height:auto;background:var(--paper)}svg text{font:500 13px "IBM Plex Sans",sans-serif;fill:var(--ink)}
+ol.steps{padding:0;margin:0 auto;list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));column-gap:clamp(24px,4vw,56px)}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:18px 0;border-top:1px solid var(--rule)}
+ol.steps>li:before{content:counter(s);font:600 34px/1 Newsreader,serif;color:var(--red)}
+ol.steps ul,.plain{margin:0;padding-left:20px}li{overflow-wrap:break-word}
+.dec li{padding:14px 0;border-top:1px solid var(--rule)}.dec b{font-weight:600}.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
+.dot.r{border-radius:0}
+[hidden]{display:none!important}
+@media(max-width:560px){.hb{grid-template-columns:minmax(0,1fr) 3em}.hb i{grid-column:1/-1;order:3}ol.steps>li{grid-template-columns:28px minmax(0,1fr)}}
+</style></head><body class="home">
+<header class="band">
+<div class="draft"><strong>Planning guide, early version.</strong> It covers three councils in England. This is general information, not legal or professional advice, and the council’s own answer always comes first.</div>
+<div class="who" id="who"><button type="button" id="who-home"><b>My own home</b>An extension, a loft, a garden building</button><button type="button" id="who-devel"><b>A development</b>New homes, flats, a change of use</button></div>
+<h1 id="h1"></h1>
+<p><span id="intro"></span></p>
+<div class="two">
+<div><fieldset><legend>Council</legend><div class="pick" id="cs"></div></fieldset></div>
+<div><fieldset><legend>Project</legend><div class="pick" id="ps"></div></fieldset></div>
+</div></header>
+
+<main>
+<section class="band wash" aria-live="polite"><div class="two">
+<div><h2 id="oh"></h2><p class="big" id="op"></p><p id="ow"></p><div class="bar" id="ob"></div><ul class="key" id="ok"></ul><p id="oe"></p></div>
+<div><h2 id="sh"></h2><p class="big" id="sp"></p><p id="sw"></p><div class="bar" id="sb"></div><ul class="key" id="sk"></ul><p id="se"></p></div>
+</div><p class="note"><span>Council decisions from 1 October 2025 to 30 September 2026, from the Government’s planning statistics. They leave out applications that were withdrawn. Recent times come from the council’s own register, for applications received from 15 June 2026 and last read on <span id="rd"></span>.</span></p></section>
+
+<section class="band hm"><h2 id="yh"></h2><p id="yi"></p><div id="yb"></div></section>
+<section class="band dev"><h2>Why schemes are refused</h2><p id="vi"></p><div class="two"><div><h3>What the reasons are about</h3><div id="vb"></div></div><div><h3>Local plan policies cited most</h3><div id="vp"></div></div></div><p class="note" id="vn"></p></section>
+<section class="band wash dev"><h2>Search the refusals</h2><div class="form">
+<label class="f"><span>Type of application</span><select id="ft"></select></label>
+<label class="f"><span>Reason</span><select id="fk"></select></label>
+<label class="f"><span>Policy or word</span><input type="search" id="fq" placeholder="For example DM9 or noise"></label></div>
+<p id="fc" aria-live="polite" style="margin-top:16px"></p><ul class="rows dec" id="fl"></ul><button type="button" class="more" id="fm">Show more</button></section>
+<section class="band dev"><h2>What it will cost to apply</h2><p>For a full application to build new homes. National fees from 8 December 2026. They rise by 3.5% on 1 April 2027.</p>
+<div><label class="f" style="display:block;max-width:240px"><span>Number of new homes</span><input type="number" id="nh" min="1" max="5000" step="1" value="6"></label></div><div class="cost" id="nc" aria-live="polite"></div><p class="note"><span>Outline applications are charged by site area instead. Reports, legal agreements and any community infrastructure levy are extra.</span></p></section>
+<section class="band hm" id="check"><h2>Does your home project need permission?</h2>
+<p><span>Many small home projects are allowed without an application. These are called permitted development rights. Answer a few questions for a first idea. The rules are the same in all three councils unless local limits apply.</span></p>
+<div class="two"><div>
+<div class="form">
+<label class="f"><span>Your home</span><select id="home"><option value="d">Detached house</option><option value="s" selected>Semi-detached house</option><option value="t">Terraced house</option><option value="f">Flat or maisonette</option></select></label>
+<label class="f"><span>What you want to build</span><select id="what"><option value="r1">Rear extension, one storey</option><option value="r2">Rear extension, two storeys</option><option value="sd">Side extension, one storey</option><option value="lo">Loft extension or dormer</option><option value="ou">Garden building or garage</option></select></label>
+<label class="f" id="fdepth"><span>How far back it goes, in metres</span><input type="number" id="depth" min="0.5" max="15" step="0.1" value="4.5"></label>
+<label class="f" id="fback"><span>Gap left to the back boundary, in metres</span><input type="number" id="back" min="0" max="50" step="0.5" value="9"></label>
+<label class="f" id="fwidth"><span>Its width as a share of the original house (%)</span><input type="number" id="width" min="5" max="150" step="5" value="45"></label>
+<label class="f" id="fvol"><span>Roof space added, in cubic metres</span><input type="number" id="vol" min="1" max="200" step="1" value="35"></label>
+<label class="f" id="fheight"><span>Highest point, in metres</span><input type="number" id="height" min="1" max="12" step="0.1" value="3.5"></label>
+</div>
+<label class="ck" id="fnear"><input type="checkbox" id="near"><span>Part of it is within 2 metres of a boundary</span></label>
+<label class="ck" id="ffront"><input type="checkbox" id="front"><span>It is at the front, or faces a road at the front</span></label>
+<label class="ck"><input type="checkbox" id="cons"><span>In a conservation area or national landscape</span></label>
+<label class="ck"><input type="checkbox" id="list"><span>A listed building, or in its grounds</span></label>
+<label class="ck"><input type="checkbox" id="art"><span>The council has removed these rights, or I am not sure</span></label>
+<div class="ans" aria-live="polite"><h3 id="ah"></h3><p id="at"></p><ul class="plain" id="al"></ul></div>
+</div><div><svg id="dr" viewBox="0 0 520 380" role="img" aria-labelledby="drt"><title id="drt">Plan of the plot</title><g id="dg"></g></svg>
+<small>An example plot, seen from above. Rear and side extensions are drawn at the size you enter. The red line is the edge of the plot.</small>
+</div></div>
+<p class="note" style="margin-top:20px"><span>From the Government’s <a href="https://www.gov.uk/government/publications/permitted-development-rights-for-householders-technical-guidance/permitted-development-rights-for-householders-technical-guidance">technical guidance on home extensions</a> and the <a href="https://planningportal.co.uk/permission/common-projects/extensions">Planning Portal</a>. “Original house” means as first built, or as it stood on 1 July 1948, so earlier extensions count. This is a first check of the main limits. There are others.</span></p></section>
+
+<section class="band wash" id="guide"><h2 id="gh"></h2><p id="gi"></p><ol class="steps" id="gs"></ol></section>
+
+<section class="band"><div class="two"><div><h2 id="lh"></h2><div id="lb"></div></div>
+<div class="dev"><h2 id="th"></h2><p class="note">Applications received since 15 June 2026, sorted by the words in their description. A few will be in the wrong group.</p><ul class="rows" id="tb"></ul></div></div></section>
+
+<section class="band wash hm"><h2 id="dh"></h2><p><span>The newest refusals and approvals of this kind. It is not a sample to work out odds from. Home addresses are taken out, and we don’t link to the household’s record.</span></p><ul class="rows dec" id="dl"></ul></section>
+
+<section class="band"><h2>What this guide does not know yet</h2><ul class="plain" style="max-width:1180px">
+<li>The reasons for some refusals. We read them from each council’s decision notice, and could not read one for <span id="miss"></span> of the <span id="tot"></span> refusals here.</li>
+<li>How the council’s officer weighed each case. That sits in a longer report we have not read.</li>
+<li>Which decisions were later overturned on appeal.</li>
+<li>Whether your address is in a conservation area or has had its rights removed. The council’s map will say.</li>
+<li>Anything outside England. Scotland, Wales and Northern Ireland have their own rules.</li></ul>
+<h3 style="margin-top:22px">People’s details</h3><p>Councils have to publish planning applications and decision notices. We read them to show what gets refused and why, which we think helps people apply well. We don’t keep decision notices or show applicants’ names. We take addresses out of the council’s words, and leave out any record that mentions someone’s health, family, faith or background. A computer does this, so tell us if it has missed something. If a record here is about you and you want it taken off, write to <a href="mailto:{{contact}}?subject=Planning%20guide">{{contact}}</a>. DC Group publishes this guide and is responsible for the details in it. You can also complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner</a>.</p>
+<h3 style="margin-top:22px">Sources</h3><ul class="plain" id="src" style="max-width:1180px"></ul></section>
+</main>
+<script>{
+const D=/*DATA*/null;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),L=(u,t)=>`<a href="${esc(u)}">${t}</a>`;
+const C={ashford:'Ashford','epping-forest':'Epping Forest',reading:'Reading'};
+// granted, refused: Government planning statistics (PS2), year to 30 September 2026
+const PS={ashford:{hh:[401,23],nh:[93,35],mj:[16,2],cu:[31,4],time:[401,499,58]},
+'epping-forest':{hh:[553,166],nh:[107,91],mj:[8,7],cu:[18,13],time:[740,441,50]},
+reading:{hh:[282,24],nh:[51,26],mj:[5,4],cu:[37,12],time:[264,309,112]},
+eng:{hh:[130280,13404],nh:[24050,8054],mj:[3533,655],cu:[12185,3890]}};
+const P={extension:['Extension','hh','home extensions and alterations'],loft:['Loft or dormer','hh','home extensions and alterations'],outbuilding:['Garden building or garage','hh','home extensions and alterations'],'new-homes':['One to nine homes','nh','schemes of one to nine homes'],major:['Ten homes or more','mj','schemes of ten homes or more'],'change-of-use':['Change of use','cu','changes of use']};
+const NM={extension:'extensions',loft:'loft and dormer projects',outbuilding:'garden building and garage projects','new-homes':'new home projects','change-of-use':'changes of use'};
+const TN={extension:'Home extensions',conditions:'Sign-off of conditions',trees:'Work to protected trees',certificate:'Proof that work is lawful',amendment:'Changes to an approval',outbuilding:'Garden buildings and garages','new-homes':'New homes',loft:'Lofts and dormers',listed:'Listed buildings','change-of-use':'Changes of use',adverts:'Signs and adverts',access:'Drives, fences and gates','windows-doors':'Windows, doors and cladding',energy:'Solar, heat pumps, charging',flats:'Flats','shared-house':'Shared houses','phone-mast':'Phone masts',other:'Everything else'};
+const G={ashford:{
+ val:`Ashford checks an application in three to five working days. If something is missing you have three months to send it. If you don’t, the council keeps 10% of the fee. Its five most common faults are missing documents, basic errors, the wrong fee, plans that don’t match each other and no red line around the site. ${L('https://www.ashford.gov.uk/planning-and-development/planning-applications/make-an-application/validation','See how to avoid them')}.`,
+ pre:{hh:`Ashford charges £195 for written advice on a home project, or £365 with a meeting. It aims to answer within a month. It is not offering this for listed homes at the moment.`,dev:`For one to four homes Ashford charges £574 for written advice, or £861 with a meeting. For five to nine it is £971 or £1,386. It aims to answer within eight weeks.`,mj:`Ashford charges £1,985 for written advice on 10 to 49 homes, or £3,307.50 with a meeting, and aims to answer within two months.`,u:'https://ashford.gov.uk/planning-and-development/planning-applications/pre-application-advice/pre-application-fees-and-process'},
+ des:`Policy HOU8 of the local plan sets four tests for a home extension: the home is in lawful use, neighbours are not harmed, the size and materials suit the house, and the character of the area is not harmed.`,
+ plan:`<p><strong>In force:</strong> Local Plan 2030, adopted in February 2019.</p><p><strong>On the way:</strong> Ashford Local Plan 2044. You can comment on its proposed content from 27 January to 10 March 2027. The council aims to adopt it in March 2029.</p><p>${L('https://www.ashford.gov.uk/planning-and-development/our-planning-policies/emerging-local-plan-and-design-code/local-plan-timetable-and-how-to-get-involved/','Ashford’s timetable and how to take part')}</p>`},
+'epping-forest':{
+ val:`Epping Forest aims to check an application within five working days. If something is missing you have three months to send it. ${L('https://www.eppingforestdc.gov.uk/planning-and-building/planning-application-validation-requirements','See its 2026 checklist')}.`,
+ pre:{hh:`Epping Forest charges £250 an hour, including VAT. It aims to answer within six weeks, but says it can take up to ten.`,dev:`Epping Forest charges £250 an hour, including VAT. It aims to answer within six weeks, but says it can take up to ten.`,mj:`Epping Forest charges £250 an hour, including VAT. Large schemes usually agree their own timetable with the council.`,u:'https://www.eppingforestdc.gov.uk/planning-and-building/apply-for-pre-application-advice'},
+ des:`The local plan has policies on design quality (DM9) and on the Green Belt (DM4). The council also publishes sustainability guidance for home projects.`,
+ chg:`Get it right first time. The council says it will not generally accept changes to a live application unless it asked for them. ${L('https://www.eppingforestdc.gov.uk/planning-and-building/development-management-service-charter','Service charter')}.`,
+ maj:`Since 15 June 2026 you can choose to send a large application straight to the national Planning Inspectorate. The Government gave developers this choice because of how many of the council’s large decisions were overturned on appeal. ${L('https://www.gov.uk/government/publications/epping-forest-district-council-notice-of-designation','Government notice')}.`,
+ plan:`<p><strong>In force:</strong> Local Plan 2011 to 2033, adopted on 6 March 2023.</p><p><strong>On the way:</strong> we have not found dates for a new plan. The council’s timetable was last set in 2025.</p><p>${L('https://www.eppingforestdc.gov.uk/planning-and-building/planning-policy/local-development-scheme/','Epping Forest’s plan timetable')}</p>`},
+reading:{
+ val:`Check the council’s list of required documents before you send anything. An application only starts its clock once it is complete.`,
+ pre:{hh:`Reading charges £224.40 for advice on a home project, including VAT, and aims to answer within eight weeks.`,dev:`Reading’s charge depends on the size of the scheme. Its fee page has the current table.`,mj:`Reading’s charge for a large scheme starts at £4,800, plus an amount for each home.`,u:'https://www.reading.gov.uk/planning-and-building-control/planning-applications/before-making-a-planning-application/pre-application-planning-advice/pre-application-planning-fees'},
+ des:`Reading has a ${L('https://images.reading.gov.uk/2019/12/Design-Guide-to-House-Extensions-SPD-adopted-March-2021.pdf','design guide to house extensions')}. It uses a 45 degree line from the neighbour’s window for two storeys and 60 degrees for one. A two-storey rear extension deeper than 4 metres needs a good reason. It asks for 20 metres between facing backs, a side extension set back from the front, matching materials and dormers that sit within the roof.`,
+ loc:`In parts of the town, changing a home to a small shared house needs an application. The council plans to widen this from 1 December 2027 and is taking comments until 26 January 2027. ${L('https://www.reading.gov.uk/planning-and-building-control/article-4-directions','Where local limits apply')}.`,
+ plan:`<p><strong>In force:</strong> Reading Borough Local Plan, adopted on 4 November 2019.</p><p><strong>On the way:</strong> a partial update. An independent inspector found it sound on 2 December 2026. The council expects to adopt it in early 2027, so check which version applies on the day you apply.</p><p>${L('https://www.reading.gov.uk/planning-and-building-control/planning-policy/local-plan/local-plan-examination','Reading’s plan examination')}</p>`}};
+const FEES='https://assets.publishing.service.gov.uk/media/6af1a985bdaa07fdf9470e18/Planning_fees_national_increases_from_8_December_2026.pdf';
+let c='ashford',p='extension',a='home',shown=6;
+const HOME=['extension','loft','outbuilding'],DEV=['new-homes','major','change-of-use'];
+const K={character:['Look and size','Keep it smaller than the house, set it back from the front and match the materials.'],neighbours:['Effect on neighbours','Check light and privacy from next door’s windows before you settle on a size, and show it on the plans.'],greenBelt:['Green Belt','An extension must stay in proportion to the original house. Everything added since 1948 counts, so add it all up first.'],heritage:['Historic buildings and areas','Ask the council for advice before you pay for drawings. You will need a statement that says how the work affects the building or area.'],information:['Not enough information','Send every report the council’s checklist asks for with the application.'],nature:['Trees and wildlife','If there are trees near the work, get a tree survey first.'],traffic:['Parking and roads','Show the parking spaces and turning room that will be left.'],water:['Flooding and drainage','Check the flood map, and say where rainwater will go.'],living:['Living space and gardens','Leave enough garden and light for whoever lives there.'],location:['Wrong place to build','The council did not accept building of this kind in this place.'],rules:['Outside the permitted development rules','It did not fit the rules for building without full permission. A side extension can be no more than half the width of the original house.'],change:['Too big a change to an approval','A change this large needs a new application.'],contributions:['No legal agreement or affordable homes','The council wanted a signed agreement, for example to pay towards affordable homes.']};
+const PT={ashford:{SP1:'Strategic objectives',SP2:'Approach to housing delivery',SP6:'High quality design',SP7:'Separation of settlements',HOU1:'Affordable housing',HOU3a:'New homes within settlements',HOU5:'New homes in the countryside',HOU7:'Replacement homes in the countryside',HOU8:'Residential extensions',HOU9:'Standalone annexes',HOU10:'Building on gardens',HOU12:'Space standards',HOU15:'Private outdoor space',ENV1:'Biodiversity',ENV3a:'Landscape character and design',ENV3b:'Landscape in the AONBs',ENV5:'Rural features',ENV6:'Flood risk',ENV8:'Water quality and supply',ENV9:'Sustainable drainage',ENV13:'Heritage',ENV14:'Conservation areas',TRA3a:'Parking for homes',TRA7:'Road network',EMP5:'New employment premises in the countryside'},
+'epping-forest':{DM1:'Habitats and biodiversity',DM2:'Epping Forest and Lee Valley habitats',DM3:'Landscape character',DM4:'Green Belt',DM5:'Green and blue infrastructure',DM7:'Historic environment',DM9:'High quality design',DM10:'Housing design and quality',DM12:'Basements',DM13:'Advertisements',DM14:'Shopfronts',DM15:'Flood risk',DM16:'Sustainable drainage',DM21:'Pollution and land contamination',DM22:'Air quality',SP5:'Green Belt and local green space',SP6:'Natural environment',H1:'Housing mix',T1:'Sustainable transport'},
+reading:{CC7:'Design and the public realm',CC8:'Safeguarding amenity',CC5:'Waste storage',CR2:'Design in central Reading',CR6:'Living in central Reading',EN1:'Historic environment',EN3:'Conservation areas',EN4:'Locally important heritage',EN6:'New building in a historic context',EN14:'Trees, hedges and woodland',EN15:'Air quality',EN16:'Pollution and water',EN17:'Noise',EN18:'Flooding and drainage',H3:'Affordable housing',H5:'Standards for new housing',H8:'Residential conversions',H9:'House extensions',H10:'Outdoor space',OU4:'Advertisements',OU5:'Shopfronts',TR3:'Access and highways',TR5:'Parking'}};
+const tally=(l,f)=>{const m={};for(const x of l)for(const k of new Set(f(x)))m[k]=(m[k]||0)+1;return Object.entries(m).sort((x,y)=>y[1]-x[1]||(x[0]<y[0]?-1:1))};
+const hb=(t,v,mx)=>`<div class="hb"><span>${esc(t)}</span><i style="width:${v/mx*100}%"></i><b>${v}</b></div>`;
+const mon=m=>new Date(m+'-15T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),when=q=>(q.on?' on '+day(q.on):q.month?' in '+mon(q.month):'')+(q.w?', '+esc(q.w):'');
+const rec=q=>`<li><b><span class="dot r" style="background:var(--no)"></span>Refused</b>${when(q)}<br>${esc(q.d)}${q.r.map(x=>`<blockquote>${esc(x)}</blockquote>`).join('')}${q.u?L(q.u,'Council record '+esc(q.ref)):''}</li>`;
+const pct=([a,b])=>a/(a+b)*100,r0=x=>Math.round(x),n=x=>x.toLocaleString('en-GB'),day=s=>new Date(s+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+const seg=a=>{const t=a.reduce((s,x)=>s+x[0],0);return a.map(x=>`<i style="flex:${x[0]/t} 1 0;background:var(${x[1]})" title="${esc(x[2])}: ${n(x[0])}"></i>`).join('')};
+const key=a=>a.map(x=>`<li style="--c:var(${x[1]})">${esc(x[2])}: ${n(x[0])}</li>`).join('');
+const pick=(id,o,cur,fn)=>{$(id).innerHTML=Object.entries(o).map(([k,v])=>`<button type="button" id="${id}-${k}" aria-pressed="${k===cur}">${esc(Array.isArray(v)?v[0]:v)}</button>`).join('');for(const b of $(id).children)b.onclick=()=>{fn(b.id.slice(id.length+1));draw();$(b.id).focus()}};
+function draw(){
+ document.body.className=a;for(const k of['home','devel'])$('who-'+k).setAttribute('aria-pressed',k===a);
+ const H=a==='home';$('h1').textContent=H?'Can I build it, and will the council say yes?':'What gets built here, and what gets refused';
+ $('intro').textContent=H?'Pick your council and your project. You will see what usually happens, what goes wrong and what to do first.':'Pick a council and a type of scheme. You will see approval rates, timing, the policies behind each refusal and the plan ahead.';
+ pick('cs',C,c,k=>{c=k;shown=6});pick('ps',Object.fromEntries((H?HOME:DEV).map(k=>[k,P[k]])),p,k=>p=k);
+ const N=C[c],[pn,kind,words]=P[p],o=PS[c][kind],e=PS.eng[kind],t=D[c].themes[p],home=kind==='hh',g=G[c];
+ $('oh').textContent='What gets approved';$('op').textContent=r0(pct(o))+'%';
+ $('ow').textContent=`of ${N}’s decisions on ${words} were approvals.`+(o[0]+o[1]<30?` That is only ${o[0]+o[1]} decisions, so treat it with care.`:'');
+ const os=[[o[0],'--yes','Approved'],[o[1],'--no','Refused']];$('ob').innerHTML=seg(os);$('ok').innerHTML=key(os);
+ $('oe').textContent=`Across England it was ${r0(pct(e))}%.`+(home?' The official count puts all home projects together.':'')+(t&&t.approved+t.refused>=10?` Among ${NM[p]} received since June, ${N} has approved ${t.approved} and refused ${t.refused}.`:'');
+ const s=PS[c].time,tot=s[0]+s[1]+s[2];
+ $('sh').textContent='How long it takes';
+ const big=t&&t.speedBase>=10;
+ if(big&&t.median!==null){$('sp').textContent=t.median+' days';$('sw').textContent=`Half of recent ${NM[p]} in ${N} were decided within this time. It counts from the day the council logged them, and rests on ${t.speedBase} applications.`}
+ else if(big){$('sp').textContent='Over 13 weeks';$('sw').textContent=`More than half of recent ${NM[p]} in ${N} were still undecided when we last looked. This rests on ${t.speedBase} applications.`}
+ else{$('sp').textContent=kind==='mj'?'13 weeks':'8 weeks';$('sw').textContent=`is the normal limit set in law. We hold too few recent decisions of this kind in ${N} to give a typical time.`}
+ const ss=[[s[0],'--yes','Within the normal limit'],[s[1],'--yes2','Within a longer deadline agreed with the applicant'],[s[2],'--no','Late']];$('sb').innerHTML=seg(ss);$('sk').innerHTML=key(ss);
+ $('se').textContent=`The bar covers all ${n(tot)} of ${N}’s decisions in the year. ${r0(s[1]/tot*100)}% met a longer deadline that was agreed along the way, so be ready to be asked for more time.`;
+ $('gh').textContent=home?`Step by step: a home project in ${N}`:`Step by step: ${pn.toLowerCase()} in ${N}`;
+ $('gi').textContent=home?'For a homeowner. Most people use an agent or architect for the drawings, but you can apply yourself.':'For a developer, builder or landowner.';
+ const fee={hh:p==='outbuilding'?'£285 for a building in your garden, or £575 if you are also changing the house':`£575 for changes to one house. A larger rear extension that only needs a neighbour check is £310`,nh:`£752 for each home`,mj:`£818 for each home up to 49, then £236 for each one after that`,cu:`£700 for each home where a building becomes one to nine homes. Other changes of use are charged differently`}[kind];
+ const st=[];
+ st.push(home?['Check if you need permission',`Use the ${L('#check','permission check')} above. If you don’t need permission, a lawful development certificate proves it, which helps when you sell. It costs half the normal fee.`]:['Test the idea against the local plan',`The local plan decides what can go where. National policy changed on 17 August 2026: a local policy that clearly conflicts with it now counts for very little, so check both. ${L('https://www.gov.uk/guidance/national-planning-policy-framework-annex-a-implementation','How the two fit together')}.`]);
+ st.push(['See what the council looks for',home?g.des:(c==='reading'?g.loc:c==='epping-forest'?'The local plan has policies on design quality (DM9) and on the Green Belt (DM4). Much of the district is Green Belt, where new building is tightly limited.':'Look for the site in the plan’s maps first. Land already set aside for homes, or inside a town or village boundary, is the simpler start.')]);
+ st.push(['Ask before you apply',`${g.pre[home?'hh':kind==='mj'?'mj':'dev']} The advice does not bind the council. ${L(g.pre.u,'Fees and how to ask')}.`+(home?' Talk to your neighbours early too. The council will ask for their views.':'')]);
+ st.push(['Pay the right fee',`From 8 December 2026 the national fee is ${fee}. ${L(FEES,'Government fee table')}.`]);
+ st.push(['Send everything at once',g.val+(g.chg?' '+g.chg:'')+' If you made your application on or after 1 April 2026, most appeals will not take new evidence later, so include all of it now.'+(home?'':` Sites up to 0.2 hectares with no priority habitat do not have to show a 10% gain for nature. ${L('https://www.legislation.gov.uk/uksi/2026/790','The rule')}.`)]);
+ st.push(['Wait for the decision',(kind==='mj'?`The normal limit is 13 weeks. ${g.maj||'Councillors may decide a large scheme at a public meeting, if it raises significant issues.'}`:`The normal limit is 8 weeks. Since 31 October 2026 a planning officer decides ${home?'every home application':kind==='nh'?'small housing schemes':'many smaller applications'}, not councillors at a meeting. Comments still count, but they need to be about planning. ${L('https://www.legislation.gov.uk/uksi/2026/854','The rule')}.`)]);
+ st.push(['If the answer is no',`Read the reasons and ask the officer what would change the answer. A new, better application is often the simplest route. ${home?`You can appeal within 12 weeks. For home appeals decided in September 2026, half took 12 weeks or less. ${L('https://www.gov.uk/appeal-householder-planning-decision/how-long-you-have-to-appeal','How to appeal')}.`:`You usually have six months to appeal. For written appeals decided in September 2026, half took 18 weeks or less. ${L('https://www.gov.uk/guidance/appeals-average-timescales-for-arranging-inquiries-and-hearings','Appeal times')}.`}`]);
+ $('gs').innerHTML=st.map(([h,b])=>`<li><div><h3>${h}</h3><p>${b}</p></div></li>`).join('');
+ const hs=D[c].homes,os2=D[c].others,all=x=>x.read===x.refused?'all of them':x.read;
+ $('rd').textContent=day(D[c].read);
+ $('yh').textContent=`Why home projects are refused in ${N}`;$('yi').innerHTML=`<span>${hs.refused} home projects received since 15 June have been refused. We could read the reasons for ${all(hs)}. A project is often refused for more than one reason, so these can add up to more than ${hs.read}.${hs.read<20?' That is a small number, so treat it as a guide.':''}</span>`;
+ $('yb').innerHTML=hs.kinds.slice(0,5).map(([k,v])=>`<div class="why">${hb(K[k][0],v,hs.read)}<p>${K[k][1]}</p></div>`).join('');
+ $('vi').innerHTML=`<span>${os2.refused} applications other than home projects and tree work have been refused, of those received since 15 June. We could read the reasons for ${all(os2)}. One refusal can give several.</span>`;
+ $('vb').innerHTML=os2.kinds.slice(0,8).map(([k,v])=>hb(K[k][0],v,os2.read)).join('');$('vp').innerHTML=os2.policies.filter(([k])=>PT[c][k]).slice(0,8).map(([k,v])=>hb(`${k} ${PT[c][k]}`,v,os2.read)).join('');
+ $('vn').textContent=`Bars are out of ${os2.read} refusals. We sort reasons by the words the council used, so a few will be in the wrong group. These bars cover every type of application, including listed building work, adverts and sign-off of conditions.`;
+ $('miss').textContent=hs.refused-hs.read+os2.refused-os2.read;$('tot').textContent=hs.refused+os2.refused;
+ const rf=D[c].refusals,sel=(i,o,l)=>{const was=$(i).value;$(i).innerHTML=`<option value="">${l}</option>`+o.map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join('');$(i).value=o.some(([k])=>k===was)?was:''};
+ sel('ft',tally(rf,q=>[q.t]).map(([k,v])=>[k,`${TN[k]} (${v})`]),'All types');sel('fk',tally(rf,q=>q.k).map(([k,v])=>[k,`${K[k][0]} (${v})`]),'Any reason');lib();
+ $('lh').textContent=`${N}’s local plan`;$('lb').innerHTML='<p>A local plan says where building can go and what it should be like. Decisions start from it.</p>'+g.plan+(c==='reading'&&home?`<p>${g.loc}</p>`:'');
+ $('th').textContent=`What people apply for in ${N}`;
+ const ts=Object.entries(D[c].themes).filter(([k])=>k!=='other').map(([k,v])=>[k,v.received]).sort((a,b)=>b[1]-a[1]).slice(0,10),mx=ts[0][1];
+ $('tb').innerHTML=ts.map(([k,v])=>`<li class="hb"><span>${TN[k]}</span><i style="width:${v/mx*100}%" title="${TN[k]}: ${v}"></i><b>${v}</b></li>`).join('')+`<li class="note" style="padding-top:8px">The ten largest groups, out of ${n(D[c].total)} applications.</li>`;
+ const x=D[c].approvals.filter(q=>q.t===p),bad=D[c].homeRefusals.filter(q=>q.t===p);$('dh').textContent=`Recent decisions in ${N}: ${NM[p]||'large housing schemes'}`;
+ $('dl').innerHTML=bad.map(rec).join('')+x.map(q=>`<li><b><span class="dot" style="background:var(--yes)"></span>Approved</b>${when(q)}, after ${q.days} days<br>${esc(q.d)}</li>`).join('')+(bad.length+x.length?'':'<li>We hold no recent decisions of this kind yet.</li>');
+}
+function lib(){const t=$('ft').value,k=$('fk').value,w=$('fq').value.trim().toLowerCase(),l=D[c].refusals.filter(q=>(!t||q.t===t)&&(!k||q.k.includes(k))&&(!w||[q.d,q.ref,q.w,...q.r].join(' ').toLowerCase().includes(w)));
+ $('fc').textContent=`${l.length} of ${D[c].refusals.length} refusals in ${C[c]}, newest first. Work on an existing home or a listed building is counted above but not listed.`;$('fl').innerHTML=l.slice(0,shown).map(rec).join('');$('fm').hidden=l.length<=shown}
+for(const i of['ft','fk','fq'])$(i).addEventListener('input',()=>{shown=6;lib()});$('fm').onclick=()=>{shown+=10;lib()};
+function cost(){const h=Math.floor(+$('nh').value);if(!(h>=1)){$('nc').textContent='Enter a number of homes.';return}
+ const f=h<10?h*752:h<50?h*818:Math.min(49*818+(h-49)*236,513512),m=h>=10;$('nc').innerHTML=`<div><b>£${n(f)}</b>application fee</div><div><b>${m?13:8} weeks</b>normal limit for a decision</div><div><b>${m?'Major':'Minor'}</b>how the application is classed</div>`}
+$('nh').addEventListener('input',cost);
+for(const k of['home','devel'])$('who-'+k).onclick=()=>{if(a!==k){a=k;p=(k==='home'?HOME:DEV)[0];shown=6;draw()}};
+$('src').innerHTML=[['https://assets.publishing.service.gov.uk/media/6ab280b6a9c3d267bcccecfb/PS2_data_-_last_four_quarters_open_data_table__202606_.csv','Government planning application statistics, PS2 open data, year to September 2026'],['https://www.gov.uk/guidance/determining-a-planning-application','Government guidance on decision times'],[FEES,'Planning fees from 8 December 2026'],['https://www.legislation.gov.uk/uksi/2026/854','Who decides applications, in force 31 October 2026'],['https://www.ashford.gov.uk/planning-and-development/planning-applications/make-an-application/validation','Ashford Borough Council planning pages'],['https://www.eppingforestdc.gov.uk/planning-and-building','Epping Forest District Council planning pages'],['https://www.reading.gov.uk/planning-and-building-control/planning-policy','Reading Borough Council planning pages']].map(([u,t])=>`<li>${L(u,t)}</li>`).join('')+'<li>Each council’s public planning register, and the decision notices on it</li>';
+const ids=['home','what','depth','back','width','vol','height','near','front','cons','list','art'];
+function check(){
+ const v=i=>$(i).value,k=i=>$(i).checked,num=i=>parseFloat(v(i)),w=v('what'),h=v('home'),det=h==='d',show={depth:'r1r2',back:'r2',width:'sd',vol:'lo',height:'r1sdou',near:'r1sdou',front:'r1r2sdloou'};
+ for(const i in show)$('f'+i).hidden=!show[i].includes(w);
+ const need=[],tip=[];let notice=false,lim=0;const cons=k('cons');
+ if(h==='f')need.push('These rights are for houses. Flats and maisonettes need permission.');
+ if(k('art'))need.push('Where the council has removed these rights, you need permission. Ask it to confirm.');
+ if(k('front')&&w!=='sd')need.push(w==='lo'?'A roof extension facing the road at the front needs permission.':'Building in front of the house needs permission.');
+ if(k('front')&&w==='sd')need.push('A side extension that comes forward of the house, or faces a road, needs permission.');
+ const bad=[['depth','r1r2'],['back','r2'],['width','sd'],['vol','lo'],['height','r1sdou']].some(([i,s])=>s.includes(w)&&!(num(i)>=0));
+ if(w==='r1'){lim=det?4:3;const m=det?8:6;
+  if(num('depth')>m)need.push(`It goes back more than ${m} metres.`);
+  else if(num('depth')>lim){if(cons)need.push(`In a protected area the limit is ${lim} metres.`);else notice=true}
+  if(num('height')>4)need.push('It is higher than 4 metres.');
+  if(k('near'))tip.push('Within 2 metres of a boundary, the eaves can be no higher than 3 metres.')}
+ if(w==='r2'){lim=3;if(num('depth')>3)need.push('It goes back more than 3 metres.');if(num('back')<7)need.push('It leaves less than 7 metres to the back boundary.');if(cons)need.push('In a protected area a two-storey extension needs permission.');tip.push('Upper side windows must be obscured glass and fixed shut below 1.7 metres.','The roof slope should match the house as far as possible.')}
+ if(w==='sd'){if(num('width')>50)need.push('It is wider than half the original house.');if(num('height')>4)need.push('It is higher than 4 metres.');if(cons)need.push('In a protected area a side extension needs permission.');if(k('near'))tip.push('Within 2 metres of a boundary, the eaves can be no higher than 3 metres.')}
+ if(w==='lo'){lim=h==='t'?40:50;if(num('vol')>lim)need.push(`It adds more than ${lim} cubic metres.`);if(cons)need.push('In a protected area a roof extension needs permission.');tip.push('Earlier roof extensions count towards the limit.','It can’t be higher than the existing roof, and can’t have a balcony.')}
+ if(w==='ou'){if(k('near')&&num('height')>2.5)need.push('Within 2 metres of a boundary it can be no higher than 2.5 metres.');else if(num('height')>4)need.push('It is higher than 4 metres.');else if(num('height')>3)tip.push('Over 3 metres high is only allowed with a roof that slopes two ways. That can go up to 4 metres.');if(k('list'))need.push('In the grounds of a listed building it needs permission.');if(cons)tip.push('In a protected area, a building at the side of the house needs permission.');tip.push('The eaves can be no higher than 2.5 metres, and it must have one storey.','It can’t be a separate home.')}
+ if(w!=='lo')tip.push('All extensions and garden buildings together can cover no more than half the land around the original house.');
+ if(k('list')&&w!=='ou')tip.unshift('A listed building usually needs listed building consent as well. Speak to the council before any work.');
+ if(w!=='ou')tip.push('Materials should look similar to the house.');
+ tip.push('Building regulations and any shared wall rules are separate. You may need them even when you don’t need permission.');
+ const [t,b,l]=bad?['Fill in the sizes','Enter a number in each box to see an answer.',[]]:need.length?['You will probably need permission','You would make a householder application, or a full application for a flat.',need]:notice?['You need a neighbour check first',`It is over ${lim} metres, so you must tell the council before you start. It asks your neighbours and answers within 42 days. The fee is £310.`,tip]:k('list')?['Speak to the council first','The size is within the main limits, but the building is protected.',tip]:['You probably don’t need permission','It is within the main limits. A lawful development certificate from the council would confirm it.',tip];
+ $('ah').textContent=t;$('at').textContent=b;$('al').innerHTML=l.map(x=>`<li>${esc(x)}</li>`).join('');
+ // plan: 14 px to a metre, garden at the top
+ const m=14,hx=200,hy=235,hw=112,hd=98,col=bad?'--ink2':need.length?'--no':'--yes',R=(x,y,a,b2,f,s='')=>`<rect x="${x}" y="${y}" width="${a}" height="${b2}" fill="${f}" ${s}/>`;
+ const px=det||h==='f'?160:h==='s'?200:200,pw=det||h==='f'?192:h==='s'?160:112;let o='';
+ const nb='fill-opacity=".35" stroke="var(--ink2)"';
+ if(h==='s'||h==='t')o+=R(hx-hw,hy,hw,hd,'var(--ink2)',nb);if(h==='t')o+=R(hx+hw,hy,hw,hd,'var(--ink2)',nb);
+ o+=R(px,28,pw,330,'var(--bg)','stroke="var(--red)" stroke-width="3"');
+ o+=R(hx,hy,hw,hd,'var(--ink2)')+`<text x="${hx+hw/2}" y="${hy+hd/2+5}" text-anchor="middle" style="fill:var(--bg)">Your home</text>`;
+ const lx=px+pw+12,lab=(y,s)=>`<text x="${lx}" y="${y}">${s}</text>`;
+ if(w==='r1'||w==='r2'){const d=Math.min(num('depth')||0,13.5)*m;o+=R(hx+4,hy-d,hw-8,d,`var(${col})`)+`<path d="M${px-10} ${hy-lim*m}H${px+pw+8}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-width="1.5"/>`+lab(hy-lim*m+4,`${lim} m limit`)+(d>24?`<text x="${hx+hw/2}" y="${hy-d/2+5}" text-anchor="middle" style="fill:#fff;font-weight:600">${num('depth')||0} m</text>`:'')}
+ if(w==='sd'){const a=Math.min((num('width')||0)/100*hw,150);o+=R(hx+hw,hy+8,a,hd-8,`var(${col})`)+`<path d="M${hx+hw*1.5} ${hy-14}V${hy+hd+14}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${hx+hw*1.5}" y="${hy-20}" text-anchor="middle">Half the width</text>`}
+ if(w==='lo'){const a=Math.sqrt(Math.min(num('vol')||0,90)/90)*(hw-10);o+=`<path d="M${hx} ${hy+hd/2}H${hx+hw}" stroke="var(--bg)" stroke-width="2"/>`+R(hx+(hw-a)/2,hy+6,a,hd/2-10,`var(${col})`)+`<text x="${hx+hw/2}" y="${hy-10}" text-anchor="middle">Roof seen from above</text>`}
+ if(w==='ou'){const y=k('front')?328:k('near')?36:78,b=k('front')?24:44;o+=R(k('near')?px+8:px+pw/2-31,y,62,b,`var(${col})`)+lab(y+18,'Garden building')}
+ o+=`<text x="${px+8}" y="${w==='ou'&&!k('front')?160:48}">Back garden</text><text x="${px+pw/2}" y="374" text-anchor="middle">Road</text>`;
+ $('dg').innerHTML=o;$('drt').textContent=`Plan of an example plot with the project drawn on it. ${t}.`;
+}
+for(const i of ids)$(i).addEventListener('input',check);
+draw();check();cost();
+}</script>
+</body></html>

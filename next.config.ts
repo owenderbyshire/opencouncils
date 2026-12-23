@@ -41,8 +41,8 @@ export const SEARCH_BOTS =
   /[\w-]+-Google|Google-[\w-]+|Googlebot|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i;
 
 const nextConfig: NextConfig = {
-  // Share-picture fonts, read from disk by src/lib/og/card.tsx.
-  outputFileTracingIncludes: { "/**": ["./assets/og/*.ttf"] },
+  // Share-picture fonts, read from disk by src/lib/og/card.tsx, and the planning guide's page.
+  outputFileTracingIncludes: { "/**": ["./assets/og/*.ttf"], "/planning-guide": ["./src/planning-guide/page.html"] },
   cacheComponents: true,
   htmlLimitedBots: SEARCH_BOTS,
   // Data the pipeline writes. Pages refresh when the pipeline revalidates the
