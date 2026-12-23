@@ -1,0 +1,84 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { CURRENT_COUNCILS } from "@data/curated/councils";
+import { ELECTED_MAYORS } from "@data/curated/elected-mayors";
+import { councilConfig } from "@/lib/councils";
+import { councillorsUrl } from "@/lib/official-urls";
+import { cabinetParties, partyBalance, type HeldSeats, type OwnLine, type PartyBalance } from "@/lib/party-balance";
+import { partyName } from "@/lib/parties";
+import { SITE } from "@/lib/site";
+import { allCabinets } from "./cabinets";
+import { rows, sql } from "./db";
+import type { ApiList } from "./open-data";
+import { listCompositions } from "./outside";
+
+/**
+ * Who holds each council now: its seats by party, its elected mayor's party, and the parties on its Cabinet
+ * (src/lib/party-balance.ts has the rules). The council's own list of councillors where it can be trusted, and
+ * otherwise Open Council Data UK's count from shortly after May's elections. Councils are never ranked.
+ */
+export const PARTY_BALANCE_LICENCE =
+  "Where source is \"council\": the council's own list of councillors, Open Government Licence v3.0. Where it is \"open-council-data\", and every yearly count: Open Council Data UK (opencouncildata.co.uk), CC BY-SA 4.0 (credit it and share on the same terms).";
+
+export interface PartyBalanceRow extends PartyBalance {
+  council: string;
+  councilName: string;
+  nation: string;
+  gss: string | null;
+  /** The parties of the councillors on its Cabinet, from the council's own list. Null where it has none, or the list can't be read as the Cabinet alone. */
+  cabinet: HeldSeats[] | null;
+  /** The council's leader, where its own records name one person as that. */
+  leader: { name: string; party: string; partyId: string | null } | null;
+  /** The council's own pages, or Open Council Data UK's. */
+  sourceUrl: string | null;
+  cabinetUrl: string | null;
+  page: string;
+}
+
+export async function partyBalanceRows(): Promise<PartyBalanceRow[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("councillors", "committees", "meetings", "reference");
+  const [own, yearly, cabinets] = await Promise.all([
+    rows<OwnLine & { councilId: string; readOn: string }>(sql`
+      select council_id as "councilId", ward_slug as ward, nullif(trim(party_label), '') as label, party_id as "partyId", count(*)::int as seats,
+        (max(updated_at) at time zone 'Europe/London')::date::text as "readOn"
+      from councillors where current and name !~* '\\mvacan(t|cy|cies)\\M' group by 1, 2, 3, 4`),
+    listCompositions(),
+    allCabinets(),
+  ]);
+  const out: PartyBalanceRow[] = [];
+  for (const c of CURRENT_COUNCILS) {
+    const lines = own.filter((o) => o.councilId === c.id);
+    const balance = partyBalance({
+      council: { id: c.id, mayor: ELECTED_MAYORS.has(c.id) },
+      own: lines.map(({ ward, label, partyId, seats }) => ({ ward, label, partyId, seats })),
+      ownReadOn: lines.map((o) => o.readOn).sort().at(-1) ?? null,
+      yearly: yearly.find((y) => y.councilId === c.id) ?? null,
+    });
+    if (!balance) continue;
+    const council = councilConfig(c.id);
+    // A council whose own list is not used has no Cabinet taken from it either.
+    const cabinet = balance.source === "council" ? cabinets.find((x) => x.councilId === c.id) : undefined;
+    const parties = cabinetParties((cabinet?.members ?? []).map((m) => ({ label: m.partyLabel, partyId: m.partyId })));
+    const leader = cabinet?.leaderKnown ? cabinet.members.find((m) => m.role === "leader") : undefined;
+    out.push({
+      council: c.id,
+      councilName: c.name,
+      nation: c.nation,
+      gss: c.gss,
+      ...balance,
+      cabinet: parties,
+      leader: leader ? { name: leader.name, party: partyName("en", leader.partyId, leader.partyLabel), partyId: leader.partyId } : null,
+      sourceUrl: balance.source === "council" ? (council ? councillorsUrl(council) : null) : "https://opencouncildata.co.uk",
+      cabinetUrl: parties || leader ? (cabinet?.officialUrl ?? null) : null,
+      page: `${SITE.url}/${council?.active ? c.id : `councils/${c.id}`}`,
+    });
+  }
+  return out;
+}
+
+export async function apiPartyBalance(council: string | null, page: number, size: number): Promise<ApiList> {
+  const all = (await partyBalanceRows()).filter((r) => !council || r.council === council);
+  return { total: all.length, page, pageSize: size, rows: all.slice((page - 1) * size, page * size) as unknown as ApiList["rows"] };
+}
