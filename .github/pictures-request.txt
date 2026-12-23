@@ -1,25 +1,3 @@
-# Welsh ombudsman figures, live
+# An English council after the Welsh change
 https://www.opencouncils.com
-/anglesey
-/gwynedd
-/conwy
-/denbighshire
-/flintshire
-/wrexham
-/ceredigion
-/pembrokeshire
-/carmarthenshire
-/swansea
-/neath-port-talbot
-/bridgend
-/vale-of-glamorgan
-/cardiff
-/rhondda-cynon-taf
-/caerphilly
-/blaenau-gwent
-/torfaen
-/monmouthshire
-/newport
-/powys
-/merthyr-tydfil
-/hillingdon
+/ashford
