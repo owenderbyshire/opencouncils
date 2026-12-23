@@ -1,0 +1,6 @@
+200 https://www.edau.uk/ -> edau_uk__home-desktop.jpg (8993px)
+200 https://www.edau.uk/ -> edau_uk__home-phone.jpg (9000px)
+200 https://www.edau.uk/topics -> edau_uk__topics-desktop.jpg (2742px)
+200 https://www.edau.uk/topics -> edau_uk__topics-phone.jpg (4961px)
+200 https://www.edau.uk/commitments -> edau_uk__commitments-desktop.jpg (2576px)
+200 https://www.edau.uk/commitments -> edau_uk__commitments-phone.jpg (3965px)
