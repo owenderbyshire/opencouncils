@@ -1,46 +1,41 @@
 /**
- * Finds planning application references in the text of committee papers. Councils write the same reference in more
- * than one way ("24/01234/FUL", "24 / 01234 / FUL", "P-2024-01234"), so both sides are compared by letters and digits alone.
+ * Finds planning application references in committee papers. The same reference is written in more than one way
+ * ("PA/2026/0739", "PA.2026.0739", "PA20260739"), so both sides are compared by letters and digits alone.
  */
 
 /** A reference as letters and digits only, or null where it is too short, or has too few digits, to be told from other text. */
 export function refKey(reference: string): string | null {
   const key = reference.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  return key.length >= 6 && (key.match(/\d/g)?.length ?? 0) >= 4 ? key : null;
+  return key.length >= 6 && (key.match(/\d/g)?.length ?? 0) >= 5 ? key : null;
 }
 
-/** The pattern of a reference: "24/01234/FUL" is "9/9/A". Used to see how each council writes its own. */
-export function refShape(reference: string): string {
-  return reference.toUpperCase().trim().replace(/\d+/g, "9").replace(/[A-Z]+/g, "A").replace(/\s+/g, " ");
-}
+const SEP = "\\s?[/\\-_.\\s]\\s?";
+const PATTERNS = [
+  // PA/2026/0739, HGY/2026/2421, PLA-2026-000312, PA20260739
+  `(?<![A-Z])([A-Z]{2,4}\\d?)(?:${SEP})?(20\\d\\d)(?:${SEP})?(\\d{4,6})(?!\\d)`,
+  // EPF/0052/26
+  `(?<![A-Z])(EPF)${SEP}(\\d{4})${SEP}(\\d\\d)(?!\\d)`,
+  // APP/25/00162, PL/26/0573, PL260783
+  `(?<![A-Z])(APP|PL)(?:${SEP})?(\\d\\d)(?:${SEP})?(\\d{4,5})(?!\\d)`,
+  // 145243/FO/2026
+  `(?<!\\d)(\\d{5,6})${SEP}([A-Z]{2,4})${SEP}(20\\d\\d)(?!\\d)`,
+  // 25/00405/FUL, 21/01933/AS, 26/0952/FH/CON
+  `(?<![\\dA-Z/])(\\d\\d)[/\\-_](\\d{4,5})[/\\-_]([A-Z]{2,4}(?:/[A-Z]{2,5}\\d*)?)(?![A-Z])`,
+  // 26/0177
+  `(?<![\\dA-Z/.])(\\d\\d)/(\\d{4,5})(?![\\d/])`,
+].map((p) => new RegExp(p, "g"));
 
-const TOKEN = /[A-Z0-9]+(?:\s?[/\-_.]\s?[A-Z0-9]+)+|[A-Z]{1,5}\d{5,}|\d{5,}[A-Z]{1,5}/g;
-const DATE = /^(\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}|\d{4}[/\-.]\d{1,2}[/\-.]\d{1,2}|\d{4}[/\-]\d{2,4})$/;
-
-/** Everything in a text that is written like a reference: joined parts with at least five digits, dates left out. */
-export function refTokens(text: string): string[] {
-  const out = new Set<string>();
-  for (const m of text.toUpperCase().matchAll(TOKEN)) {
-    const t = m[0].replace(/\s+/g, "");
-    if (DATE.test(t) || (t.match(/\d/g)?.length ?? 0) < 5) continue;
-    out.add(t);
-  }
-  return [...out];
-}
-
-/** The held references a text names, given held references by key. A run of joined parts also matches on its leading parts. */
-export function namedRefs<T>(text: string, held: ReadonlyMap<string, T>): T[] {
-  const out = new Set<T>();
-  for (const token of refTokens(text)) {
-    const parts = token.split(/[/\-_.]/);
-    for (let from = 0; from < parts.length; from++)
-      for (let to = parts.length; to > from; to--) {
-        const hit = held.get(parts.slice(from, to).join(""));
-        if (hit !== undefined) {
-          out.add(hit);
-          break;
-        }
-      }
-  }
-  return [...out];
+/** Every application reference a text names, its parts joined with "/". */
+export function refsIn(text: string): string[] {
+  let rest = text.toUpperCase();
+  const out: string[] = [];
+  for (const p of PATTERNS)
+    rest = rest.replace(p, (whole, ...groups) => {
+      const parts = groups.slice(0, 3).filter((g): g is string => typeof g === "string");
+      // "07/2026" is a month, not a reference.
+      if (parts.length === 2 && Number(parts[0]) <= 12 && /^20\d\d$/.test(parts[1])) return whole;
+      out.push(parts.join("/"));
+      return " ; ";
+    });
+  return [...new Set(out)];
 }

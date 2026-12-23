@@ -22,7 +22,7 @@ import { sql } from "drizzle-orm";
 import { locate } from "./idox";
 import { saveApplications } from "./planning";
 
-interface ArcusAuthority {
+export interface ArcusAuthority {
   /** The council's id. */
   id: string;
   country: "wales" | "england";
@@ -94,7 +94,7 @@ export async function arcusPermission(a: ArcusAuthority): Promise<Permission> {
 const DAY = 86_400_000;
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-async function aura(a: ArcusAuthority, ctx: AuraContext, actions: Parameters<typeof auraBody>[2]): Promise<AuraReply | string> {
+export async function aura(a: ArcusAuthority, ctx: AuraContext, actions: Parameters<typeof auraBody>[2]): Promise<AuraReply | string> {
   const pageUri = `${new URL(a.site).pathname.replace(/\/$/, "")}/s/`;
   const r = await fetchText(`${a.site}/s/sfsites/aura?r=1`, {
     fresh: true,
@@ -112,7 +112,7 @@ async function aura(a: ArcusAuthority, ctx: AuraContext, actions: Parameters<typ
 }
 
 /** Every record matching `where`, a page of 200 at a time. */
-async function query(a: ArcusAuthority, ctx: AuraContext, fields: string[], where: string, problems: string[]): Promise<ArcusRecord[]> {
+export async function query(a: ArcusAuthority, ctx: AuraContext, fields: string[], where: string, problems: string[]): Promise<ArcusRecord[]> {
   const out: ArcusRecord[] = [];
   let after: string | null = null;
   for (let page = 0; page < 50; page++) {
