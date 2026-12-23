@@ -13,6 +13,7 @@ import { PLANNING_AUTHORITIES } from "../../data/curated/planning-authorities";
 import { planningApplications } from "../../src/db/schema";
 import { fetchJson } from "../lib/http";
 import type { Job, JobContext } from "../lib/job";
+import { linkToCommittees } from "../lib/planning-links";
 import { PartialFailure } from "../lib/job";
 import { argNumber, argString } from "../lib/util";
 import {
@@ -197,23 +198,7 @@ export const planningJob: Job = {
     await ctx.setState("planning", state);
 
     // Link applications to the planning committee items that name their reference.
-    const linked = await ctx.db.execute<{ n: number }>(sql`
-      with hits as (
-        select distinct on (p.id) p.id, i.council_id, i.meeting_id, i.id as item_id
-        from planning_applications p
-        join agenda_items i on i.council_id = p.authority
-        join meetings m on m.council_id = i.council_id and m.id = i.meeting_id
-        join committees c on c.council_id = m.council_id and c.id = m.committee_id and c.kind = 'planning'
-        where p.reference is not null and length(p.reference) >= 6 and p.agenda_item_id is null
-          and m.date >= coalesce(p.start_date, '2000-01-01')
-          and strpos(upper(i.title || ' ' || coalesce(left(i.agenda_text, 4000), '')), upper(p.reference)) > 0
-        order by p.id, m.date desc
-      )
-      update planning_applications p set council_id = h.council_id, meeting_id = h.meeting_id, agenda_item_id = h.item_id
-      from hits h where p.id = h.id
-      returning 1 as n
-    `);
-    ctx.count("linkedToCommittee", [...linked].length);
+    ctx.count("linkedToCommittee", await linkToCommittees(ctx));
     await ctx.setState("probe:planit-problems", {
       at: new Date().toISOString(),
       problems,
