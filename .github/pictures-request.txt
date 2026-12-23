@@ -1,9 +1,5 @@
-# Atlas, just after it opened (Owen: look at real pictures of the live page, at desktop and phone width)
-https://atlas.edau.uk
-/
-/commitments/wales
-/commitments/scotland
-/commitments/wales/1-2-4
+# The links to Atlas on Edau UK's own address, just merged
+https://www.edau.uk
+/topic/health
+/topics
 /commitments/wales/3-9-3
-/commitments/northern-ireland/1-3
-/ -> /commitments/subject/

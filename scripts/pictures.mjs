@@ -11,7 +11,7 @@ import path from "node:path";
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_FROM || "playwright");
 
-const ALLOWED = [/^(www\.)?opencouncils\.com$/, /^(www\.)?opencouncil\.wales$/, /^(www\.)?open(westminster|holyrood|stormont)\.com$/, /^(opencouncils|localrecord)-[a-z0-9-]+\.vercel\.app$/, /^atlas\.edau\.uk$/, /^localhost(:\d+)?$/];
+const ALLOWED = [/^(www\.)?opencouncils\.com$/, /^(www\.)?opencouncil\.wales$/, /^(www\.)?open(westminster|holyrood|stormont)\.com$/, /^(opencouncils|localrecord)-[a-z0-9-]+\.vercel\.app$/, /^(atlas|www)\.edau\.uk$/, /^localhost(:\d+)?$/];
 const [requestFile, outDir] = process.argv.slice(2);
 const lines = readFileSync(requestFile, "utf8").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
 mkdirSync(outDir, { recursive: true });
