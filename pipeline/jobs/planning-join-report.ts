@@ -28,6 +28,8 @@ type App = {
 type Item = { id: number; meeting: number; date: string; kind: string; committee: string; title: string; agenda: string | null; minutes: string | null; docs: string | null; members: number; decisions: number };
 type Pair = { item: Item; app: App; from: "held" | "register" };
 
+/** Committees that decide applications. Some councils call theirs development control, which committeeKind files under "other". */
+const DECIDES = "planning|development (control|management)";
 const COMMITTEE_LEVEL = /committee|panel/i;
 const mask = (s: string | null, n: number) =>
   (s ?? "").replace(/\s+/g, " ").replace(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/gi, "").replace(/(?<![/\-\d])\b\d{1,3}[a-z]?\b(?![/\-]\d)/gi, "#").slice(0, n);
@@ -60,7 +62,7 @@ export const planningJoinReportJob: Job = {
     const from = argString(ctx.args, "from") ?? "2026-06-15";
     for (const a of ARCUS_AUTHORITIES.filter((x) => x.country === "england" && (!only || x.id === only))) {
       const id = a.id;
-      const { apps, items, wards } = await ctx.db.transaction(
+      const { apps, items, wards, sittings } = await ctx.db.transaction(
         async (tx) => ({
           apps: [...(await tx.execute<App>(sql`
             select reference, address, description, start_date::text as start, decided_date::text as decided, decision, decided_by as level, ward
@@ -76,6 +78,10 @@ export const planningJoinReportJob: Job = {
           wards: [...(await tx.execute<{ name: string; n: number }>(sql`
             select w.name_en as name, (select count(*)::int from councillors p where p.council_id = w.council_id and p.ward_slug = w.slug and p.current) as n
             from wards w where w.council_id = ${id}`))],
+          sittings: [...(await tx.execute<{ date: string; items: number; minuted: boolean }>(sql`
+            select m.date::text as date, (select count(*)::int from agenda_items i where i.council_id = m.council_id and i.meeting_id = m.id) as items, m.minutes_published as minuted
+            from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
+            where m.council_id = ${id} and m.date >= ${from} and m.date <= current_date and not m.cancelled and c.name_en ~* ${DECIDES} order by 1`))],
         }),
         { accessMode: "read only" },
       );
@@ -84,8 +90,9 @@ export const planningJoinReportJob: Job = {
       for (const x of apps) held.set(refKey(x.reference) ?? x.reference, x);
 
       // An application's own item names it in the title. Lists, late papers and site visits name it elsewhere.
-      const inTitle = items.map((i) => ({ item: i, refs: refsIn(i.title) })).filter((x) => x.refs.length);
-      const elsewhere = items.map((i) => ({ item: i, refs: refsIn(`${i.agenda ?? ""} ; ${i.docs ?? ""}`) })).filter((x) => x.refs.length && !refsIn(x.item.title).length);
+      const deciding = items.filter((i) => new RegExp(DECIDES, "i").test(i.committee));
+      const inTitle = deciding.map((i) => ({ item: i, refs: refsIn(i.title) })).filter((x) => x.refs.length);
+      const elsewhere = deciding.map((i) => ({ item: i, refs: refsIn(`${i.agenda ?? ""} ; ${i.docs ?? ""}`) })).filter((x) => x.refs.length && !refsIn(x.item.title).length);
       const committees = new Map<string, number>();
       for (const x of inTitle) committees.set(`${x.item.committee} (${x.item.kind})`, (committees.get(`${x.item.committee} (${x.item.kind})`) ?? 0) + 1);
       const missing = [...new Set(inTitle.flatMap((x) => x.refs).filter((r) => !held.has(refKey(r) ?? "")))];
@@ -126,6 +133,10 @@ export const planningJoinReportJob: Job = {
 
       ctx.log(`${id}: RESULT ${JSON.stringify({ applications: apps.length, itemsNamingOne: inTitle.length, itemsHeld, itemsEither, references: new Set(inTitle.flatMap((x) => x.refs)).size, missing: missing.length, onRegister: looked === null ? "not asked" : register.size, elsewhere: elsewhere.length, elseHeld: elseHeld.length })}`);
       ctx.log(`${id}: MONTHS [items, held, held or on register] ${JSON.stringify(Object.fromEntries([...months].sort()))} | ${[...committees].map(([k, v]) => `${k}: ${v}`).join("; ")}`);
+      ctx.log(`${id}: MEETINGS ${sittings.length}, with an agenda held ${sittings.filter((x) => x.items).length}, minuted ${sittings.filter((x) => x.minuted).length}: ${sittings.map((x) => `${x.date} ${x.items}`).join(", ")}`);
+      ctx.log(`${id}: ELSEWHERE ${elsewhere.map((x) => `${x.item.date} "${mask(x.item.title, 60)}" ${x.refs.slice(0, 3).join(" ")}`).join("; ")}`);
+      ctx.log(`${id}: UNIQUE ${new Set(pairs.map((p) => p.app.reference)).size} applications joined, ${new Set(pairs.filter((p) => p.from === "held").map((p) => p.app.reference)).size} held`);
+      ctx.log(`${id}: LONG ${items.filter((i) => i.id === 19845).map((i) => mask(i.title, 900)).join("")}`);
       ctx.log(`${id}: NOT FOUND ${missing.filter((r) => !register.has(refKey(r) ?? "")).join(", ")}`);
       const past = pairs.filter((p) => p.item.date < "2026-12-15");
       ctx.log(`${id}: JOINED ${JSON.stringify({ pairs: pairs.length, ward: pairs.filter((p) => wardOk(p.app.ward)).length, members: pairs.filter((p) => p.item.members > 0).length, past: past.length, minuted: past.filter((p) => p.item.minutes).length, minuteOutcome: past.filter((p) => p.item.minutes && outcome(p.item.minutes) !== "none").length, decisionRecord: past.filter((p) => p.item.decisions).length })}`);

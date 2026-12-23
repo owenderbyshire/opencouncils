@@ -15,7 +15,7 @@ describe("planning references in committee papers", () => {
     expect(refsIn("PLA-2026-000312 and 21/01933/AS")).toEqual(["PLA/2026/000312", "21/01933/AS"]);
   });
   it("leaves dates, plans and other numbers alone", () => {
-    expect(refsIn("Minutes of 07/2026, 31.10.2026-30.11.2026, 09092026, 260610_TMSC, NO.27372_08_020_01, 2026-2027")).toEqual([]);
+    expect(refsIn("Minutes of 07/2026, 31.10.2026-30.11.2026, 09092026, 260610_TMSC, Corporate Plan 2026-2031, budget for 2026/2027 and 2027/2032, NO.27372_08_020_01, 2026-2027")).toEqual([]);
   });
   it("compares by letters and digits", () => {
     expect(refKey("PLA-2026-000312")).toBe(refKey("PLA/2026/000312"));

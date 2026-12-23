@@ -11,8 +11,8 @@ export function refKey(reference: string): string | null {
 
 const SEP = "\\s?[/\\-_.\\s]\\s?";
 const PATTERNS = [
-  // PA/2026/0739, HGY/2026/2421, PLA-2026-000312, PA20260739
-  `(?<![A-Z])([A-Z]{2,4}\\d?)(?:${SEP})?(20\\d\\d)(?:${SEP})?(\\d{4,6})(?!\\d)`,
+  // "Corporate Plan 2026-2031" is a span of years, so ordinary words are left out. PA/2026/0739, HGY/2026/2421, PLA-2026-000312, PA20260739
+  `(?<![A-Z])(?!PLAN|AND|THE|FOR|FROM)([A-Z]{2,4}\\d?)(?:${SEP})?(20\\d\\d)(?:${SEP})?(\\d{4,6})(?!\\d)`,
   // EPF/0052/26
   `(?<![A-Z])(EPF)${SEP}(\\d{4})${SEP}(\\d\\d)(?!\\d)`,
   // APP/25/00162, PL/26/0573, PL260783
