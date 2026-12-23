@@ -1,135 +1,196 @@
 /**
- * Planning applications for councils whose own registers we can't read, from UK PlanIt, for the planning guide. Its
+ * Planning applications for the planning guide from UK PlanIt, for the councils whose own registers we don't read. Its
  * robots file closes the addresses we need, but its owner has said we may use them within the FAQ's guidelines (Owen,
  * 23 December 2026): in the evening, a minute or more apart, an address to write to in the User-Agent, and no more than
  * 300 requests a day. opencouncil.wales spends about 200 of those, so this job spends 90 at most.
  *
- *   pnpm pipeline planning-planit --council leeds,highland [--budget 90]
+ *   pnpm pipeline planning-planit                      an evening's reading, in the order `evening` gives
+ *   pnpm pipeline planning-planit --council leeds,fife [--budget 30]    those councils, read right through
  *   pnpm pipeline planning-planit --compare reading    checks PlanIt against a register we read ourselves; saves nothing
- *   pnpm pipeline planning-planit --report             asks PlanIt nothing: how many of each month's applications have an outcome
+ *   pnpm pipeline planning-planit --report             asks PlanIt nothing; lists which councils are fit for the guide
  *
- * Works through each council a month at a time, and carries on the next evening from where it stopped.
+ * A council cut short by the end of the evening carries on the next one from where it stopped.
  */
 import { sql } from "drizzle-orm";
+import { REGISTER } from "../../data/curated/councils";
+import { GUIDE_COUNCILS, GUIDE_FROM, OLD, type GuideMore } from "../../src/lib/planning-guide";
+import { planningStatus } from "../../src/lib/planning-status";
+import { councilMatcher } from "../lib/council-names";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
-import { councilMatcher } from "../lib/council-names";
+import { listReady, PLANNING_WATCHES } from "../lib/planning-ready";
 import { argNumber, argString } from "../lib/util";
-import { GUIDE_FROM } from "../../src/lib/planning-guide";
-import { planningStatus, planningStatusSql } from "../../src/lib/planning-status";
-import { mayRead, months, PLANIT, receivedUrl, toApplication, UK, UK_PAGE, type Application, type PlanitArea } from "../sources/planit";
+import { changedUrl, evening, mayRead, PLANIT, receivedUrl, stretches, toApplication, UK, UK_PAGE, type Application, type PlanitArea, type Reading } from "../sources/planit";
 import { saveApplications } from "./planning";
 
 const APART = 65_000;
 const DAILY = 90;
+/** Records in any hour. PlanIt stopped us after about 4,800 on 22 December 2026 and 5,800 on the 23rd. */
+const HOURLY = 4_000;
+const HOUR = 3_600_000;
+const DAY = 86_400_000;
 
-type State = {
+export type PlanitState = Reading & {
   /** Requests made on the latest day. */
   day: string;
   used: number;
+  /** Records received, with the time in milliseconds, to keep any hour under HOURLY. */
+  received?: [number, number][];
   /** Our council id to PlanIt's name for the area. */
   areas: Record<string, string>;
-  /** Months read in full so far, by council, in the round under way. */
+  /** First day of each stretch read so far, for a council cut short. */
   done: Record<string, string[]>;
-  /** When each council was last read right through. */
-  read: Record<string, string>;
+  /** Of a council's older applications, how many were still undecided when PlanIt went back to the register, in the 45 days before we read it. */
+  checked?: Record<string, number>;
 };
+
+type Pages = {
+  apps: Application[];
+  /** When PlanIt last went back to each application on the council's register, by PlanIt's name for it. */
+  scraped: Map<string, string>;
+};
+
+/** Councils to read from PlanIt: Scotland's first, because nothing else covers them, then the most people. */
+const COUNCILS = REGISTER.filter(
+  (c) => c.current && c.nation !== "Wales" && !["county", "combined"].includes(c.kind) && !(GUIDE_COUNCILS as readonly string[]).includes(c.id)
+    // Its register's terms need Owen's agreement.
+    && c.id !== "west-northamptonshire",
+)
+  .sort((a, b) => Number(b.nation === "Scotland") - Number(a.nation === "Scotland") || (b.population ?? 0) - (a.population ?? 0))
+  .map((c) => c.id);
 
 export const planningPlanitJob: Job = {
   name: "planning-planit",
-  watches: [{ tags: ["planning"], sources: [{ table: "planning_applications" }] }],
+  watches: PLANNING_WATCHES,
   description: "Planning applications from UK PlanIt, in the evening and within its guidelines",
   async run(ctx) {
+    if (ctx.args.report === true) return void (await listReady(ctx));
     const today = new Date().toISOString().slice(0, 10);
-    if (ctx.args.report === true) {
-      const held = await ctx.db.execute<{ authority: string; month: string; n: number; out: number; dated: number; moved: number; newest: string }>(sql`
-        select authority, to_char(start_date, 'YYYY-MM') as month, count(*)::int as n,
-          count(*) filter (where ${planningStatusSql("")} not in ('waiting', 'unknown'))::int as out,
-          count(decided_date)::int as dated,
-          count(*) filter (where last_changed::date > start_date + 21)::int as moved,
-          max(last_changed)::date::text as newest
-        from planning_applications where start_date >= ${GUIDE_FROM}::date group by 1, 2 order by 1, 2`);
-      const by = new Map<string, string[]>();
-      for (const h of held) by.set(h.authority, [...(by.get(h.authority) ?? []), `${h.month} ${h.out}/${h.n} dated ${h.dated} moved ${h.moved} to ${h.newest}`]);
-      for (const [id, months] of by) ctx.log(`HELD ${id} ${months.join("; ")}`);
-      return;
-    }
-    const state: State = (await ctx.getState<State>("planit-uk")) ?? { day: today, used: 0, areas: {}, done: {}, read: {} };
+    const state: PlanitState = (await ctx.getState<PlanitState>("planit-uk")) ?? { day: today, used: 0, areas: {}, done: {}, read: {} };
     if (state.day !== today) Object.assign(state, { day: today, used: 0 });
+    const updated = (state.updated ??= {});
+    const failed = (state.failed ??= {});
+    const checked = (state.checked ??= {});
     const cap = Math.min(DAILY, state.used + (argNumber(ctx.args, "budget") ?? DAILY));
     const problems: string[] = [];
     let stop: string | null = null;
-    let first = true;
+    let last = 0;
 
-    /** One request, or null once we should stop for the evening. */
-    const ask = async <T>(url: string): Promise<T | null> => {
+    /** One request. "heavy" when PlanIt can't answer so much at once, null once we should stop for the evening. */
+    const ask = async <T extends { records?: unknown[] }>(url: string): Promise<T | "heavy" | null> => {
       if (stop) return null;
-      if (!first) await new Promise((r) => setTimeout(r, APART));
-      first = false;
+      // Wait out the minute between requests, and then until another full page would fit in the hour.
+      let wait = last ? last + APART - Date.now() : 0;
+      let hour = (state.received ?? []).filter(([at]) => at > Date.now() - HOUR);
+      while (hour.reduce((n, [, x]) => n + x, 0) > HOURLY - UK_PAGE) {
+        wait = Math.max(wait, hour[0][0] + HOUR - Date.now());
+        hour = hour.slice(1);
+      }
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       if (!mayRead(new Date())) stop = "outside the hours we read PlanIt";
       else if (state.used >= cap) stop = "out of requests for today";
       if (stop) return null;
       state.used++;
       await ctx.setState("planit-uk", state);
       const r = await fetchText(url, { fresh: true, retries: 0, timeoutMs: 90_000, accept: "application/json" });
+      last = Date.now();
+      if (!r.ok && r.status === 400) return "heavy";
       if (!r.ok) {
         // Told to slow down, or anything else unexpected: leave it until tomorrow.
         stop = r.error.slice(0, 160);
         problems.push(stop);
         return null;
       }
-      return JSON.parse(r.text) as T;
+      const got = JSON.parse(r.text) as T;
+      state.received = [...hour, [last, got.records?.length ?? 0]];
+      return got;
+    };
+    /** Every page of one question, saved as it comes unless `keep` is false. */
+    const pages = async (id: string, url: (page: number) => string, keep: boolean): Promise<Pages | "heavy" | null> => {
+      const out: Pages = { apps: [], scraped: new Map() };
+      for (let page = 1; page <= 30; page++) {
+        const got = await ask<{ records?: Record<string, unknown>[] }>(url(page));
+        if (!got || got === "heavy") return got;
+        const records = got.records ?? [];
+        const these = records.flatMap((r) => toApplication({ id }, r, UK) ?? []);
+        for (const r of records) if (typeof r.name === "string" && typeof r.last_scraped === "string") out.scraped.set(r.name, r.last_scraped);
+        if (keep && these.length) await saveApplications(ctx, these, { fill: true });
+        out.apps.push(...these);
+        if (records.length < UK_PAGE) return out;
+      }
+      return "heavy";
+    };
+    /** Applications received between two days, in halves where that is too much for PlanIt at once. */
+    const stretch = async (id: string, from: string, to: string, keep: boolean): Promise<Pages | null> => {
+      const got = await pages(id, (page) => receivedUrl(state.areas[id], from, to, page), keep);
+      if (got !== "heavy") return got;
+      if (from === to) {
+        problems.push(`${id}: too much for PlanIt on ${from} alone`);
+        return null;
+      }
+      const middle = new Date((Date.parse(from) + Date.parse(to)) / 2).toISOString().slice(0, 10);
+      const a = await stretch(id, from, middle, keep);
+      const b = a && (await stretch(id, new Date(Date.parse(middle) + DAY).toISOString().slice(0, 10), to, keep));
+      return a && b && { apps: [...a.apps, ...b.apps], scraped: new Map([...a.scraped, ...b.scraped]) };
     };
 
     const compare = argString(ctx.args, "compare");
-    const wanted = (compare ?? argString(ctx.args, "council") ?? "").split(",").filter(Boolean);
-    if (wanted.some((id) => !state.areas[id])) {
-      const got = await ask<{ records?: PlanitArea[] }>(`${PLANIT}/api/areas/json?pg_sz=1000&select=area_id,area_name,long_name,area_type`);
+    const named = (compare ?? argString(ctx.args, "council") ?? "").split(",").filter(Boolean);
+    const inGuide = Object.keys((await ctx.getState<GuideMore>("planning-guide-more")) ?? {});
+    const turns = named.length ? named.map((id) => ({ id, since: null })) : evening(COUNCILS, state, inGuide, today);
+
+    if (ctx.args.areas === true || !Object.keys(state.areas).length || named.some((id) => !state.areas[id])) {
+      const reply = await ask<{ records?: PlanitArea[] }>(`${PLANIT}/api/areas/json?pg_sz=1000&select=area_id,area_name,long_name,area_type`);
+      const got = reply === "heavy" ? null : reply;
       const match = councilMatcher();
       const found = new Map<string, Set<string>>();
+      const spare: string[] = [];
       for (const a of got?.records ?? []) {
         const c = match(a.long_name ?? "") ?? match(a.area_name);
         if (c) found.set(c.id, (found.get(c.id) ?? new Set()).add(a.area_name));
+        else spare.push(a.area_name);
       }
       // A council that fits two of PlanIt's areas is left out, and named.
       for (const [id, names] of found) if (names.size === 1) state.areas[id] = [...names][0];
-      if (got) ctx.log(`AREAS ${got.records?.length ?? 0} listed, ${Object.keys(state.areas).length} matched`);
+      if (got) ctx.log(`AREAS ${got.records?.length ?? 0} listed, ${Object.keys(state.areas).length} matched, not matched: ${spare.join(", ")}`);
     }
 
-    for (const id of wanted.sort((a, b) => (state.read[a] ?? "").localeCompare(state.read[b] ?? ""))) {
+    const lost = turns.filter((t) => !state.areas[t.id]).map((t) => t.id);
+    if (lost.length) (named.length ? ctx.warn : ctx.log)(`no area of PlanIt's matches ${lost.join(", ")}`);
+    for (const { id, since } of turns.filter((t) => state.areas[t.id])) {
       if (stop) break;
-      const area = state.areas[id];
-      if (!area) {
-        problems.push(`${id}: not matched to one of PlanIt's areas`);
+      if (since) {
+        const got = await pages(id, (page) => changedUrl(state.areas[id], GUIDE_FROM, since, page), true);
+        if (got && got !== "heavy") updated[id] = new Date().toISOString();
+        ctx.log(`CHANGED ${id} since ${since}: ${got && got !== "heavy" ? got.apps.length : (got ?? "cut short")}`);
+        // Too much has changed for one answer: read it right through instead, when its turn comes.
+        if (got === "heavy") delete state.read[id];
         continue;
       }
       const all: Application[] = [];
+      const parts = stretches(GUIDE_FROM, today);
       const done = new Set(compare ? [] : (state.done[id] ?? []));
-      for (const [from, to] of months(GUIDE_FROM, today)) {
+      if (!compare && !done.size) checked[id] = 0;
+      // How long ago PlanIt went back to each older application it still shows as undecided, in days.
+      const ages: number[] = [];
+      for (const [from, to] of parts) {
         if (done.has(from)) continue;
-        const apps: Application[] = [];
-        let whole = false;
-        for (let page = 1; page <= 20; page++) {
-          const got = await ask<{ records?: Record<string, unknown>[] }>(receivedUrl(area, from, to, page));
-          if (!got) break;
-          const records = got.records ?? [];
-          for (const r of records) {
-            const app = toApplication({ id }, r, UK);
-            if (app) apps.push(app);
-          }
-          if (records.length < UK_PAGE) {
-            whole = true;
-            break;
-          }
-        }
-        all.push(...apps);
-        if (!compare && apps.length) await saveApplications(ctx, apps, { fill: true });
-        if (!whole) break;
+        const got = await stretch(id, from, to, !compare);
+        if (!got) break;
+        all.push(...got.apps);
+        const looked = got.apps
+          .filter((x) => planningStatus(x) === "waiting" && x.startDate && Date.parse(x.startDate) <= Date.now() - OLD * DAY)
+          .map((x) => (Date.now() - Date.parse(got.scraped.get(x.name) ?? "")) / DAY);
+        ages.push(...looked);
         done.add(from);
-        if (!compare) state.done[id] = [...done];
+        if (!compare) {
+          state.done[id] = [...done];
+          checked[id] += looked.filter((d) => d <= 45).length;
+        }
       }
       const n = (s: string) => all.filter((x) => planningStatus(x) === s).length;
-      ctx.log(`PLANIT ${id} ${JSON.stringify({ read: all.length, months: done.size, approved: n("approved"), refused: n("refused"), waiting: n("waiting"), decided: n("decided"), unknown: n("unknown"), withdrawn: n("withdrawn"), dated: all.filter((x) => x.decidedDate).length, newest: all.map((x) => x.startDate ?? "").sort().at(-1) })}`);
+      const within = (days: number) => ages.filter((d) => d <= days).length;
+      ctx.log(`PLANIT ${id} ${JSON.stringify({ read: all.length, parts: `${done.size}/${parts.length}`, approved: n("approved"), refused: n("refused"), waiting: n("waiting"), decided: n("decided"), unknown: n("unknown"), withdrawn: n("withdrawn"), olderWaiting: ages.length, lookedAtIn: { 15: within(15), 30: within(30), 45: within(45), 90: within(90) } })}`);
       if (compare) {
         const ours = await ctx.db.execute<{ reference: string; app_state: string | null; decided_date: string | null; decision: string | null }>(sql`
           select reference, app_state, decided_date::text, decision from planning_applications where authority = ${id} and reference is not null and start_date >= ${GUIDE_FROM}::date`);
@@ -141,12 +202,14 @@ export const planningPlanitJob: Job = {
         }
         const held = new Set(ours.map((o) => o.reference));
         ctx.log(`COMPARE ${id} (register > PlanIt) ours ${ours.length}, only PlanIt's ${all.filter((x) => !held.has(x.reference ?? "")).length}: ${[...pairs].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${v}`).join("; ")}`);
-      } else if (!stop && done.size === months(GUIDE_FROM, today).length) {
-        state.read[id] = new Date().toISOString();
+      } else if (done.size === parts.length) {
+        state.read[id] = updated[id] = new Date().toISOString();
         delete state.done[id];
-      }
+        delete failed[id];
+      } else if (!stop || !/hours we read|out of requests|429/.test(stop)) failed[id] = new Date().toISOString();
     }
     await ctx.setState("planit-uk", state);
+    if (!compare) await listReady(ctx);
     ctx.count("requests today", state.used);
     if (stop) ctx.log(`stopped: ${stop}`);
     if (problems.length) throw new PartialFailure(problems.join("; "));

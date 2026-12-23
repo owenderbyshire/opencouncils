@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchAreas, mayRead, months, toApplication, UK } from "./planit";
+import { evening, matchAreas, mayRead, stretches, toApplication, UK } from "./planit";
 import { planningAuthority } from "../../data/curated/planning-authorities";
 
 describe("planit", () => {
@@ -29,14 +29,31 @@ describe("planit", () => {
 
 describe("reading the rest of the UK", () => {
   it("keeps to the evening, in London's time", () => {
-    expect(mayRead(new Date("2026-12-23T19:29:00Z"))).toBe(false);
-    expect(mayRead(new Date("2026-12-23T19:30:00Z"))).toBe(true);
+    expect(mayRead(new Date("2026-12-23T17:59:00Z"))).toBe(false);
+    expect(mayRead(new Date("2026-12-23T18:00:00Z"))).toBe(true);
     expect(mayRead(new Date("2026-12-23T22:00:00Z"))).toBe(false);
-    expect(mayRead(new Date("2027-07-01T19:00:00Z"))).toBe(true);
+    expect(mayRead(new Date("2027-07-01T17:00:00Z"))).toBe(true);
     expect(mayRead(new Date("2027-07-01T21:10:00Z"))).toBe(false);
   });
-  it("splits a stretch into calendar months", () => {
-    expect(months("2026-11-15", "2027-01-03")).toEqual([["2026-11-15", "2026-11-30"], ["2026-12-01", "2026-12-31"], ["2027-01-01", "2027-01-03"]]);
+  it("splits the days into stretches that leave none out", () => {
+    expect(stretches("2026-06-15", "2026-12-23")).toEqual([["2026-06-15", "2026-07-31"], ["2026-08-01", "2026-09-30"], ["2026-10-01", "2026-11-30"], ["2026-12-01", "2026-12-23"]]);
+    expect(stretches("2026-12-31", "2027-02-03")).toEqual([["2026-12-31", "2027-01-31"], ["2027-02-01", "2027-02-03"]]);
+  });
+  it("plans an evening: updates for the guide's councils, then new ones, then another look at the unfit", () => {
+    const state = {
+      read: { highland: "2026-12-23T20:13:00Z", leeds: "2026-12-24T19:00:00Z", "city-of-edinburgh": "2026-12-23T19:57:00Z" },
+      updated: { leeds: "2026-12-30T19:00:00Z" },
+      failed: { fife: "2026-12-24T19:00:00Z" },
+    };
+    const all = ["fife", "highland", "city-of-edinburgh", "leeds", "belfast"];
+    expect(evening(all, state, ["highland", "leeds"], "2026-12-31")).toEqual([{ id: "belfast", since: null }, { id: "fife", since: null }]);
+    expect(evening(all, state, ["highland", "leeds"], "2027-02-10")).toEqual([
+      { id: "highland", since: "2026-12-22" },
+      { id: "leeds", since: "2026-12-29" },
+      { id: "belfast", since: null },
+      { id: "fife", since: null },
+      { id: "city-of-edinburgh", since: null },
+    ]);
   });
   it("keeps places across the UK", () => {
     expect(toApplication({ id: "highland" }, { name: "Highland/1", location_x: -4.2, location_y: 57.5 }, UK)).toMatchObject({ authority: "highland", lat: 57.5, lng: -4.2 });

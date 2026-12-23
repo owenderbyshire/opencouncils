@@ -133,14 +133,17 @@ export function applicsUrl(area: string, params: Record<string, string | number>
   return `${PLANIT}/api/applics/json?${q}`;
 }
 
-/** What we keep of a record: asking for these alone lets PlanIt send bigger pages. */
-const KEPT = "name,uid,reference,address,postcode,description,app_type,app_state,app_size,start_date,decided_date,last_changed,url,location_x,location_y,other_fields";
+/** What we keep of a record, and when PlanIt last went back to it: asking for these alone lets it send bigger pages. */
+const KEPT = "name,uid,reference,address,postcode,description,app_type,app_state,app_size,start_date,decided_date,last_changed,last_scraped,url,location_x,location_y,other_fields";
 /** 300 a page works; PlanIt refused 1,000 (measured 20 December 2026). */
 export const UK_PAGE = 300;
 
-export function receivedUrl(area: string, from: string, to: string, page: number): string {
-  return `${PLANIT}/api/applics/json?${new URLSearchParams({ auth: area, start_date: from, end_date: to, pg_sz: String(UK_PAGE), page: String(page), select: KEPT })}`;
-}
+const ukUrl = (area: string, page: number, dates: Record<string, string>) =>
+  `${PLANIT}/api/applics/json?${new URLSearchParams({ auth: area, ...dates, pg_sz: String(UK_PAGE), page: String(page), select: KEPT })}`;
+/** Applications a council received between two days. */
+export const receivedUrl = (area: string, from: string, to: string, page: number) => ukUrl(area, page, { start_date: from, end_date: to });
+/** Applications received since `from` whose record has changed since `since`. */
+export const changedUrl = (area: string, from: string, since: string, page: number) => ukUrl(area, page, { start_date: from, changed_start: since });
 
 /** Minutes past midnight in London. */
 const londonMinutes = (at: Date): number => {
@@ -148,19 +151,53 @@ const londonMinutes = (at: Date): number => {
   return h * 60 + m;
 };
 /**
- * PlanIt asks to be read between 18:00 and 06:00, a minute or more apart. opencouncil.wales reads it from 18:45 UTC and
- * again after midnight, and agreed to us having the evening, so we read from 19:30 to 22:00, once its run is over.
+ * PlanIt asks to be read between 18:00 and 06:00, a minute or more apart. opencouncil.wales reads it from 22:45 to 05:00
+ * and has left us 18:00 to 22:00.
  */
-export const mayRead = (at: Date) => londonMinutes(at) >= 19 * 60 + 30 && londonMinutes(at) < 22 * 60;
+export const mayRead = (at: Date) => londonMinutes(at) >= 18 * 60 && londonMinutes(at) < 22 * 60;
 
-/** Calendar months from one day to another, as [first, last] days. */
-export function months(from: string, to: string): [string, string][] {
+/** The days from one to another, split at the end of every second month, as [first, last]: a few hundred records each. */
+export function stretches(from: string, to: string): [string, string][] {
   const out: [string, string][] = [];
   for (let start = from; start <= to; ) {
     const [y, m] = start.split("-").map(Number);
-    const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    const last = new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
     out.push([start, last < to ? last : to]);
-    start = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
+    start = new Date(Date.UTC(y, m + 1, 1)).toISOString().slice(0, 10);
   }
   return out;
+}
+
+/** What is known of the councils read from PlanIt, by our council id. Times are ISO strings. */
+export type Reading = {
+  /** When each was last read right through. */
+  read: Record<string, string>;
+  /** When each was last asked for what has changed. */
+  updated?: Record<string, string>;
+  /** When reading one last failed for a reason of its own. */
+  failed?: Record<string, string>;
+};
+
+/**
+ * What an evening is spent on, in order: councils in the guide are asked for what has changed, once a fortnight; then
+ * councils not read yet, in the order given, those that failed last; then, after six weeks, those whose records weren't
+ * fit to show, in case PlanIt has gone back to them. `since` is null for a council to read right through.
+ */
+export function evening(councils: string[], state: Reading, inGuide: string[], today: string): { id: string; since: string | null }[] {
+  const DAY = 86_400_000;
+  const last = (id: string) => (state.updated?.[id] ?? state.read[id] ?? "").slice(0, 10);
+  const age = (day: string) => (Date.parse(today) - Date.parse(day)) / DAY;
+  const guide = new Set(inGuide);
+  const failed = (id: string) => state.failed?.[id] ?? "";
+  return [
+    ...councils
+      .filter((id) => guide.has(id) && last(id) && age(last(id)) >= 14)
+      .sort((a, b) => last(a).localeCompare(last(b)))
+      .map((id) => ({ id, since: new Date(Date.parse(last(id)) - DAY).toISOString().slice(0, 10) })),
+    ...councils
+      .filter((id) => !state.read[id])
+      .sort((a, b) => failed(a).localeCompare(failed(b)))
+      .concat(councils.filter((id) => state.read[id] && !guide.has(id) && age(state.read[id].slice(0, 10)) >= 42))
+      .map((id) => ({ id, since: null })),
+  ];
 }

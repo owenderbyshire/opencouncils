@@ -12,6 +12,42 @@ export type GuideCouncil = (typeof GUIDE_COUNCILS)[number];
 /** Applications received from this day on are held for every council in the guide. */
 export const GUIDE_FROM = "2026-06-15";
 
+/**
+ * The other councils and national parks whose decisions the guide shows, by id, with the day last read. Their records
+ * come from UK PlanIt, which holds outcomes and dates and never the reasons for a refusal. Kept in pipeline_state under
+ * `planning-guide-more` by pipeline/lib/planning-ready.ts, so a council joins once its records pass `fitToShow`.
+ */
+export type GuideMore = Record<string, { read: string }>;
+
+/** Days an application is given before it counts towards how long decisions take. */
+const SETTLED = 91;
+/** Days after which nearly every application should have an outcome. */
+export const OLD = 140;
+
+/** What is held of the applications a council received between GUIDE_FROM and OLD days before the last read. */
+export type Older = {
+  received: number;
+  /** Decided, withdrawn or sent elsewhere. */
+  outcome: number;
+  /** Still undecided when PlanIt last went back to the council's register, not long before the read. Null: not known. */
+  checked: number | null;
+  /** Decisions the council would make in as many days, going by its official yearly figure. Null: we hold none. */
+  official: number | null;
+};
+
+/**
+ * Whether records gathered by someone else are sound enough to show. PlanIt goes back to most councils for the outcome
+ * of each application, and has stopped going back to some. Measured on 23 December 2026: the registers we read ourselves
+ * had an outcome for 65% to 100% of the older applications, Highland 81%, Glasgow 50% and Edinburgh 4%. Whole registers
+ * also list more applications than the official count of decisions (Anglesey, 0.93 times, was the lowest), and
+ * Cumberland's, which covers part of its area, 0.37 times.
+ */
+export function fitToShow(x: Older): "yes" | "too few" | "part missing" | "out of date" {
+  if (x.received < 20) return "too few";
+  if (x.official !== null && x.received < x.official * 0.9) return "part missing";
+  return x.outcome >= x.received * 0.6 || (x.checked !== null && x.outcome + x.checked >= x.received * 0.85) ? "yes" : "out of date";
+}
+
 export type GuideApp = { reference: string; description: string | null; type: string | null; state: string | null; start: string | null; decided: string | null; decision: string | null; ward: string | null; address: string | null; url: string | null };
 export type Reasons = Record<string, { reasons: string[] } | undefined>;
 
@@ -23,8 +59,10 @@ export type CouncilGuide = {
   /** Day the register was last read. */
   read: string;
   total: number;
-  /** By type: received, approved, refused, applications old enough to judge speed on, median days (null: over half undecided). */
-  themes: Partial<Record<PlanningTheme, { received: number; approved: number; refused: number; speedBase: number; median: number | null }>>;
+  /** False where the records come from UK PlanIt, which has no reasons for refusal. */
+  why: boolean;
+  /** By type: received, approved, refused, undecided, applications old enough to judge speed on, median days (null: over half undecided). */
+  themes: Partial<Record<PlanningTheme, { received: number; approved: number; refused: number; waiting: number; speedBase: number; median: number | null }>>;
   homes: Tally;
   others: Tally;
   homeRefusals: ShownRefusal[];
@@ -52,7 +90,8 @@ export const wardName = (w: string | null): string => {
   return b !== undefined && !more.length && a.trim() === b.trim() ? a.trim() : [a, ...(b === undefined ? [] : [b]), ...more].join("/");
 };
 
-export function councilGuide(apps: GuideApp[], reasons: Reasons, read: string, takenOff: ReadonlySet<string> = TAKEN_OFF): CouncilGuide {
+/** `reasons` is null for a council read from UK PlanIt: its refusals are then shown without any. */
+export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: string, takenOff: ReadonlySet<string> = TAKEN_OFF): CouncilGuide {
   const rows = apps.map((a) => ({
     ...a,
     theme: planningTheme(a.description, a.reference, a.type),
@@ -60,9 +99,9 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons, read: string, t
     status: /not lawful/i.test(a.decision ?? "") ? ("refused" as const) : planningStatus({ appState: a.state, decidedDate: a.decided, decision: a.decision }),
     days: a.start && a.decided && a.decided >= a.start ? Math.round((Date.parse(a.decided) - Date.parse(a.start)) / DAY) : null,
     // One of Erewash's layouts runs the pointer to its reasons into the first of them.
-    why: (reasons[a.reference]?.reasons ?? []).map((x) => x.replace(/^\W*(?:are )?set out in part \d below\.?\s*(?:part \d:\s*)?(?:reasons?\(s\) for refusal:?)?\s*/i, "")),
+    why: (reasons?.[a.reference]?.reasons ?? []).map((x) => x.replace(/^\W*(?:are )?set out in part \d below\.?\s*(?:part \d:\s*)?(?:reasons?\(s\) for refusal:?)?\s*/i, "")),
   }));
-  const oldEnough = new Date(Date.parse(read) - 91 * DAY).toISOString().slice(0, 10);
+  const oldEnough = new Date(Date.parse(read) - SETTLED * DAY).toISOString().slice(0, 10);
 
   const themes: CouncilGuide["themes"] = {};
   for (const t of new Set(rows.map((r) => r.theme))) {
@@ -78,7 +117,7 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons, read: string, t
     const told = mine.filter((r) => r.status === "approved" || r.status === "refused");
     if (told.filter((r) => r.days === null).length > told.length / 7) days.length = 0;
     const median = days.length ? days[Math.ceil(days.length / 2) - 1] : null;
-    themes[t] = { received: mine.length, approved: count("approved"), refused: count("refused"), speedBase: days.length, median: median === null || median === Infinity ? null : median };
+    themes[t] = { received: mine.length, approved: count("approved"), refused: count("refused"), waiting: count("waiting"), speedBase: days.length, median: median === null || median === Infinity ? null : median };
   }
 
   const newest = rows.filter((r) => r.decided || r.status === "refused").sort((a, b) => (b.decided ?? "").localeCompare(a.decided ?? "") || a.reference.localeCompare(b.reference));
@@ -101,11 +140,12 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons, read: string, t
     const told = list.filter((r) => r.why.length).map((r) => r.why.join(" "));
     return { refused: list.length, read: told.length, kinds: tally(told.map(reasonKinds)), policies: tally(told.map((x) => policiesIn(x).local)) };
   };
-  const fit = refused.filter((r) => r.why.length && !takenOff.has(r.reference));
+  const fit = refused.filter((r) => (r.why.length || !reasons) && !takenOff.has(r.reference));
   const seen: Partial<Record<PlanningTheme, number>> = {};
   return {
     read,
     total: rows.length,
+    why: !!reasons,
     themes,
     homes: about(refused.filter((r) => HOMES.includes(r.theme))),
     others: about(refused.filter((r) => !HOMES.includes(r.theme))),
