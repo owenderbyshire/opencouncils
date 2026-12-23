@@ -27,6 +27,8 @@ export interface WardRow {
   seats: number;
   /** The day of the ward's last ordinary result. */
   lastVoted: string | null;
+  /** True when no more people stood than there were seats that day, so all of them were elected without a vote. */
+  uncontested: boolean;
   /** True when the boundaries on election day started after that result. */
   boundariesChanged: boolean;
   turnout: number | null;
@@ -81,6 +83,7 @@ export async function wardRows(council: string | null): Promise<WardRow[]> {
         gss,
         seats: w.seats,
         lastVoted: w.date,
+        uncontested: !!w.uncontested,
         boundariesChanged: !!start && start > w.date,
         turnout: w.turnout,
         electorate: w.electorate,
@@ -96,7 +99,7 @@ export async function wardRows(council: string | null): Promise<WardRow[]> {
     }
     for (const ward of value.newWards) {
       const gss = value.codes?.[ward] ?? null;
-      out.push({ council: id, councilName: names.get(id) ?? null, ward, name: ward, gss, seats: 0, lastVoted: null, boundariesChanged: true, turnout: null, electorate: null, elected: [], candidates: [], voting, votesFrom: null, decidingStage: null, resultSource: null, byElections: byElectionRows(since.get(`${id}/${ward}`), null, start), census: (gss && census[gss]?.figures) || {} });
+      out.push({ council: id, councilName: names.get(id) ?? null, ward, name: ward, gss, seats: 0, lastVoted: null, uncontested: false, boundariesChanged: true, turnout: null, electorate: null, elected: [], candidates: [], voting, votesFrom: null, decidingStage: null, resultSource: null, byElections: byElectionRows(since.get(`${id}/${ward}`), null, start), census: (gss && census[gss]?.figures) || {} });
     }
   }
   return out;
