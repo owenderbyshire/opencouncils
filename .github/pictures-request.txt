@@ -1,5 +1,5 @@
-# The links to Atlas on Edau UK's own address, just merged
+# Commitments in Edau UK's menu, just merged
 https://www.edau.uk
-/topic/health
+/
 /topics
-/commitments/wales/3-9-3
+/commitments
