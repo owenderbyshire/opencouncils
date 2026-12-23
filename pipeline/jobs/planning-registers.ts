@@ -72,6 +72,17 @@ export const planningRegistersJob: Job = {
     if (Object.values(c).some((i) => i < 0)) throw new Error(`GOV.UK's list has changed its columns: ${head.join(", ")}`);
     const wanted = rows.filter((r) => /^planning decision notices/i.test(r[c.what] ?? "") && /^https?:/.test(r[c.url] ?? ""));
     const only = argString(ctx.args, "council");
+    const sites = argString(ctx.args, "robots");
+    if (sites) {
+      // Why a site's robots.txt couldn't be read: one patient request each.
+      await Promise.all(
+        sites.split(",").map(async (host) => {
+          const r = await fetchText(`https://${host}/robots.txt`, { accept: "text/plain,*/*;q=0.5", retries: 0, timeoutMs: 60_000, fresh: true });
+          ctx.log(`ROBOTS ${host} | ${r.ok ? r.text.replace(/\s+/g, " ").slice(0, 200) : `${r.status} ${r.error.slice(0, 160)}`}`);
+        }),
+      );
+      return;
+    }
     const out: Record<string, RegisterCheck> = {};
     const queue = wanted.filter((r) => !only || r[c.name].toLowerCase().includes(only));
     await Promise.all(
