@@ -1,0 +1,36 @@
+200 https://www.openwestminster.com/ -> openwestminster_com__home-desktop.jpg (5559px, 1360 wide)
+200 https://www.openwestminster.com/ -> openwestminster_com__home-phone.jpg (7440px, 390 wide)
+200 https://www.openwestminster.com/topics/health -> openwestminster_com__topics_health-desktop.jpg (5944px, 1360 wide)
+200 https://www.openwestminster.com/topics/health -> openwestminster_com__topics_health-phone.jpg (9000px, 390 wide)
+200 https://www.openwestminster.com/record/2026121521/53412#cDFDF3B40-032A-4533-B959-5BB900D63EFD -> openwestminster_com__record_2026121521_53412_cDFDF3B40_032A_4533_B959_5BB900D63EFD-desktop.jpg (9000px, 1360 wide)
+200 https://www.openwestminster.com/record/2026121521/53412#cDFDF3B40-032A-4533-B959-5BB900D63EFD -> openwestminster_com__record_2026121521_53412_cDFDF3B40_032A_4533_B959_5BB900D63EFD-phone.jpg (9000px, 390 wide)
+200 https://www.openwestminster.com/record/2026121511 -> openwestminster_com__record_2026121511-desktop.jpg (2786px, 1360 wide)
+200 https://www.openwestminster.com/record/2026121511 -> openwestminster_com__record_2026121511-phone.jpg (4308px, 390 wide)
+200 https://www.openwestminster.com/members/karl-turner -> openwestminster_com__members_karl_turner-desktop.jpg (7428px, 1360 wide)
+200 https://www.openwestminster.com/members/karl-turner -> openwestminster_com__members_karl_turner-phone.jpg (9000px, 390 wide)
+200 https://www.openwestminster.com/members/judith-cummins -> openwestminster_com__members_judith_cummins-desktop.jpg (4725px, 1360 wide)
+200 https://www.openwestminster.com/members/judith-cummins -> openwestminster_com__members_judith_cummins-phone.jpg (6205px, 390 wide)
+200 https://www.openwestminster.com/questions -> openwestminster_com__questions-desktop.jpg (5045px, 1360 wide)
+200 https://www.openwestminster.com/questions -> openwestminster_com__questions-phone.jpg (7888px, 390 wide)
+200 https://www.openwestminster.com/questions?status=lapsed -> openwestminster_com__questions_status_lapsed-desktop.jpg (5023px, 1360 wide)
+200 https://www.openwestminster.com/questions?status=lapsed -> openwestminster_com__questions_status_lapsed-phone.jpg (8246px, 390 wide)
+200 https://www.openwestminster.com/questions?status=lapsed -> openwestminster_com__questions_status_lapsed-desktop.jpg (5023px, 1360 wide)
+no link matching ^/questions/[^/]+$ on /questions?status=lapsed
+200 https://www.openwestminster.com/questions?status=lapsed -> openwestminster_com__questions_status_lapsed-phone.jpg (8246px, 390 wide)
+no link matching ^/questions/[^/]+$ on /questions?status=lapsed
+200 https://www.openholyrood.com/ -> openholyrood_com__home-desktop.jpg (3674px, 1360 wide)
+200 https://www.openholyrood.com/ -> openholyrood_com__home-phone.jpg (5237px, 390 wide)
+200 https://www.openholyrood.com/questions -> openholyrood_com__questions-desktop.jpg (4069px, 1360 wide)
+200 https://www.openholyrood.com/questions -> openholyrood_com__questions-phone.jpg (7271px, 390 wide)
+200 https://www.openholyrood.com/questions?status=overdue -> openholyrood_com__questions_status_overdue-desktop.jpg (1920px, 1360 wide)
+200 https://www.openholyrood.com/questions?status=overdue -> openholyrood_com__questions_status_overdue-phone.jpg (3399px, 390 wide)
+200 https://www.openholyrood.com/questions?status=overdue -> openholyrood_com__questions_status_overdue-desktop.jpg (1920px, 1360 wide)
+no link matching ^/questions/[^/]+$ on /questions?status=overdue
+200 https://www.openholyrood.com/questions?status=overdue -> openholyrood_com__questions_status_overdue-phone.jpg (3399px, 390 wide)
+no link matching ^/questions/[^/]+$ on /questions?status=overdue
+200 https://www.openholyrood.com/questions?kind=government -> openholyrood_com__questions_kind_government-desktop.jpg (3857px, 1360 wide)
+200 https://www.openholyrood.com/questions?kind=government -> openholyrood_com__questions_kind_government-phone.jpg (7183px, 390 wide)
+200 https://www.openholyrood.com/questions?kind=government -> openholyrood_com__questions_kind_government-desktop.jpg (3857px, 1360 wide)
+no link matching ^/questions/[^/]+$ on /questions?kind=government
+200 https://www.openholyrood.com/questions?kind=government -> openholyrood_com__questions_kind_government-phone.jpg (7183px, 390 wide)
+no link matching ^/questions/[^/]+$ on /questions?kind=government
