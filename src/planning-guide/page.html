@@ -6,7 +6,7 @@
 <style>
 @font-face{font-family:"IBM Plex Sans";src:url(/planning-guide/plex.woff2) format("woff2");font-weight:100 700;font-display:swap}
 @font-face{font-family:Newsreader;src:url(/planning-guide/newsreader.woff2) format("woff2");font-weight:200 800;font-display:swap}
-:root{color-scheme:light dark;--bg:light-dark(#fff,#12181e);--wash:light-dark(#f3f5f7,#1a222a);--ink:light-dark(#1c2630,#e8edf1);--ink2:light-dark(#475563,#b4bfc9);--rule:light-dark(#d5dce2,#34404b);--red:light-dark(#c8202f,#ff6b72);--yes:light-dark(#2a78d6,#4b97ec);--yes2:light-dark(#8fbcef,#2c5f98);--no:light-dark(#d55e00,#e8803a);--paper:light-dark(#e9eef2,#1f2a34)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12181e);--wash:light-dark(#f3f5f7,#1a222a);--ink:light-dark(#1c2630,#e8edf1);--ink2:light-dark(#475563,#b4bfc9);--rule:light-dark(#d5dce2,#34404b);--red:light-dark(#c8202f,#ff6b72);--yes:light-dark(#2a78d6,#4b97ec);--yes2:light-dark(#8fbcef,#2c5f98);--no:light-dark(#d55e00,#e8803a);--paper:light-dark(#e9eef2,#1f2a34);--wait:light-dark(#7d8a96,#6f7d89)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:16px}
@@ -19,11 +19,11 @@ p{margin:0 0 12px;max-width:68ch}.band>p{margin-inline:auto}.band>p>span{display
 a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
 small,.note{font-size:14px;color:var(--ink2)}
 .who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-bottom:26px}.who button{text-align:left;padding:14px 18px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font-family:inherit;font-size:16px;line-height:1.4;border-radius:4px;cursor:pointer}.who b{display:block;font:600 24px/1.2 Newsreader,Georgia,serif}.who button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:light-dark(#fff,#12181e)}
-.why{padding:14px 0;border-top:1px solid var(--rule)}.why .hb{padding:0 0 4px}.why .hb span{font-weight:600}.why p{margin:0;font-size:15px;color:var(--ink2)}
+.rsn{padding:14px 0;border-top:1px solid var(--rule)}.rsn .hb{padding:0 0 4px}.rsn .hb span{font-weight:600}.rsn p{margin:0;font-size:15px;color:var(--ink2)}
 blockquote{margin:8px 0;padding:0;max-width:78ch}blockquote:before{content:"The council’s reason: ";font-weight:600}
 .more{font-family:inherit;font-size:16px;font-weight:500;min-height:44px;padding:8px 18px;border:1.5px solid var(--ink);background:none;color:var(--ink);border-radius:4px;cursor:pointer;margin-top:14px}
 .cost{display:flex;flex-wrap:wrap;gap:16px 40px;margin:14px 0}.cost div b{display:block;font:600 34px/1.1 Newsreader,serif}
-.home .dev,.devel .hm,.land .tool,body:not(.land) .landing,body:not(.det) .det,body:not(.eng) .eng,.eng .abroad{display:none!important}
+.home .dev,.devel .hm,.land .tool,body:not(.land) .landing,body:not(.det) .det,body:not(.eng) .eng,.eng .abroad,body:not(.why) .ry,.why .nr,body:not(.eng):not(.det) .spd{display:none!important}
 .start{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px clamp(24px,4vw,56px);margin-top:26px}.start>div{border-top:4px solid var(--ink);padding-top:14px;display:flex;flex-direction:column;align-items:flex-start}.start h2{margin-inline:0}.start ul{margin:0 0 18px;padding-left:20px}.start li{padding:3px 0}.start button{margin:auto 0 0}.go{background:var(--red);border-color:var(--red);color:light-dark(#fff,#12181e)}
 .back{background:none;border:0;padding:8px 0;min-height:44px;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px;cursor:pointer}
 .draft{border:2px solid var(--red);padding:10px 14px;margin-bottom:22px;font-size:15px}
@@ -69,21 +69,21 @@ ol.steps ul,.plain{margin:0;padding-left:20px}li{overflow-wrap:break-word}
 </div><p class="note" id="cov"></p></div></header>
 <div class="landing"><section class="band wash"><h2>How it goes across England</h2><div class="two"><div><p class="big" id="np"></p><p id="nw"></p><div class="bar" id="nb"></div><ul class="key" id="nk"></ul></div>
 <div><h3>Share approved, by type</h3><div id="nt"></div><h3 style="margin-top:22px">Were they on time?</h3><div class="bar" id="ntb"></div><ul class="key" id="ntk"></ul></div></div><p class="note" id="nn"></p></section>
-<section class="band"><h2>Wales and Northern Ireland</h2><div class="two" id="nations"></div><p class="note"><span>Each nation counts its applications in its own way and over its own year, so these figures can’t be set against each other or against England’s. We don’t hold Scotland’s figures yet.</span></p></section>
+<section class="band"><h2>Wales and Northern Ireland</h2><div class="two" id="nations"></div><p class="note"><span>Each nation counts its applications in its own way and over its own year, so these figures can’t be set against each other or against England’s. <span id="scot"></span></span></p></section>
 <section class="band wash"><h2>Why councils say no</h2><p id="ri"></p><div class="two"><div><h3>Home projects</h3><div id="rh"></div></div><div><h3>Everything else</h3><div id="ro"></div></div></div><p class="note"><span>We sort reasons by the words the council used, so a few will be in the wrong group. A refusal can give more than one.</span></p><h3 style="margin-top:22px" id="ia"></h3><p id="iw"></p></section>
 <section class="band"><h2>Before you rely on it</h2><p>This is an early version. It is general information, not legal or professional advice, and the council’s own answer always comes first.</p><p>DC Group publishes this guide. To report a mistake, write to <a href="mailto:{{contact}}?subject=Planning%20guide">{{contact}}</a>.</p></section></div>
 <main class="tool">
 <section class="band wash" aria-live="polite"><div class="two">
 <div><h2 id="oh"></h2><p class="big" id="op"></p><p id="ow"></p><div class="bar" id="ob"></div><ul class="key" id="ok"></ul><p id="oe"></p></div>
-<div class="eng"><h2 id="sh"></h2><p class="big" id="sp"></p><p id="sw"></p><div class="bar" id="sb"></div><ul class="key" id="sk"></ul><p id="se"></p></div>
-</div><p class="note"><span><span id="fs"></span> They leave out applications that were withdrawn.<span class="det"> Recent decisions come from the council’s own register, for applications received from 15 June 2026 and last read on <span id="rd"></span>.</span></span></p></section>
+<div class="spd"><h2 id="sh"></h2><p class="big" id="sp"></p><p id="sw"></p><div class="bar" id="sb"></div><ul class="key" id="sk"></ul><p id="se"></p></div>
+</div><p class="note"><span><span id="fs"></span><span class="det"> Recent decisions come from <span id="rs"></span>, for applications received from 15 June 2026 and last read on <span id="rd"></span>.</span></span></p></section>
 
-<section class="band hm det"><h2 id="yh"></h2><p id="yi"></p><div id="yb"></div></section>
-<section class="band dev det"><h2>Why schemes are refused</h2><p id="vi"></p><div class="two why-dev"><div><h3>What the reasons are about</h3><div id="vb"></div></div><div><h3>Local plan policies cited most</h3><div id="vp"></div></div></div><p class="note why-dev" id="vn"></p></section>
-<section class="band wash dev det why-dev"><h2>Search the refusals</h2><div class="form">
+<section class="band hm det ry"><h2 id="yh"></h2><p id="yi"></p><div id="yb"></div></section>
+<section class="band dev det ry"><h2>Why schemes are refused</h2><p id="vi"></p><div class="two why-dev"><div><h3>What the reasons are about</h3><div id="vb"></div></div><div><h3>Local plan policies cited most</h3><div id="vp"></div></div></div><p class="note why-dev" id="vn"></p></section>
+<section class="band wash dev det" id="srch"><h2>Search the refusals</h2><p class="nr">UK PlanIt doesn’t hold the council’s reasons. Each link leads to the council’s own record, where the decision notice gives them.</p><div class="form">
 <label class="f"><span>Type of application</span><select id="ft"></select></label>
-<label class="f"><span>Reason</span><select id="fk"></select></label>
-<label class="f"><span>Policy or word</span><input type="search" id="fq" placeholder="For example DM9 or noise"></label></div>
+<label class="f ry"><span>Reason</span><select id="fk"></select></label>
+<label class="f"><span id="fl1"></span><input type="search" id="fq"></label></div>
 <p id="fc" aria-live="polite" style="margin-top:16px"></p><ul class="rows dec" id="fl"></ul><button type="button" class="more" id="fm">Show more</button></section>
 <section class="band dev eng"><h2>What it will cost to apply</h2><p>For a full application to build new homes. National fees from 8 December 2026. They rise by 3.5% on 1 April 2027.</p>
 <div><label class="f" style="display:block;max-width:240px"><span>Number of new homes</span><input type="number" id="nh" min="1" max="5000" step="1" value="6"></label></div><div class="cost" id="nc" aria-live="polite"></div><p class="note"><span>Outline applications are charged by site area instead. Reports, legal agreements and any community infrastructure levy are extra.</span></p></section>
@@ -115,26 +115,29 @@ ol.steps ul,.plain{margin:0;padding-left:20px}li{overflow-wrap:break-word}
 
 <section class="band eng"><div class="two"><div><h2 id="lh"></h2><div id="lb"></div></div>
 <div id="apl"><h2>If you appeal a refusal</h2><p class="big" id="xp"></p><p id="xw"></p><div class="bar" id="xb"></div><ul class="key" id="xk"></ul><p id="xe"></p><p class="note" id="xn"></p></div>
-<div class="dev det"><h2 id="th"></h2><p class="note">Applications received since 15 June 2026, sorted by the words in their description. A few will be in the wrong group.</p><ul class="rows" id="tb"></ul></div></div></section>
+</div></section>
+<section class="band dev det"><div style="max-width:720px;margin-inline:0"><h2 id="th" style="margin-inline:0"></h2><p class="note">Applications received since 15 June 2026, sorted by the words in their description. A few will be in the wrong group.</p><ul class="rows" id="tb"></ul></div></section>
 
-<section class="band wash hm det"><h2 id="dh"></h2><p><span>The newest refusals and approvals of this kind. It is not a sample to work out odds from. Follow a link to see the plans.</span></p><ul class="rows dec" id="dl"></ul></section>
+<section class="band wash hm det"><h2 id="dh"></h2><p><span>The newest refusals and approvals of this kind. It is not a sample to work out odds from. Follow a link to see the plans<span class="nr"> and the decision notice, which gives the council’s reasons. UK PlanIt, where these come from, doesn’t hold them</span>.</span></p><ul class="rows dec" id="dl"></ul></section>
 
 <section class="band"><h2>What this guide does not know yet</h2><ul class="plain" style="max-width:1180px">
-<li class="det">The reasons for some refusals. We read them from each council’s decision notice, and could not read one for <span id="miss"></span> of the <span id="tot"></span> refusals here.</li>
+<li class="det ry">The reasons for some refusals. We read them from each council’s decision notice, and could not read one for <span id="miss"></span> of the <span id="tot"></span> refusals here.</li>
 <li id="nodet">Why this council refuses applications. We read refusal reasons for <span id="nread"></span> councils so far.</li>
 <li>How the council’s officer weighed each case. That sits in a longer report we have not read.</li>
 <li>Which of the refusals shown here were later overturned on appeal.</li>
 <li>Whether your address is in a conservation area or has had its rights removed. The council’s map will say.</li>
-<li>Scotland’s figures. The permission check, fees and steps are for England only, because each nation has its own rules.</li></ul>
+<li>Scotland’s official figures. The permission check, fees and steps are for England only, because each nation has its own rules.</li></ul>
 <h3 style="margin-top:22px">People’s details</h3><p>Councils have to publish planning applications and decision notices. We read them to show what gets refused and why, which we think helps people apply well. We show the address and the council’s own words, as the council published them. We don’t keep the decision notices themselves. If a record here is about you and you want it taken off, write to <a href="mailto:{{contact}}?subject=Planning%20guide">{{contact}}</a>. DC Group publishes this guide and is responsible for the details in it. You can also complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner</a>.</p>
 <h3 style="margin-top:22px">Sources</h3><ul class="plain" id="src" style="max-width:1180px"></ul></section>
 </main>
 <script>{
 const O=/*DATA*/null,D={};
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),L=(u,t)=>`<a href="${esc(u)}">${t}</a>`;
-const F=O.figures,NAT={england:'England',wales:'Wales',ni:'Northern Ireland'},DET=O.read.map(x=>x.id);
+const F=O.figures,NAT={england:'England',scotland:'Scotland',wales:'Wales',ni:'Northern Ireland'},DET=O.read.map(x=>x.id),HELD=DET.concat(O.more.map(x=>x.id));
 // every authority with official figures, by id: hh home projects, nh one to nine homes, mj ten or more, cu change of use, time in the limit, agreed later, late
-const A={};for(const k in NAT)for(const x of F[k]?.authorities||[])A[x.id]={...x,nation:k};
+const A={};for(const k in NAT)for(const x of F[k]?.authorities||[])A[x.id]={...x,nation:k,off:true};const OFF=Object.keys(A).length;
+// and the councils we hold recent decisions for and no official figures
+for(const x of O.more)A[x.id]??=x;
 const AP=O.appeals,PL=O.plans?.councils||{};
 // the council's plans on the Government's list, for councils whose own pages we have not read
 const planList=id=>{const x=PL[id];if(!x)return '';const nm=q=>q.url?L(q.url,esc(q.name)):esc(q.name),up=q=>q.until?`, covering the years to ${q.until}`:'';
@@ -192,16 +195,16 @@ const hb=(t,v,mx)=>`<div class="hb"><span>${esc(t)}</span><i style="width:${v/mx
 const loc=q=>q.a?'<br><small>'+esc(q.a)+'</small>':'',when=q=>(q.on?' on '+day(q.on):'')+(q.w?', '+esc(q.w):'');
 const rec=q=>`<li><b><span class="dot r" style="background:var(--no)"></span>Refused</b>${when(q)}<br>${esc(q.d)}${loc(q)}${q.r.map(x=>`<blockquote>${esc(x)}</blockquote>`).join('')}${q.r.length?'':'<br>'}${q.u?L(q.u,'Council record '+esc(q.ref)):''}</li>`;
 const pct=([a,b])=>a/(a+b)*100,r0=x=>Math.round(x),n=x=>x.toLocaleString('en-GB'),day=s=>new Date(s+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
-const seg=a=>{const t=a.reduce((s,x)=>s+x[0],0);return a.map(x=>`<i style="flex:${x[0]/t} 1 0;background:var(${x[1]})" title="${esc(x[2])}: ${n(x[0])}"></i>`).join('')};
+const seg=a=>{const t=a.reduce((s,x)=>s+x[0],0);return a.filter(x=>x[0]).map(x=>`<i style="flex:${x[0]/t} 1 0;background:var(${x[1]})" title="${esc(x[2])}: ${n(x[0])}"></i>`).join('')};
 const key=a=>a.map(x=>`<li style="--c:var(${x[1]})">${esc(x[2])}: ${n(x[0])}</li>`).join('');
 const pick=(id,o,cur,fn)=>{$(id).innerHTML=Object.entries(o).map(([k,v])=>`<button type="button" id="${id}-${k}" aria-pressed="${k===cur}">${esc(Array.isArray(v)?v[0]:v)}</button>`).join('');for(const b of $(id).children)b.onclick=()=>{fn(b.id.slice(id.length+1));show();$(b.id)?.focus()}};
 const span=f=>`${day(f.from)} to ${day(f.to)}`,list=x=>x.length<2?x.join(''):x.slice(0,-1).join(', ')+' and '+x.at(-1);
-const opts=()=>`<optgroup label="Decisions and refusal reasons">${DET.filter(k=>A[k]).map(k=>[k,C[k]]).sort((x,y)=>x[1].localeCompare(y[1])).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</optgroup>`+Object.keys(NAT).map(k=>`<optgroup label="${NAT[k]}: official figures">${(F[k]?.authorities||[]).filter(x=>!DET.includes(x.id)).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
+const opts=()=>`<optgroup label="Decisions and refusal reasons">${DET.filter(k=>A[k]).map(k=>[k,C[k]]).sort((x,y)=>x[1].localeCompare(y[1])).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</optgroup>`+Object.keys(NAT).map(k=>[NAT[k],Object.entries(A).filter(([i,x])=>x.nation===k&&!DET.includes(i)).sort((x,y)=>x[1].name.localeCompare(y[1].name))]).map(([t,l])=>l.length?`<optgroup label="${t}">${l.map(([i,x])=>`<option value="${i}">${esc(x.name)}</option>`).join('')}</optgroup>`:'').join('');
 const tot=x=>x[0]+x[1];
 /** Shows the tool for the council chosen, fetching its decisions the first time. */
 async function show(push){
  land=false;const id=c;
- if(DET.includes(id)&&!D[id]){$('cov').textContent=`Loading ${C[id]}’s decisions.`;const got=await fetch('/planning-guide/'+id).then(q=>q.ok?q.json():null).catch(()=>null);if(got)D[id]=got;if(id!==c||land)return}
+ if(HELD.includes(id)&&!D[id]){$('cov').textContent=`Loading ${C[id]}’s decisions.`;const got=await fetch('/planning-guide/'+id).then(q=>q.ok?q.json():null).catch(()=>null);if(got)D[id]=got;if(id!==c||land)return}
  if(push)history.pushState(null,'',`#${c}/${a}/${p}`);else history.replaceState(null,'',`#${c}/${a}/${p}`);
  draw();
 }
@@ -209,7 +212,8 @@ function start(){land=true;document.body.className='land';document.title='Planni
 function route(){const [x,y,z]=location.hash.slice(1).split('/');if(!A[x])return start();c=x;a=y==='devel'?y:'home';p=(a==='home'?HOME:DEV).includes(z)?z:(a==='home'?HOME:DEV)[0];show()}
 function landing(){
  const e=F.england,t=e.total,hbp=(n,v)=>`<div class="hb"><span>${n}</span><i style="width:${pct(v)}%"></i><b>${r0(pct(v))}%</b></div>`;
- $('lc').innerHTML='<option value="">Choose from the list</option>'+opts();for(const x of document.querySelectorAll('.dn'))x.textContent=DET.length;$('lc').onchange=()=>{$('le').textContent=''};$('lcov').textContent=`We hold official figures for ${Object.keys(A).length} councils and national parks in England, Wales and Northern Ireland. For ${DET.length} of them, ${list(DET.map(k=>C[k]).sort())}, we also read recent decisions and the reasons for refusal.`;
+ $('lc').innerHTML='<option value="">Choose from the list</option>'+opts();for(const x of document.querySelectorAll('.dn'))x.textContent=DET.length;$('lc').onchange=()=>{$('le').textContent=''};$('lcov').textContent=`We hold official figures for ${OFF} councils and national parks in England, Wales and Northern Ireland, and recent decisions for ${HELD.length}. For ${DET.length} of those, ${list(DET.map(k=>C[k]).sort())}, we also read the reasons for refusal.`;
+ const sc=O.more.filter(x=>x.nation==='scotland').map(x=>x.name).sort();$('scot').textContent=`We don’t hold Scotland’s official figures.`+(sc.length?` We do have recent decisions for ${sc.length<6?list(sc):sc.length+' Scottish councils'}: choose ${sc.length<2?'it':'one'} from the list above.`:'');
  $('np').textContent=r0(pct(t.all))+'%';$('nw').textContent=`of decisions were approvals: ${n(t.all[0])} out of ${n(tot(t.all))}.`;
  const q=[[t.all[0],'--yes','Approved'],[t.all[1],'--no','Refused']];$('nb').innerHTML=seg(q);$('nk').innerHTML=key(q);
  $('nt').innerHTML=hbp('Home extensions and alterations',t.hh)+hbp('Ten homes or more',t.mj)+hbp('Changes of use',t.cu)+hbp('One to nine homes',t.nh);
@@ -223,24 +227,26 @@ function landing(){
  if(AP){const {homes:x,others:y}=AP.england;$('ia').textContent='What happens on appeal';$('iw').innerHTML=`If the council refuses, you can ask a planning inspector to look again. In England inspectors allowed ${r0(pct(x))}% of the ${n(tot(x))} appeals about home projects decided from ${day(AP.from)} to ${day(AP.to)}, and ${r0(pct(y))}% of the ${n(tot(y))} about other planning applications. Split decisions are left out. These are ${L(AP.page,'the Planning Inspectorate’s records')}.`}
 }
 function draw(){
- const det=!!D[c],nat=A[c].nation,eng=nat==='england';document.body.className=[a,det&&'det',eng&&'eng'].filter(Boolean).join(' ');document.title=`${C[c]}: planning guide`;for(const k of['home','devel'])$('who-'+k).setAttribute('aria-pressed',k===a);
+ const det=!!D[c],why=det&&D[c].why,nat=A[c].nation,eng=nat==='england',off=A[c].off;document.body.className=[a,det&&'det',why&&'why',eng&&'eng'].filter(Boolean).join(' ');document.title=`${C[c]}: planning guide`;for(const k of['home','devel'])$('who-'+k).setAttribute('aria-pressed',k===a);
  const H=a==='home';$('h1').textContent=H?'Can I build it, and will the council say yes?':'What gets built here, and what gets refused';
  $('intro').textContent=H?'Pick your council and your project to see what usually happens and what to do first.':'Pick a council and a type of scheme to see approval rates and what to do first.';
- $('cs').value=c;$('cov').textContent=det?'':DET.includes(c)?`We couldn’t load ${C[c]}’s decisions just now. Its official figures are below.`:`For ${C[c]} we hold official figures only. We have not read its decisions or refusal reasons.`;
+ $('cs').value=c;$('cov').textContent=why?'':det?`For ${C[c]} we hold ${off?'official figures and ':''}recent decisions. We don’t hold the reasons for its refusals.`:HELD.includes(c)?`We couldn’t load ${C[c]}’s decisions just now.${off?' Its official figures are below.':''}`:`For ${C[c]} we hold official figures only. We have not read its decisions or refusal reasons.`;
  pick('ps',Object.fromEntries((H?HOME:DEV).map(k=>[k,nat==='ni'&&NIP[k]||P[k]])),p,k=>p=k);
- const N=C[c],[pn,kind,words]=nat==='ni'&&NIP[p]||P[p],o=A[c][kind],e=F[nat].total[kind],t=D[c]?.themes[p],home=kind==='hh',g=G[c]||ANY;
- $('fs').innerHTML=`Council decisions from ${span(F[nat])}, from ${L(F[nat].page,{england:'the Government’s planning statistics',wales:'the Welsh Government’s survey',ni:'the Department for Infrastructure’s data'}[nat])}.`;
- const any=o&&tot(o)>0;$('oh').textContent='What gets approved';$('op').textContent=any?r0(pct(o))+'%':'No figure';
- $('ow').textContent=!o?`${NAT[nat]}’s figures don’t count changes of use on their own.`:!any?`${N} decided no ${words} in the year.`:`of ${N}’s decisions on ${words} were approvals.`+(o[0]+o[1]<30?` That is only ${o[0]+o[1]} decisions, so treat it with care.`:'');
- const os=!any?[]:[[o[0],'--yes','Approved'],[o[1],'--no','Refused']];$('ob').innerHTML=seg(os);$('ok').innerHTML=key(os);
- $('oe').textContent=!any?'':`Across ${NAT[nat]} it was ${r0(pct(e))}%.`+(home?' The official count puts all home projects together.':'')+(t&&t.approved+t.refused>=10?` Among ${NM[p]} received since June, ${N} has approved ${t.approved} and refused ${t.refused}.`:'');
- if(!eng){const w=nat==='wales';$('ab').innerHTML=`<span>${w?'Wales':'Northern Ireland'} has its own planning rules, so the permission check, fees and steps in this guide don’t apply here. ${w?`The Welsh Government explains ${L('https://gov.wales/planning-permission-extensions','when an extension needs permission')} and ${L('https://gov.wales/planning-permission-common-projects','other common projects')}.`:`The Northern Ireland government website explains ${L('https://www.nidirect.gov.uk/articles/planning-permission-when-to-apply','when you need permission')}.`} Then ask the council before you pay for drawings.</span>`;}else{
- const s=A[c].time,all3=s[0]+s[1]+s[2];
+ const N=C[c],[pn,kind,words]=nat==='ni'&&NIP[p]||P[p],t=D[c]?.themes[p],own=!off||!A[c][kind]&&!!t,o=own?[t?.approved||0,t?.refused||0]:A[c][kind],e=F[nat]?.total[kind],home=kind==='hh',g=G[c]||ANY;
+ $('fs').innerHTML=own?'':`Council decisions from ${span(F[nat])}, from ${L(F[nat].page,{england:'the Government’s planning statistics',wales:'the Welsh Government’s survey',ni:'the Department for Infrastructure’s data'}[nat])}. They leave out applications that were withdrawn.`;
+ const any=o&&tot(o)>0;$('oh').textContent='What gets approved';$('op').textContent=!any?'No figure':own&&tot(o)>1&&!o[1]?`All ${n(tot(o))}`:own&&tot(o)>1&&!o[0]?'None':r0(pct(o))+'%';
+ $('ow').textContent=!off&&!t?(p==='major'?'We can’t pick out schemes of ten homes or more from these records.':`We hold no ${NM[p]} for ${N} yet.`):!o?`${NAT[nat]}’s figures don’t count changes of use on their own.`:!any?(own?`We hold no decisions on ${NM[p]} for ${N} yet.`:`${N} decided no ${words} in the year.`):(!own?`of ${N}’s decisions on ${words} were approvals.`:`of ${N}’s decisions so far on ${NM[p]} were approvals. This counts applications received since 15 June 2026.`)+(tot(o)<30?` That is only ${tot(o)===1?'one decision':tot(o)+' decisions'}, so treat it with care.`:'');
+ const os=!any?[]:[[o[0],'--yes','Approved'],[o[1],'--no','Refused'],...(own&&t.waiting?[[t.waiting,'--wait','Still waiting']]:[])];$('ob').innerHTML=seg(os);$('ok').innerHTML=key(os);
+ $('oe').textContent=own?(t?.withdrawn?`${t.withdrawn===1?'One other was':`Another ${t.withdrawn} were`} withdrawn before a decision. `:'')+(off?`${NAT[nat]}’s official figures don’t count changes of use on their own.`:nat==='scotland'?'We don’t hold Scotland’s official figures.':`${N} is missing from the official figures.`):!any?'':`Across ${NAT[nat]} it was ${r0(pct(e))}%.`+(home?' The official count puts all home projects together.':'')+(t&&t.approved+t.refused>=10?` Among ${NM[p]} received since June, ${N} has approved ${t.approved} and refused ${t.refused}.`:'');
+ if(!eng)$('ab').innerHTML=`<span>${NAT[nat]} has its own planning rules, so the permission check, fees and steps in this guide don’t apply here. ${{wales:`The Welsh Government explains ${home?`${L('https://gov.wales/planning-permission-extensions','when an extension needs permission')} and `:'when '}${L('https://gov.wales/planning-permission-common-projects',home?'other common projects':'common projects need permission')}.`,scotland:`The Scottish Government’s advice site explains ${home?`${L('https://www.mygov.scot/add-extension-house','when an extension needs permission')} and `:''}${L('https://www.mygov.scot/planning-permission','how to get planning permission')}.`,ni:`The Northern Ireland government website explains ${L('https://www.nidirect.gov.uk/articles/planning-permission-when-to-apply','when you need permission')}.`}[nat]} Then ask the council before you pay for drawings.</span>`;
  $('sh').textContent='How long it takes';
  const big=t&&t.speedBase>=10;
  if(big&&t.median!==null){$('sp').textContent=t.median+' days';$('sw').textContent=`Half of recent ${NM[p]} in ${N} were decided within this time. It counts from the day the council logged them, and rests on ${t.speedBase} applications.`}
  else if(big){$('sp').textContent='Over 13 weeks';$('sw').textContent=`More than half of recent ${NM[p]} in ${N} were still undecided when we last looked. This rests on ${t.speedBase} applications.`}
+ else if(!eng){$('sp').textContent='No figure';$('sw').textContent=`We hold too few recent decisions of this kind in ${N} with a date to give a typical time.`}
  else{$('sp').textContent=kind==='mj'?'13 weeks':'8 weeks';$('sw').textContent=`is the normal limit set in law. ${det?`We hold too few recent decisions of this kind in ${N} with a date to give a typical time.`:`We have not read ${N}’s decisions, so we can’t give a typical time.`}`}
+ for(const i of['sb','sk','se'])$(i).innerHTML='';
+ if(eng){const s=A[c].time,all3=s[0]+s[1]+s[2];
  const ss=[[s[0],'--yes','Within the normal limit'],[s[1],'--yes2','Within a longer deadline agreed with the applicant'],[s[2],'--no','Late']];$('sb').innerHTML=seg(ss);$('sk').innerHTML=key(ss);
  $('se').textContent=`The bar covers all ${n(all3)} of ${N}’s decisions in the year. ${r0(s[1]/all3*100)}% met a longer deadline that was agreed along the way, so be ready to be asked for more time.`;
  $('gh').textContent=home?`Step by step: a home project in ${N}`:`Step by step: ${pn.toLowerCase()} in ${N}`;
@@ -262,11 +268,12 @@ function draw(){
   $('xe').textContent=`Across England inspectors allowed ${r0(pct(ae))}%.`+(some&&tot(ax)<30?' This council’s number is small, so treat it with care.':'')+' Only some people who are refused appeal, so this is not the chance that yours would succeed.';
   $('xn').innerHTML=`Appeals decided from ${day(AP.from)} to ${day(AP.to)}, from ${L(AP.page,'the Planning Inspectorate’s records')}. Split decisions are left out.`}
  }
- $('nodet').hidden=det;$('nread').textContent=DET.length;if(!det)return;
- const hs=D[c].homes,os2=D[c].others,all=x=>x.read===x.refused?'all of them':x.read;for(const e of document.querySelectorAll('.why-dev'))e.hidden=!os2.read;
- $('rd').textContent=day(D[c].read);
+ $('nodet').hidden=why;$('nread').textContent=DET.length;if(!det)return;
+ const hs=D[c].homes,os2=D[c].others,all=x=>x.read===x.refused?'all of them':x.read;for(const e of document.querySelectorAll('.why-dev'))e.hidden=!os2.read;$('srch').hidden=!D[c].refusals.length;
+ $('rs').innerHTML=why?'the council’s own register':`${L('https://www.planit.org.uk','UK PlanIt')}, which collects them from councils’ registers`;$('rd').textContent=day(D[c].read);
+ $('fl1').textContent=why?'Policy or word':'Word';$('fq').placeholder=why?'For example DM9 or noise':'For example a street or a kind of building';
  $('yh').textContent=`Why home projects are refused in ${N}`;$('yi').innerHTML=`<span>${hs.refused} home project${hs.refused===1?'':'s'} received since 15 June ${hs.refused===1?'has':'have'} been refused. ${!hs.refused?'':!hs.read?`We could not find ${hs.refused===1?'its':'their'} decision notice${hs.refused===1?'':'s'} on the council’s register, so we can’t say why.`:`We could read the reasons for ${hs.refused===1&&hs.read?'it':all(hs)}. A project is often refused for more than one reason, so these can add up to more than ${hs.read}.${hs.read<20?' That is a small number, so treat it as a guide.':''}`}</span>`;
- $('yb').innerHTML=hs.kinds.slice(0,5).map(([k,v])=>`<div class="why">${hb(K[k][0],v,hs.read)}<p>${K[k][1]}</p></div>`).join('');
+ $('yb').innerHTML=hs.kinds.slice(0,5).map(([k,v])=>`<div class="rsn">${hb(K[k][0],v,hs.read)}<p>${K[k][1]}</p></div>`).join('');
  $('vi').innerHTML=`<span>${os2.refused} applications other than home projects and tree work have been refused, of those received since 15 June. ${os2.read?`We could read the reasons for ${all(os2)}. One refusal can give several.`:'We could not find their decision notices on the council’s register, so we can’t say why.'}</span>`;
  $('vb').innerHTML=os2.kinds.slice(0,8).map(([k,v])=>hb(K[k][0],v,os2.read)).join('');$('vp').innerHTML=os2.policies.filter(([k])=>!PT[c]||PT[c][k]).slice(0,8).map(([k,v])=>hb(PT[c]?`${k} ${PT[c][k]}`:`Policy ${k}`,v,os2.read)).join('')||'<p>We could not pick out the policies in this council’s reasons.</p>';
  $('vn').textContent=`Bars are out of ${os2.read} refusals. We sort reasons by the words the council used, so a few will be in the wrong group. These bars cover every type of application, including listed building work, adverts and sign-off of conditions.`;
@@ -286,7 +293,7 @@ function cost(){const h=Math.floor(+$('nh').value);if(!(h>=1)){$('nc').textConte
  const f=h<10?h*752:h<50?h*818:Math.min(49*818+(h-49)*236,513512),m=h>=10;$('nc').innerHTML=`<div><b>£${n(f)}</b>application fee</div><div><b>${m?13:8} weeks</b>normal limit for a decision</div><div><b>${m?'Major':'Minor'}</b>how the application is classed</div>`}
 $('nh').addEventListener('input',cost);
 for(const k of['home','devel'])$('who-'+k).onclick=()=>{if(a!==k){a=k;p=(k==='home'?HOME:DEV)[0];shown=6;show()}};
-$('src').innerHTML=[[F.england.page,'Government planning application statistics, year to September 2026'],...['wales','ni'].filter(k=>F[k]).map(k=>[F[k].page,k==='wales'?'Welsh Government development management survey, year to March 2026':'Northern Ireland planning statistics, year to March 2026']),...(AP?[[AP.page,'Planning Inspectorate appeals records']]:[]),...(O.plans?[[O.plans.page,'Government list of local plans']]:[]),['https://www.gov.uk/guidance/determining-a-planning-application','Government guidance on decision times'],[FEES,'Planning fees from 8 December 2026'],['https://www.legislation.gov.uk/uksi/2026/854','Who decides applications, in force 31 October 2026']].map(([u,t])=>`<li>${L(u,t)}</li>`).join('')+'<li>The public planning registers of the councils we read, and the decision notices on them</li><li>Each council’s own planning pages, linked where we use them</li>';
+$('src').innerHTML=[[F.england.page,'Government planning application statistics, year to September 2026'],...['wales','ni'].filter(k=>F[k]).map(k=>[F[k].page,k==='wales'?'Welsh Government development management survey, year to March 2026':'Northern Ireland planning statistics, year to March 2026']),...(AP?[[AP.page,'Planning Inspectorate appeals records']]:[]),...(O.plans?[[O.plans.page,'Government list of local plans']]:[]),['https://www.gov.uk/guidance/determining-a-planning-application','Government guidance on decision times'],[FEES,'Planning fees from 8 December 2026'],['https://www.legislation.gov.uk/uksi/2026/854','Who decides applications, in force 31 October 2026']].map(([u,t])=>`<li>${L(u,t)}</li>`).join('')+`<li>The public planning registers of the councils we read, and the decision notices on them</li><li>${L('https://www.planit.org.uk','UK PlanIt')}, for recent decisions in other councils</li>`+'<li>Each council’s own planning pages, linked where we use them</li>';
 const ids=['home','what','depth','back','width','vol','height','near','front','cons','list','art'];
 function check(){
  const v=i=>$(i).value,k=i=>$(i).checked,num=i=>parseFloat(v(i)),w=v('what'),h=v('home'),det=h==='d',show={depth:'r1r2',back:'r2',width:'sd',vol:'lo',height:'r1sdou',near:'r1sdou',front:'r1r2sdloou'};

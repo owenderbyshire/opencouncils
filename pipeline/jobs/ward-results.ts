@@ -23,7 +23,11 @@ import { argString } from "../lib/util";
 
 /** How often the nightly run reads the results again. */
 export const READ_EVERY_DAYS = 7;
-import { exportUrl, latestByWard, parseResultsCsv, RESULT_DAYS, withScottishVotes, type WardResult } from "../sources/dc-results";
+/** The waits between files, and between councils' boundaries: Democracy Club blocked a faster read on 23 December 2026. */
+const WAIT_MS = 15_000;
+const COUNCIL_WAIT_MS = 2_000;
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+import { latestByWard, parseResultsCsv, readExport, RESULT_DAYS, withRefusal, withScottishVotes, type WardByElectionsState, type WardResult } from "../sources/dc-results";
 import { parseScottishVotes, SCOTTISH_VOTES_DAY, SCOTTISH_VOTES_URL, type ScottishWardVotes } from "../sources/scottish-votes";
 import { REGISTER } from "../../data/curated/councils";
 import { ELECTION_DAY } from "../../data/curated/elections";
@@ -93,6 +97,15 @@ export const wardResultsJob: Job = {
       ctx.log(`read ${held.readAt}; next read after ${READ_EVERY_DAYS} days (--force to read now)`);
       return;
     }
+    // The by-elections job reads the same source, and its state holds a refusal to either: neither asks again by itself after one.
+    const shared = await ctx.getState<WardByElectionsState>("ward-by-elections");
+    if (shared?.refusedAt && !dir && ctx.args.force !== true) {
+      ctx.warn(`the source refused us on ${shared.refusedAt}; keeping what was held`);
+      return;
+    }
+    const refusedNow = async () => {
+      if (!dry) await ctx.setState("ward-by-elections", withRefusal(shared, new Date().toISOString()));
+    };
     const entries = Object.entries(day.councils).filter(([id]) => !only || id === only);
     const slugs = new Set(entries.map(([, e]) => slugOf(e.id)));
 
@@ -102,9 +115,11 @@ export const wardResultsJob: Job = {
       let text: string;
       if (dir) text = readFileSync(path.join(dir, `results-${date}.csv`), "utf8");
       else {
-        const r = await fetchText(exportUrl(date), { fresh: true });
+        if (days.length) await wait(WAIT_MS);
+        const r = await readExport(date);
         if (!r.ok) {
           ctx.warn(`${date}: could not be read (${r.error}); keeping what was held`);
+          if (r.refused) await refusedNow();
           return;
         }
         text = r.text;
@@ -136,12 +151,19 @@ export const wardResultsJob: Job = {
     const readAt = new Date().toISOString();
     let wards = 0;
     let fresh = 0;
+    let asked = 0;
     for (const [id, e] of entries) {
       let set: DivisionSet | null = null;
       if (e.organisation && !dir) {
+        if (asked++) await wait(COUNCIL_WAIT_MS);
         const r = await readDivisionSet(e.organisation, ELECTION_DAY);
         if (r.ok) set = r.data;
-        else ctx.warn(`${id}: ward boundaries could not be read (${r.error})`);
+        else {
+          ctx.warn(`${id}: ward boundaries could not be read (${r.error}); keeping those held`);
+          if (r.refused) return refusedNow();
+          const before = await ctx.getState<CouncilWardResults>(`ward-results:${id}`);
+          if (before?.boundaries) set = { ...before.boundaries, codes: before.codes };
+        }
       }
       const c = councilResults(e.id, e.ballots, latest.get(slugOf(e.id)), readAt, set);
       const nation = nations.get(id);

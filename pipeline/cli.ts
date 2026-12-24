@@ -30,8 +30,10 @@ import { planningGuideJob } from "./jobs/planning-guide";
 import { planningReasonsJob } from "./jobs/planning-reasons";
 import { planningOfficialJob } from "./jobs/planning-official";
 import { planningAppealsJob } from "./jobs/planning-appeals";
+import { planningPlanitJob } from "./jobs/planning-planit";
 import { planningPlansJob } from "./jobs/planning-plans";
 import { planningRegistersJob } from "./jobs/planning-registers";
+import { planningWalesJob } from "./jobs/planning-wales";
 import { topicBriefsJob } from "./jobs/topic-briefs";
 import { councilBriefsJob } from "./jobs/council-briefs";
 import { councilPapersJob } from "./jobs/council-papers";
@@ -57,6 +59,7 @@ import { historyJob } from "./jobs/history";
 import { byElectionsJob } from "./jobs/by-elections";
 import { electionResultsJob } from "./jobs/election-results";
 import { electionDayJob } from "./jobs/election-day";
+import { wardByElectionsJob } from "./jobs/ward-by-elections";
 import { wardResultsJob } from "./jobs/ward-results";
 import { wardProfilesJob } from "./jobs/ward-profiles";
 import { regulatorsJob } from "./jobs/regulators";
@@ -106,8 +109,10 @@ const JOBS: Record<string, Job> = {
   "planning-reasons": planningReasonsJob,
   "planning-official": planningOfficialJob,
   "planning-appeals": planningAppealsJob,
+  "planning-planit": planningPlanitJob,
   "planning-plans": planningPlansJob,
   "planning-registers": planningRegistersJob,
+  "planning-wales": planningWalesJob,
   "topic-briefs": topicBriefsJob,
   "council-briefs": councilBriefsJob,
   "council-papers": councilPapersJob,
@@ -132,6 +137,7 @@ const JOBS: Record<string, Job> = {
   "election-results": electionResultsJob,
   "election-day": electionDayJob,
   "ward-results": wardResultsJob,
+  "ward-by-elections": wardByElectionsJob,
   "ward-profiles": wardProfilesJob,
   regulators: regulatorsJob,
   "council-tax": councilTaxJob,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { councilGuide, type GuideApp } from "./planning-guide";
+import { councilGuide, fitToShow, outcome, wardName, type GuideApp } from "./planning-guide";
 
 const app = (n: number, x: Partial<GuideApp>): GuideApp => ({ reference: `PA/${n}`, description: "Single storey rear extension to the house", type: "Full", state: "Permitted", start: "2026-07-01", decided: "2026-08-20", decision: "Approve", ward: null, address: null, url: null, ...x });
 
@@ -15,4 +15,50 @@ describe("a register that leaves out decision dates", () => {
 
 it("counts \"Not Lawful\" as a refusal even where an old record says permitted", () => {
   expect(councilGuide([app(1, { decision: "Not Lawful" })], {}, "2026-12-23").homes.refused).toBe(1);
+});
+
+it("tidies ward names and a pointer left at the start of a reason", () => {
+  expect(["Hallam Fields (Historical)", "Whitegate/Whitegate", "Coedpoeth/Coed-poeth", "Abbey Ward", null].map(wardName)).toEqual(["Hallam Fields", "Whitegate", "Coedpoeth/Coed-poeth", "Abbey", ""]);
+  const g = councilGuide([app(1, { state: "Rejected", decision: "Refuse" })], { "PA/1": { reasons: ["are set out in Part 3 below. Part 3: Reason(s) for Refusal Planning permission granted consent for less."] } }, "2026-12-23");
+  expect(g.homeRefusals[0].r).toEqual(["Planning permission granted consent for less."]);
+});
+
+describe("councils read from UK PlanIt", () => {
+  it("shows their refusals without a reason, and says it has none", () => {
+    const g = councilGuide([app(1, { state: "Rejected", decision: "Refuse" }), app(2, {}), app(3, { state: "Undecided", decided: null, decision: null })], null, "2026-12-23");
+    expect(g).toMatchObject({ why: false, homes: { refused: 1, read: 0 }, themes: { extension: { received: 3, approved: 1, refused: 1, waiting: 1 } } });
+    expect(g.homeRefusals).toMatchObject([{ ref: "PA/1", k: [], r: [] }]);
+  });
+  // Figures held on 23 December 2026.
+  it("lets in only whole and current records", () => {
+    const fit = (received: number, outcome: number, official: number | null, checked: number | null = null) => fitToShow({ received, outcome, official, checked });
+    expect(fit(371, 302, null)).toBe("yes"); // Highland
+    expect(fit(107, 67, 69)).toBe("yes"); // Bridgend, slow but rising with age
+    expect(fit(671, 27, null)).toBe("out of date"); // Edinburgh
+    expect(fit(300, 149, null)).toBe("out of date"); // Glasgow
+    expect(fit(300, 149, null, 120)).toBe("yes"); // the same, had PlanIt just looked at the rest
+    expect(fit(59, 46, 159)).toBe("part missing"); // Cumberland
+    expect(fit(12, 0, 71)).toBe("too few"); // Ceredigion
+  });
+});
+
+describe("answers filed as permissions", () => {
+  // As the councils worded them, December 2026. PlanIt or the register gave each the state "Permitted" or "Conditions".
+  const said = (decision: string, state = "Permitted") => outcome({ state, decided: "2026-08-20", decision });
+  it("keeps real permissions", () => {
+    for (const d of ["Application Permitted", "Approve with Conditions", "Prior Approval Not Required", "Telecom PA NOT Required", "Not Required", "PRIOR APPROVAL IS REQUIRED AND GRANTED", "Prior Approval Required and Approved", "Z10 Prior Approval Required/Approved", "Planning permission not required", "Part Discharged"]) expect([d, said(d)]).toEqual([d, "approved"]);
+  });
+  it("sets aside answers that permit nothing", () => {
+    for (const d of ["Prior Approval IS required", "AGR Planning Permission Required", "No Objection", "Raise No Objection", "Screening Application EIA not required", "Z20 EIA-Development not requiring ES", "Scoping Opinion", "Advice Given", "Fringe Comments", "Response sent", "No observations (OBS)"]) expect([d, said(d)]).toEqual([d, "answered"]);
+  });
+  it("keeps Manchester's go-ahead for a larger home extension, which it words as no objection", () => {
+    const answer = (description: string) => outcome({ state: "Permitted", decided: "2026-08-20", decision: "No Objection", description });
+    expect(answer("Prior approval for a rear extension: depth 6 metres, maximum height 3 metres, height to eaves 2.8 metres")).toBe("approved");
+    expect(answer("Consultation from a neighbouring council about 40 homes")).toBe("answered");
+  });
+  it("counts a refusal as one, and a split decision as neither", () => {
+    expect(["Discharge of Planning Condition Refused", "Not Lawful"].map((d) => said(d, "Conditions"))).toEqual(["refused", "refused"]);
+    expect(["Part Refused_Part Approved", "Split Decision with Conditions", "Part-Approved / Part Refused"].map((d) => said(d, "Conditions"))).toEqual(["decided", "decided", "decided"]);
+    expect(outcome({ state: "Undecided", decided: null, decision: null })).toBe("waiting");
+  });
 });

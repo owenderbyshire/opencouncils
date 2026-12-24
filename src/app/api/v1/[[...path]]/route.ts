@@ -19,8 +19,10 @@
  *   /api/v1/topic-briefs                      ?topic=     the latest AI-written monthly overview of each topic
  *   /api/v1/planned-decisions/coverage        which councils' lists can be read, and when each last was
  *   /api/v1/wards                             ?council=   every ward voting on the next election day: last result, boundaries, census figures
+ *   /api/v1/party-balance                     ?council=   who holds each council now: seats by party, majority, elected mayor, Cabinet
  */
 import type { NextRequest } from "next/server";
+import { apiPartyBalance, PARTY_BALANCE_LICENCE } from "@/data/party-balance";
 import { apiWards, WARDS_LICENCE } from "@/data/wards";
 import {
   apiCabinets,
@@ -44,6 +46,7 @@ import { apiCompare } from "@/data/compare-decisions";
 import { PLANNING_AUTHORITIES } from "@data/curated/planning-authorities";
 import { liveCouncil, LIVE_COUNCILS } from "@/lib/councils";
 import { badCursor, exportSize } from "@/lib/meetings-export";
+import { registerEntry } from "@/lib/register";
 import { isId } from "@/lib/route";
 import { SITE } from "@/lib/site";
 import { TOPIC_BY_SLUG } from "@/lib/topics";
@@ -65,7 +68,9 @@ function csv(list: ApiList, name: string): Response {
   const cols = [...new Set(list.rows.flatMap((r) => Object.keys(r)))];
   const cell = (v: unknown) => {
     if (v === null || v === undefined) return "";
-    const raw = Array.isArray(v) ? v.join("; ") : typeof v === "object" ? JSON.stringify(v) : String(v);
+    // A list of plain values reads "a; b". Anything with fields of its own, such as a ward's candidates, stays as JSON.
+    const plain = Array.isArray(v) && v.every((x) => typeof x !== "object");
+    const raw = plain ? v.join("; ") : typeof v === "object" ? JSON.stringify(v) : String(v);
     // Stop spreadsheets treating text such as "=HYPERLINK(...)" as a formula.
     const s = typeof v === "string" && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -126,6 +131,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
         "/api/v1/council-briefs?council={id}",
         "/api/v1/topic-briefs?topic={topic}",
         "/api/v1/wards?council={id}&page=1",
+        "/api/v1/party-balance?council={id}&page=1",
         "/api/v1/compare/council-tax-2026-27",
         "/api/v1/compare/visitor-levy",
       ],
@@ -171,12 +177,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
       rows: data.rows,
     });
   }
-  if (a === "wards") {
+  if (a === "wards" || a === "party-balance") {
     if (b) return notFound(path.join("/"));
-    const data = await apiWards(q.get("council"), page, size);
-    if (asCsv) return csv(data, "wards");
+    const data = await (a === "wards" ? apiWards : apiPartyBalance)(q.get("council"), page, size);
+    if (asCsv) return csv(data, a);
     return json({
-      licence: WARDS_LICENCE,
+      licence: a === "wards" ? WARDS_LICENCE : PARTY_BALANCE_LICENCE,
       source: SITE.url,
       total: data.total,
       page: data.page,
@@ -204,7 +210,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
   }
   if (a === "planning") {
     const authority = q.get("authority");
-    if (authority && !PLANNING_AUTHORITIES.some((x) => x.id === authority)) return notFound(`planning authority ${authority}`);
+    if (authority && !registerEntry(authority) && !PLANNING_AUTHORITIES.some((x) => x.id === authority)) return notFound(`planning authority ${authority}`);
     return list(await apiPlanning(authority, q.get("from"), page, size), "planning-applications");
   }
   if (a === "consultations") return list(await apiConsultations(), "consultations");
