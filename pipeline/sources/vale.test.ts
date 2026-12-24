@@ -215,6 +215,10 @@ RESOLVED – T H A T the report of
     expect(own("https://example.org/2026/26-06-24/Minutes.pdf")).toBe(true);
     expect(own("https://example.org/June/Minutes.pdf", "SAMPLE COMMITTEE")).toBe(true);
     expect(own("https://example.org/June/Minutes.pdf", "Minutes of a Meeting held on 24th June, 2026.")).toBe(true);
+    // A meeting put off to another day: its page is filed under the day it went on.
+    const put = (page: string) => areValeMinutesOf({ minutes: "https://example.org/2026/26-05-01/Minutes.pdf", date: "2026-04-20" }, head, page);
+    expect(put("https://example.org/agendas/Sample/2026/26-05-01-Reconvened.aspx")).toBe(true);
+    expect(put("https://example.org/agendas/Sample/2026/26-04-20.aspx")).toBe(false);
   });
 
   it("reads minutes with letters, whose own lists have letters too", () => {
@@ -508,6 +512,40 @@ Leisure) and J. Parry; and K. Sample (Licence Holder).`,
       ["L. Hughes", "apologies", null],
       ["Mrs. M.N. Price", "apologies", null],
     ]);
+  });
+
+  it("goes on past a semicolon after which the title isn't given again", () => {
+    expect(
+      who(`Present: Councillor A. Jones (Chair); Councillors B. Evans (Vice-Chair); C. Rees; D. Pugh, Dr. E. Lloyd and F. Morgan; G. Price (Sample Trust); and
+Mrs. H. Hughes and I. Sample.
+
+Also present: J. Parry (Executive Leader and Cabinet Member for Performance) and K. Owen (Cabinet Member for Leisure, Sport
+and Parks); L. Sample (Head of Service); and M. Sample.`),
+    ).toEqual([
+      ["A. Jones", "present", "Chair"],
+      ["B. Evans", "present", "Vice-Chair"],
+      ["C. Rees", "present", null],
+      ["D. Pugh", "present", null],
+      ["Dr. E. Lloyd", "present", null],
+      ["F. Morgan", "present", null],
+      ["J. Parry", "in_attendance", null],
+      ["K. Owen", "in_attendance", null],
+    ]);
+  });
+
+  it("takes only the councillors on a forum of the public, whoever chairs it", () => {
+    expect(who("Present: A. Jones (Chair); B. Evans (Vice-Chair); C. Rees, D. Pugh and Councillor E. Lloyd.\n\nAlso present: F. Morgan (Secretary) and G. Price (Sample Trust).")).toEqual([["E. Lloyd", "present", null]]);
+  });
+
+  it("knows a councillor by a short name, where nobody else has the surname", () => {
+    const people = [
+      { name: "Amelia Sample", first: "Amelia", surname: "Sample" },
+      { name: "Robert Price", first: "Robert", surname: "Price" },
+      { name: "Beth Price", first: "Beth", surname: "Price" },
+    ];
+    expect(matchValeName("Millie Sample", people)?.name).toBe("Amelia Sample");
+    expect(matchValeName("Bob Price", people)?.name).toBe("Robert Price");
+    expect(matchValeName("Molly Sample", people)).toBeNull();
   });
 
   it("takes only the council's own councillors where others are listed too", () => {

@@ -372,10 +372,14 @@ export function splitValeMinutes(text: string): ValeMinutes {
   return HEADINGS.map((read) => read(lines)).reduce((best, found) => (found.list.length > best.list.length ? found : best));
 }
 
-/** Whether the minutes a page links to are its own meeting's: the day is in their address or at their head. An agenda links to the last meeting's too. */
-export function areValeMinutesOf(m: Pick<ValeMeeting, "date" | "minutes">, top: string): boolean {
+/**
+ * Whether the minutes a page links to are its own meeting's: the day is in their address or at their head. An agenda links
+ * to the last meeting's too. A meeting put off has the first day on its page and the day it went on in the page's address.
+ */
+export function areValeMinutesOf(m: Pick<ValeMeeting, "date" | "minutes">, top: string, page = ""): boolean {
   const { date } = valeDateTime(top);
-  return !date || !m.date || date === m.date || m.minutes!.includes(m.date.slice(2));
+  const days = [m.date?.slice(2), page.match(/\/(\d{2}-\d{2}-\d{2})[^/]*$/)?.[1]].filter((d) => d !== undefined);
+  return !date || !days.length || days.some((d) => date.endsWith(d) || m.minutes!.includes(d));
 }
 
 /** Each application under a planning minute starts with its reference and the day the council received it. */
@@ -620,28 +624,39 @@ export interface ValeAttendee {
 /** Someone from another council, or a lay member: never matched to a councillor who has the same surname and initial. */
 const OUTSIDER = /\b(Town|Community|City|County|Borough)\b.*\bCouncil\b|\b(lay|independent|co-?opted)\b/i;
 
+/** Posts that only a councillor holds, as the minutes give them after a name. A forum of the public has a chair too. */
+const EXECUTIVE = /\b(Leader|Cabinet Member|Mayor)\b/i;
+const MEMBER = /^((Vice-?\s?)?Chair(man|woman|person)?$|Substitute\b)|\b(Leader|Cabinet Member|Mayor)\b/i;
+const TITLE = /\b(Mr|Mrs|Ms|Miss|Messrs|Rev|Revd|Reverend|Prof|Professor)\b/;
+
 /**
  * The councillors in a list such as "Councillor A. Jones (Chair); Councillors: B. Evans, C. Rees and D. Pugh; and
  * Mr. E. Lloyd (Lay Member)". What stands in brackets after a name says who chaired and who isn't one of the council's.
  */
 function councillorsIn(list: string, status: ValeAttendee["status"]): ValeAttendee[] {
   const notes: string[] = [];
-  const flat = list.replace(/\(([^)]*)\)/g, (_, note: string) => `<${notes.push(note) - 1}>`).replace(/\s+/g, " ");
-  // Officers, lay members and the public are listed without the title, in groups of their own or before the councillors.
-  const groups = flat.split(";").filter((g) => /\bCouncillor/.test(g));
-  return groups.flatMap((g) =>
-    g
-      .replace(/^.*?(?=\b((Town|Community)\S* )*Councillor)/, "")
+  const flat = list.replace(/\(([^)]*)\)/g, (_, note: string) => `<${notes.push(note.trim()) - 1}>`).replace(/\s+/g, " ");
+  const noteOf = (x: string) => notes[Number(x.match(/<(\d+)>/)?.[1] ?? -1)] ?? "";
+  let listed = false;
+  return flat.split(";").flatMap((g) => {
+    const titled = /\bCouncillor/.test(g);
+    const people = g
+      .replace(titled ? /^.*?(?=\b((Town|Community)\S* )*Councillor)/ : "", "")
       .split(/,|\band\b|(?=\b(?:Town|Community)[^,]* Councillor)/)
-      .filter((x) => !/^\s*(Town|Community)\b/.test(x))
-      .flatMap((x) => {
-        const note = notes[Number(x.match(/<(\d+)>/)?.[1] ?? -1)] ?? "";
-        const name = x.replace(/<\d+>|\bCouncillors?\b:?|\.\s*$/g, " ").replace(/\s+/g, " ").trim();
-        if (!/[A-Za-z]{2}/.test(name) || OUTSIDER.test(note)) return [];
-        const role = note.match(/^(Vice-?\s?)?Chair(man|woman|person)?\b/i)?.[0] ?? null;
-        return [{ name, status: /^Substitute/i.test(note) ? ("substitute" as const) : status, role }];
-      }),
-  );
+      .filter((x) => !/^\s*(Town|Community)\b/.test(x));
+    // Officers, lay members and the public are listed without the title, in groups of their own. So are councillors, after
+    // the first of them or with a post that only a councillor holds.
+    const others = !titled && people.some((x) => TITLE.test(x) || (noteOf(x) && !MEMBER.test(noteOf(x))));
+    const known = titled || (listed && !others);
+    listed ||= titled;
+    return people.flatMap((x) => {
+      const note = noteOf(x);
+      const name = x.replace(/<\d+>|\bCouncillors?\b:?|\.\s*$/g, " ").replace(/\s+/g, " ").trim();
+      if (!/[A-Za-z]{2}/.test(name) || OUTSIDER.test(note) || !(known || (EXECUTIVE.test(note) && !TITLE.test(x)))) return [];
+      const role = note.match(/^(Vice-?\s?)?Chair(man|woman|person)?\b/i)?.[0] ?? null;
+      return [{ name, status: /^Substitute/i.test(note) ? ("substitute" as const) : status, role }];
+    });
+  });
 }
 
 /** Each list at the top of the minutes, with the words before it. A list ends with its paragraph, or where the next one starts. */
@@ -673,6 +688,9 @@ export function valeAttendance({ top, list }: ValeMinutes): ValeAttendee[] {
   return [...valePresent(top), ...(shared ? [] : valeApologies(list))];
 }
 
+/** Short names in the minutes that start with another letter than the name on the council's list. */
+const SHORT_NAMES: Record<string, string> = { millie: "amelia", bill: "william", bob: "robert", ted: "edward", tony: "anthony", peggy: "margaret" };
+
 /**
  * Which councillor a name in the minutes is: the full name when it matches
  * exactly, otherwise surname and first initial ("N.J. Wood"), and only when
@@ -686,7 +704,7 @@ export function matchValeName<T extends { name: string; first: string; surname: 
   const surname = words[words.length - 1];
   const bySurname = list.filter((c) => fold(c.surname).split(" ").pop() === surname || fold(c.surname) === words.slice(1).join(" "));
   // A surname is enough only where the minutes give no more: a former councillor or a guest can share it.
-  const fits = words.length > 1 ? bySurname.filter((c) => fold(c.first)[0] === words[0][0]) : bySurname;
+  const fits = words.length > 1 ? bySurname.filter((c) => fold(c.first)[0] === (SHORT_NAMES[words[0]] ?? words[0])[0]) : bySurname;
   return fits.length === 1 ? fits[0] : null;
 }
 

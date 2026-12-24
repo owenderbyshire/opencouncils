@@ -116,7 +116,7 @@ interface Minutes {
 }
 
 /** A meeting's minutes, each put with the item it belongs to, and who attended. */
-async function readMinutes(ctx: JobContext, m: ValeMeeting, people: Person[]): Promise<Minutes> {
+async function readMinutes(ctx: JobContext, page: string, m: ValeMeeting, people: Person[]): Promise<Minutes> {
   const none = { byItem: new Map(), before: new Map(), attended: new Map(), found: 0, unplaced: 0 };
   if (!m.minutes) return { ...none, unread: false };
   let text: string | null = null;
@@ -130,7 +130,7 @@ async function readMinutes(ctx: JobContext, m: ValeMeeting, people: Person[]): P
     return { ...none, unread: true };
   }
   const minutes = splitValeMinutes(text);
-  if (!areValeMinutesOf(m, minutes.top)) {
+  if (!areValeMinutesOf(m, minutes.top, page)) {
     ctx.count("minutesOfAnotherMeeting");
     return { ...none, unread: false };
   }
@@ -175,7 +175,7 @@ async function compare(ctx: JobContext, from: string): Promise<void> {
       return;
     }
     const m = parseValeMeeting(r.text);
-    const { byItem, before, attended, found: minutes, unplaced } = await readMinutes(ctx, m, people);
+    const { byItem, before, attended, found: minutes, unplaced } = await readMinutes(ctx, link.url, m, people);
     const was = held.get(valeId(link.url));
     const now = { items: m.items.length, minuted: new Set([...byItem.keys(), ...before.keys()]).size, decided: valeDecisions(m.items, byItem).length, there: attended.size };
     for (const k of ["items", "minuted", "decided", "there"] as const) {
@@ -343,7 +343,7 @@ export const valeJob: Job = {
       }
       const m = parseValeMeeting(r.text);
       const kind = kindOf.get(row.id) ?? "other";
-      const { byItem, before, attended, unread } = await readMinutes(ctx, m, people);
+      const { byItem, before, attended, unread } = await readMinutes(ctx, row.url, m, people);
       // A page or minutes that can't be read today never empties what was read before: it is tried again tomorrow.
       if ((unread && row.minutes) || (!m.items.length && row.agenda)) {
         ctx.count("keptAsHeld");
