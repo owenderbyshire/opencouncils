@@ -3,7 +3,7 @@
  * refusal reasons held. Records are shown as the councils publish them, addresses included (Owen, 23 December 2026).
  */
 import { policiesIn, reasonKinds } from "../../pipeline/sources/decision-notice";
-import { planningTheme, type PlanningTheme } from "../../pipeline/lib/planning-themes";
+import { applicationCode, planningTheme, type PlanningTheme } from "../../pipeline/lib/planning-themes";
 import { planningStatus, type PlanningStatus } from "./planning-status";
 
 /** The councils whose decisions and refusal reasons the guide reads. Cumberland is left out: its register covers part of its area. */
@@ -88,11 +88,25 @@ const tally = (lists: string[][]): [string, number][] => {
   return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 };
 
-/** "Hallam Fields (Historical)" and "Whitegate/Whitegate" as people would say them. */
+/** "Hallam Fields (Historical)" and "Whitegate/Whitegate" as people would say them, and nothing for "Not Specified". */
 export const wardName = (w: string | null): string => {
-  const [a, b, ...more] = (w ?? "").replace(/\s*\(historical\)/i, "").replace(/ Ward$/, "").trim().split("/");
+  const [a, b, ...more] = (w ?? "").replace(/\s*\(historical\)|^\s*not specified\s*$/i, "").replace(/ Ward$/, "").trim().split("/");
   return b !== undefined && !more.length && a.trim() === b.trim() ? a.trim() : [a, ...(b === undefined ? [] : [b]), ...more].join("/");
 };
+
+const FIRST = /^(?:PAN|POAN|PRE|PREAPP|ENQ|(?:EIA)?SC(?:R|RE|RN|REEN|RSCO|O|OP|OPE|P|N))$/i;
+
+/**
+ * What registers keep beside the applications and is asked before one is made: advice on a draft, the notice Scotland
+ * wants before a large scheme (a "proposal of application notice"), and whether a scheme needs an environmental report.
+ * Councils answer "Agreed", "Negative" or even "Approved", and none of that decides an application. In December 2026
+ * Swansea's were 45 of the 169 approvals the guide showed for its projects.
+ */
+export const comesFirst = (a: Pick<GuideApp, "reference" | "description" | "type" | "decision">): boolean =>
+  FIRST.test(applicationCode(a.reference)) ||
+  /\bPA[NC]\b|pre-?application|proposal of application/i.test(a.decision ?? "") ||
+  // An application itself can mention the advice, or the environmental question, that came before it.
+  (a.type !== "Full" && /^\W*(?:pre[- ]?app(?:lication)?|proposal of application)\b|\b(?:screening|scoping)\W+(?:opinion|request|report|direction)\b/i.test(a.description ?? ""));
 
 /**
  * What became of an application. Registers, and PlanIt after them, file as permissions some answers that are not one:
@@ -107,7 +121,7 @@ export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision"> & { 
   if (status !== "approved") return status;
   // Notice of a larger home extension gives its depth, height and eaves. Manchester answers "No Objection" when it may go ahead.
   if (/no objection/i.test(said) && /\beaves\b/i.test(a.description ?? "")) return "approved";
-  if (/no (objection|observation)|\bobs\b|observations|comments|response sent|advice|screening|scoping|\beia\b|environmental/i.test(said)) return "answered";
+  if (/no (objection|observation)|\bobs\b|observations|\bcomments?\b|response (sent|issued)|advice|screening|\bscop(e|ing)\b|\bopinion\b|\beia\b|environmental|\bcall(ed)? in\b|\bcancelled\b/i.test(said)) return "answered";
   if (/split|part.*refus|refus.*part/i.test(said)) return "decided";
   if (/refus/i.test(said)) return "refused";
   return /required/i.test(said) && !/not req|grant|approved/i.test(said) ? "answered" : "approved";
@@ -115,7 +129,10 @@ export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision"> & { 
 
 /** `reasons` is null for a council read from UK PlanIt: its refusals are then shown without any. */
 export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: string, takenOff: ReadonlySet<string> = TAKEN_OFF): CouncilGuide {
-  const rows = apps.map((a) => ({
+  // UK PlanIt lists a few applications twice, and may have gone back for the decision on one copy only.
+  const once = new Map<string, GuideApp>();
+  for (const a of apps) if (!comesFirst(a) && (!once.has(a.reference) || (a.decided && !once.get(a.reference)!.decided))) once.set(a.reference, a);
+  const rows = [...once.values()].map((a) => ({
     ...a,
     theme: planningTheme(a.description, a.reference, a.type),
     status: outcome(a),

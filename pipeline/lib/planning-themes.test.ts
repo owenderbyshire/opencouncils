@@ -60,10 +60,17 @@ describe("what an application is for", () => {
     expect(planningTheme("Erection of a 60 bed care home")).toBe("other");
   });
   it("keeps farms, shops, schools and flat roofs out of the home projects", () => {
-    sorted("farm", ["Erection of an agricultural storage shed", "Erection of a hay and implement shed", "Access track for agricultural purposes", "Erection of stables", "Erection of agricultural storage building for growing fruit beside new homes"]);
-    sorted("other", ["Extension to existing warehouse", "Installation of septic tank and extension to car park", "Two classroom extension to primary school", "Replacement of flat roof with new mono pitched roof"]);
-    sorted("extension", ["Single-storey flat roof extension and internal alterations", "Erection of a side extension to ground floor flat", "Single storey extension to School House"]);
+    sorted("farm", ["Erection of an agricultural storage shed", "Erection of a hay and implement shed", "Access track for agricultural purposes", "Erection of stables", "Erection of agricultural storage building for growing fruit beside new homes", "Extension to existing agricultural building", "Extension of forestry track"]);
+    sorted("other", ["Extension to existing warehouse", "Installation of septic tank and extension to car park", "Two classroom extension to primary school", "Lateral extension to Mill Quarry", "Extension to existing electricity substation", "Proposed cemetery extension", "Replacement of flat roof with new mono pitched roof"]);
+    sorted("extension", ["Single-storey flat roof extension and internal alterations", "Erection of a side extension to ground floor flat", "Single storey extension to School House", "Renovation and extension of the lodge, which is at the entrance to the cemetery", "Side extension to house near Mill Quarry", "Extension to farmhouse and new cattle shed"]);
     expect(planningTheme("Replacement of rear windows to the ground floor flat")).toBe("windows-doors");
+  });
+  it("knows a certificate and a phone mast by how the council files them, where the description names only the work", () => {
+    const filed = (reference: string, type: string | null = null) => planningTheme("Single storey rear extension", reference, type);
+    for (const r of ["26/00123/CLP", "26/00123/CLPUD", "LDP/000123/26", "P/26/0123/CPL", "26/01234/PLU", "26/00123/LWP", "2026/0123/LAW"]) expect([r, filed(r)]).toEqual([r, "certificate"]);
+    // Letters at the front can name an area, and class Q is a barn becoming homes.
+    for (const r of ["26/00123/FUL", "CL/26/00123/HOU", "26/0123/CLQ", "LAW/26/0123/PP", ""]) expect([r, filed(r)]).toEqual([r, "extension"]);
+    expect(planningTheme("Telecoms cabinet extension", "26/00123/TEL", "Telecoms")).toBe("phone-mast");
   });
   it("says when it doesn't know", () => {
     expect(planningTheme(null)).toBe("other");
