@@ -22,6 +22,8 @@ const clean = (s: string | undefined | null) =>
 
 const abs = (href: string) => new URL(href.replace(/&amp;/g, "&"), VALE_BASE).toString();
 
+const letters = (s: string) => s.replace(/&[a-z]+;|\W/gi, "");
+
 export interface ValeCommitteeLink {
   url: string;
   /** The link's title, used until the committee's own page gives its name. */
@@ -110,6 +112,8 @@ export interface ValeMeeting {
   items: ValeItem[];
   /** Papers for several items at once, such as every planning report in one file. */
   papers: ValeDocument[];
+  /** The first item under the notice that the press and public may be asked to leave, by its key. */
+  privateFrom: string | null;
 }
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
@@ -136,6 +140,9 @@ const NUMBERED = /^(\d{1,2})\s?(\d)?\s?\.{1,2}\s*(?!\d)(.*)$/;
 
 /** The reference of a planning application: 2025/00668/FUL. */
 const REFERENCE = /^\d{4}\/\d{4,5}\/[A-Z0-9]{2,5}$/;
+
+/** What stands above the items that a committee may ask the press and public to leave for. */
+const NOTICE = /^THE PUBLIC AND PRESS MAY BE EXCLUDED/i;
 
 /** What stands between items and belongs to none: who reports on the next ones, links to the minutes, page numbers in the reports, the notice about private items. */
 const BETWEEN =
@@ -178,18 +185,25 @@ export function parseValeMeeting(html: string): ValeMeeting {
   const main = root.querySelector("#Main-Content-Container") ?? root;
   const paragraphs = main.querySelectorAll("p");
   const texts = paragraphs.map((p) => clean(p.text));
-  // Each item links to the same minutes, as "View Minute" on most pages and "Minutes" on some.
-  const toMinutes = main.querySelectorAll("a").filter((a) => /^\W*(view )?minutes?\W*$/i.test(clean(a.text)) && /\.pdf$/i.test(a.getAttribute("href") ?? ""));
-  const minutes = toMinutes.length ? abs(toMinutes[0].getAttribute("href")!) : null;
+  // Each item links to the same minutes, as "View Minute" on most pages and "Minutes" on some. This meeting's have its
+  // date in their address. The agenda's own "2. Minutes." can lead to the last meeting's, under the same word.
+  const pdfs = main.querySelectorAll("a").filter((a) => /\.pdf$/i.test(a.getAttribute("href") ?? ""));
+  const says = (words: string | undefined) => /^\W*(view )?minutes?\W*$/i.test(clean(words));
+  const ours = pdfs.find((a) => when.date && a.getAttribute("href")!.includes(when.date.slice(2)) && (says(a.text) || says(a.getAttribute("title"))));
+  const link = ours ?? pdfs.find((a) => says(a.text) && (/view/i.test(a.text) || !/^\d{1,2}\W+minutes\b/i.test(clean(a.closest("p")?.text))));
+  const minutes = link ? abs(link.getAttribute("href")!) : null;
   /** The minutes of another meeting, linked where this one approves them, are kept with that meeting. A meeting's own papers have its date in their address. */
   const kept = (url: string) => url !== minutes && !(/minutes[^/]*\.pdf$/i.test(url) && !(when.date && url.includes(when.date.slice(2))));
   const end = agendaEnd(texts);
+  let privateFrom: string | null = null;
+  let underNotice = false;
   let last = 0;
   /** A number or a reference whose title is in the next cell. */
   let waiting: Pick<ValeItem, "key" | "number"> | null = null;
   const add = (it: Pick<ValeItem, "key" | "number">, title: string, documents: ValeDocument[]) => {
     waiting = null;
     if (!items.some((x) => x.key === it.key)) items.push({ ...it, title, text: null, documents });
+    if (underNotice) privateFrom ??= it.key;
   };
   for (const [n, p] of paragraphs.entries()) {
     const links = p.querySelectorAll("a");
@@ -199,7 +213,8 @@ export function parseValeMeeting(html: string): ValeMeeting {
     }
     if (n >= end) continue;
     // A link to the minutes says nothing about the item it stands beside.
-    const text = links.some((a) => toMinutes.includes(a)) && /^\W*(view )?minutes?\W*$/i.test(texts[n]) ? "" : texts[n];
+    const text = links.some((a) => abs(a.getAttribute("href") ?? "") === minutes && letters(a.text) === letters(texts[n])) ? "" : texts[n];
+    if (NOTICE.test(text)) underNotice = true;
     const held = (url: string) => papers.some((d) => d.url === url) || items.some((i) => i.documents.some((d) => d.url === url));
     const documents = links
       .map((a) => ({ title: clean(a.text).replace(/^View (?=[A-Z])/, ""), url: abs(a.getAttribute("href") ?? "") }))
@@ -235,7 +250,7 @@ export function parseValeMeeting(html: string): ValeMeeting {
     const words = text.replace(LINKS, "").trim();
     if (words) current.text = current.text ? `${current.text}\n${words}` : words;
   }
-  return { committee, date: when.date, time: when.time, venue, minutes, urlCy, items, papers };
+  return { committee, date: when.date, time: when.time, venue, minutes, urlCy, items, papers, privateFrom };
 }
 
 /** Whether a paragraph stands in a table of agenda items, above the first of them. */
@@ -298,15 +313,18 @@ function cut(lines: string[], start: (line: string, above: string) => Start | nu
   return { top, list: out.map((x) => ({ ...x, text: x.text.replace(/\n{3,}/g, "\n\n").trim() })) };
 }
 
-/** The ways the council has headed its minutes. The usual one is a running number and a title in capitals, "270  ANNOUNCEMENT –" ("C30" in Cabinet). */
+/** The ways the council has headed its minutes. The usual one is a running number and a title in capitals, "270  ANNOUNCEMENT –" ("C30" in Cabinet, "20." in May 2025). */
 const HEADINGS: Array<(lines: string[]) => ValeMinutes> = [
   (lines) => {
     let last = -1;
     return cut(
       lines,
       (line) => {
-        const m = line.match(/^(C?\d{1,4}[a-z]?)\s+(\S.*)$/);
-        return m && inCapitals(m[2]) ? { number: m[1], title: m[2] } : null;
+        const m = line.match(/^(\s{0,3})(C?\d{1,4}[a-z]?)(\.?)\s+(\S.*)$/);
+        if (!m || !inCapitals(m[4])) return null;
+        // A list inside a minute can look like this too, so a number with a full stop, or set in from the edge, has to be the next one.
+        if ((m[1] || m[3]) && last >= 0 && Number(m[2].replace(/\D/g, "")) !== last + 1) return null;
+        return { number: m[2], title: m[4] };
       },
       (line) => inCapitals(line) && !DECISION.test(line),
       (h) => {
@@ -352,6 +370,12 @@ export function splitValeMinutes(text: string): ValeMinutes {
     .map((l) => l.replace(/\s+$/, ""))
     .filter((l) => !FURNITURE.some((f) => f.test(l)));
   return HEADINGS.map((read) => read(lines)).reduce((best, found) => (found.list.length > best.list.length ? found : best));
+}
+
+/** Whether the minutes a page links to are its own meeting's: the day is in their address or at their head. An agenda links to the last meeting's too. */
+export function areValeMinutesOf(m: Pick<ValeMeeting, "date" | "minutes">, top: string): boolean {
+  const { date } = valeDateTime(top);
+  return !date || !m.date || date === m.date || m.minutes!.includes(m.date.slice(2));
 }
 
 /** Each application under a planning minute starts with its reference and the day the council received it. */
@@ -425,24 +449,44 @@ const words = (s: string) =>
       .map((w) => w.replace(/(ies|s)$/, (x) => (x === "ies" ? "y" : ""))),
   );
 
+/** A vote on how the next business is taken: in private, or although it came too late for the agenda. The minutes give it a heading of its own. */
+const LEADS_IN = /^(EXCLUSION OF\b.*\b(PRESS|PUBLIC)|MATTERS? WHICH THE\b.*\bDECIDED\b.*\bURGENT)\b/i;
+
+export interface ValeMatches {
+  /** Each item's minute, by the item's key. */
+  minutes: Map<string, string>;
+  /** The votes that led to an item, taken before it: to meet in private, or to hear urgent business. */
+  before: Map<string, string>;
+  /** Minutes that fit no item. */
+  unplaced: ValeMinute[];
+}
+
 /**
  * Which agenda item each minute belongs to. A minute is scored against each
  * item by how many of its title's words appear in the item's title, text or
- * reports' titles. Minutes follow the agenda's order, so the matching keeps
- * that order (several minutes may share an item) and maximises the total
- * score. A minute that matches nothing well, such as an announcement before
- * the agenda, is left out; any but an announcement is listed as unplaced.
+ * reports' titles, or how many of the item's own words appear in the minute's
+ * title: either can be the shorter. Minutes follow the agenda's order, so the
+ * matching keeps that order (several minutes may share an item) and maximises
+ * the total score. A minute that matches nothing well, such as an announcement
+ * before the agenda, is left out; any but an announcement is listed as
+ * unplaced. A vote on how the next business is taken goes with that business.
  * Planning applications share one minute, which is split between them. The
  * minutes are keyed by `key`.
  */
-export function matchValeMinutes(all: ValeItem[], minutes: ValeMinute[]): { minutes: Map<string, string>; unplaced: ValeMinute[] } {
+export function matchValeMinutes(all: ValeItem[], minutes: ValeMinute[], privateFrom: string | null = null): ValeMatches {
   const items = all.filter((i) => i.number !== null);
   const itemWords = items.map((it) => words(`${it.title} ${it.text ?? ""} ${it.documents.map((d) => d.title).join(" ")}`));
+  // Years and amounts are in many titles, so they don't count towards an item's name.
+  const names = items.map((it) => [...words(it.title)].filter((w) => !/\d/.test(w)));
   const scores = minutes.map((m) => {
     const want = [...words(m.title)];
-    return items.map((_, i) => {
-      if (!want.length) return 0;
-      const s = want.filter((w) => itemWords[i].has(w)).length / want.length;
+    return items.map((it, i) => {
+      if (!want.length || (LEADS_IN.test(m.title) && !LEADS_IN.test(it.title))) return 0;
+      const found = want.filter((w) => itemWords[i].has(w)).length / want.length;
+      const named = names[i].filter((w) => want.includes(w)).length / names[i].length;
+      // An item called by one word alone ("Enforcement") has to be what the minute's title starts with.
+      const counts = names[i].length > 1 || (/^\W*[a-z]+\W*$/i.test(it.title) && names[i][0] === want[0]);
+      const s = counts ? Math.max(found, named) : found;
       return s >= 0.6 ? s : 0;
     });
   });
@@ -468,6 +512,7 @@ export function matchValeMinutes(all: ValeItem[], minutes: ValeMinute[]): { minu
     return best;
   };
   const byItem = new Map<number, ValeMinute[]>();
+  const itemOf = new Map<number, number>();
   const left: number[] = [];
   let last = -1;
   for (let i = 0; i < M; i++) {
@@ -477,13 +522,26 @@ export function matchValeMinutes(all: ValeItem[], minutes: ValeMinute[]): { minu
       continue;
     }
     byItem.set(k, [...(byItem.get(k) ?? []), minutes[i]]);
+    itemOf.set(i, k);
     last = k;
   }
   // Business taken out of turn: a minute left over goes to the item it plainly names, where that has none yet.
-  const unplaced = left.flatMap((i) => {
+  const loose = left.filter((i) => {
     const best = Math.max(...scores[i].map((s, k) => (byItem.has(k) ? 0 : s)));
-    if (best < 0.8) return /^ANNOUNCEMENT/i.test(minutes[i].title) ? [] : [minutes[i]];
-    byItem.set(scores[i].findIndex((s, k) => s === best && !byItem.has(k)), [minutes[i]]);
+    if (best < 0.8) return true;
+    const k = scores[i].findIndex((s, k) => s === best && !byItem.has(k));
+    byItem.set(k, [minutes[i]]);
+    itemOf.set(i, k);
+    return false;
+  });
+  const before = new Map<string, string>();
+  const unplaced = loose.flatMap((i) => {
+    if (/^ANNOUNCEMENT/i.test(minutes[i].title)) return [];
+    if (!LEADS_IN.test(minutes[i].title)) return [minutes[i]];
+    const next = minutes.findIndex((m, j) => j > i && !LEADS_IN.test(m.title));
+    const key = items[itemOf.get(next) ?? -1]?.key ?? (/^EXCLUSION/i.test(minutes[i].title) ? privateFrom : null);
+    if (!key) return [minutes[i]];
+    before.set(key, [before.get(key), minutes[i].text].filter(Boolean).join("\n\n"));
     return [];
   });
   const out = new Map<string, string>();
@@ -499,7 +557,7 @@ export function matchValeMinutes(all: ValeItem[], minutes: ValeMinute[]): { minu
     const rest = kept.join("").trim();
     if (rest) out.set(items[k].key, rest);
   }
-  return { minutes: out, unplaced };
+  return { minutes: out, before, unplaced };
 }
 
 export interface ValeCouncillor {

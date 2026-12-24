@@ -18,6 +18,7 @@ import { pdfText } from "../lib/pdf";
 import { addDays, argNumber, argString, mapLimit, sha1, today } from "../lib/util";
 import { committeeKind, partyIdFor, SUMMARISED_KINDS } from "../sources/moderngov";
 import {
+  areValeMinutesOf,
   joinLines,
   matchValeMinutes,
   matchValeName,
@@ -104,6 +105,8 @@ async function readCommittees(from: string, problems: string[]): Promise<Committ
 interface Minutes {
   /** The minute for each item, by the item's key. */
   byItem: Map<string, string>;
+  /** The votes taken before an item, to meet in private or to hear urgent business. They stand above its minute and are never its decision. */
+  before: Map<string, string>;
   attended: Map<number, Pick<ValeAttendee, "status" | "role">>;
   /** How many minutes there are, and how many of them fit no item. */
   found: number;
@@ -114,7 +117,7 @@ interface Minutes {
 
 /** A meeting's minutes, each put with the item it belongs to, and who attended. */
 async function readMinutes(ctx: JobContext, m: ValeMeeting, people: Person[]): Promise<Minutes> {
-  const none = { byItem: new Map(), attended: new Map(), found: 0, unplaced: 0 };
+  const none = { byItem: new Map(), before: new Map(), attended: new Map(), found: 0, unplaced: 0 };
   if (!m.minutes) return { ...none, unread: false };
   let text: string | null = null;
   try {
@@ -127,7 +130,11 @@ async function readMinutes(ctx: JobContext, m: ValeMeeting, people: Person[]): P
     return { ...none, unread: true };
   }
   const minutes = splitValeMinutes(text);
-  const placed = matchValeMinutes(m.items, minutes.list);
+  if (!areValeMinutesOf(m, minutes.top)) {
+    ctx.count("minutesOfAnotherMeeting");
+    return { ...none, unread: false };
+  }
+  const placed = matchValeMinutes(m.items, minutes.list, m.privateFrom);
   const found = minutes.list.length;
   const unplaced = placed.unplaced.length;
   if (unplaced) ctx.count("minutesUnplaced", unplaced);
@@ -139,7 +146,7 @@ async function readMinutes(ctx: JobContext, m: ValeMeeting, people: Person[]): P
     if (!who) ctx.count("attendanceUnmatched");
     else if (!attended.has(who.id)) attended.set(who.id, a);
   }
-  return { byItem: placed.minutes, attended, found, unplaced, unread: false };
+  return { byItem: placed.minutes, before: placed.before, attended, found, unplaced, unread: false };
 }
 
 /** Reads every meeting and says, page by page, how it differs from what is held. Counts only: the log is public. */
@@ -168,9 +175,9 @@ async function compare(ctx: JobContext, from: string): Promise<void> {
       return;
     }
     const m = parseValeMeeting(r.text);
-    const { byItem, attended, found: minutes, unplaced } = await readMinutes(ctx, m, people);
+    const { byItem, before, attended, found: minutes, unplaced } = await readMinutes(ctx, m, people);
     const was = held.get(valeId(link.url));
-    const now = { items: m.items.length, minuted: byItem.size, decided: valeDecisions(m.items, byItem).length, there: attended.size };
+    const now = { items: m.items.length, minuted: new Set([...byItem.keys(), ...before.keys()]).size, decided: valeDecisions(m.items, byItem).length, there: attended.size };
     for (const k of ["items", "minuted", "decided", "there"] as const) {
       ctx.count(`${k}Held`, Number(was?.[k] ?? 0));
       ctx.count(`${k}Read`, now[k]);
@@ -336,7 +343,7 @@ export const valeJob: Job = {
       }
       const m = parseValeMeeting(r.text);
       const kind = kindOf.get(row.id) ?? "other";
-      const { byItem, attended, unread } = await readMinutes(ctx, m, people);
+      const { byItem, before, attended, unread } = await readMinutes(ctx, m, people);
       // A page or minutes that can't be read today never empties what was read before: it is tried again tomorrow.
       if ((unread && row.minutes) || (!m.items.length && row.agenda)) {
         ctx.count("keptAsHeld");
@@ -384,7 +391,7 @@ export const valeJob: Job = {
               number: it.number,
               title: it.title,
               agendaText: it.text,
-              minutes: joinLines(byItem.get(it.key) ?? "") || null,
+              minutes: joinLines([before.get(it.key), byItem.get(it.key)].filter(Boolean).join("\n\n")) || null,
             })),
           );
 

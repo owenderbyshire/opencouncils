@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  areValeMinutesOf,
   joinLines,
   matchValeMinutes,
   matchValeName,
@@ -20,6 +21,10 @@ import {
 } from "./vale";
 
 const fixture = (name: string) => readFileSync(join(__dirname, "../fixtures/vale", name), "utf8");
+
+/** A meeting's page as the council sets it out, with made-up business. "PDF" stands for the address of its own papers. */
+const page = (body: string, date = "26-06-24") =>
+  `<div id="Main-Content-Container"><p>Notice of Meeting: SAMPLE COMMITTEE</p><p>Date and time</p><p>of Meeting: WEDNESDAY, 24TH JUNE, 2026 AT 10.00 A.M.</p><p>Venue: COMMITTEE ROOM</p><p>Agenda</p>${body.replaceAll("PDF", `/Documents/Sample/2026/${date}`)}</div>`;
 
 describe("Vale of Glamorgan pages", () => {
   it("lists committee pages from the index", () => {
@@ -93,9 +98,6 @@ describe("Vale of Glamorgan pages", () => {
     expect(m.items.flatMap((i) => i.documents.map((d) => d.title))).toEqual(["Site Inspections"]);
   });
 
-  const page = (body: string, date = "26-06-24") =>
-    `<div id="Main-Content-Container"><p>Notice of Meeting: SAMPLE COMMITTEE</p><p>Date and time</p><p>of Meeting: WEDNESDAY, 24TH JUNE, 2026 AT 10.00 A.M.</p><p>Venue: COMMITTEE ROOM</p><p>Agenda</p>${body.replaceAll("PDF", `/Documents/Sample/2026/${date}`)}</div>`;
-
   it("finds minutes linked as Minutes, and keeps a paper that only has the word in its name", () => {
     const m = parseValeMeeting(
       page(`<p>1. Apologies for absence.</p><p>[<a href="PDF/Minutes-E.pdf">Minutes</a>]</p>
@@ -108,6 +110,18 @@ describe("Vale of Glamorgan pages", () => {
       ["Minutes of the meeting held on 1st May, 2026.", null, []],
       ["Local Access Forum – 9th April, 2026.", null, ["Local Access Forum", "Appendix A"]],
     ]);
+  });
+
+  it("takes this meeting's minutes, not the last meeting's that the agenda approves", () => {
+    const agenda = (link: string) =>
+      parseValeMeeting(page(`<p>1. Apologies for absence.</p><p>2. <a href="/Documents/Sample/2026/26-05-01/Minutes.pdf" title="Minutes">Minutes</a>.</p><p>${link}</p><p>3. Annual Report.</p>`));
+    expect(agenda('[<a href="PDF/Minutes.pdf">View Minute</a>]').minutes).toMatch(/26-06-24\/Minutes\.pdf$/);
+    const other = agenda('<a href="PDF/Minutes.pdf" title="Minutes">View Cabinet</a>');
+    expect(other.minutes).toMatch(/26-06-24\/Minutes\.pdf$/);
+    expect(other.items.map((i) => [i.title, i.text])).toEqual([["Apologies for absence.", null], ["Minutes.", null], ["Annual Report.", null]]);
+    // An address without the day still counts where the page calls it the minutes. The last meeting's alone does not.
+    expect(agenda('<a href="/Documents/Sample/June/Minutes.pdf">View Minute</a>').minutes).toMatch(/June\/Minutes\.pdf$/);
+    expect(agenda("").minutes).toBeNull();
   });
 
   it("carries on past a number typed with two dots", () => {
@@ -183,6 +197,26 @@ RESOLVED – T H A T the report of
     ]);
   });
 
+  it("reads numbers with a full stop or set in from the edge, and leaves a minute's own list in capitals alone", () => {
+    const minutes = (list: string) => `20.      APOLOGY FOR ABSENCE –\n\nNone.\n\n  21     SAMPLE PLAN –\n\n${list}\n\n22.      ANY OTHER BUSINESS –\n\nNone.\n`;
+    expect(headings(minutes("The report set out:\n\n1.       PARKS AND OPEN SPACES –\n\n2.       LIBRARIES –"))).toEqual([
+      ["20", "APOLOGY FOR ABSENCE"],
+      ["21", "SAMPLE PLAN"],
+      ["22", "ANY OTHER BUSINESS"],
+    ]);
+  });
+
+  it("knows another meeting's minutes by the day at their head, when their address doesn't give this one's", () => {
+    const head = "SAMPLE COMMITTEE\n\nMinutes of a Hybrid Meeting held on 1st May, 2026.";
+    const own = (minutes: string, top = head) => areValeMinutesOf({ minutes, date: "2026-06-24" }, top);
+    expect(own("https://example.org/2026/26-05-01/Minutes.pdf")).toBe(false);
+    expect(own("https://example.org/June/Minutes.pdf")).toBe(false);
+    // The day in the address wins over a slip in the minutes, and minutes that give no day are taken as they are.
+    expect(own("https://example.org/2026/26-06-24/Minutes.pdf")).toBe(true);
+    expect(own("https://example.org/June/Minutes.pdf", "SAMPLE COMMITTEE")).toBe(true);
+    expect(own("https://example.org/June/Minutes.pdf", "Minutes of a Meeting held on 24th June, 2026.")).toBe(true);
+  });
+
   it("reads minutes with letters, whose own lists have letters too", () => {
     const panel = `(a)   Appointment of Chair –
 
@@ -236,6 +270,53 @@ None.
       "5": "leisure centres update (nbs)",
     });
     expect(unplaced.map((m) => m.title)).toEqual(["LATE BUSINESS ABOUT ROADS"]);
+  });
+
+  const agenda = (...titles: string[]): ValeItem[] => titles.map((title, i) => ({ key: String(i + 1), number: String(i + 1), title, text: null, documents: [] }));
+  const minuted = (...titles: string[]) => titles.map((title, i) => ({ number: String(i), title, text: title.toLowerCase() }));
+
+  it("knows an item that the agenda calls by fewer words than the minutes, or by one", () => {
+    const items = agenda("Minutes.", "Reporting Minutes of Joint Committees", "Pay Policy Statement", "Enforcement", "Cabinet Quarterly Work Programme");
+    const titles = [
+      "MINUTES",
+      "CABINET QUARTERLY REPORT ON MINUTES OF JOINT AND PARTICIPATING COMMITTEES (REF)",
+      "PAY POLICY 2026/27 (EL/PR) (SCRUTINY – RESOURCES)",
+      "ENFORCEMENT ACTION (HSD)",
+      "CABINET QUARTERLY WORK PROGRAMMES – OCTOBER TO DECEMBER 2026 AND JANUARY TO MARCH 2027 (EL/PR)",
+    ];
+    const { minutes, unplaced } = matchValeMinutes(items, minuted(...titles));
+    expect(unplaced).toEqual([]);
+    expect([...minutes]).toEqual(titles.map((title, i) => [String(i + 1), title.toLowerCase()]));
+  });
+
+  it("puts a vote to meet in private, or to hear urgent business, with the business it led to", () => {
+    const items = agenda("Annual Report on Parks.", "Any items which the Chair has decided are urgent (Part I).", "Sale of Land at Sample Farm", "Any items which the Chair has decided are urgent (Part II).");
+    items[1].documents.push({ title: "Sample Bridge Repairs", url: "https://example.org/bridge.pdf" });
+    const { minutes, before, unplaced } = matchValeMinutes(
+      items,
+      minuted(
+        "ANNUAL REPORT ON PARKS (NBS)",
+        "MATTER WHICH THE CHAIR HAD DECIDED WAS URGENT",
+        "SAMPLE BRIDGE REPAIRS (DEH)",
+        "EXCLUSION OF PRESS AND PUBLIC",
+        "SALE OF LAND AT SAMPLE FARM (EXEMPT INFORMATION – PARAGRAPHS 12, 13 AND 14)",
+      ),
+      "3",
+    );
+    expect(unplaced).toEqual([]);
+    expect([...minutes.keys()]).toEqual(["1", "2", "3"]);
+    expect(Object.fromEntries(before)).toEqual({ "2": "matter which the chair had decided was urgent", "3": "exclusion of press and public" });
+  });
+
+  it("puts a vote to meet in private under the agenda's own notice when nothing after it was minuted", () => {
+    const items = agenda("Annual Report on Parks.", "A matter about staff");
+    const minutes = minuted("ANNUAL REPORT ON PARKS (NBS)", "EXCLUSION OF PRESS AND PUBLIC");
+    expect(Object.fromEntries(matchValeMinutes(items, minutes, "2").before)).toEqual({ "2": "exclusion of press and public" });
+    expect(matchValeMinutes(items, minutes).unplaced.map((m) => m.title)).toEqual(["EXCLUSION OF PRESS AND PUBLIC"]);
+    const read = parseValeMeeting(
+      page("<p>1. Annual Report.</p><p>PART II</p><p>THE PUBLIC AND PRESS MAY BE EXCLUDED FROM THE MEETING DURING CONSIDERATION OF THE FOLLOWING ITEM(S).</p><p>2. A matter about staff.</p><p>3. Another.</p>"),
+    );
+    expect([read.privateFrom, read.items.map((i) => i.text)]).toEqual(["2", [null, null, null]]);
   });
 
   it("gives each planning application its own minute and decision", () => {
