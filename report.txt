@@ -1,0 +1,8 @@
+200 https://atlas.edau.uk/commitments/uk/3-1 -> atlas_edau_uk__commitments_uk_3_1-desktop.jpg (2998px)
+200 https://atlas.edau.uk/commitments/uk/3-1 -> atlas_edau_uk__commitments_uk_3_1-phone.jpg (4350px)
+200 https://atlas.edau.uk/commitments/wales/3-10-1 -> atlas_edau_uk__commitments_wales_3_10_1-desktop.jpg (3006px)
+200 https://atlas.edau.uk/commitments/wales/3-10-1 -> atlas_edau_uk__commitments_wales_3_10_1-phone.jpg (4255px)
+200 https://atlas.edau.uk/commitments/scotland/1-9-12 -> atlas_edau_uk__commitments_scotland_1_9_12-desktop.jpg (2837px)
+200 https://atlas.edau.uk/commitments/scotland/1-9-12 -> atlas_edau_uk__commitments_scotland_1_9_12-phone.jpg (4062px)
+200 https://atlas.edau.uk/commitments/northern-ireland/4-2 -> atlas_edau_uk__commitments_northern_ireland_4_2-desktop.jpg (3589px)
+200 https://atlas.edau.uk/commitments/northern-ireland/4-2 -> atlas_edau_uk__commitments_northern_ireland_4_2-phone.jpg (5452px)
