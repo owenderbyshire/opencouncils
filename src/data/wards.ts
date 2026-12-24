@@ -6,7 +6,7 @@ import type { WardByElectionsState } from "../../pipeline/sources/dc-results";
 import type { WardProfilesState } from "../../pipeline/jobs/ward-profiles";
 import type { CensusAreasState } from "../../pipeline/jobs/census-areas";
 import { byElectionRows, byElectionsByWard, type WardByElection } from "@/lib/ward-by-elections";
-import { checkedTurnout, usualVoters } from "@/lib/turnout";
+import { checkedTurnout, usualVoters, type TurnoutWithheld } from "@/lib/turnout";
 import { censusOf, wardsKept } from "@/lib/ward-census";
 import type { ApiList } from "./open-data";
 import { one, rows, sql } from "./db";
@@ -39,6 +39,8 @@ export interface WardRow {
   /** Null where the source gives none, or gives one that the votes show to be wrong (src/lib/turnout.ts). */
   turnout: number | null;
   electorate: number | null;
+  /** Why a published turnout is left out: "votes-exceed-voters", "electorate-slip" or "counts-votes". Null where it is given, or none was published. */
+  turnoutWithheld: TurnoutWithheld | null;
   /** Parties of the candidates elected, most votes first. */
   elected: string[];
   /** Under "stv" the votes are first preferences, so the gap between two candidates never says how close a seat was: see decidingStage. */
@@ -119,7 +121,7 @@ export async function wardRows(council: string | null): Promise<WardRow[]> {
     }
     for (const ward of value.newWards) {
       const gss = value.codes?.[ward] ?? null;
-      out.push({ council: id, councilName: names.get(id) ?? null, ward, name: value.newNames?.[ward] ?? ward, gss, seats: 0, lastVoted: null, uncontested: false, boundariesChanged: true, ballotListed: value.ballotsListed ?? true, turnout: null, electorate: null, elected: [], candidates: [], voting, votesFrom: null, decidingStage: null, resultSource: null, byElections: byElectionRows(since.get(`${id}/${ward}`), null, start), ...census(ward, gss) });
+      out.push({ council: id, councilName: names.get(id) ?? null, ward, name: value.newNames?.[ward] ?? ward, gss, seats: 0, lastVoted: null, uncontested: false, boundariesChanged: true, ballotListed: value.ballotsListed ?? true, turnout: null, electorate: null, turnoutWithheld: null, elected: [], candidates: [], voting, votesFrom: null, decidingStage: null, resultSource: null, byElections: byElectionRows(since.get(`${id}/${ward}`), null, start), ...census(ward, gss) });
     }
   }
   return out;

@@ -43,6 +43,12 @@ describe("a ward's earlier results", () => {
     expect(earlierRows([held], by, null, "2021-05-06")).toEqual([]);
   });
 
+  it("says why a published turnout is left out", () => {
+    // Two votes each and no more votes than voters: that turnout counts votes. The other result gives no electorate to check it by.
+    const held = pastResults([ward("a", "2022-05-05", 2, [["Labour Party", 60, true], ["Green Party", 40, true], ["Plaid Cymru", 20]], { turnout: 60, electorate: 200 }), ward("a", "2021-05-06", 1, [["Labour Party", 10, true]])]);
+    expect(earlierRows([held], undefined, "2024-05-02", "2021-05-06").map((r) => [r.turnout, r.turnoutWithheld])).toEqual([[null, "counts-votes"], [31.5, null]]);
+  });
+
   it("gives a vote put off from an election day as that day's own, not as a by-election", () => {
     const vote = ward("a", "2023-06-22", 1, [["Green Party", 12, true]], { putOff: true });
     const rows = (ordinary: WardResult[]) => earlierRows([pastResults(ordinary)], [vote], "2026-05-07", "2019-05-02").map((r) => [r.date, r.byElection]);

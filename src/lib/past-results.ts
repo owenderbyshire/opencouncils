@@ -3,7 +3,7 @@
  * tested; the pipeline and the website both use it.
  */
 import type { WardResult } from "../../pipeline/sources/dc-results";
-import { checkedTurnout } from "./turnout";
+import { ownTurnout, type TurnoutWithheld } from "./turnout";
 import { heldApart } from "./ward-by-elections";
 
 /** One party's part in an earlier result. */
@@ -23,6 +23,8 @@ export interface PastResult {
   date: string;
   seats: number;
   turnout: number | null;
+  /** Why a published turnout is left out (./turnout.ts). Absent where it is given, or none was published. */
+  turnoutWithheld?: TurnoutWithheld;
   /** No more people stood than there were seats, so nobody voted. */
   uncontested?: true;
   /** The council's own result page. */
@@ -42,7 +44,8 @@ function pastResult(w: WardResult): PastResult {
     by.set(c.party, p);
   }
   const parties = [...by.values()].sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || b.elected - a.elected || a.party.localeCompare(b.party));
-  return { date: w.date, seats: w.seats, turnout: checkedTurnout(w).turnout, ...(w.uncontested ? { uncontested: true } : {}), source: w.source, parties };
+  const { turnout, turnoutWithheld } = ownTurnout(w);
+  return { date: w.date, seats: w.seats, turnout, ...(turnoutWithheld ? { turnoutWithheld } : {}), ...(w.uncontested ? { uncontested: true } : {}), source: w.source, parties };
 }
 
 /** The results to keep from a ward's contests: those that say who won, or how many votes every candidate had. Never one that names only some of its winners. */
@@ -82,7 +85,8 @@ const newestFirst = (a: { date: string }, b: { date: string }) => b.date.localeC
 export const councilElections = (days: (Map<string, WardResult> | undefined)[]): ElectionTotals[] =>
   days.map(electionTotals).filter((t): t is ElectionTotals => !!t).sort(newestFirst);
 
-export interface EarlierResult extends Omit<PastResult, "uncontested" | "source"> {
+export interface EarlierResult extends Omit<PastResult, "turnoutWithheld" | "uncontested" | "source"> {
+  turnoutWithheld: TurnoutWithheld | null;
   /** True for a by-election, held when a seat fell empty between ordinary elections. */
   byElection: boolean;
   uncontested: boolean;
@@ -101,7 +105,7 @@ export function earlierRows(ordinary: (PastResult[] | undefined)[], byElections:
     for (const r of list) {
       if (r.date >= lastVoted || r.date < start || byDate.has(r.date)) continue;
       const parties = r.parties.map(({ party, partyId, stood, elected, votes, topVotes }) => ({ party, partyId, stood, elected, votes, topVotes }));
-      byDate.set(r.date, { date: r.date, byElection, seats: r.seats, turnout: r.turnout, uncontested: !!r.uncontested, parties, resultSource: r.source });
+      byDate.set(r.date, { date: r.date, byElection, seats: r.seats, turnout: r.turnout, turnoutWithheld: r.turnoutWithheld ?? null, uncontested: !!r.uncontested, parties, resultSource: r.source });
     }
   };
   for (const list of ordinary) add(list ?? [], false);

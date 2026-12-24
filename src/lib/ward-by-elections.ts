@@ -1,10 +1,12 @@
 import type { WardByElectionsState, WardResult } from "../../pipeline/sources/dc-results";
-import { checkedTurnout } from "./turnout";
+import { ownTurnout, type TurnoutWithheld } from "./turnout";
 
 export interface WardByElection {
   date: string;
   seats: number;
   turnout: number | null;
+  /** Why a published turnout is left out (src/lib/turnout.ts). Null where it is given, or none was published. */
+  turnoutWithheld: TurnoutWithheld | null;
   /** True when it was held on boundaries that have since changed. */
   boundariesChanged: boolean;
   elected: string[];
@@ -39,7 +41,7 @@ export function byElectionRows(held: WardResult[] | undefined, lastVoted: string
     .map((w) => ({
       date: w.date,
       seats: w.seats,
-      turnout: checkedTurnout(w).turnout,
+      ...ownTurnout(w),
       boundariesChanged: !!start && start > w.date,
       elected: w.candidates.filter((c) => c.elected).map((c) => c.party),
       candidates: w.candidates.map(({ name, party, partyId, votes, elected }) => ({ name, party, partyId, votes, elected })),
