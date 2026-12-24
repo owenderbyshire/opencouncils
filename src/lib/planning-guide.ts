@@ -140,7 +140,7 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: st
     return { received: mine.length, approved: count("approved"), refused: count("refused"), waiting: count("waiting"), withdrawn: count("withdrawn"), speedBase: days.length, median: median === null || median === Infinity ? null : median };
   };
   const themes: CouncilGuide["themes"] = {};
-  for (const [t, mine] of Map.groupBy(rows, (r) => r.theme)) themes[t] = counts(mine);
+  for (const t of new Set(rows.map((r) => r.theme))) themes[t] = counts(rows.filter((r) => r.theme === t));
   const uses = rows.filter((r) => r.theme === "change-of-use" || r.theme === "shared-house");
 
   const newest = rows.filter((r) => r.decided || r.status === "refused").sort((a, b) => (b.decided ?? "").localeCompare(a.decided ?? "") || a.reference.localeCompare(b.reference));
