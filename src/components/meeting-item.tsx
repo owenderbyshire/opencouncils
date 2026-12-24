@@ -68,6 +68,8 @@ export function MeetingItem({
           <p className="mt-1 measure-70 text-small text-ink-2">{t.awaitingSummary}</p>
         ) : showOverview && minutesHeld && row.status === "minuted" ? (
           <p className="mt-1 measure-70 text-small text-ink-2">{t.minutedNoSummary}</p>
+        ) : showOverview && row.status === "decided" ? (
+          <p className="mt-1 measure-70 text-small text-ink-2">{t.decidedNoSummary}</p>
         ) : null}
       </div>
     </article>

@@ -16,7 +16,7 @@ import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
 import { councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
 import { excerpt, pageMetadata } from "@/lib/metadata";
-import { decidedGap, declarationsPart, papersUnread } from "@/lib/meeting-record";
+import { decidedGap, decisionsHeld, declarationsPart, papersUnread, type DecidedGap } from "@/lib/meeting-record";
 import { meetingUrl } from "@/lib/official-urls";
 import { issuesForMeeting } from "@/data/issues";
 import { SHOW_ISSUES } from "@/lib/features";
@@ -25,7 +25,7 @@ import { FollowLinks } from "@/components/follow-links";
 import { TakePart } from "@/components/take-part";
 import { engageMessages } from "@/i18n/messages/engage";
 import { partyColour, partyName } from "@/lib/parties";
-import { tidyMinute, tidyTitle } from "@/lib/agenda";
+import { inTwo, opening, tidyMinute, tidyTitle } from "@/lib/agenda";
 import { councilFrom, idFrom, isId } from "@/lib/route";
 import { SharePicture } from "@/components/share-picture";
 import { shareMessages } from "@/i18n/messages/share";
@@ -44,11 +44,15 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
   if (!c || !m) notFound();
   const name = committeeName(locale, m.committeeEn, m.committeeCy).text;
   const overview = pickText(locale, m.summary?.overviewEn, m.summary?.overviewCy).text;
+  const where = `${name}, ${councilName(locale, c)}, ${formatDate(locale, m.date)}`;
+  // Decisions the council has published come before what the reports proposed.
+  const decided = meetingLines(locale, m);
+  const recorded = decided?.from === "recorded" ? councilMessages[locale].meeting.decidedOn.replace("{items}", decided.lines.map((l) => l.text).join("; ")) : null;
   return pageMetadata({
     locale,
     path: `/${c.id}/meetings/${m.id}`,
     title: `${name}, ${formatDate(locale, m.date)}`,
-    description: excerpt(overview || `${name}, ${councilName(locale, c)}, ${formatDate(locale, m.date)}`),
+    description: excerpt(recorded ? `${where}. ${recorded}` : overview || where),
     shareImage: true,
   });
 }
@@ -78,7 +82,10 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
   const name = committeeName(locale, m.committeeEn, m.committeeCy);
   const official = m.sourceUrl ?? meetingUrl(c, m.id, locale);
   const links = { official: official ?? "" };
-  const ahead = m.status === "upcoming";
+  // No summary of what was decided, or not yet, but the decisions themselves.
+  const decided = !m.cancelled && decisionsHeld(m) && (!m.summary || m.summary.mode === "preview");
+  // A council can publish a morning meeting's decisions the same day.
+  const ahead = m.status === "upcoming" && !decided;
   const unread = papersUnread(m, held);
   // Held, and its papers readable: the page says what was decided and who came, or that we don't know.
   const record = !m.cancelled && !ahead && !unread;
@@ -134,26 +141,30 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
         {m.cancelled ? <p className="mt-4 font-semibold">{m.removed ? t.meeting.removedNote : t.meeting.cancelledNote}</p> : null}
       </PageHeader>
 
+      {decided ? (
+        <Section id="decided" title={t.meeting.decidedTitle} className="border-t border-rule">
+          <Recorded locale={locale} m={m} gap={gap} links={links} />
+          <Picture locale={locale} c={c} m={m} name={name.text} />
+        </Section>
+      ) : record && !m.summary ? (
+        <Section id="decided" title={t.meeting.decidedTitle} className="border-t border-rule">
+          <p className="measure-62 text-ink-2">
+            <Rich text={t.meeting.gaps[gap]} links={links} />
+          </p>
+        </Section>
+      ) : null}
       {m.summary ? (
-        <Section id="summary" title={summaryTitle(locale, m)} className="border-t border-rule">
+        <Section id="summary" title={summaryTitle(locale, m, ahead)} className="border-t border-rule">
+          {/* Many previews say that no decisions are recorded, so with some just above, what it was written from comes first. */}
+          {decided ? <p className="mb-4 measure-62 text-small text-ink-2">{t.meeting.previewBeside}</p> : null}
           <Summary locale={locale} m={m} />
-          {m.summary.mode === "preview" ? (
+          {decided ? null : m.summary.mode === "preview" ? (
             <p className="mt-4 measure-62 text-meta text-ink-2">
               {t.meeting.previewNote} {gap === "awaited" ? t.meeting.previewNext : <Rich text={t.meeting.gaps[gap]} links={links} />}
             </p>
-          ) : null}
-          <Picture locale={locale} c={c} m={m} name={name.text} />
-        </Section>
-      ) : record ? (
-        <Section id="summary" title={t.meeting.decidedTitle} className="border-t border-rule">
-          {m.items.some((i) => i.decision) ? (
-            <Recorded locale={locale} m={m} />
           ) : (
-            <p className="measure-62 text-ink-2">
-              <Rich text={t.meeting.gaps[gap]} links={links} />
-            </p>
+            <Picture locale={locale} c={c} m={m} name={name.text} />
           )}
-          <Picture locale={locale} c={c} m={m} name={name.text} />
         </Section>
       ) : null}
 
@@ -167,7 +178,7 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
       {m.items.length || (!unread && !m.cancelled) ? (
         <Section id="agenda" title={t.meeting.agendaTitle} className="border-t border-rule">
           {m.items.length ? (
-            <Agenda locale={locale} m={m} issues={SHOW_ISSUES ? new Map((await issuesForMeeting(c.id, m.id)).map((x) => [x.agendaItemId, x])) : new Map()} />
+            <Agenda locale={locale} m={m} listed={decided} issues={SHOW_ISSUES ? new Map((await issuesForMeeting(c.id, m.id)).map((x) => [x.agendaItemId, x])) : new Map()} />
           ) : (
             <p className="measure-62 text-ink-2">
               <Rich text={ahead ? t.meeting.agendaAhead : t.meeting.agendaNone} links={links} />
@@ -221,10 +232,10 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
 }
 
 /** What the AI summary is of: what was decided, or what the reports propose, in the past once the meeting has been held. */
-function summaryTitle(locale: Locale, m: MeetingDetail): string {
+function summaryTitle(locale: Locale, m: MeetingDetail, ahead: boolean): string {
   const t = councilMessages[locale].meeting;
   if (m.summary?.mode !== "preview") return t.summaryTitle;
-  return m.status === "upcoming" ? t.previewTitle : t.previewTitlePast;
+  return ahead ? t.previewTitle : t.previewTitlePast;
 }
 
 /** The picture of what was decided, to share. Nothing is offered until something has been. */
@@ -244,25 +255,52 @@ function Picture({ locale, c, m, name }: { locale: Locale; c: CouncilConfig; m: 
   );
 }
 
-/** No summary, but the minutes record decisions: show them as written. */
-function Recorded({ locale, m }: { locale: Locale; m: MeetingDetail }) {
+/** The council's own words. They are published in English only by most councils, and a very long text keeps its later part folded away. */
+function Words({ locale, text }: { locale: Locale; text: string }) {
+  const lang = locale === "cy" ? "en" : undefined;
+  const [start, rest] = inTwo(tidyMinute(text));
+  return (
+    <>
+      <p className="mt-1 whitespace-pre-line text-small" lang={lang}>
+        {start}
+      </p>
+      {rest ? (
+        <details className="mt-2 text-small">
+          <summary className="cursor-pointer text-ink-2">{councilMessages[locale].meeting.restOfDecision}</summary>
+          <p className="mt-2 whitespace-pre-line" lang={lang}>
+            {rest}
+          </p>
+        </details>
+      ) : null}
+    </>
+  );
+}
+
+/** Decisions with no summary of them, as the council wrote them: in its minutes, or published on their own before those. */
+function Recorded({ locale, m, gap, links }: { locale: Locale; m: MeetingDetail; gap: DecidedGap; links: { official: string } }) {
   const t = councilMessages[locale].meeting;
   return (
     <>
-      <p className="measure-62 text-small text-ink-2">{t.recordedNote}</p>
+      <p className="measure-62 text-small text-ink-2">
+        {gap === "unsummarised" ? (
+          t.recordedNote
+        ) : (
+          <>
+            {t.publishedNote} <Rich text={t.afterDecisions[gap]} links={links} />
+          </>
+        )}
+      </p>
       <ol className="rows mt-4 measure-72">
         {m.items
           .filter((i) => i.decision)
           .map((i) => (
-            <li key={i.id} className="py-4">
+            <li key={i.id} id={`decision-${i.id}`} className="py-4">
               <h3 className="font-sans text-body font-semibold" lang={locale === "cy" ? "en" : undefined}>
                 <a href={`#item-${i.id}`} className="link-quiet">
                   {tidyTitle(i.title)}
                 </a>
               </h3>
-              <p className="mt-1 whitespace-pre-line text-small" lang={locale === "cy" ? "en" : undefined}>
-                {tidyMinute(i.decision!)}
-              </p>
+              <Words locale={locale} text={i.decision!} />
             </li>
           ))}
       </ol>
@@ -346,7 +384,8 @@ function Summary({ locale, m }: { locale: Locale; m: MeetingDetail }) {
   );
 }
 
-function Agenda({ locale, m, issues }: { locale: Locale; m: MeetingDetail; issues: Map<number, { issueId: number; steps: number }> }) {
+/** `listed`: the decisions stand in full above, so the longer ones are only begun here. */
+function Agenda({ locale, m, listed, issues }: { locale: Locale; m: MeetingDetail; listed: boolean; issues: Map<number, { issueId: number; steps: number }> }) {
   const t = councilMessages[locale].meeting;
   const it = issueMessages[locale];
   return (
@@ -362,9 +401,12 @@ function Agenda({ locale, m, issues }: { locale: Locale; m: MeetingDetail; issue
             {i.decision ? (
               <div className="mt-2">
                 <p className="text-small font-semibold">{t.recordedDecision}</p>
-                <p className="whitespace-pre-line text-small" lang={locale === "cy" ? "en" : undefined}>
-                  {i.decision}
-                </p>
+                <Words locale={locale} text={listed ? opening(i.decision) : i.decision} />
+                {listed && opening(i.decision) !== i.decision ? (
+                  <p className="mt-1 text-small">
+                    <a href={`#decision-${i.id}`}>{t.decisionAbove}</a>
+                  </p>
+                ) : null}
               </div>
             ) : null}
             {i.minutes ? (

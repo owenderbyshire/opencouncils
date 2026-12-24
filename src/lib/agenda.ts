@@ -94,6 +94,22 @@ export function opening(text: string, letters = 400): string {
 }
 
 /**
+ * A long text in two parts, for a page that shows the first and keeps the second for a reader who asks. Nothing is left
+ * out, and the first part ends where a line does, or else a sentence.
+ */
+export function inTwo(text: string, letters = 1200): [string, string | null] {
+  if (text.length <= letters * 1.5) return [text, null];
+  const start = text.slice(0, letters);
+  const line = start.lastIndexOf("\n");
+  const sentence = start.lastIndexOf(". ") + 1;
+  let at = line > letters / 3 ? line : sentence > 0 ? sentence : letters;
+  // A line that introduces the next one goes with it: "The reasons are:".
+  const intro = text.slice(0, at).search(/\n[^\n]+:\s*$/);
+  if (intro > letters / 3) at = intro;
+  return [text.slice(0, at).trimEnd(), text.slice(at).trimStart()];
+}
+
+/**
  * Entries in a council's meeting calendar that aren't meetings: weekly lists
  * of planning applications, and lists or notices of decisions taken by
  * officers or single Cabinet members outside a meeting.

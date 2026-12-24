@@ -25,8 +25,8 @@ export function voteIn(text: string): MeetingLine["vote"] {
  * What a meeting's share picture lists, or null when there is nothing decided
  * to show. "summary": headlines of the checked AI summary, only for items
  * whose minute records a decision, and only once the minutes are out (never a
- * preview written from the agenda). "recorded": with no summary, the titles of
- * the items the minutes record a decision on, in the council's own words.
+ * preview written from the agenda). "recorded": with no summary of them, the
+ * titles of the items the council recorded a decision on, in its own words.
  */
 export function meetingLines(
   locale: Locale,
@@ -49,7 +49,6 @@ export function meetingLines(
       .filter((l) => l.text);
     return lines.length ? { from: "summary", lines } : null;
   }
-  if (s) return null;
   const lines = m.items
     .filter((i) => i.decision)
     .map((i): MeetingLine => ({ text: tidyTitle(i.title), lang: locale === "cy" ? "en" : undefined }))
