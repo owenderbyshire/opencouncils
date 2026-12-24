@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { councilGuide, fitToShow, outcome, wardName, type GuideApp } from "./planning-guide";
+import { comesFirst, councilGuide, fitToShow, outcome, wardName, type GuideApp } from "./planning-guide";
 
 const app = (n: number, x: Partial<GuideApp>): GuideApp => ({ reference: `PA/${n}`, description: "Single storey rear extension to the house", type: "Full", state: "Permitted", start: "2026-07-01", decided: "2026-08-20", decision: "Approve", ward: null, address: null, url: null, ...x });
 
@@ -18,7 +18,7 @@ it("counts \"Not Lawful\" as a refusal even where an old record says permitted",
 });
 
 it("tidies ward names and a pointer left at the start of a reason", () => {
-  expect(["Hallam Fields (Historical)", "Whitegate/Whitegate", "Coedpoeth/Coed-poeth", "Abbey Ward", null].map(wardName)).toEqual(["Hallam Fields", "Whitegate", "Coedpoeth/Coed-poeth", "Abbey", ""]);
+  expect(["Hallam Fields (Historical)", "Whitegate/Whitegate", "Coedpoeth/Coed-poeth", "Abbey Ward", "Not Specified", null].map(wardName)).toEqual(["Hallam Fields", "Whitegate", "Coedpoeth/Coed-poeth", "Abbey", "", ""]);
   const g = councilGuide([app(1, { state: "Rejected", decision: "Refuse" })], { "PA/1": { reasons: ["are set out in Part 3 below. Part 3: Reason(s) for Refusal Planning permission granted consent for less."] } }, "2026-12-23");
   expect(g.homeRefusals[0].r).toEqual(["Planning permission granted consent for less."]);
 });
@@ -61,7 +61,7 @@ describe("answers filed as permissions", () => {
     for (const d of ["Application Permitted", "Approve with Conditions", "Prior Approval Not Required", "Telecom PA NOT Required", "Not Required", "PRIOR APPROVAL IS REQUIRED AND GRANTED", "Prior Approval Required and Approved", "Z10 Prior Approval Required/Approved", "Planning permission not required", "Part Discharged"]) expect([d, said(d)]).toEqual([d, "approved"]);
   });
   it("sets aside answers that permit nothing", () => {
-    for (const d of ["Prior Approval IS required", "AGR Planning Permission Required", "No Objection", "Raise No Objection", "Screening Application EIA not required", "Z20 EIA-Development not requiring ES", "Scoping Opinion", "Advice Given", "Fringe Comments", "Response sent", "No observations (OBS)"]) expect([d, said(d)]).toEqual([d, "answered"]);
+    for (const d of ["Prior Approval IS required", "AGR Planning Permission Required", "No Objection", "Raise No Objection", "Screening Application EIA not required", "Z20 EIA-Development not requiring ES", "Scoping Opinion", "Advice Given", "Fringe Comments", "Response sent", "Response Issued", "Opinion Issued", "Scope agreed", "LPA resp. to Notification - No Comment", "National Park Call In", "Cancelled", "No observations (OBS)"]) expect([d, said(d)]).toEqual([d, "answered"]);
   });
   it("keeps Manchester's go-ahead for a larger home extension, which it words as no objection", () => {
     const answer = (description: string) => outcome({ state: "Permitted", decided: "2026-08-20", decision: "No Objection", description });
@@ -72,5 +72,34 @@ describe("answers filed as permissions", () => {
     expect(["Discharge of Planning Condition Refused", "Not Lawful"].map((d) => said(d, "Conditions"))).toEqual(["refused", "refused"]);
     expect(["Part Refused_Part Approved", "Split Decision with Conditions", "Part-Approved / Part Refused"].map((d) => said(d, "Conditions"))).toEqual(["decided", "decided", "decided"]);
     expect(outcome({ state: "Undecided", decided: null, decision: null })).toBe("waiting");
+  });
+});
+
+describe("what is asked before an application", () => {
+  // As registers and PlanIt word them, December 2026, with names and numbers changed.
+  const before: Array<Partial<GuideApp>> = [
+    { reference: "2026/1234/PRE", type: "Other", description: "(Pre-application) Single storey side extension", decision: "Negative" },
+    { reference: "26/00123/PAN", type: null, description: "Residential development and associated infrastructure", decision: "PAN Agreed" },
+    { reference: "0123/PAC/26", type: "Outline", description: "Proposal of application notice for residential development", decision: "PAC - response issued" },
+    { reference: "ENQ/2026/0123", type: null, description: "Residential development and open space", decision: "PAC Agreed as Specified in Notice" },
+    { reference: "26/0123/PREAPP", type: "Outline", description: "Residential development", decision: "Approved with Conditions" },
+    { reference: "26/00123/SCRSCO", type: "Outline", description: "Screening and scoping request for residential development", decision: null },
+    { reference: "26/0123", type: "Outline", description: "EIA screening opinion for residential development", state: "Undecided", decided: null, decision: null },
+  ];
+  it("is left out, whatever the council answered", () => {
+    for (const x of before) expect([x.reference, comesFirst(app(1, x))]).toEqual([x.reference, true]);
+    const g = councilGuide([app(1, {}), ...before.map((x, i) => app(i + 2, x))], null, "2026-12-23");
+    expect(g.total).toBe(1);
+    expect(g.themes).toMatchObject({ extension: { received: 1, approved: 1, waiting: 0 } });
+    expect(g.themes["new-homes"]).toBeUndefined();
+  });
+  it("is not confused with an application that mentions advice, a notice or a screen", () => {
+    for (const x of [
+      { description: "Rear dormer with roof terrace and privacy screening" },
+      { type: "Other", description: "Erection of 3 dwellings (amended after pre-application advice 25/0123)" },
+      { type: null, reference: "26/0123/PN", description: "Prior notification for a farm building", decision: "Prior Approval Not Required" },
+      { type: "Outline", description: "Residential development, with an environmental impact assessment" },
+      { reference: "PRE/26/0123/FUL", description: "Two storey side extension" },
+    ]) expect([x.description, comesFirst(app(1, x))]).toEqual([x.description, false]);
   });
 });

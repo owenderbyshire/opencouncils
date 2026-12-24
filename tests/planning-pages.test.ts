@@ -65,6 +65,11 @@ describe("a council's page in the planning guide", () => {
       expect(html.match(/<h1/g), p.id).toHaveLength(2); // the page's own, and the one inside the figures
     }
   });
+  it("says that refusals take longer where the recent decisions are all we hold, in Scotland", () => {
+    const later = /Refusals often take longer than approvals, so more may follow/;
+    expect(seen(page("highland", { decisions: { ...decisions, why: false } }))).toMatch(later);
+    for (const id of ["ashford", "cardiff"]) expect(seen(page(id, { decisions })), id).not.toMatch(later);
+  });
   it("never rounds away an exception, or gives a share of nothing", () => {
     expect(seen(page("dover"))).toContain("Dover decided 5 planning applications in the year to September 2026 and approved all of them.");
     expect(seen(page("dover"))).toContain("Ten homes or more None decided");
