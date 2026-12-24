@@ -98,17 +98,17 @@ export interface ByElectionCoverage {
   completeFrom: string | null;
   /** When the source was last read. */
   readAt: string | null;
-  /** By-elections on the days read that had no result yet. */
-  noResultYet: number;
+  /** The days read that had by-elections with no result at the source, newest first, and how many. */
+  noResultYet: { date: string; byElections: number }[];
 }
 
 /** How far back the list has every by-election: some polling days are read each night, the newest first. */
 export function byElectionCoverage(state: WardByElectionsState | null): ByElectionCoverage {
-  if (!state) return { completeFrom: null, readAt: null, noResultYet: 0 };
+  if (!state) return { completeFrom: null, readAt: null, noResultYet: [] };
   const { left, newestUnread, days, readAt } = state;
   const read = Object.keys(days).sort();
   // Until 25 December 2026 the newest day left was not kept. Days that a vote was put off to were read first, out of turn, and the rest newest first, so nothing is missing after the oldest of the rest.
   const from = left === 0 ? BY_ELECTIONS_FROM : newestUnread ? read.find((d) => d > newestUnread) : read.find((d) => !days[d].putOff);
-  const byElections = (d: string) => days[d].results.filter((w) => !w.putOff).length;
-  return { completeFrom: from ?? null, readAt, noResultYet: read.reduce((n, d) => n + Math.max(0, days[d].listed - byElections(d)), 0) };
+  const noResult = read.map((date) => ({ date, byElections: days[date].listed - days[date].results.filter((w) => !w.putOff).length }));
+  return { completeFrom: from ?? null, readAt, noResultYet: noResult.filter((d) => d.byElections > 0).reverse() };
 }

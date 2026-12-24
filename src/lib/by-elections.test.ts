@@ -76,11 +76,11 @@ describe("how far back the list goes", () => {
 
   it("goes back to the start once every day is read, and has none where nothing is held", () => {
     expect(byElectionCoverage(state({ "2026-07-09": day() }, { left: 0 })).completeFrom).toBe(BY_ELECTIONS_FROM);
-    expect(byElectionCoverage(null)).toEqual({ completeFrom: null, readAt: null, noResultYet: 0 });
+    expect(byElectionCoverage(null)).toEqual({ completeFrom: null, readAt: null, noResultYet: [] });
   });
 
   it("counts the by-elections listed with no result yet, and not the votes put off", () => {
-    const days = { "2026-12-17": { listed: 3, putOff: 1, results: [at("bolton", won), at("camden", { ...won, putOff: true as const })] } };
-    expect(byElectionCoverage(state(days)).noResultYet).toBe(2);
+    const days = { "2026-12-10": { listed: 2, results: [at("bolton", won)] }, "2026-12-16": day(), "2026-12-17": { listed: 3, putOff: 1, results: [at("bolton", won), at("camden", { ...won, putOff: true as const })] } };
+    expect(byElectionCoverage(state(days)).noResultYet).toEqual([{ date: "2026-12-17", byElections: 2 }, { date: "2026-12-10", byElections: 1 }]);
   });
 });
