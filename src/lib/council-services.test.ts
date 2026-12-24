@@ -1,0 +1,129 @@
+import { describe, expect, it } from "vitest";
+import { CURRENT_COUNCILS } from "@data/curated/councils";
+import { NO_SURVEY, RESIDENTS_SURVEYS } from "@data/curated/residents-surveys";
+import { SERVICES, WELSH_GAPS, WELSH_MEASURES, WELSH_SPENDING_LINES } from "@data/curated/service-figures";
+import type { CouncilServicesState, ReadFigure } from "../../pipeline/jobs/council-services";
+import type { NationFigures } from "../../pipeline/jobs/planning-figures";
+import { councilServices, periodWords, span } from "./council-services";
+
+const welsh = CURRENT_COUNCILS.filter((c) => c.nation === "Wales");
+const read = (period: string, before: string | null, over: Record<string, [number | null, number | null]> = {}): ReadFigure => ({
+  period,
+  before,
+  wales: [68.38802, before ? 66.6 : null],
+  councils: { ...Object.fromEntries(welsh.map((c) => [c.id, [50.04, before ? 49.96 : null] as [number | null, number | null]])), ...over },
+  readAt: "2026-12-24T17:00:00.000Z",
+});
+const CODES = { "school-year": ["2025/26", "2024/25"], year: ["202425", "202324"], "year-end": ["202425", "202324"], day: ["20260930", "20250930"] } as const;
+const state: CouncilServicesState = {
+  updatedAt: "2026-12-24T17:00:00.000Z",
+  figures: Object.fromEntries(WELSH_MEASURES.map((m) => [m.key, read(CODES[m.period][0], CODES[m.period][1], m.key === "attendance-primary" ? { powys: [null, 93] } : {})])),
+  spending: Object.fromEntries(WELSH_SPENDING_LINES.map((l) => [l.key, read("202526", "202425", { cardiff: [106.07, 104.5] })])),
+};
+const pair = (a: number, b: number): [number, number] => [a, b];
+const planning = { page: "https://www.gov.wales/survey", from: "2025-04-01", to: "2026-03-31", total: { all: pair(9000, 1000) }, authorities: [{ id: "cardiff", name: "Cardiff", all: pair(1700, 300) }] } as unknown as NationFigures;
+const rows = councilServices(CURRENT_COUNCILS, state, planning);
+const of = (council: string) => rows.find((r) => r.council === council)!;
+const service = (council: string, id: string) => of(council).services.find((s) => s.service === id)!;
+
+describe("the lists typed in by hand", () => {
+  it("put every measure, line of spending, gap and answer under a service we show", () => {
+    const ids = new Set<string>(SERVICES.map((s) => s.id));
+    const used = [...WELSH_MEASURES.map((m) => m.service), ...WELSH_SPENDING_LINES.map((l) => l.service), ...Object.keys(WELSH_GAPS), ...RESIDENTS_SURVEYS.flatMap((s) => s.answers.map((a) => a.service))];
+    expect(used.filter((s) => !ids.has(s))).toEqual([]);
+    const keys = [...WELSH_MEASURES, ...WELSH_SPENDING_LINES].map((m) => m.key);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("hold surveys that could be true, one for each council, each with its own address", () => {
+    const ids = welsh.map((c) => c.id);
+    const councils = [...RESIDENTS_SURVEYS.map((s) => s.council), ...Object.keys(NO_SURVEY)];
+    expect(councils.filter((c) => !ids.includes(c))).toEqual([]);
+    expect(new Set(councils).size).toBe(councils.length);
+    for (const s of RESIDENTS_SURVEYS) {
+      expect(s.url, s.council).toMatch(/^https:\/\/\S+$/);
+      expect(s.from <= s.to, s.council).toBe(true);
+      expect(s.answers.length + s.overall.length, s.council).toBeGreaterThan(0);
+      for (const a of s.answers) {
+        expect(a.satisfied === null && a.dissatisfied === null, `${s.council} ${a.about}`).toBe(false);
+        for (const v of [a.satisfied, a.dissatisfied]) if (v !== null) expect(v > 1 && v < 100, `${s.council} ${a.about}`).toBe(true);
+        expect((a.satisfied ?? 0) + (a.dissatisfied ?? 0), `${s.council} ${a.about}`).toBeLessThanOrEqual(100);
+      }
+      for (const o of s.overall) expect(o.yes + (o.no ?? 0), `${s.council} ${o.question}`).toBeLessThanOrEqual(100);
+    }
+  });
+});
+
+describe("a council's services", () => {
+  it("are the same ones in the same order for every Welsh council, each with a figure or the reason there is none", () => {
+    expect(rows.map((r) => r.council)).toEqual(welsh.map((c) => c.id));
+    for (const r of rows) {
+      expect(r.services.map((s) => s.service)).toEqual(SERVICES.map((s) => s.id));
+      for (const s of r.services) expect(Boolean(s.figures.length) !== Boolean(s.gap), `${r.council} ${s.service}`).toBe(true);
+    }
+    expect(service("cardiff", "roads").gap?.source?.url).toContain("road-lengths-and-conditions");
+  });
+
+  it("set each figure beside Wales and the year before, and keep a gap as a gap", () => {
+    expect(service("cardiff", "waste").figures[0]).toMatchObject({
+      key: "recycling",
+      when: "April 2024 to March 2025",
+      value: 50,
+      nation: 68.4,
+      before: { when: "April 2023 to March 2024", value: 50, nation: 66.6 },
+      target: { label: "The target set in law for 2024-25", value: 70 },
+    });
+    expect(service("powys", "schools").figures.find((f) => f.key === "attendance-primary")).toMatchObject({ value: null, nation: 68.4, before: { value: 93 } });
+    expect(service("cardiff", "waste").spending[0]).toMatchObject({ label: "Rubbish and recycling", when: "April 2025 to March 2026", value: 106, before: { value: 105 }, note: null });
+  });
+
+  it("keep a sum under £1 to the penny, so it never reads as nothing, and say what a line leaves out", () => {
+    const small = councilServices(CURRENT_COUNCILS, { ...state, spending: { "spend-streets": read("202526", "202425", { flintshire: [0.4921, 0.5588], conwy: [-0.004, -5.047] }) } }, undefined);
+    const streets = (council: string) => small.find((r) => r.council === council)!.services.find((s) => s.service === "waste")!.spending[0];
+    expect(streets("flintshire")).toMatchObject({ value: 0.49, before: { value: 0.56 }, note: expect.stringContaining("roads budget") });
+    expect(streets("conwy").before!.value).toBe(-5);
+  });
+
+  it("show a target only with the year it was set for", () => {
+    const later = councilServices(CURRENT_COUNCILS, { ...state, figures: { recycling: read("202526", "202425") } }, undefined);
+    expect(later[0].services.find((s) => s.service === "waste")!.figures[0].target).toBeNull();
+  });
+
+  it("take planning from the official survey, with a gap for a council that is missing a quarter", () => {
+    expect(service("cardiff", "planning").figures).toMatchObject([{ key: "planning-approved", when: "April 2025 to March 2026", value: 85, nation: 90 }]);
+    expect(service("newport", "planning").figures).toMatchObject([{ value: null, nation: 90 }]);
+    expect(councilServices(CURRENT_COUNCILS, state, undefined)[0].services.find((s) => s.service === "planning")!.gap).not.toBeNull();
+  });
+});
+
+describe("what residents said", () => {
+  it("sits beside the service it is about, in whole numbers out of 100", () => {
+    expect(service("ceredigion", "schools").residents).toEqual([{ about: "Education", satisfied: 24, dissatisfied: 38, who: null }]);
+    // 487 of the 1,910 people Neath Port Talbot counts: 25.497, which is 25 and not 26.
+    expect(service("neath-port-talbot", "social-care").residents).toEqual([{ about: "Social services", satisfied: 20, dissatisfied: 25, who: null }]);
+    expect(service("cardiff", "leisure").residents.map((r) => r.about)).toEqual(["Libraries and hubs", "Parks and open spaces", "Children's play areas"]);
+    expect(of("ceredigion").survey).toMatchObject({ when: "1 August to 31 October 2024", responses: 1961, dontKnow: "counted", overall: expect.arrayContaining([{ question: "runs", yes: 9, no: 82 }]) });
+  });
+
+  it("says why there is none, and when we looked", () => {
+    expect(of("flintshire")).toMatchObject({ survey: null, noSurvey: { text: expect.stringContaining("fewer than 1 in 100"), url: expect.stringContaining("flintshire.gov.uk"), lookedOn: "2026-12-24" } });
+    expect(of("wrexham").noSurvey).toMatchObject({ url: null, text: "We found no published results of a survey asking residents about the council's services." });
+    for (const r of rows) expect(Boolean(r.survey) !== Boolean(r.noSurvey), r.council).toBe(true);
+  });
+});
+
+it("puts periods into words", () => {
+  expect([periodWords("2025/26", "school-year"), periodWords("202425", "year"), periodWords("199900", "year"), periodWords("202425", "year-end"), periodWords("20260930", "day")]).toEqual([
+    "2025/26 school year",
+    "April 2024 to March 2025",
+    "April 1999 to March 2000",
+    "31 March 2025",
+    "30 September 2026",
+  ]);
+  expect([span("2025-09-23", "2025-10-31"), span("2024-09", "2024-11"), span("2025", "2025"), span("2025-10", "2026-01")]).toEqual(["23 September to 31 October 2025", "September to November 2024", "2025", "October 2025 to January 2026"]);
+});
+
+it("never ranks, scores or judges a council in its own words", () => {
+  const ours = JSON.stringify([SERVICES, WELSH_MEASURES.map((m) => [m.label, m.explain, m.note]), WELSH_SPENDING_LINES, WELSH_GAPS, rows[0].spendingAbout]);
+  expect(ours).not.toMatch(/—|\brank|\bworst\b|\bbest\b(?! results)|\bfailing\b|\bleague\b|\bpoor(ly)?\b|\bperform/i);
+});

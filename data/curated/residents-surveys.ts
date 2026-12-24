@@ -1,0 +1,242 @@
+/**
+ * What residents told their own council about its services, typed in by hand from each council's published report.
+ * Every figure was read twice on 24 December 2026 and matched.
+ *
+ * Most Welsh councils ask the same questions, in the National Residents' Survey run for them by Data Cymru ("Let's
+ * Talk: Living in ..."): "Overall, how satisfied or dissatisfied are you with the council's provision of ...". Cardiff
+ * and Carmarthenshire ask their own. People choose whether to answer, so a survey is what those people said, not a
+ * cross-section of everyone living there. Councils ask at different times, in different ways and about different
+ * lists of services: never set two councils' answers side by side, and never average them.
+ *
+ * To add one: read the council's own report twice, take only what it prints (or the counts it prints), and give the
+ * page a reader can check. A figure that two of the council's documents disagree on is left out, like the Vale of
+ * Glamorgan's on trust.
+ */
+import type { ServiceId } from "./service-figures";
+
+export interface ServiceAnswer {
+  service: ServiceId;
+  /** What people were asked about, in the survey's own words. */
+  about: string;
+  /** Out of every 100 who answered: very or fairly satisfied, and very or fairly dissatisfied. Null where the report gives only the other. */
+  satisfied: number | null;
+  dissatisfied: number | null;
+  /** Said when only some people were asked. */
+  who?: string;
+}
+
+/** The questions about the council as a whole. "quality", "value" and "trust" are answered with a great deal, a fair amount, not very much or not at all. */
+export type OverallQuestion = "runs" | "services" | "quality" | "value" | "trust";
+
+export interface ResidentsSurvey {
+  council: string;
+  name: string;
+  /** The council's page or report with the results. */
+  url: string;
+  /** When people could answer: days, or months where the report gives only those. */
+  from: string;
+  to: string;
+  /** How many answered. Null where the report doesn't say. */
+  responses: number | null;
+  /** Whether people who said "don't know" are in the figures. */
+  dontKnow: "counted" | "left out" | "not said";
+  answers: ServiceAnswer[];
+  overall: { question: OverallQuestion; yes: number; no: number | null }[];
+  /** Who the report says is missing or few among those who answered. */
+  fewer?: string;
+}
+
+/** Out of 100, from two counts the report prints. */
+const share = (n: number, of: number) => (100 * n) / of;
+
+/** The nine services of the National Residents' Survey, in its words. */
+const ASKED: Record<string, { service: ServiceId; about: string }> = {
+  education: { service: "schools", about: "Education" },
+  social: { service: "social-care", about: "Social services" },
+  housing: { service: "housing", about: "Housing" },
+  highways: { service: "roads", about: "Highways and transport" },
+  waste: { service: "waste", about: "Waste management" },
+  planning: { service: "planning", about: "Planning and building control" },
+  leisure: { service: "leisure", about: "Leisure, cultural and tourism services" },
+  health: { service: "environmental-health", about: "Environmental health" },
+  economy: { service: "economy", about: "Economic development" },
+};
+/** Satisfied, then dissatisfied. */
+const national = (given: Partial<Record<keyof typeof ASKED, [number | null, number | null]>>): ServiceAnswer[] =>
+  Object.entries(ASKED).flatMap(([k, asked]) => (given[k] ? [{ ...asked, satisfied: given[k][0], dissatisfied: given[k][1] }] : []));
+
+const overall = (given: Partial<Record<OverallQuestion, [number, number | null]>>) => Object.entries(given).map(([question, [yes, no]]) => ({ question: question as OverallQuestion, yes, no }));
+
+export const RESIDENTS_SURVEYS: ResidentsSurvey[] = [
+  {
+    council: "bridgend",
+    name: "Bridgend Residents' Survey 2024",
+    url: "https://www.bridgend.gov.uk/media/04fbncmp/residents-survey-public-report-2024.pdf",
+    from: "2024-09",
+    to: "2024-11",
+    responses: 3038,
+    dontKnow: "not said",
+    answers: national({ education: [null, 27.7], social: [null, 32.8], housing: [null, 35], waste: [null, 45.8], planning: [null, 43.8], leisure: [null, 33.8] }),
+    overall: [],
+  },
+  {
+    council: "cardiff",
+    name: "Ask Cardiff 2025",
+    url: "https://cardiffpartnership.co.uk/wp-content/uploads/2026/08/Consultation-Overview-Report-2026.pdf",
+    from: "2025-10",
+    to: "2025-12",
+    responses: null,
+    dontKnow: "left out",
+    answers: [
+      { service: "schools", about: "The school their child goes to", satisfied: 83.5, dissatisfied: 9.3, who: "267 parents answered" },
+      { service: "social-care", about: "Social care for an adult", satisfied: 54, dissatisfied: null, who: "Only people whose household had used it" },
+      { service: "social-care", about: "Social care for a child", satisfied: 44.7, dissatisfied: null, who: "Only people whose household had used it" },
+      { service: "roads", about: "Road maintenance", satisfied: null, dissatisfied: 62.3 },
+      { service: "roads", about: "Pavement maintenance", satisfied: 24.1, dissatisfied: 63.6 },
+      { service: "roads", about: "Street lighting", satisfied: 64.4, dissatisfied: null },
+      { service: "roads", about: "Public transport", satisfied: 46.1, dissatisfied: null },
+      { service: "waste", about: "Recycling and waste collections", satisfied: 55.6, dissatisfied: null },
+      { service: "waste", about: "Street cleaning", satisfied: null, dissatisfied: 51.3 },
+      { service: "leisure", about: "Libraries and hubs", satisfied: 71, dissatisfied: null },
+      { service: "leisure", about: "Parks and open spaces", satisfied: 70.9, dissatisfied: null },
+      { service: "leisure", about: "Children's play areas", satisfied: 59, dissatisfied: null },
+    ],
+    overall: overall({ services: [41.4, null] }),
+  },
+  {
+    council: "carmarthenshire",
+    name: "Carmarthenshire Residents' Survey 2024",
+    url: "https://www.carmarthenshire.gov.wales/council-democracy/have-your-say/archives/carmarthenshire-residents-survey-2024/",
+    from: "2024-05-08",
+    to: "2024-06-19",
+    responses: 3597,
+    dontKnow: "not said",
+    answers: [
+      { service: "waste", about: "Waste services", satisfied: 59, dissatisfied: null },
+      { service: "economy", about: "Employment support services", satisfied: null, dissatisfied: 21 },
+    ],
+    overall: [],
+  },
+  {
+    council: "ceredigion",
+    name: "Let's Talk: Living in Ceredigion, 2024",
+    url: "https://www.ceredigion.gov.uk/media/4cpkm2hs/livinginceredigion.pdf",
+    from: "2024-08-01",
+    to: "2024-10-31",
+    responses: 1961,
+    dontKnow: "counted",
+    answers: national({
+      education: [6 + 18, 20 + 18],
+      social: [2 + 11, 20 + 23],
+      housing: [2 + 7, 20 + 24],
+      highways: [2 + 14, 28 + 43],
+      waste: [9 + 23, 22 + 36],
+      planning: [2 + 9, 23 + 34],
+      leisure: [5 + 19, 25 + 31],
+      health: [3 + 18, 22 + 26],
+      economy: [1 + 6, 24 + 48],
+    }),
+    overall: overall({ runs: [9, 82], quality: [23, 76], value: [16, 81], trust: [14, 84] }),
+    fewer: "People aged 16 to 24 were 2% of those who answered and 15% of the county. Men were 33% and 49%.",
+  },
+  {
+    council: "denbighshire",
+    name: "Denbighshire Resident Survey 2026",
+    url: "https://www.sirddinbych.gov.uk/en/documents/your-council/consultations/2026/resident-survey/results-from-the-denbighshire-resident-survey-2026.pdf",
+    from: "2026-01-26",
+    to: "2026-03-31",
+    responses: 1015,
+    dontKnow: "counted",
+    answers: national({ education: [32.9, 19.4], social: [18.5, 27.2], housing: [13.4, 33.8], highways: [14.6, 74.7], waste: [33.9, 54.7], leisure: [36.3, 32.5], health: [31, 32.8] }),
+    overall: overall({ runs: [21.5, 60.3], quality: [41.7, 55.9], value: [29.8, 66.5], trust: [27.4, 68.2] }),
+    fewer: "Too few people under 35 and over 75 answered to match the county.",
+  },
+  {
+    council: "gwynedd",
+    name: "Gwynedd residents' survey 2025",
+    url: "https://democracy.gwynedd.llyw.cymru/documents/s46611/Appendix%201%20-%20Annual%20Performance%20Report%20and%20Self%20Assessment%202024-25.pdf",
+    from: "2025-02-13",
+    to: "2025-03-24",
+    responses: null,
+    dontKnow: "not said",
+    answers: [],
+    overall: overall({ runs: [31, null], quality: [55, null], value: [43, null], trust: [37, null] }),
+  },
+  {
+    council: "monmouthshire",
+    name: "Monmouthshire Resident Survey 2025",
+    url: "https://www.letstalkmonmouthshire.co.uk/resident-survey-2025",
+    from: "2025-09-23",
+    to: "2025-10-31",
+    responses: 1064,
+    dontKnow: "left out",
+    answers: national({ education: [49, null], social: [31, null], housing: [27, null], highways: [22, null], waste: [68, null], planning: [27, null], leisure: [57, null], health: [41, null], economy: [24, null] }),
+    overall: overall({ runs: [35, null], quality: [61, null], value: [46, null], trust: [43, null] }),
+  },
+  {
+    council: "neath-port-talbot",
+    name: "National Resident Survey 2025, Neath Port Talbot",
+    url: "https://www.npt.gov.uk/council/have-your-say/national-resident-survey-2025-neath-port-talbot-responses/",
+    from: "2025",
+    to: "2025",
+    responses: null,
+    dontKnow: "counted",
+    // Satisfied is as printed. Dissatisfied is worked out from the counts the page prints, where they add up.
+    answers: national({
+      education: [34.27, share(237 + 155, 1914)],
+      social: [19.53, share(289 + 198, 1910)],
+      housing: [13.13, share(297 + 249, 1912)],
+      highways: [21.59, null],
+      waste: [46.29, 40.02],
+      planning: [18.04, share(337 + 291, 1912)],
+      leisure: [43.09, share(310 + 255, 1917)],
+      health: [31.45, share(314 + 236, 1911)],
+      economy: [14.74, share(475 + 518, 1913)],
+    }),
+    overall: overall({ runs: [23.91, 54.73], quality: [45.67, 51.22], value: [31.74, 63.03], trust: [31.8, 62.61] }),
+  },
+  {
+    council: "powys",
+    name: "Powys residents' survey 2024",
+    url: "https://powys.moderngov.co.uk/documents/g8949/Public%20reports%20pack%2015th-Jul-2025%2014.00%20Public%20Service%20Board.pdf?T=10",
+    from: "2024-10-21",
+    to: "2024-12-13",
+    responses: 827,
+    dontKnow: "not said",
+    answers: national({ housing: [15.3, null], waste: [57.2, null] }),
+    overall: overall({ runs: [24.2, 51.4], quality: [48.7, null], value: [35.5, null], trust: [34.2, null] }),
+  },
+  {
+    council: "vale-of-glamorgan",
+    name: "Let's Talk About Life in the Vale, 2025",
+    url: "https://www.valeofglamorgan.gov.uk/Documents/_Committee%20Reports/Cabinet/2026/26-06-25/08-Responding-to-the-Let%27s-Talk-About-Life-in-the-Vale-Survey.pdf",
+    from: "2025-09-08",
+    to: "2025-11-12",
+    responses: 2507,
+    dontKnow: "not said",
+    answers: national({ education: [36.56, null], social: [null, 21.4], housing: [null, 28.47], highways: [null, 63.37], waste: [54.66, null], planning: [null, 47.49], leisure: [44.12, null], health: [null, 31.83], economy: [null, 49.15] }),
+    overall: overall({ runs: [25.27, 56.17], quality: [45.82, null], value: [34.72, null] }),
+    fewer: "People aged 16 to 24, and 85 or over, were each less than 1% of those who answered.",
+  },
+];
+
+/** Welsh councils with no published results we could use, where there is something to say about why. The day we last looked goes with the rest. */
+export const SURVEYS_LOOKED_FOR = "2026-12-24";
+export const NO_SURVEY: Record<string, { text: string; url: string }> = {
+  flintshire: {
+    text: "The council asked residents in autumn 2025. It says fewer than 1 in 100 people took part, so the answers can't speak for the county, and it decided not to analyse them further.",
+    url: "https://www.flintshire.gov.uk/en/Resident/Consultation-and-Engagement/Closed/Let%27s-Talk-Living-in-Flintshire.aspx",
+  },
+  pembrokeshire: {
+    text: "The council asked residents again in autumn 2026, until 1 November. We found no results yet.",
+    url: "https://newsroom.pembrokeshire.gov.uk/news/pembrokeshire-residents-survey-needs-your-input",
+  },
+  "rhondda-cynon-taf": {
+    text: "The council asked residents in summer 2025. We found no published results.",
+    url: "https://www.rctcbc.gov.uk/EN/GetInvolved/Consultations/CurrentConsultations/LetsTalkLivinginRCT.aspx",
+  },
+  torfaen: {
+    text: "The council asked residents again in autumn 2026, until 6 December. We found no results yet.",
+    url: "https://getinvolved.torfaen.gov.uk/residents-survey-2026",
+  },
+};

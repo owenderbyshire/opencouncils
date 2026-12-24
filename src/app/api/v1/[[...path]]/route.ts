@@ -22,9 +22,11 @@
  *   /api/v1/past-results                      ?council=   for each council voting next: the ward map it votes on, the seats and votes each party won at each election held, and each ward's results before its last one
  *   /api/v1/party-balance                     ?council=   who holds each council now: seats by party, majority, elected mayor, Cabinet
  *   /api/v1/council-census                    ?council=   what the census says about each council's area, beside its nation
+ *   /api/v1/council-services                  ?council=   each council's services in official figures, beside what people who live there or use them said (England and Wales)
  */
 import type { NextRequest } from "next/server";
 import { apiCouncilCensus, COUNCIL_CENSUS_LICENCE } from "@/data/council-census";
+import { apiCouncilServices, COUNCIL_SERVICES_LICENCE } from "@/data/council-services";
 import { apiPartyBalance, PARTY_BALANCE_LICENCE } from "@/data/party-balance";
 import { apiPastResults, PAST_RESULTS_LICENCE } from "@/data/past-results";
 import { apiWards, WARDS_LICENCE } from "@/data/wards";
@@ -55,12 +57,13 @@ import { isId } from "@/lib/route";
 import { SITE } from "@/lib/site";
 import { TOPIC_BY_SLUG } from "@/lib/topics";
 
-/** The lists about council elections, each under its own sources' licences. */
+/** The lists the campaigns tool on Edau UK reads, about council elections and services, each under its own sources' licences. */
 const ELECTION_LISTS = {
   wards: { read: apiWards, licence: WARDS_LICENCE },
   "past-results": { read: apiPastResults, licence: PAST_RESULTS_LICENCE },
   "party-balance": { read: apiPartyBalance, licence: PARTY_BALANCE_LICENCE },
   "council-census": { read: apiCouncilCensus, licence: COUNCIL_CENSUS_LICENCE },
+  "council-services": { read: apiCouncilServices, licence: COUNCIL_SERVICES_LICENCE },
 };
 
 const LICENCE = "Open Government Licence v3.0 (council records); summaries by OpenCouncils, free to reuse with attribution; planning applications (collected by UK PlanIt): All rights reserved, as no licence is stated";
@@ -146,6 +149,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
         "/api/v1/past-results?council={id}&page=1",
         "/api/v1/party-balance?council={id}&page=1",
         "/api/v1/council-census?council={id}&page=1",
+        "/api/v1/council-services?council={id}&page=1",
         "/api/v1/compare/council-tax-2026-27",
         "/api/v1/compare/visitor-levy",
       ],

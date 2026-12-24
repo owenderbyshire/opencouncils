@@ -35,7 +35,7 @@ import { CENSUS_WARDS_DAY, codesByName } from "../lib/ward-codes";
 import { fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
 import { argString } from "../lib/util";
-import { councilElections, pastResults, type ElectionTotals, type PastResult } from "../../src/lib/past-results";
+import { councilElections, electionTotals, pastResults, type ElectionTotals, type PastResult } from "../../src/lib/past-results";
 import { addPutOff, parseResultsCsv, readExport, RESULT_DAYS, resultsByWard, withScottishVotes, type WardByElectionsState, type WardResult } from "../sources/dc-results";
 import { parseScottishVotes, SCOTTISH_VOTES_DAY, SCOTTISH_VOTES_URL, type ScottishWardVotes } from "../sources/scottish-votes";
 import { REGISTER } from "../../data/curated/councils";
@@ -197,7 +197,7 @@ export const wardResultsJob: Job = {
       const added = addPutOff(own, later.filter((w) => w.council === id).map((w) => [w.ward, w]));
       if (added.length) ctx.log(`${id}: votes put off, now with their election day: ${added.map((w) => `${w.ward} ${w.date}`).join(", ")}`);
       ctx.count("votes put off from an election day", added.length);
-      for (const [date, wards] of own) for (const w of wards.values()) if (w.winnersMissing) ctx.log(`${id}: ${w.ward} has no winner named for ${date}, so the council's seats that day are left out`);
+      for (const [date, wards] of own) for (const w of wards.values()) if (w.winnersMissing) ctx.log(`${id}: ${w.ward} has no result held for ${date}${electionTotals(wards) ? "" : ", so the council's seats that day are left out"}`);
       councilDays.set(id, own);
     }
 
