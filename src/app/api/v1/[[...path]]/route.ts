@@ -44,6 +44,7 @@ import { apiCompare } from "@/data/compare-decisions";
 import { PLANNING_AUTHORITIES } from "@data/curated/planning-authorities";
 import { liveCouncil, LIVE_COUNCILS } from "@/lib/councils";
 import { badCursor, exportSize } from "@/lib/meetings-export";
+import { registerEntry } from "@/lib/register";
 import { isId } from "@/lib/route";
 import { SITE } from "@/lib/site";
 import { TOPIC_BY_SLUG } from "@/lib/topics";
@@ -204,7 +205,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
   }
   if (a === "planning") {
     const authority = q.get("authority");
-    if (authority && !PLANNING_AUTHORITIES.some((x) => x.id === authority)) return notFound(`planning authority ${authority}`);
+    if (authority && !registerEntry(authority) && !PLANNING_AUTHORITIES.some((x) => x.id === authority)) return notFound(`planning authority ${authority}`);
     return list(await apiPlanning(authority, q.get("from"), page, size), "planning-applications");
   }
   if (a === "consultations") return list(await apiConsultations(), "consultations");

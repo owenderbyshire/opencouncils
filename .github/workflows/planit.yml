@@ -1,0 +1,38 @@
+# Starts the planning guide's evening reading of UK PlanIt (job planning-planit), which may ask only between 18:00 and
+# 22:00 in London. GitHub starts this repository's scheduled runs hours late: of the 24 daily runs up to 23 December 2026,
+# set for 05:15, at least 21 began more than five hours after it. So this asks every two hours. A run that lands in the
+# afternoon waits for 18:00, one that lands in the evening starts the reading at once, and any other ends. Starting it
+# twice is harmless: the job counts its requests for the day, and asks nothing more once PlanIt has said stop.
+name: Evening reading of UK PlanIt
+
+on:
+  schedule:
+    - cron: "5 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Wait for 18:00 in London, then start it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          at=$(TZ=Europe/London date +%H:%M)
+          minutes=$((10#${at%:*} * 60 + 10#${at#*:}))
+          # A run lasts six hours at most, so one that starts before 12:20 can't wait long enough.
+          if [ "$minutes" -lt 740 ] || [ "$minutes" -ge 1290 ]; then echo "$at in London: not the evening."; exit 0; fi
+          if [ "$minutes" -lt 1080 ]; then
+            waiting=$(gh api "repos/$REPO/actions/workflows/planit.yml/runs?status=in_progress" --jq "[.workflow_runs[] | select(.id < $RUN)] | length")
+            if [ "$waiting" -gt 0 ]; then echo "$at in London: another run is already waiting for 18:00."; exit 0; fi
+            echo "$at in London: waiting for 18:00."
+            sleep $(((1081 - minutes) * 60))
+          fi
+          gh api -X POST "repos/$REPO/actions/workflows/pipeline.yml/dispatches" -f ref=main -f "inputs[job]=planning-planit" -f "inputs[lane]=planit"

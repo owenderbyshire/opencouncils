@@ -21,6 +21,7 @@ export const DAILY_SEQUENCE = [
   "council-tax",
   "ombudsman-wales",
   "planning-guide",
+  "planning-wales",
   "summaries",
   "index",
   "watchdogs",
