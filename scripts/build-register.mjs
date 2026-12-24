@@ -46,6 +46,31 @@ const slug = (s) =>
 /** Ids the Welsh site already uses, kept so data copied from it lines up. */
 const WELSH_IDS = { "Isle of Anglesey": "anglesey", "Rhondda Cynon Taff": "rhondda-cynon-taf", "The Vale of Glamorgan": "vale-of-glamorgan" };
 
+/**
+ * What the site calls a council where the register's own short name is misspelt, files it under "City of" or "The", or
+ * isn't what the council or its people call it. Keyed by id. The register's name is kept as `also`, for pages elsewhere
+ * that use it (pipeline/lib/council-names.ts).
+ */
+const SHORT = {
+  "aberdeen-city": "Aberdeen",
+  anglesey: "Anglesey",
+  "city-of-bristol": "Bristol",
+  "city-of-edinburgh": "Edinburgh",
+  "city-of-lincoln": "Lincoln",
+  "dorset-council": "Dorset",
+  "dundee-city": "Dundee",
+  "eilean-siar": "Eilean Siar (Western Isles)",
+  "glasgow-city": "Glasgow",
+  "kings-lynn-and-west-norfolk": "King's Lynn and West Norfolk",
+  "kingston-upon-hull": "Hull",
+  "rhondda-cynon-taf": "Rhondda Cynon Taf",
+  "st-helens": "St Helens",
+  "the-scottish-borders": "Scottish Borders",
+  "vale-of-glamorgan": "Vale of Glamorgan",
+};
+/** Full names the register misspells. */
+const NAME = { "kings-lynn-and-west-norfolk": "Borough Council of King's Lynn and West Norfolk" };
+
 /** The register's type codes, grouped the way the site talks about them. */
 const KIND = {
   CTY: "county", NMD: "district", MD: "metropolitan", LBO: "london-borough", UA: "unitary", CC: "city-corporation",
@@ -69,11 +94,14 @@ for (const r of rows) {
 
 const councils = rows.map((r) => {
   const kind = KIND[r["local-authority-type"]];
+  const id = ids.get(r["local-authority-code"]);
+  const nice = r["nice-name"].trim();
   return {
-    id: ids.get(r["local-authority-code"]),
+    id,
     code: r["local-authority-code"],
-    name: r["official-name"],
-    short: r["nice-name"],
+    name: NAME[id] ?? r["official-name"].trim(),
+    short: SHORT[id] ?? nice,
+    ...(SHORT[id] ? { also: nice } : {}),
     nation: r.nation,
     region: r.region || null,
     kind,
@@ -115,6 +143,8 @@ for (const change of reorg.changes) {
     }
   }
 }
+
+for (const id of Object.keys({ ...SHORT, ...NAME })) if (!councils.some((c) => c.id === id)) throw new Error(`A name for a council the register doesn't hold: ${id}`);
 
 councils.sort((a, b) => a.short.localeCompare(b.short, "en-GB"));
 const principal = councils.filter((c) => c.current && c.kind !== "combined");

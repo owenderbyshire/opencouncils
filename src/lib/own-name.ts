@@ -6,6 +6,8 @@
 export interface OwnName {
   nameEn: string;
   shortEn: string;
+  /** Another short name it goes by: "City of Edinburgh" for Edinburgh. */
+  also?: string;
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -15,7 +17,8 @@ const KIND = "(?:county borough|metropolitan borough|royal borough|london boroug
 export function withoutOwnName(title: string, council?: OwnName): string {
   const t = title.replace(/\s+/g, " ").trim().replace(/\s*\([A-Z]{2,6}\)$/, "");
   if (!council) return t;
-  const place = escape(council.shortEn.replace(/^the\s+/i, "")).replace(/ and /gi, " (?:and|&) ");
+  const names = [council.shortEn, ...(council.also ? [council.also] : [])];
+  const place = `(?:${names.map((n) => escape(n.replace(/^the\s+/i, "")).replace(/ and /gi, " (?:and|&) ").replace(/['’]/g, "['’]?")).join("|")})`;
   // "Lewes District Council Cabinet" loses all three words. "Cornwall Council" keeps "Council": that is the body.
   return t.replace(new RegExp(`^(?:the\\s+)?${place}(?:\\s+(?:${KIND}\\s+)?council(?=\\s+\\S))?\\s+(?=\\S)`, "i"), "");
 }

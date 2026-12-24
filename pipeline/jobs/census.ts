@@ -46,11 +46,11 @@ const STATE_KEY = "census";
  * The council's website, from GOV.UK. A district's page lists its county
  * council too, county first, so the link chosen is the one naming this council.
  */
-export function pickWebsite(html: string, c: Pick<RegisterEntry, "short" | "name">): string | null {
+export function pickWebsite(html: string, c: Pick<RegisterEntry, "short" | "name" | "also">): string | null {
   const links = [...html.matchAll(/<a[^>]+href="(https?:\/\/[^"]+)"[^>]*>\s*Go to ([^<]*?)\s*website/gi)].map((m) => ({ url: m[1].replace(/\/+$/, ""), text: m[2].toLowerCase() }));
   if (!links.length) return null;
   const key = (x: string) => x.toLowerCase().replace(/^the /, "").replace(/ (borough|district|city|county|metropolitan borough) council$/, "").replace(/ council$/, "");
-  const want = [key(c.short), key(c.name)];
+  const want = [c.short, c.name, ...(c.also ? [c.also] : [])].map(key);
   // Whole words only, so "Stafford" doesn't take "Staffordshire County Council"'s link; an exact name wins.
   const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const exact = links.find((l) => want.includes(key(l.text)));

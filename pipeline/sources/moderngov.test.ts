@@ -140,6 +140,13 @@ describe("committeeKind", () => {
     expect(committeeKind("Adur Cabinet", adur)).toBe("cabinet");
     expect(committeeKind("Adur Planning Committee", adur)).toBe("planning");
   });
+  it("reads past either of a council's two names", () => {
+    const edinburgh = { nameEn: "City of Edinburgh Council", shortEn: "Edinburgh", also: "City of Edinburgh" };
+    expect(committeeKind("The City of Edinburgh Council", edinburgh)).toBe("council");
+    expect(committeeKind("Edinburgh Council", edinburgh)).toBe("council");
+    const lynn = { nameEn: "Borough Council of King's Lynn and West Norfolk", shortEn: "King's Lynn and West Norfolk", also: "Kings Lynn and West Norfolk" };
+    for (const t of ["King's Lynn and West Norfolk Borough Council Cabinet", "Kings Lynn & West Norfolk Borough Council Cabinet", "King’s Lynn and West Norfolk Cabinet"]) expect(committeeKind(t, lynn), t).toBe("cabinet");
+  });
   it("knows a planning committee by its other names, and what only sounds like one", () => {
     for (const t of ["Development Control Committee", "Development Management Committee", "Strategic Development Committee", "Plans Committee"]) expect(committeeKind(t), t).toBe("planning");
     for (const t of ["Community Planning Partnership Board", "Emergency Planning Committee", "Transport Planning Group", "Economic Development Committee"]) expect(committeeKind(t), t).toBe("other");
