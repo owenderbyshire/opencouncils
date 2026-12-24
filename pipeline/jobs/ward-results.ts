@@ -224,9 +224,11 @@ export const wardResultsJob: Job = {
           set = { ...set, codes: { ...found, ...set.codes } };
         }
       }
+      const nation = nations.get(id);
+      const scottishDay = nation === "Scotland" ? councilDays.get(id)?.get(SCOTTISH_VOTES_DAY) : undefined;
+      if (scottishDay) for (const [ward, w] of scottishDay) scottishDay.set(ward, withScottishVotes(w, scottish));
       const elections = councilElections([...(councilDays.get(id)?.values() ?? [])]);
       const c: CouncilWardResults = { ...councilResults(e.id, e.ballots, results.get(slugOf(e.id)), readAt, set), elections };
-      const nation = nations.get(id);
       if (nation === "Scotland" || nation === "Northern Ireland") {
         c.wards = c.wards.map((w) => ({ ...(w.date === SCOTTISH_VOTES_DAY ? withScottishVotes(w, scottish) : w), stv: true }));
         if (nation === "Scotland") {

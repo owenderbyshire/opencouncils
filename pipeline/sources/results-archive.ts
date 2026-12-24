@@ -20,11 +20,18 @@
  * - A vote of 0 means that there is no figure.
  * - The election of 6 May 2010 is dated the day before.
  * - Some rows give independents a stray name, so their party id is what counts.
+ * - Set beside Democracy Club's for 20,557 candidates of 2022 to 2024, it
+ *   names parties otherwise in four ways. It counts Labour and Co-operative
+ *   candidates as Labour. It files Scotland's Greens and Libertarians under
+ *   England's, and the Freedom Alliance under another id (`FILED_AS`). Nine
+ *   parties have an older name or another spelling, so each takes the name
+ *   Democracy Club has for its id, which is the one it goes by now.
  * - Turnouts are worked out from the votes, so none is taken.
  *
  * It holds no ward won without a vote after 2021. The results since then come
  * from Democracy Club (pipeline/sources/dc-results.ts).
  */
+import { wardKey } from "../../src/lib/past-results";
 import { fetchText } from "../lib/http";
 import { addPutOff, resultLink, type WardResult } from "./dc-results";
 import { csvRows } from "./statswales";
@@ -34,6 +41,13 @@ export const ARCHIVE_URL = "https://ndownloader.figshare.com/files/54165896";
 const LAST_DAY = "2021-12-31";
 const DAY_PUT_RIGHT: Record<string, string> = { "2010-05-05": "2010-05-06" };
 const INDEPENDENT = "NR_Ind";
+
+/** Parties filed under another's id, by that id, with the region first where only its rows are: their own ids and names. */
+const FILED_AS: Record<string, [id: string, name: string]> = {
+  PP17509: ["PP12667", "For Future's Sake - Freedom Alliance"],
+  "Scotland PP63": ["PP130", "Scottish Green Party"],
+  "Scotland PP684": ["PP3906", "Scottish Libertarian Party"],
+};
 
 /**
  * How many seats there were in wards where a party has more people than the archive names winners, looked up on
@@ -74,22 +88,15 @@ export interface ResultsArchive {
   otherIds: Map<string, string>;
 }
 
-/** The archive leaves "and" and "the" out of some ward ids: "heage-and-ambergate" and "heage-ambergate" are one ward. */
-export const wardKey = (id: string) =>
-  id
-    .split("-")
-    .filter((word) => word !== "and" && word !== "the")
-    .join("");
-
 export async function readArchive(): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
   const r = await fetchText(ARCHIVE_URL, { fresh: true, timeoutMs: 600_000, accept: "text/csv,*/*" });
   return r.ok ? { ok: true, text: r.text } : { ok: false, error: r.error };
 }
 
-const COLUMNS = ["merge_ballot_paper", "DC_ballot_paper_id", "ward", "person_name", "party_id", "party_name", "votes_cast", "elected", "seats_contested_calc", "results_source"] as const;
+const COLUMNS = ["merge_ballot_paper", "DC_ballot_paper_id", "ward", "region", "person_name", "party_id", "party_name", "votes_cast", "elected", "seats_contested_calc", "results_source"] as const;
 
-/** Every ward contest up to 2021 but those marked as by-elections. */
-export function parseArchive(text: string): ResultsArchive {
+/** Every ward contest up to 2021 but those marked as by-elections. `names` are Democracy Club's for the parties, by id. */
+export function parseArchive(text: string, names: Map<string, string> = new Map()): ResultsArchive {
   const rows = csvRows(text);
   const head: string[] = rows.next().value ?? [];
   const absent = COLUMNS.filter((c) => !head.includes(c));
@@ -118,11 +125,12 @@ export function parseArchive(text: string): ResultsArchive {
       w = { ward: key, name: cell("ward"), date, ballot: id, seats: Number(cell("seats_contested_calc")) || 0, turnout: null, electorate: null, spoilt: null, source: resultLink(cell("results_source")), candidates: [] };
       wards.set(key, w);
     }
-    const party = cell("party_id");
+    const filed = cell("party_id");
+    const [partyId, party] = FILED_AS[`${cell("region")} ${filed}`] ?? FILED_AS[filed] ?? [filed, cell("party_name").trim()];
     w.candidates.push({
       name: cell("person_name"),
-      party: party === INDEPENDENT ? "Independent" : cell("party_name").trim(),
-      partyId: party,
+      party: partyId === INDEPENDENT ? "Independent" : (names.get(partyId) ?? party),
+      partyId,
       votes: Number(cell("votes_cast")) || null,
       elected: cell("elected") === "t",
     });

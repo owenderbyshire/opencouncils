@@ -13,12 +13,12 @@
  */
 import { readFileSync } from "node:fs";
 import { REGISTER } from "../../data/curated/councils";
-import { councilElections, pastResults, type ElectionTotals, type PastResult } from "../../src/lib/past-results";
+import { councilElections, pastResults, wardKey, type ElectionTotals, type PastResult } from "../../src/lib/past-results";
 import { daySummary, refusals } from "../lib/democracy-club";
 import type { Job, JobContext } from "../lib/job";
 import { argString } from "../lib/util";
 import { parseResultsCsv, readExport } from "../sources/dc-results";
-import { ordinaryDays, parseArchive, readArchive, wardKey, type CouncilDays } from "../sources/results-archive";
+import { ordinaryDays, parseArchive, readArchive, type CouncilDays } from "../sources/results-archive";
 import type { ElectionDayState } from "./election-day";
 import { slugOf, type CouncilWardResults } from "./ward-results";
 
@@ -47,6 +47,13 @@ export function councilPastResults(days: CouncilDays, next: Pick<CouncilWardResu
     if (results.length) wards[id] = results;
   }
   return { readAt, wards, elections: councilElections([...days.values()]) };
+}
+
+/** The name each party goes by now, by its id: Democracy Club's, from the results held since 2022. */
+export function partyNames(held: Pick<CouncilWardResults, "wards" | "earlier">[]): Map<string, string> {
+  const ofWards = held.flatMap((h) => h.wards.flatMap((w) => w.candidates));
+  const ofEarlier = held.flatMap((h) => Object.values(h.earlier ?? {}).flatMap((list) => list.flatMap((r) => r.parties)));
+  return new Map([...ofEarlier, ...ofWards].map((p) => [p.partyId, p.party]));
 }
 
 /** For a trial run's log: how many of each day's wards are, by name, on the map the council votes on next. All of them should be from the day it began. */
@@ -91,7 +98,9 @@ export const pastResultsJob: Job = {
       ctx.warn(`the archive could not be read (${read.error}); keeping what is held`);
       return;
     }
-    const archive = parseArchive(read.text);
+    const next = new Map<string, CouncilWardResults | null>();
+    for (const id of Object.keys(day.councils)) next.set(id, await ctx.getState<CouncilWardResults>(`ward-results:${id}`));
+    const archive = parseArchive(read.text, partyNames([...next.values()].filter((h) => h !== null)));
     const inNorthernIreland = new Set(REGISTER.filter((c) => c.nation === "Northern Ireland").map((c) => c.id));
     const starts = new Map(REGISTER.map((c) => [c.id, c.startDate]));
     const ni = file ? new Map<string, CouncilDays>() : await northernIreland(ctx, dry);
@@ -106,10 +115,9 @@ export const pastResultsJob: Job = {
         ctx.count("councils with nothing before 2022");
         continue;
       }
-      const next = await ctx.getState<CouncilWardResults>(`ward-results:${id}`);
-      const held = councilPastResults(days, next, readAt);
+      const held = councilPastResults(days, next.get(id) ?? null, readAt);
       if (!dry) await ctx.setState(`past-results:${id}`, held);
-      else ctx.log(`${id}: ${onTheMap(days, next)}`);
+      else ctx.log(`${id}: ${onTheMap(days, next.get(id) ?? null)}`);
       for (const date of days.keys()) {
         const n = perDay.get(date) ?? { councils: 0, totals: 0, seats: 0 };
         const total = held.elections.find((x) => x.date === date);

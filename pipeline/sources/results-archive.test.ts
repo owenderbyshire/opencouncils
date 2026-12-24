@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { electionTotals } from "../../src/lib/past-results";
-import { ordinaryDays, parseArchive, wardKey } from "./results-archive";
+import { electionTotals, wardKey } from "../../src/lib/past-results";
+import { ordinaryDays, parseArchive } from "./results-archive";
 
 // Rows of the archive as published (DCLEAPIL v1.0, Jason Leman, 2025, CC BY-SA 4.0), without the candidates' names.
 const sample = readFileSync(new URL("../fixtures/results-archive/dcleapil-sample.csv", import.meta.url), "utf8");
@@ -54,6 +54,17 @@ describe("the archive of council results", () => {
   it("calls every independent Independent", () => {
     const parties = days("pembrokeshire").get("2017-05-04")!.get("camrose")!.candidates.map((c) => c.party);
     expect(new Set(parties)).toEqual(new Set(["Independent", "Conservative and Unionist Party", "Plaid Cymru - The Party of Wales"]));
+  });
+
+  it("gives a party the name it goes by now, and Scotland's own parties theirs", () => {
+    const city = days("city-of-edinburgh").get("2017-05-04")!.get("citycentre")!;
+    const named = (id: string) => city.candidates.find((c) => c.partyId === id)?.party;
+    expect([named("PP130"), named("PP3906")]).toEqual(["Scottish Green Party", "Scottish Libertarian Party"]);
+    expect([named("PP63"), named("PP684")]).toEqual([undefined, undefined]);
+    // England's Greens keep their name, and the Freedom Alliance takes its own id. A name Democracy Club has for an id wins over the archive's.
+    const tong = (names?: Map<string, string>) => ordinaryDays(parseArchive(sample, names), ["bradford"], null).get("2021-05-06")!.get("tong")!.candidates.map((c) => c.party);
+    expect(tong()).toEqual(["Green Party", "Labour Party", "Conservative and Unionist Party", "For Future's Sake - Freedom Alliance"]);
+    expect(tong(new Map([["PP12667", "Freedom Party"]])).at(-1)).toBe("Freedom Party");
   });
 
   it("puts a ward's vote that was put off with the election day, though the archive may call it a by-election", () => {
