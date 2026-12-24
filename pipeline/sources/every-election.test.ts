@@ -43,4 +43,10 @@ describe("ward boundaries", () => {
     expect(s.names).toEqual({ adamsdown: "Adamsdown", odd: "odd" });
     expect(s.title).toBe("Order 2021");
   });
+  it("dates a map from the election it was first used at, not from when its data came out", async () => {
+    const { parseDivisionSet } = await import("./every-election");
+    const start = (start_date: string) => parseDivisionSet({ url: "u", start_date, end_date: null, short_title: "" }).start;
+    expect(start("2015-05-22")).toBe("2015-05-07");
+    expect(start("2019-04-01")).toBe("2019-04-01");
+  });
 });

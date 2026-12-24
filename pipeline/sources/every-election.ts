@@ -121,6 +121,19 @@ interface RawDivisionSet {
   divisions?: { slug: string; name?: string; official_identifier: string }[];
 }
 
+/**
+ * Some maps are dated from when their data was published, a few weeks or months after the election they were first used
+ * at. In all 30 councils that these dates apply to, every ward that voted on the earlier day is on the map by name
+ * (checked on 24 December 2026).
+ */
+const FIRST_USED: Record<string, string> = {
+  "2007-07-17": "2007-05-03",
+  "2007-10-18": "2007-05-03",
+  "2012-05-31": "2012-05-03",
+  "2014-05-30": "2014-05-22",
+  "2015-05-22": "2015-05-07",
+};
+
 /** The set in force on a day: started on or before it and not ended before it. */
 export function setOnDay(sets: Pick<RawDivisionSet, "url" | "start_date" | "end_date">[], date: string): string | null {
   const on = sets.filter((s) => s.start_date <= date && (!s.end_date || s.end_date >= date)).sort((a, b) => b.start_date.localeCompare(a.start_date));
@@ -135,7 +148,7 @@ export function parseDivisionSet(raw: RawDivisionSet): DivisionSet {
     const m = /^gss:([EWSN]\d{8})$/.exec(d.official_identifier ?? "");
     if (m) codes[d.slug] = m[1];
   }
-  return { start: raw.start_date, end: raw.end_date, title: raw.short_title, legislation: raw.legislation_url || null, codes, names };
+  return { start: FIRST_USED[raw.start_date] ?? raw.start_date, end: raw.end_date, title: raw.short_title, legislation: raw.legislation_url || null, codes, names };
 }
 
 /** A council's wards as they stand on a day, from its Every Election address. */
