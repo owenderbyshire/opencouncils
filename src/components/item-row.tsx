@@ -29,6 +29,7 @@ export function ItemRowView({
   showCouncil = true,
   showTopics = true,
   brief = false,
+  heading: Heading = "h3",
 }: {
   locale: Locale;
   row: ItemRow;
@@ -36,6 +37,8 @@ export function ItemRowView({
   showTopics?: boolean;
   /** Cut the decision to three lines, for lists where the row is a way in and the meeting page holds the rest. */
   brief?: boolean;
+  /** "h2" where the rows sit straight under the page's title, so no level is skipped. */
+  heading?: "h2" | "h3";
 }) {
   const t = walesMessages[locale];
   const c = councilConfig(row.councilId);
@@ -49,7 +52,7 @@ export function ItemRowView({
         {showCouncil && c ? `${councilShort(locale, c)}, ` : ""}
         <span lang={committee.lang}>{committee.text}</span>, <time dateTime={row.date}>{formatDate(locale, row.date)}</time>
       </p>
-      <h3 className="mt-0.5 font-sans text-body font-semibold">
+      <Heading className="mt-0.5 font-sans text-body font-semibold">
         {headline.text ? (
           <Link href={link} lang={headline.lang}>
             {headline.text}
@@ -59,7 +62,7 @@ export function ItemRowView({
             {tidyTitle(row.title)}
           </Link>
         )}
-      </h3>
+      </Heading>
       {row.snippet ? (
         <p className="mt-1 max-w-[72ch] text-small text-ink-2">
           <Snippet text={row.snippet} />

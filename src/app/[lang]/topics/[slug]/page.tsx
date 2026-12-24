@@ -202,7 +202,7 @@ async function Latest({ locale, params, searchParams }: { locale: Locale; params
       aside={
         c ? (
           <Link href={href(locale, `/topics/${topic.slug}`)} scroll={false}>
-            {walesMessages[locale].search.allCouncils}
+            {walesMessages[locale].filter.allCouncils}
           </Link>
         ) : undefined
       }

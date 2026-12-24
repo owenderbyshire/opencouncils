@@ -15,7 +15,7 @@
  */
 import type { NextRequest } from "next/server";
 import { plannedDecisions } from "@/data/forward-plans";
-import { latestItems, upcomingAcrossWales, type ItemRow } from "@/data/search";
+import { latestItems, newestMatches, upcomingAcrossWales, type ItemRow } from "@/data/search";
 import { absUrl, type Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
 import { forwardPlanMessages } from "@/i18n/messages/forward-plans";
@@ -204,7 +204,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/feeds
     const topicRaw = url.searchParams.get("topic") ?? undefined;
     const council = councilRaw && liveCouncil(councilRaw) ? councilRaw : undefined;
     const topic = topicRaw && TOPIC_BY_SLUG.has(topicRaw) ? topicRaw : undefined;
-    const { rows } = await latestItems({ q, council, topic, limit: 50 });
+    const rows = await newestMatches(q, { council, topic }, 50);
     return rss(locale, `“${q}”`, `${absUrl(locale, "/search")}?q=${encodeURIComponent(q)}`, rows);
   }
   if (ext === "xml" && name.startsWith("topic-")) {

@@ -140,7 +140,8 @@ function TopSearch({ locale }: { locale: Locale }) {
   const n = navMessages[locale];
   return (
     <>
-      <form action={href(locale, "/search")} method="get" role="search" className="hidden w-full max-w-[26rem] sm:block">
+      {/* Named, because the home page and the search page have a search form of their own. */}
+      <form action={href(locale, "/search")} method="get" role="search" aria-label={t.label} className="hidden w-full max-w-[26rem] sm:block">
         <label htmlFor="site-q" className="visually-hidden">
           {t.label}
         </label>
