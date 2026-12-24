@@ -23,6 +23,9 @@
  * day it was put off from. Until it has been read, that council's seats on the
  * day are left out.
  *
+ * Paused since 24 December 2026, --force or not: see PAUSED in dc-results.ts.
+ * Files saved earlier can still be read with --dir.
+ *
  * Results since 2022 don't change, so a failed read keeps what is held. In the
  * nightly run it reads again only when the summary is a week old:
  *
@@ -36,7 +39,7 @@ import { fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
 import { argString } from "../lib/util";
 import { councilElections, electionTotals, pastResults, type ElectionTotals, type PastResult } from "../../src/lib/past-results";
-import { addPutOff, parseResultsCsv, readExport, RESULT_DAYS, resultsByWard, withScottishVotes, type WardByElectionsState, type WardResult } from "../sources/dc-results";
+import { addPutOff, parseResultsCsv, PAUSED, readExport, RESULT_DAYS, resultsByWard, withScottishVotes, type WardByElectionsState, type WardResult } from "../sources/dc-results";
 import { parseScottishVotes, SCOTTISH_VOTES_DAY, SCOTTISH_VOTES_URL, type ScottishWardVotes } from "../sources/scottish-votes";
 import { REGISTER } from "../../data/curated/councils";
 import { ELECTION_DAY } from "../../data/curated/elections";
@@ -127,13 +130,17 @@ export const wardResultsJob: Job = {
   watches: [{ tags: ["reference"], sources: [{ table: "pipeline_state", where: "key = 'ward-results'", expr: "value::text" }] }],
   description: "The last result in each ward voting next time, from Democracy Club",
   async run(ctx) {
+    const dir = argString(ctx.args, "dir");
+    if (PAUSED && !dir) {
+      ctx.log(`${PAUSED}; keeping what is held`);
+      return;
+    }
     const day = await ctx.getState<ElectionDayState>("election-day");
     if (!day || !Object.keys(day.councils).length) {
       ctx.warn("no election-day list held yet: run election-day first");
       return;
     }
     const only = argString(ctx.args, "council");
-    const dir = argString(ctx.args, "dir");
     const dry = ctx.args.dry === true;
     const force = ctx.args.force === true || dry;
     const held = await ctx.getState<WardResultsSummary>("ward-results");

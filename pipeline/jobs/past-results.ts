@@ -17,7 +17,7 @@ import { councilElections, pastResults, wardKey, type ElectionTotals, type PastR
 import { daySummary, refusals } from "../lib/democracy-club";
 import type { Job, JobContext } from "../lib/job";
 import { argString } from "../lib/util";
-import { parseResultsCsv, readExport } from "../sources/dc-results";
+import { parseResultsCsv, PAUSED, readExport } from "../sources/dc-results";
 import { ordinaryDays, parseArchive, readArchive, type CouncilDays } from "../sources/results-archive";
 import type { ElectionDayState } from "./election-day";
 import { slugOf, type CouncilWardResults } from "./ward-results";
@@ -65,6 +65,10 @@ function onTheMap(days: CouncilDays, next: CouncilWardResults | null): string {
 
 /** Northern Ireland's councils on that one day, by Democracy Club's id. Empty when it could not be read. */
 async function northernIreland(ctx: JobContext, dry: boolean): Promise<Map<string, CouncilDays>> {
+  if (PAUSED) {
+    ctx.log(`${PAUSED}; keeping what is held for Northern Ireland`);
+    return new Map();
+  }
   const { refusedAt, refused } = await refusals(ctx, dry);
   if (refusedAt) {
     ctx.warn(`Democracy Club refused us on ${refusedAt}; keeping what is held for Northern Ireland`);

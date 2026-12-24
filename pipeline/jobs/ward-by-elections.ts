@@ -7,6 +7,8 @@
  * job waits between days and reads a few days a night (Owen, 23 December 2026: 20 a night). A refusal, or a web page where
  * the data should be, is kept in the state and stops every later run, until someone runs it by hand with --force.
  *
+ * Paused since 24 December 2026, --force or not: see PAUSED in dc-results.ts.
+ *
  * A past day's results are read once. Days in the last RECENT_DAYS are read again each time, because results are typed in
  * over the following weeks. A day that can't be read keeps what is held and is tried again next time.
  *
@@ -17,7 +19,7 @@
  */
 import { REGISTER } from "../../data/curated/councils";
 import { PartialFailure, type Job } from "../lib/job";
-import { ballotParts, parseByElectionsCsv, parsePutOffCsv, readExport, withRefusal, type WardByElectionsState } from "../sources/dc-results";
+import { ballotParts, parseByElectionsCsv, parsePutOffCsv, PAUSED, readExport, withRefusal, type WardByElectionsState } from "../sources/dc-results";
 import { readLaterBallots } from "../sources/every-election";
 import { slugOf } from "./ward-results";
 import type { ElectionDayState } from "./election-day";
@@ -69,6 +71,10 @@ export const wardByElectionsJob: Job = {
   watches: [{ tags: ["reference"], sources: [{ table: "pipeline_state", where: "key = 'ward-by-elections'", expr: "(value - 'readAt')::text" }] }],
   description: "Council by-elections across the UK since May 2022, from Democracy Club",
   async run(ctx) {
+    if (PAUSED) {
+      ctx.log(`${PAUSED}; keeping what is held`);
+      return;
+    }
     const dry = ctx.args.dry === true;
     const held = await ctx.getState<WardByElectionsState>("ward-by-elections");
     const wait = ctx.args.force === true ? null : reasonToWait(held, Date.now());
