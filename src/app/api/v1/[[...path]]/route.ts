@@ -187,7 +187,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
       rows: data.rows,
     });
   }
-  if (a && a in ELECTION_LISTS) {
+  if (Object.hasOwn(ELECTION_LISTS, a)) {
     if (b) return notFound(path.join("/"));
     const { read, licence } = ELECTION_LISTS[a as keyof typeof ELECTION_LISTS];
     const data = await read(q.get("council"), page, size);
