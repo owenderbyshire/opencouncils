@@ -77,7 +77,7 @@ export async function CouncilTax({ locale, councilId, name, short }: { locale: L
             />
           </figure>
         </div>
-        <p className="mt-4 max-w-[64ch] text-small text-ink-2">{t.ratesHelp}</p>
+        <p className="mt-4 measure-64 text-small text-ink-2">{t.ratesHelp}</p>
         <p className="mt-2 text-small">
           <a href={d.page} rel="noopener">
             {fill(t.ratesSource, { year })}
@@ -105,12 +105,12 @@ export async function CouncilTax({ locale, councilId, name, short }: { locale: L
           {billing && d.own !== null ? (
             <div className="mt-4">
               <Split first={d.own} second={Math.max(0, d.area! - d.own)} label={fill(t.ownBar, { name, own: money(d.own), area: money(d.area!) })} />
-              <p className="mt-2 max-w-[44ch] text-small">
+              <p className="mt-2 measure-44 text-small">
                 {fill(t.ownOf, { name, own: money(d.own) })}
                 {d.ownChange === null ? "" : ` ${d.ownChange === 0 ? t.ownSame : fill(d.ownChange > 0 ? t.ownUp : t.ownDown, { pct: pct(d.ownChange) })}`}
               </p>
-              <p className="mt-1 max-w-[44ch] text-small text-ink-2">{wales ? t.ownOfRestWales : t.ownOfRest}</p>
-              {d.areaChange !== null ? <p className="mt-2 max-w-[44ch] text-small">{d.areaChange === 0 ? t.areaSame : fill(d.areaChange > 0 ? t.areaUp : t.areaDown, { pct: pct(d.areaChange) })}</p> : null}
+              <p className="mt-1 measure-44 text-small text-ink-2">{wales ? t.ownOfRestWales : t.ownOfRest}</p>
+              {d.areaChange !== null ? <p className="mt-2 measure-44 text-small">{d.areaChange === 0 ? t.areaSame : fill(d.areaChange > 0 ? t.areaUp : t.areaDown, { pct: pct(d.areaChange) })}</p> : null}
             </div>
           ) : !billing && change ? (
             <p className="mt-3 text-small">{change}.</p>
@@ -133,7 +133,7 @@ export async function CouncilTax({ locale, councilId, name, short }: { locale: L
           />
         </figure>
       </div>
-      <p className="mt-4 max-w-[64ch] text-small text-ink-2">{wales ? t.areaHelpWales : billing ? t.areaHelp : t.ownHelp}</p>
+      <p className="mt-4 measure-64 text-small text-ink-2">{wales ? t.areaHelpWales : billing ? t.areaHelp : t.ownHelp}</p>
       <p className="mt-2 text-small">
         <a href={d.page} rel="noopener">
           {fill(wales ? t.sourceWales : t.source, { year: years(d.year) })}

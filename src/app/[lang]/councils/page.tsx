@@ -31,7 +31,7 @@ export default async function CouncilsPage({ searchParams }: PageProps<"/[lang]/
       <Suspense fallback={<ListSkeleton label={common[locale].words.loading} />}>
         <List locale={locale} searchParams={searchParams as Promise<SearchParams>} />
       </Suspense>
-      <p className="mt-8 max-w-[62ch] text-meta text-ink-3">
+      <p className="mt-8 measure-62 text-meta text-ink-3">
         <Rich text={t.source} links={{ source: REGISTER_SOURCE }} />
       </p>
     </div>
@@ -83,7 +83,7 @@ async function List({ locale, searchParams }: { locale: Locale; searchParams: Pr
           </div>
         ) : null}
       </div>
-      {kind ? <p className="mt-4 max-w-[62ch] text-small text-ink-2">{t.kindExplain[kind]}</p> : null}
+      {kind ? <p className="mt-4 measure-62 text-small text-ink-2">{t.kindExplain[kind]}</p> : null}
       <p className="mt-4 text-small text-ink-2">{t.index.count.replace("{n}", formatNumber(locale, rows.length))}</p>
       <div className="mt-2 overflow-x-auto">
         <table className="data-table w-full">

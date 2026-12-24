@@ -22,7 +22,7 @@ import { Suspense } from "react";
 import { MeetingItem } from "@/components/meeting-item";
 import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi } from "@/components/outside";
-import { BlockSkeleton, ListSkeleton } from "@/components/skeleton";
+import { Arriving, BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { councilCabinet } from "@/data/cabinets";
 import { comingUp, councilActivity, councilFacts, hasMeetings, lastReadIfLate, recentlyDecided } from "@/data/council";
 import { topicStats } from "@/data/search";
@@ -73,16 +73,16 @@ export default async function CouncilPage({ params }: PageProps<"/[lang]/[counci
       <Suspense fallback={<BlockSkeleton lines={2} label={loading} />}>
         <Header locale={locale} params={params} />
       </Suspense>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Arriving />}>
         <YearGlance locale={locale} params={params} />
       </Suspense>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Arriving />}>
         <Overview locale={locale} params={params} />
       </Suspense>
       <Suspense fallback={<BlockSkeleton lines={4} label={loading} />}>
         <Seats locale={locale} params={params} />
       </Suspense>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Arriving />}>
         <WhoAndWhat locale={locale} params={params} />
       </Suspense>
       <Suspense fallback={<ListSkeleton rows={6} label={loading} />}>
@@ -121,13 +121,13 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
           </a>
         </p>
       ) : null}
-      <Suspense fallback={null}>
+      <Suspense fallback={<Arriving />}>
         <LateLine locale={locale} councilId={c.id} />
       </Suspense>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Arriving />}>
         <RunsLine locale={locale} councilId={c.id} />
       </Suspense>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Arriving />}>
         <NextElection locale={locale} councilId={c.id} />
       </Suspense>
       <ReorgLine locale={locale} councilId={c.id} />
@@ -141,7 +141,7 @@ async function LateLine({ locale, councilId }: { locale: Locale; councilId: stri
   const t = ukMessages[locale].council;
   const [last, meetings, facts] = await Promise.all([lastReadIfLate(councilId), hasMeetings(councilId), councilFacts(councilId)]);
   const line = last ? t.lastRead.replace("{date}", formatDate(locale, last)) : !meetings && !facts.councillors ? t.neverRead : null;
-  return line ? <p className="mt-3 max-w-[62ch] text-small text-ink-2">{line}</p> : null;
+  return line ? <p className="mt-3 measure-62 text-small text-ink-2">{line}</p> : null;
 }
 
 /** The council's chamber now: one dot per seat, by party or group, from its own list of current councillors. */
@@ -189,7 +189,7 @@ async function RunsLine({ locale, councilId }: { locale: Locale; councilId: stri
   // The party's colour marks the line, as it marks the party's seats in the chart below.
   const colour = top ? partyColour(top.partyId === "ind" ? null : top.partyId) : "var(--rule-strong)";
   return (
-    <p className="mt-4 max-w-[62ch] border-l-[3px] pl-3 text-body" style={{ borderColor: colour }}>
+    <p className="mt-4 measure-62 border-l-[3px] pl-3 text-body" style={{ borderColor: colour }}>
       {group}
       {group && leader ? " " : ""}
       {leader ? (
@@ -306,7 +306,7 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
             ))}
           </div>
         ) : (
-          <p className="max-w-[62ch] text-ink-2">{loadedMeetings ? t.recentNone : t.meetingsNotLoaded}</p>
+          <p className="measure-62 text-ink-2">{loadedMeetings ? t.recentNone : t.meetingsNotLoaded}</p>
         )}
       </Section>
       <Section

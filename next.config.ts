@@ -61,8 +61,14 @@ const nextConfig: NextConfig = {
   // compiled in under a second and served the previous commit's stylesheet: a rule added to globals.css in that commit
   // was missing from the live CSS, while a clean build of the same commit had it. Every build now compiles from the
   // sources. tests/build-cache.test.ts holds this line.
+  //
+  // Next also puts a second copy of its data in every page made on request, so that opening the same page again from a
+  // link needs no request. That was about a third of each meeting, councillor and ward page (measured on the live site,
+  // 24 December 2026), sent to every reader. Off, such a link asks the server again; the browser's back and forward
+  // buttons still need nothing.
   experimental: {
     turbopackFileSystemCacheForBuild: false,
+    cachedNavigations: false,
   },
   poweredByHeader: false,
   async headers() {

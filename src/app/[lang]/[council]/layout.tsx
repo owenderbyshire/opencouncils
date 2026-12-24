@@ -16,7 +16,7 @@ export default async function CouncilLayout({ children, params }: LayoutProps<"/
   return (
     <>
       <div className="border-b border-rule bg-accent-soft">
-        <Suspense fallback={<div className="container-page h-[5.75rem]" />}>
+        <Suspense fallback={<div className="container-page h-[5.27rem]" />}>
           <CouncilBar locale={locale} params={params} />
         </Suspense>
       </div>

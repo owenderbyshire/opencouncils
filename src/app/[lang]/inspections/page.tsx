@@ -174,19 +174,19 @@ async function Body({ locale }: { locale: Locale }) {
         <div>
           {stepped.length ? (
             <Section id="stepped-in" title={`${p.interventionsTitle} (${stepped.length})`}>
-              <p className="max-w-[62ch] text-small text-ink-2">{p.interventionsHelp}</p>
+              <p className="measure-62 text-small text-ink-2">{p.interventionsHelp}</p>
               <CouncilRows locale={locale} rows={stepped} />
             </Section>
           ) : null}
           {inspecting.length ? (
             <Section id="inspecting" title={`${p.inspectionsTitle} (${inspecting.length})`}>
-              <p className="max-w-[62ch] text-small text-ink-2">{p.inspectionsHelp}</p>
+              <p className="measure-62 text-small text-ink-2">{p.inspectionsHelp}</p>
               <CouncilRows locale={locale} rows={inspecting} />
             </Section>
           ) : null}
           {o.notices.length ? (
             <Section id="notices" title={`${p.noticesTitle} (${o.notices.length})`}>
-              <p className="max-w-[62ch] text-small text-ink-2">{p.noticesHelp}</p>
+              <p className="measure-62 text-small text-ink-2">{p.noticesHelp}</p>
               <CouncilRows locale={locale} rows={o.notices} />
             </Section>
           ) : null}
@@ -194,17 +194,17 @@ async function Body({ locale }: { locale: Locale }) {
       </div>
       {rated ? (
         <Section id="care" title={p.cqcTitle} className="border-t border-rule">
-          <p className="max-w-[62ch] text-body text-ink-2">{fill(p.cqcLede, { rated: formatNumber(locale, rated), total: formatNumber(locale, duties) })}</p>
+          <p className="measure-62 text-body text-ink-2">{fill(p.cqcLede, { rated: formatNumber(locale, rated), total: formatNumber(locale, duties) })}</p>
           <RatingBars locale={locale} by={o.cqc} words={t.ratings} />
         </Section>
       ) : null}
       {count(o.ofsted) ? (
         <Section id="children" title={p.ofstedTitle} className="border-t border-rule">
-          <p className="max-w-[62ch] text-body text-ink-2">{fill(p.ofstedLede, { date: o.ofstedAsAt ? formatDate(locale, o.ofstedAsAt) : "" })}</p>
+          <p className="measure-62 text-body text-ink-2">{fill(p.ofstedLede, { date: o.ofstedAsAt ? formatDate(locale, o.ofstedAsAt) : "" })}</p>
           <RatingBars locale={locale} by={o.ofsted} words={t.ofstedRatings} />
         </Section>
       ) : null}
-      {o.readAt ? <p className="mt-8 max-w-[70ch] text-small text-ink-2">{fill(p.scope, { date: formatDate(locale, o.readAt.slice(0, 10)) })}</p> : null}
+      {o.readAt ? <p className="mt-8 measure-70 text-small text-ink-2">{fill(p.scope, { date: formatDate(locale, o.readAt.slice(0, 10)) })}</p> : null}
     </>
   );
 }

@@ -30,7 +30,7 @@ export function TakePart({
   const lines = (settled ? after : before).filter((x): x is string => Boolean(x));
   return (
     <div className="grid gap-x-12 gap-y-6 md:grid-cols-[minmax(0,1fr)_16rem]">
-      <ul className="max-w-[62ch] space-y-3">
+      <ul className="measure-62 space-y-3">
         {lines.map((line) => (
           <li key={line} className="border-l-2 border-accent pl-4">
             <Rich text={line} links={{ callin: href(locale, "/guide#term-call-in") }} />
@@ -73,7 +73,7 @@ export function OtherServices({ locale, postcode }: { locale: Locale; postcode?:
       <h2 id="services" className="text-h3">
         {t.servicesTitle}
       </h2>
-      <p className="mt-1 max-w-[62ch] text-small text-ink-2">{t.servicesLede}</p>
+      <p className="mt-1 measure-62 text-small text-ink-2">{t.servicesLede}</p>
       <ul className="rows mt-4 max-w-[48rem]">
         {links.map((l) => (
           <li key={l.key} className="grid gap-x-6 py-3 sm:grid-cols-[12rem_1fr]">

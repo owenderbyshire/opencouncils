@@ -67,7 +67,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
     <>
       {!council && !topic ? <Summary locale={locale} all={all} /> : null}
       <div className="border-t border-rule pt-6">
-        <p className="mb-3 max-w-[62ch] text-small text-ink-2">{t.choose}</p>
+        <p className="mb-3 measure-62 text-small text-ink-2">{t.choose}</p>
         <FilterForm locale={locale} path="/cabinets" council={council} topic={topic} />
       </div>
       {one ? <CouncilView locale={locale} c={one} topic={topic} /> : topic ? <TopicView locale={locale} all={all} topic={topic} /> : <Leaders locale={locale} all={all} />}
@@ -114,7 +114,7 @@ function Summary({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
           { value: formatNumber(locale, chairs), label: t.figures.chairs },
         ]}
       />
-      <p className="mt-6 max-w-[62ch] text-read">
+      <p className="mt-6 measure-62 text-read">
         {leaders.length ? fill(t.lead, { n: formatNumber(locale, leaders.length), list: formatList(locale, parts) }) : t.leadNone}
         {leaders.length && unnamed.length ? ` ${unnamed.length <= 5 ? fill(t.leadMissing, { councils: formatList(locale, unnamed, { places: true }) }) : fill(t.leadMissingMany, { n: formatNumber(locale, unnamed.length) })}` : ""}
       </p>
@@ -226,7 +226,7 @@ function CouncilView({ locale, c, topic }: { locale: Locale; c: CouncilCabinet; 
         {members.length ? (
           <CabinetRows locale={locale} councilId={c.councilId} members={members} noPosts={!c.members.some((m) => m.posts.length)} />
         ) : (
-          <p className="max-w-[62ch] text-ink-2">{none}</p>
+          <p className="measure-62 text-ink-2">{none}</p>
         )}
         {topic && c.members.length ? (
           <p className="mt-3 text-small">
@@ -235,7 +235,7 @@ function CouncilView({ locale, c, topic }: { locale: Locale; c: CouncilCabinet; 
             </Link>
           </p>
         ) : null}
-        <div className="mt-4 max-w-[68ch] space-y-1 text-meta text-ink-2">
+        <div className="mt-4 measure-68 space-y-1 text-meta text-ink-2">
           {missing && !topic && c.members.length ? <p>{missing}</p> : null}
           {c.readOn ? <p>{fill(t.sourceLine, { name, date: formatDate(locale, c.readOn) })}</p> : null}
           {c.postsReadOn ? <p>{fill(council.system === "vale" ? t.sourceCabinetPage : t.sourcePosts, { date: formatDate(locale, c.postsReadOn) })}</p> : null}
@@ -252,7 +252,7 @@ function CouncilView({ locale, c, topic }: { locale: Locale; c: CouncilCabinet; 
       </Section>
       {!topic ? (
         <Section id="chairs" title={t.chairsTitle} className="border-t border-rule">
-          <p className="-mt-1 mb-2 max-w-[62ch] text-small text-ink-2">{t.chairsLede}</p>
+          <p className="-mt-1 mb-2 measure-62 text-small text-ink-2">{t.chairsLede}</p>
           {c.chairs.length ? <ChairRows locale={locale} councilId={c.councilId} chairs={c.chairs} /> : <p className="text-ink-2">{t.chairsNone}</p>}
         </Section>
       ) : null}
@@ -318,7 +318,7 @@ function TopicView({ locale, all, topic }: { locale: Locale; all: CouncilCabinet
         </Link>
       }
     >
-      <p className="-mt-1 mb-3 max-w-[62ch] text-small text-ink-2">
+      <p className="-mt-1 mb-3 measure-62 text-small text-ink-2">
         {t.topicLede}{" "}
         {leads.length
           ? leads.length === 1
@@ -341,13 +341,13 @@ function TopicView({ locale, all, topic }: { locale: Locale; all: CouncilCabinet
         <p className="text-ink-2">{t.topicNone}</p>
       )}
       {leads.length && without.length ? (
-        <p className="mt-4 max-w-[68ch] text-small text-ink-2">
+        <p className="mt-4 measure-68 text-small text-ink-2">
           {t.topicMissing}
           {councilList(without)}.
         </p>
       ) : null}
       {unknown.length ? (
-        <p className="mt-2 max-w-[68ch] text-small text-ink-2">
+        <p className="mt-2 measure-68 text-small text-ink-2">
           {t.topicUnknown}
           {councilList(unknown)}.
         </p>
@@ -375,10 +375,10 @@ function Method({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
           {t.download}
         </a>
       </p>
-      <p className="mt-1 max-w-[62ch] text-meta text-ink-2">
+      <p className="mt-1 measure-62 text-meta text-ink-2">
         <Rich text={t.downloadNote} links={{ api: href(locale, "/data") }} />
       </p>
-      <details className="mt-5 max-w-[68ch]">
+      <details className="mt-5 measure-68">
         <summary className="cursor-pointer text-small font-semibold">{t.methodTitle}</summary>
         <div className="mt-3 space-y-3 text-small">
           {t.method.map((p, i) => (
@@ -389,7 +389,7 @@ function Method({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
           </p>
         </div>
       </details>
-      <details className="mt-3 max-w-[68ch]">
+      <details className="mt-3 measure-68">
         <summary className="cursor-pointer text-small font-semibold">{t.topicMethodTitle}</summary>
         <div className="mt-3 text-small">
           <p>{t.topicMethod}</p>

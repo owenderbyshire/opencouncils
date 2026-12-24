@@ -210,7 +210,7 @@ async function Coming({
   const rows = await mainMeetingsAhead(PERIODS[period], council, kind);
   return (
     <Section id="coming" title={t.coming} className="mt-6 border-t border-rule">
-      <p className="-mt-2 mb-3 max-w-[62ch] text-small text-ink-2">
+      <p className="-mt-2 mb-3 measure-62 text-small text-ink-2">
         {t.comingNote} <Rich text={forwardPlanMessages[locale].latestLink} links={{ p: href(locale, "/forward-plans") + queryString({ council }) }} />
       </p>
       <nav aria-label={t.comingFilters} className="mb-4 flex flex-wrap gap-x-6 gap-y-2 text-small">

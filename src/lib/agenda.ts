@@ -70,6 +70,18 @@ export function tidyMinute(text: string): string {
 }
 
 /**
+ * The opening of a long text, cut at the end of a word, for a list that shows a few lines of it. Styling alone hides
+ * the rest from the eye, but the page still carries every letter: one council's minute, 52,000 letters long, came to
+ * 160 KB on a page that showed three lines of it.
+ */
+export function opening(text: string, letters = 400): string {
+  if (text.length <= letters) return text;
+  const cut = text.slice(0, letters + 1);
+  const end = cut.search(/\s\S*$/);
+  return `${(end > 0 ? cut.slice(0, end) : cut.slice(0, letters)).trimEnd()}…`;
+}
+
+/**
  * Entries in a council's meeting calendar that aren't meetings: weekly lists
  * of planning applications, and lists or notices of decisions taken by
  * officers or single Cabinet members outside a meeting.

@@ -65,7 +65,7 @@ export function EdauUkBand({ locale }: { locale: Locale }) {
           <p id="edau-tile-title" className="mt-3 font-semibold text-ink">
             {T.edauTitle}
           </p>
-          <ul className="mt-3 flex flex-wrap gap-2">
+          <ul className="mt-3 flex flex-wrap gap-1.5">
             {T.edauSources.map((s) => (
               <li key={s} className="rounded-full border border-rule px-3 py-0.5 text-meta text-ink-2">
                 {s}

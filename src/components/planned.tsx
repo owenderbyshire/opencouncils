@@ -8,7 +8,7 @@ import { forwardPlanMessages } from "@/i18n/messages/forward-plans";
 import { councilConfig, councilShort } from "@/lib/councils";
 import { topicName } from "@/lib/topics";
 import { addDays } from "@/lib/forward-plan";
-import { tidyTitle } from "@/lib/agenda";
+import { opening, tidyTitle } from "@/lib/agenda";
 
 /*
  * Planned decisions: the pieces shared by the all-Wales page, a council's
@@ -73,12 +73,12 @@ export function PlannedRow({ locale, d, showCouncil = true, compact = false, fil
           <span lang={en(locale)}>{d.makers}</span>
         </p>
         {!compact && d.purpose ? (
-          <p className="mt-1 line-clamp-2 max-w-[72ch] text-small" lang={en(locale)}>
-            {d.purpose}
+          <p className="mt-1 line-clamp-2 measure-72 text-small" lang={en(locale)}>
+            {opening(d.purpose)}
           </p>
         ) : null}
         {!compact && (notes.length || d.leadMember) ? (
-          <p className="mt-1 max-w-[72ch] text-small text-ink-2">
+          <p className="mt-1 measure-72 text-small text-ink-2">
             {notes.join(". ")}
             {notes.length ? ". " : ""}
             {d.leadMember ? (
@@ -130,7 +130,7 @@ export async function ComingToCabinetBlock({ locale, councilId }: { locale: Loca
       className="border-t border-rule"
       aside={all ? <Link href={`${href(locale, "/forward-plans")}?council=${councilId}&makers=all`}>{fill(all === 1 ? t.block.showOne : t.block.showAll, { n: formatNumber(locale, all) })}</Link> : undefined}
     >
-      <p className="-mt-1 mb-2 max-w-[62ch] text-small text-ink-2">{t.block.lede}</p>
+      <p className="-mt-1 mb-2 measure-62 text-small text-ink-2">{t.block.lede}</p>
       {ahead.length ? (
         <ul className="rows">
           {ahead.slice(0, 4).map((d) => (
@@ -140,7 +140,7 @@ export async function ComingToCabinetBlock({ locale, councilId }: { locale: Loca
       ) : (
         <p className="text-ink-2">{t.block.none}</p>
       )}
-      {mine.readOn ? <p className="mt-3 max-w-[62ch] text-meta text-ink-2">{fill(t.block.source, { date: formatDate(locale, mine.readOn) })}</p> : null}
+      {mine.readOn ? <p className="mt-3 measure-62 text-meta text-ink-2">{fill(t.block.source, { date: formatDate(locale, mine.readOn) })}</p> : null}
     </Section>
   );
 }

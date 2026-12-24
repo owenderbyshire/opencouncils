@@ -118,16 +118,16 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
               })}
             </ul>
             {changing ? (
-              <p className="mt-5 max-w-[58ch] text-small text-pretty text-ink-2">
+              <p className="mt-5 measure-58 text-small text-pretty text-ink-2">
                 {fill(t.reorg, { n: formatNumber(locale, changing) })} <Link href={href(locale, "/reorganisation")}>{t.reorgLink}</Link>
               </p>
             ) : null}
           </Section>
           {holds.length ? (
             <Section id="holds" title={t.holdTitle} className="border-t border-rule">
-              <p className="mb-4 max-w-[58ch] text-small text-ink-2">{t.holdLede}</p>
+              <p className="mb-4 measure-58 text-small text-ink-2">{t.holdLede}</p>
               <SeatsBar locale={locale} parts={holds} label={t.holdBar} />
-              <p className="mt-3 max-w-[58ch] text-meta text-ink-2">{t.holdNote}</p>
+              <p className="mt-3 measure-58 text-meta text-ink-2">{t.holdNote}</p>
             </Section>
           ) : null}
         </div>
@@ -193,11 +193,11 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
             .map((k) => (
               <div key={k} className="border-t-2 border-ink pt-3">
                 <dt className="font-semibold">{t[k]}</dt>
-                <dd className="mt-1 max-w-[52ch]">{fill(k === "fptp" ? t.fptpHelp : t.stvHelp, { n: formatNumber(locale, systems[k]) })}</dd>
+                <dd className="mt-1 measure-52">{fill(k === "fptp" ? t.fptpHelp : t.stvHelp, { n: formatNumber(locale, systems[k]) })}</dd>
               </div>
             ))}
         </dl>
-        <p className="mt-6 max-w-[70ch] text-small text-ink-2">
+        <p className="mt-6 measure-70 text-small text-ink-2">
           {fill(t.source, { date: formatDate(locale, day.readAt.slice(0, 10)), year })} <a href="https://elections.democracyclub.org.uk/">Democracy Club</a>
         </p>
       </Section>

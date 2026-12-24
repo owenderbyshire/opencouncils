@@ -8,7 +8,7 @@ import { ItemRowView } from "@/components/item-row";
 import { DateTile, KindIcon } from "@/components/meeting-marks";
 import { Section } from "@/components/page-header";
 import { PostcodeForm } from "@/components/postcode-form";
-import { BlockSkeleton, ListSkeleton } from "@/components/skeleton";
+import { Arriving, BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { SearchForm } from "@/components/search-form";
 import { siteStats } from "@/data/council";
 import { recentDecisionsAcross, weekAheadAcross, weekDayCounts } from "@/data/search";
@@ -58,8 +58,8 @@ export default async function HomePage() {
       <div className="border-b border-rule bg-surface">
         <div className="container-page grid items-center gap-x-16 gap-y-8 pt-10 pb-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:pt-14 lg:pb-12">
           <div>
-            <h1 className="max-w-[18ch] text-[2.5rem] leading-[1.04] sm:text-display lg:text-display-lg">{t.home.title}</h1>
-            <p className="mt-6 max-w-[58ch] text-body text-ink-2 sm:text-read">{t.home.lede.replace("{n}", formatNumber(locale, CURRENT_COUNCILS.length))}</p>
+            <h1 className="max-w-[11.16em] text-[2.5rem] leading-[1.04] sm:text-display lg:text-display-lg">{t.home.title}</h1>
+            <p className="mt-6 measure-58 text-body text-ink-2 sm:text-read">{t.home.lede.replace("{n}", formatNumber(locale, CURRENT_COUNCILS.length))}</p>
             <div className="mt-8 max-w-[34rem] space-y-5">
               <SearchForm locale={locale} id="q-home" large />
               <PostcodeForm locale={locale} label={t.home.postcodeLabel} placeholder={t.find.placeholder} />
@@ -79,7 +79,7 @@ export default async function HomePage() {
       </div>
 
       <div className="container-page">
-        <Suspense fallback={null}>
+        <Suspense fallback={<Arriving />}>
           <Stats locale={locale} />
         </Suspense>
 
@@ -90,7 +90,7 @@ export default async function HomePage() {
             </Suspense>
           </Section>
           <Section id="control" icon="elections" title={t.outside.controlTitle}>
-            <p className="-mt-1 mb-5 max-w-[62ch] text-small text-ink-2">{t.outside.controlLede}</p>
+            <p className="-mt-1 mb-5 measure-62 text-small text-ink-2">{t.outside.controlLede}</p>
             <Suspense fallback={<BlockSkeleton lines={4} label={loading} />}>
               <ControlByNation locale={locale} />
             </Suspense>
@@ -115,7 +115,7 @@ export default async function HomePage() {
             <Nations locale={locale} />
           </div>
           <Section title={t.home.reorgTitle}>
-            <p className="max-w-[58ch] text-small text-ink-2">{reorganising(locale)}</p>
+            <p className="measure-58 text-small text-ink-2">{reorganising(locale)}</p>
             <p className="mt-3 text-small">
               <Link href={href(locale, "/reorganisation")} className="font-semibold">
                 {t.home.reorgLink}
@@ -123,7 +123,7 @@ export default async function HomePage() {
             </p>
           </Section>
           <Section title={t.home.electionsTitle}>
-            <p className="max-w-[58ch] text-small text-ink-2">{t.home.elections}</p>
+            <p className="measure-58 text-small text-ink-2">{t.home.elections}</p>
             <p className="mt-3 text-small">
               <Link href={href(locale, "/elections")} className="font-semibold">
                 {t.home.electionsLink}
@@ -211,7 +211,7 @@ async function Stats({ locale }: { locale: Locale }) {
 async function Recent({ locale }: { locale: Locale }) {
   const t = ukMessages[locale].home;
   const rows = await recentDecisionsAcross(6);
-  if (!rows.length) return <p className="max-w-[52ch] text-ink-2">{t.recentNone}</p>;
+  if (!rows.length) return <p className="measure-52 text-ink-2">{t.recentNone}</p>;
   const [lead, ...rest] = rows;
   const c = councilConfig(lead.councilId);
   const committee = committeeName(locale, lead.committeeEn, lead.committeeCy);
@@ -228,7 +228,7 @@ async function Recent({ locale }: { locale: Locale }) {
             {lead.headlineEn}
           </Link>
         </h3>
-        <p className="mt-2 line-clamp-4 max-w-[66ch] text-body">{lead.decidedEn}</p>
+        <p className="mt-2 line-clamp-4 measure-66 text-body">{lead.decidedEn}</p>
       </article>
       <div className="rows mt-4 border-t border-rule">
         {rest.map((r) => (
@@ -244,7 +244,7 @@ async function Week({ locale }: { locale: Locale }) {
   const t = ukMessages[locale].home;
   const [rows, days] = await Promise.all([weekAheadAcross(8), weekDayCounts()]);
   const max = Math.max(1, ...days.map((d) => d.n));
-  if (!rows.length) return <p className="max-w-[52ch] text-ink-2">{t.weekNone}</p>;
+  if (!rows.length) return <p className="measure-52 text-ink-2">{t.weekNone}</p>;
   return (
     <>
       <figure className="mb-4">

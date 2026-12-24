@@ -135,7 +135,7 @@ function Area({ locale, area: a, now }: { locale: Locale; area: ReorgArea; now: 
       <h3 id={`${a.id}-name`} className="text-h4">
         {a.area}
       </h3>
-      <p className="mt-1 mb-3 max-w-[80ch] text-small text-pretty text-ink-2">
+      <p className="mt-1 mb-3 measure-80 text-small text-pretty text-ink-2">
         {a.stage === "confirmed"
           ? fill(t.become, { now: n.now, then: n.then, date: formatDate(locale, a.start), elected: a.shadowElection ? formatDate(locale, a.shadowElection) : "" })
           : fill(t.wouldBecome, { now: n.now, then: n.then })}
@@ -303,13 +303,13 @@ export default async function ReorganisationPage() {
         </div>
       </Section>
       <Section id="proposed" title={t.proposedTitle} className="scroll-mt-4 border-t border-rule">
-        <p className="max-w-[70ch] text-ink-2">{t.proposedNote}</p>
+        <p className="measure-70 text-ink-2">{t.proposedNote}</p>
         {areasAt("proposed").map((a) => (
           <Area key={a.id} locale={locale} area={a} now={now} />
         ))}
       </Section>
       <Section id="review" title={t.reviewTitle} className="scroll-mt-4 border-t border-rule">
-        <p className="max-w-[70ch] text-ink-2">{t.reviewNote}</p>
+        <p className="measure-70 text-ink-2">{t.reviewNote}</p>
         <Reviewed locale={locale} />
       </Section>
     </div>

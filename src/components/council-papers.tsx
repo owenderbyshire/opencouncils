@@ -97,12 +97,12 @@ function Budget({ locale, councilId, row }: { locale: Locale; councilId: string;
   return (
     <div>
       <h3 className="font-semibold">{t.title}</h3>
-      <p className="mt-2 max-w-[62ch] text-read">
+      <p className="mt-2 measure-62 text-read">
         {parts.map((p, i) => (
           <Sentence key={i} locale={locale} row={row} text={p.text} cites={p.cites} />
         ))}
       </p>
-      <p className="mt-2 max-w-[62ch] text-small text-ink-2">
+      <p className="mt-2 measure-62 text-small text-ink-2">
         {fill(t.setBy, { committee: row.committee, date: formatDate(locale, row.date) })} {bandD || rise ? t.noteBandD : ""}
       </p>
       <PaperLinks locale={locale} councilId={councilId} row={row} />
@@ -131,7 +131,7 @@ function Monitoring({ locale, councilId, row }: { locale: Locale; councilId: str
   return (
     <div className="mt-6">
       <h3 className="font-semibold">{t.title}</h3>
-      <p className="mt-2 max-w-[62ch] text-read">
+      <p className="mt-2 measure-62 text-read">
         <Sentence locale={locale} row={row} text={fill(lead, vars)} cites={[total]} />
         {services.length ? (
           <Sentence
@@ -142,7 +142,7 @@ function Monitoring({ locale, councilId, row }: { locale: Locale; councilId: str
           />
         ) : null}
       </p>
-      <p className="mt-2 max-w-[62ch] text-small text-ink-2">{t.note}</p>
+      <p className="mt-2 measure-62 text-small text-ink-2">{t.note}</p>
       <PaperLinks locale={locale} councilId={councilId} row={row} />
     </div>
   );
@@ -176,7 +176,7 @@ function Risks({ locale, councilId, row }: { locale: Locale; councilId: string; 
   );
   return (
     <Section id="risks" title={t.risks.title} className="border-t border-rule">
-      <div className="max-w-[62ch]">
+      <div className="measure-62">
         <p className="text-read">
           {fill(t.risks.lede, {
             committee: row.committee,
@@ -221,7 +221,7 @@ export async function CouncilMoney({ locale, councilId, moreLink = false }: { lo
     <Section id="budget" title={t.moneyTitle} className="border-t border-rule">
       {budget}
       {monitoring}
-      <p className="mt-4 max-w-[62ch] text-small text-ink-2">{t.read}</p>
+      <p className="mt-4 measure-62 text-small text-ink-2">{t.read}</p>
       {moreLink ? (
         <p className="mt-2 text-small">
           <Link href={href(locale, `/${councilId}/money`)}>{t.moreMoney}</Link>

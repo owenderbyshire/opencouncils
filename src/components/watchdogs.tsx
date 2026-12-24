@@ -31,7 +31,7 @@ function ReportRow({ locale, r }: { locale: Locale; r: AuditReport }) {
   return (
     <li className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[9rem_1fr]">
       <span className="text-small text-ink-2">{formatDate(locale, r.date, "short")}</span>
-      <div className="max-w-[62ch]">
+      <div className="measure-62">
         <a href={cy ? r.url.cy || r.url.en : r.url.en} rel="noopener" className="font-semibold" lang={cy && !r.title.cy ? "en" : undefined}>
           {title}
         </a>
@@ -95,14 +95,14 @@ export async function WatchdogsSection({ locale, council }: { locale: Locale; co
   const credits = [...new Set([...reports.map((r) => r.ownerCredit), ...letters.map((l) => l.ownerCredit)])];
   return (
     <Section id="watchdogs" title={t.title} className="border-t border-rule">
-      <p className="-mt-1 max-w-[62ch] text-small text-ink-2">{t.lede}</p>
+      <p className="-mt-1 measure-62 text-small text-ink-2">{t.lede}</p>
       {reports.length ? (
         <div className="mt-6">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6">
             <h3 className="font-serif text-h4">{fill(t.auditTitle, { name: locale === "cy" ? softMutate(name) : name })}</h3>
             <span className="text-small text-ink-2">{plural(locale, t.auditCount, reports.length)}</span>
           </div>
-          <p className="mt-1 max-w-[62ch] text-small text-ink-2">{t.auditHelp}</p>
+          <p className="mt-1 measure-62 text-small text-ink-2">{t.auditHelp}</p>
           <ol className="rows mt-2">
             {reports.slice(0, FIRST).map((r) => (
               <ReportRow key={r.id} locale={locale} r={r} />
@@ -123,7 +123,7 @@ export async function WatchdogsSection({ locale, council }: { locale: Locale; co
       {letters.length ? (
         <div className="mt-8">
           <h3 className="font-serif text-h4">{t.lettersTitle}</h3>
-          <p className="mt-1 max-w-[62ch] text-small text-ink-2">{t.lettersHelp}</p>
+          <p className="mt-1 measure-62 text-small text-ink-2">{t.lettersHelp}</p>
           <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-small">
             {letters.map((l) => (
               <li key={l.year}>
@@ -135,7 +135,7 @@ export async function WatchdogsSection({ locale, council }: { locale: Locale; co
           </ul>
         </div>
       ) : null}
-      <p className="mt-6 max-w-[62ch] text-meta text-ink-2">
+      <p className="mt-6 measure-62 text-meta text-ink-2">
         {t.source}{" "}
         {credits.map((c) => (
           <span key={c} lang={locale === "cy" ? "en" : undefined}>

@@ -36,18 +36,18 @@ async function EnglishOmbudsman({ locale, councilId, name }: { locale: Locale; c
   ];
   return (
     <Section id="ombudsman" title={t.title} className="border-t border-rule">
-      <p className="mb-5 max-w-[64ch] text-small text-ink-2">{t.what}</p>
+      <p className="mb-5 measure-64 text-small text-ink-2">{t.what}</p>
       <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
         <div>
           <p className="text-small text-ink-2">{fill(some ? t.label : t.noneLabel, v)}</p>
           <p className="mt-3 font-serif text-[2.25rem] leading-none tabular-nums">{some ? fill(t.of, { upheld: n(d.upheld), investigated: n(d.investigated) }) : t.none}</p>
           {some ? (
             <>
-              <p className="mt-3 max-w-[48ch] text-small">
+              <p className="mt-3 measure-48 text-small">
                 {d.similarUpheld !== null ? fill(t.similar, { pct: `${n(d.similarUpheld)}%` }) : null}
                 {d.investigated < FEW ? ` ${t.few}` : null}
               </p>
-              <p className="mt-2 max-w-[48ch] text-small text-ink-2">{t.upheldHelp}</p>
+              <p className="mt-2 measure-48 text-small text-ink-2">{t.upheldHelp}</p>
             </>
           ) : null}
         </div>
@@ -56,7 +56,7 @@ async function EnglishOmbudsman({ locale, councilId, name }: { locale: Locale; c
             <p className="mb-2 text-small font-semibold">{d.dealtWith === 1 ? t.dealtOne : fill(t.dealt, { n: n(d.dealtWith) })}</p>
             <SplitBar parts={parts} />
             {d.followedUp ? (
-              <p className="mt-4 max-w-[52ch] text-small">
+              <p className="mt-4 measure-52 text-small">
                 {d.followedUp.cases === 1 ? fill(t.followedUpOne, { done: d.followedUp.done ? t.satisfied : t.notSatisfied }) : fill(t.followedUp, { cases: n(d.followedUp.cases), done: d.followedUp.done === d.followedUp.cases ? t.all : n(d.followedUp.done) })}
               </p>
             ) : null}
@@ -87,23 +87,23 @@ async function WelshOmbudsman({ locale, councilId, name }: { locale: Locale; cou
   const max = Math.max(...subjects.map((s) => s.count));
   return (
     <Section id="ombudsman" title={ombudsmanMessages[locale].title} className="border-t border-rule">
-      <p className="mb-5 max-w-[64ch] text-small text-ink-2">{t.what}</p>
+      <p className="mb-5 measure-64 text-small text-ink-2">{t.what}</p>
       <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
         {interventions ? (
           <div>
             <p className="text-small text-ink-2">{fill(t.label, { name, year: d.year })}</p>
             <p className="mt-3 font-serif text-[2.25rem] leading-none tabular-nums">{fill(t.of, { n: n(interventions.council.interventions), closed: n(interventions.council.closures) })}</p>
-            <p className="mt-3 max-w-[48ch] text-small">{fill(t.average, { pct: `${n(interventions.wales.percent)}%` })}</p>
-            <p className="mt-2 max-w-[48ch] text-small text-ink-2">{t.help}</p>
+            <p className="mt-3 measure-48 text-small">{fill(t.average, { pct: `${n(interventions.wales.percent)}%` })}</p>
+            <p className="mt-2 measure-48 text-small text-ink-2">{t.help}</p>
             {rec && rec.due > 0 && rec.compliedPercent !== null ? (
-              <p className="mt-4 max-w-[52ch] text-small">{fill(rec.due === 1 ? t.recommendationsOne : t.recommendations, { due: n(rec.due), pct: `${n(rec.compliedPercent)}%` })}</p>
+              <p className="mt-4 measure-52 text-small">{fill(rec.due === 1 ? t.recommendationsOne : t.recommendations, { due: n(rec.due), pct: `${n(rec.compliedPercent)}%` })}</p>
             ) : null}
           </div>
         ) : null}
         {received ? (
           <div>
             <p className="text-small font-semibold">{received.council.complaints === 1 ? t.receivedOne : fill(t.received, { n: n(received.council.complaints) })}</p>
-            <p className="mt-1 max-w-[52ch] text-small">
+            <p className="mt-1 measure-52 text-small">
               {fill(t.rate, { rate: received.council.per1000.toFixed(2) })}
               {received.walesRates === "agree" ? ` ${fill(t.rateWales, { rate: received.wales.per1000.toFixed(2) })}` : null}
             </p>
@@ -126,7 +126,7 @@ async function WelshOmbudsman({ locale, councilId, name }: { locale: Locale; cou
           </div>
         ) : null}
       </div>
-      {d.marked ? <p className="mt-4 max-w-[64ch] text-small text-ink-2">{t.marked}</p> : null}
+      {d.marked ? <p className="mt-4 measure-64 text-small text-ink-2">{t.marked}</p> : null}
       <p className="mt-4 text-small">
         <a href={d.url} rel="noopener">
           {t.source}

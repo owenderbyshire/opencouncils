@@ -18,9 +18,9 @@ export function PageHeader({
       {kicker ? (
         <div className="mb-2 text-small text-ink-2">{kicker}</div>
       ) : null}
-      <h1 className="text-h1 sm:text-display max-w-[22ch]">{title}</h1>
+      <h1 className="text-h1 sm:text-display max-w-[13.64em]">{title}</h1>
       {lede ? (
-        <div className="mt-4 max-w-[62ch] text-body text-ink-2 sm:text-read">
+        <div className="mt-4 measure-62 text-body text-ink-2 sm:text-read">
           {lede}
         </div>
       ) : null}

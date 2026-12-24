@@ -7,7 +7,7 @@ import { walesMessages } from "@/i18n/messages/wales";
 import { pickText } from "@/i18n/pick";
 import { councilConfig, councilShort } from "@/lib/councils";
 import { topicName } from "@/lib/topics";
-import { tidyMinute, tidyTitle } from "@/lib/agenda";
+import { opening, tidyMinute, tidyTitle } from "@/lib/agenda";
 
 /** Search matches come back with [[ and ]] around matched words. */
 function Snippet({ text }: { text: string }) {
@@ -64,17 +64,17 @@ export function ItemRowView({
         )}
       </Heading>
       {row.snippet ? (
-        <p className="mt-1 max-w-[72ch] text-small text-ink-2">
+        <p className="mt-1 measure-72 text-small text-ink-2">
           <Snippet text={row.snippet} />
         </p>
       ) : decided.text ? (
-        <p className={`mt-1 max-w-[72ch] text-small${brief ? " line-clamp-3" : ""}`} lang={decided.lang}>
+        <p className={`mt-1 measure-72 text-small${brief ? " line-clamp-3" : ""}`} lang={decided.lang}>
           <span className="font-semibold">{t.item.decided}: </span>
-          {decided.text}
+          {brief ? opening(decided.text) : decided.text}
         </p>
       ) : row.decision ? (
-        <p className="mt-1 line-clamp-3 max-w-[72ch] text-small text-ink-2" lang={locale === "cy" ? "en" : undefined}>
-          {tidyMinute(row.decision)}
+        <p className="mt-1 line-clamp-3 measure-72 text-small text-ink-2" lang={locale === "cy" ? "en" : undefined}>
+          {opening(tidyMinute(row.decision))}
         </p>
       ) : null}
       {showTopics && row.topics.length ? (

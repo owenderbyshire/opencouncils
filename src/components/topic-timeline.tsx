@@ -34,7 +34,7 @@ export async function TopicTimeline({ locale, topic, council, topicName }: { loc
   return (
     <figure className="m-0 mb-8 max-w-[44rem]">
       <figcaption className="text-small font-semibold">{fill(t.title, { topic: inSentence(topicName) })}</figcaption>
-      <p className="mt-1 mb-3 max-w-[62ch] text-meta text-ink-2">{fill(t.lede, { from: monthName(months[0]), to: monthName(months[months.length - 1]) })}</p>
+      <p className="mt-1 mb-3 measure-62 text-meta text-ink-2">{fill(t.lede, { from: monthName(months[0]), to: monthName(months[months.length - 1]) })}</p>
       <div aria-hidden="true" className="grid grid-cols-[6.75rem_repeat(12,minmax(0,1fr))] gap-[2px] text-meta sm:grid-cols-[7rem_repeat(12,minmax(0,1fr))]">
         <span />
         {months.map((m, i) => (

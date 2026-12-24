@@ -50,10 +50,10 @@ async function Body({ locale }: { locale: Locale }) {
   return (
     <>
       <Section id="how" title={t.howTitle} className="border-t border-rule">
-        <p className="max-w-[62ch]">{t.how}</p>
+        <p className="measure-62">{t.how}</p>
       </Section>
       <Section id="about-councils" title={t.aboutTitle} className="border-t border-rule">
-        <p className="max-w-[62ch] text-small text-ink-2">{t.aboutLede}</p>
+        <p className="measure-62 text-small text-ink-2">{t.aboutLede}</p>
         {about.length ? (
           <ul className="rows mt-2 max-w-[52rem]">
             {about.map((c) => (
@@ -65,7 +65,7 @@ async function Body({ locale }: { locale: Locale }) {
         )}
       </Section>
       <Section id="councils" title={t.councilsTitle} className="border-t border-rule">
-        <p className="max-w-[62ch] text-small text-ink-2">{t.councilsSome}</p>
+        <p className="measure-62 text-small text-ink-2">{t.councilsSome}</p>
         {councils.length ? (
           <ul className="rows mt-2 max-w-[52rem]">
             {councils.map((c) => (
@@ -73,7 +73,7 @@ async function Body({ locale }: { locale: Locale }) {
             ))}
           </ul>
         ) : null}
-        <p className="mt-6 max-w-[62ch] text-small text-ink-2">{t.councilsNone}</p>
+        <p className="mt-6 measure-62 text-small text-ink-2">{t.councilsNone}</p>
         <ul className="mt-4 grid gap-x-8 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
           {pages.map((c) => (
             <li key={c.id}>
@@ -85,7 +85,7 @@ async function Body({ locale }: { locale: Locale }) {
         </ul>
       </Section>
       <Section id="other" title={t.otherTitle} className="border-t border-rule">
-        <p className="max-w-[62ch] text-small text-ink-2">{t.otherLede}</p>
+        <p className="measure-62 text-small text-ink-2">{t.otherLede}</p>
         {other.length ? (
           <ul className="rows mt-2 max-w-[52rem]">
             {other.map((c) => (

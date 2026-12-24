@@ -97,16 +97,16 @@ export function CouncilResults2022({ locale, r }: { locale: Locale; r: Council20
   if (!r.covered)
     return (
       <Section id="results-2022" title={t.title} className="border-t border-rule">
-        <p className="max-w-[62ch] text-ink-2">{t.notCovered}</p>
+        <p className="measure-62 text-ink-2">{t.notCovered}</p>
       </Section>
     );
   const closest = r.margins[0];
   return (
     <>
       <Section id="results-2022" title={t.title} className="border-t border-rule">
-        <p className="-mt-1 mb-3 max-w-[62ch] text-ink-2">{t.lede}</p>
+        <p className="-mt-1 mb-3 measure-62 text-ink-2">{t.lede}</p>
         {closest ? (
-          <p className="mb-5 max-w-[62ch] text-read">
+          <p className="mb-5 measure-62 text-read">
             {(closest.votes === 0 ? t.leadTie : t.lead)
               .replace("{contested}", formatNumber(locale, r.contested))
               .replace("{wards}", formatNumber(locale, r.wards))
@@ -126,7 +126,7 @@ export function CouncilResults2022({ locale, r }: { locale: Locale; r: Council20
         {sourceLink(locale, r, c?.moderngovBase ?? null)}
       </Section>
       <Section id="changed-party" title={t.changesTitle} className="border-t border-rule">
-        <p className="-mt-1 mb-3 max-w-[62ch] text-small text-ink-2">{t.changesLede}</p>
+        <p className="-mt-1 mb-3 measure-62 text-small text-ink-2">{t.changesLede}</p>
         {r.changes.length ? (
           <ul className="rows max-w-[48rem]">
             {r.changes.map((x) => (
@@ -144,7 +144,7 @@ export function CouncilResults2022({ locale, r }: { locale: Locale; r: Council20
             ))}
           </ul>
         ) : (
-          <p className="max-w-[62ch]">{t.changesNone}</p>
+          <p className="measure-62">{t.changesNone}</p>
         )}
       </Section>
     </>
@@ -168,17 +168,17 @@ export function WalesResults2022({ locale, all }: { locale: Locale; all: Council
   const list = formatList(locale, covered.map((r) => name(r.councilId)).sort((a, b) => a.localeCompare(b, collation)), { places: true });
   return (
     <Section id="closest-2022" title={t.walesTitle} className="border-t border-rule">
-      <p className="-mt-1 mb-4 max-w-[62ch] text-ink-2">{t.walesLede}</p>
+      <p className="-mt-1 mb-4 measure-62 text-ink-2">{t.walesLede}</p>
       <MarginTable
         locale={locale}
         rows={top}
         council={(m) => name(owner.get(m) ?? "")}
         base={(m) => COUNCILS.find((x) => x.id === owner.get(m))?.moderngovBase ?? null}
       />
-      <p className="mt-4 max-w-[62ch] text-small text-ink-2">
+      <p className="mt-4 measure-62 text-small text-ink-2">
         {t.walesCovered.replace("{n}", formatNumber(locale, covered.length)).replace("{list}", list)}
       </p>
-      <p className="mt-2 max-w-[62ch] text-small text-ink-2">
+      <p className="mt-2 measure-62 text-small text-ink-2">
         {changes === 1 ? t.walesChangesOne : t.walesChanges.replace("{n}", formatNumber(locale, changes))}
       </p>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-small">

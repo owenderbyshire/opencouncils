@@ -39,7 +39,7 @@ function Rated({ name, words, rating, scale, ends, help, link, dated }: { name: 
         <Scale rating={rating} ends={ends} />
         <span className="visually-hidden">{label}</span>
       </div>
-      <p className="mt-3 max-w-[52ch] text-small text-ink-2">{help}</p>
+      <p className="mt-3 measure-52 text-small text-ink-2">{help}</p>
       <p className="mt-2 text-small">
         <a href={link.href} rel="noopener">
           {link.text}
@@ -65,7 +65,7 @@ export async function Regulators({ locale, councilId }: { locale: Locale; counci
         <div className="mb-6 border-l-4 border-accent-strong bg-accent-soft px-4 py-3">
           <p className="text-small text-ink-2">{t.interventionBy}</p>
           <p className="mt-1 font-serif text-[1.5rem] leading-tight">{t.intervention[r.intervention.kind].lead}</p>
-          <p className="mt-2 max-w-[64ch] text-small">{t.intervention[r.intervention.kind].help}</p>
+          <p className="mt-2 measure-64 text-small">{t.intervention[r.intervention.kind].help}</p>
           <p className="mt-2 text-small">
             <a href={r.intervention.url} rel="noopener">
               {t.interventionLink}
@@ -114,7 +114,7 @@ export async function Regulators({ locale, councilId }: { locale: Locale; counci
                 </li>
               ))}
             </ul>
-            <p className="mt-3 max-w-[52ch] text-small text-ink-2">{t.noticeHelp}</p>
+            <p className="mt-3 measure-52 text-small text-ink-2">{t.noticeHelp}</p>
           </div>
         ) : null}
       </div>

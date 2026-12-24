@@ -31,7 +31,7 @@ export default function ErrorPage({
   return (
     <div className="container-page py-16">
       <h1 className="text-h1">{t.title}</h1>
-      <p className="mt-4 max-w-[52ch] text-ink-2">{t.body}</p>
+      <p className="mt-4 measure-52 text-ink-2">{t.body}</p>
       <button type="button" className="button mt-8" onClick={() => reset()}>
         {t.retry}
       </button>

@@ -90,7 +90,7 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
       ) : null}
       {neighbours.map((n) => (
         <Section key={n.id} id={n.id} title={t.neighbour.replace("{name}", n.name)} className="border-t border-rule">
-          <p className="-mt-1 mb-3 max-w-[62ch] text-small text-ink-2">
+          <p className="-mt-1 mb-3 measure-62 text-small text-ink-2">
             {t.neighbourNote.replace("{theirs}", n.name).replace("{name}", councilName(locale, c))}
           </p>
           <People locale={locale} councilId={n.id} people={n.people} columns />

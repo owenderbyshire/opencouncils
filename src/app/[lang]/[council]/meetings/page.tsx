@@ -6,7 +6,7 @@ import { MeetingItem } from "@/components/meeting-item";
 import { WeekStrip } from "@/components/week-strip";
 import { PageHeader } from "@/components/page-header";
 import { FilterGroup, Pagination } from "@/components/pagination";
-import { BlockSkeleton, ListSkeleton } from "@/components/skeleton";
+import { Arriving, BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { listMeetings, type MeetingWhen } from "@/data/council";
 import { PAGE_SIZE } from "@/data/db";
 import type { CommitteeKind } from "@/db/schema";
@@ -42,7 +42,7 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
       <Suspense fallback={<BlockSkeleton lines={2} label={loading} />}>
         <Header locale={locale} params={params} />
       </Suspense>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Arriving />}>
         <Week locale={locale} params={params} />
       </Suspense>
       <Suspense fallback={<ListSkeleton label={loading} />}>
@@ -110,7 +110,7 @@ async function List({ locale, params, searchParams }: { locale: Locale; params: 
           ]}
         />
         {kind ? (
-          <p className="max-w-[62ch] text-small text-ink-2">
+          <p className="measure-62 text-small text-ink-2">
             {t.kindNotes[kind]} <KindGuideLink locale={locale} kind={kind} />
           </p>
         ) : null}

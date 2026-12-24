@@ -51,7 +51,7 @@ async function Results({ locale, searchParams }: { locale: Locale; searchParams:
     return (
       <div className="border-t border-rule pt-6">
         <SearchForm locale={locale} council={council} topic={topic} large />
-        <p className="mt-3 max-w-[62ch] text-small text-ink-2">{t.tips}</p>
+        <p className="mt-3 measure-62 text-small text-ink-2">{t.tips}</p>
       </div>
     );
 

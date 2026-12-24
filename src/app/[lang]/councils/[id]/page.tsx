@@ -88,7 +88,7 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ id: 
   return (
     <>
       <PageHeader title={c.name} lede={t.registerLede.replace("{type}", c.typeName).replace("{nation}", c.nation)} />
-      <p className="max-w-[62ch] text-body text-ink-2">{t.notYet}</p>
+      <p className="measure-62 text-body text-ink-2">{t.notYet}</p>
       <ReorgLine locale={locale} councilId={id} />
       <Section title={t.facts}>
         <dl className="grid max-w-[44rem] gap-x-8 gap-y-2 text-small sm:grid-cols-[14rem_1fr]">
