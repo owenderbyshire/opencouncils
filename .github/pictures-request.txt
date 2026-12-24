@@ -1,6 +1,12 @@
-# Edinburgh's calendar before the change
-https://www.opencouncils.com
-/city-of-edinburgh/meetings
-/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
-/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
-/search?q=oldham+park
+# The planning guide after PR 62
+https://planning.edau.uk
+/
+/#cardiff/devel/change-of-use
+/#manchester/devel/change-of-use
+/#haringey/devel/change-of-use
+/#highland/home/extension
+/#ashford/home/extension
+width 1920
+/#cardiff/devel/change-of-use
+/#ashford/home/extension
+/#manchester/devel/new-homes

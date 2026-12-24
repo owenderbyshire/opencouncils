@@ -4,6 +4,7 @@
 //   a line that is a path is pictured;
 //   "/path -> pattern" pictures the path, then the first link on it whose address matches the pattern.
 //   "/path >> #button" presses a button on the page before the picture.
+//   "width 1920" takes the lines after it at that width alone, with no phone picture.
 // Only our own sites and their previews are opened, signed out, the way any visitor's browser would.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -38,7 +39,7 @@ async function shoot(context, url, name, tag, press) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(outDir, `${name}-${tag}.jpg`), type: "jpeg", quality: 80 });
-    if (tag === "desktop") writeFileSync(path.join(outDir, `${name}.txt`), `${url}\n\n` + (await page.evaluate(() => document.body.innerText)));
+    if (tag !== "phone") writeFileSync(path.join(outDir, `${name}.txt`), `${url}\n\n` + (await page.evaluate(() => document.body.innerText)));
     const links = await page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.href));
     report.push(`${res?.status() ?? "?"} ${url} -> ${name}-${tag}.jpg (${height}px, ${await page.evaluate(() => document.documentElement.scrollWidth)} wide${res?.headers()["x-robots-tag"] ? `, robots: ${res.headers()["x-robots-tag"]}` : ""})`);
     return links;
@@ -58,6 +59,11 @@ for (const line of lines) {
     if (!ALLOWED.some((re) => re.test(u.host))) throw new Error(`Not one of our sites: ${u.host}`);
     base = u.origin;
     site = slug(u.host.replace(/^www\./, ""));
+    continue;
+  }
+  const wide = line.match(/^width (\d{3,4})$/)?.[1];
+  if (wide) {
+    widths.splice(0, 2, { tag: `width-${wide}`, viewport: { width: Number(wide), height: 900 }, deviceScaleFactor: 1 });
     continue;
   }
   if (!base) throw new Error("The request needs a site address before its paths");
