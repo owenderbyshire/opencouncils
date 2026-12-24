@@ -18,3 +18,10 @@ export function councilPath(id: string): string {
 export function councilsIn(nation?: Nation, kind?: CouncilKind): RegisterEntry[] {
   return CURRENT_COUNCILS.filter((c) => (!nation || c.nation === nation) && (!kind || c.kind === kind));
 }
+
+/** What councils of a kind do. Northern Ireland's districts do less than England's, so a list with both gives both. */
+export function kindLines(t: { kindExplain: Record<CouncilKind, string>; districtNI: string }, kind: CouncilKind, nation?: Nation): string {
+  if (kind !== "district") return t.kindExplain[kind];
+  if (nation) return nation === "Northern Ireland" ? t.districtNI : t.kindExplain.district;
+  return `${t.kindExplain.district} ${t.districtNI}`;
+}

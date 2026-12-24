@@ -102,15 +102,27 @@ const en = {
     "city-corporation": "City of London",
     combined: "combined authorities",
   },
-  kindExplain: {
-    county: "Runs county-wide services such as schools, social care and roads, alongside district councils.",
-    district: "Runs local services such as bins, housing and planning, alongside a county council (in Northern Ireland, councils with narrower powers).",
-    metropolitan: "A single-tier council in one of England's big city regions.",
-    "london-borough": "One of London's 32 borough councils, alongside the Greater London Authority.",
-    unitary: "A single-tier council running all local services in its area.",
-    "city-corporation": "The City of London Corporation, which runs the Square Mile.",
-    combined: "A group of councils working together, often with an elected mayor.",
+  /** One council's kind. The register's own words for some ("Non-metropolitan district", "NI district") mean little to a reader. */
+  kindOne: {
+    county: "County council",
+    district: "District council",
+    metropolitan: "Metropolitan district council",
+    "london-borough": "London borough council",
+    unitary: "Unitary council",
+    "city-corporation": "City corporation",
+    combined: "Combined authority",
   },
+  /** What a council of each kind does. Northern Ireland's districts have a line of their own, `districtNI`. */
+  kindExplain: {
+    county: "A county council runs services such as schools, social care and roads across the county. District councils run others, such as bins, housing and planning.",
+    district: "A district council runs services such as bins, housing and planning. A county council runs schools, social care and roads in the same area.",
+    metropolitan: "A metropolitan district council runs all the main council services in its part of one of England's big city regions.",
+    "london-borough": "A London borough council runs most council services in its part of London. The Mayor of London and the Greater London Authority look after transport, policing and the fire service.",
+    unitary: "A unitary council runs all the main council services in its area, from schools and social care to bins and planning.",
+    "city-corporation": "The City of London Corporation is the council for the Square Mile, London's financial district.",
+    combined: "A combined authority is a group of councils working together, often with an elected mayor.",
+  },
+  districtNI: "In Northern Ireland, councils run services such as bins, planning and leisure centres. Other public bodies run schools, social care, housing and roads.",
   reorg: {
     title: "Councils being reorganised",
     description: "The government wants single councils to replace the county and district councils in {n} areas of England. See which would go, what would replace them and when.",

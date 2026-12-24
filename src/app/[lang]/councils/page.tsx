@@ -13,7 +13,7 @@ import { getLocale } from "@/i18n/server";
 import { pageMetadata } from "@/lib/metadata";
 import { oneOf, type SearchParams } from "@/lib/params";
 import { countHeld, heldWords, type RecordsHeld } from "@/lib/records-held";
-import { KINDS, NATION_SLUGS, NATIONS, councilPath, councilsIn, nationSlug, type CouncilKind } from "@/lib/register";
+import { KINDS, NATION_SLUGS, NATIONS, councilPath, councilsIn, kindLines, nationSlug, type CouncilKind } from "@/lib/register";
 
 const REGISTER_SOURCE = "https://github.com/mysociety/uk_local_authority_names_and_codes";
 
@@ -58,6 +58,8 @@ async function List({ locale, searchParams }: { locale: Locale; searchParams: Pr
     return href(locale, `/councils${s ? `?${s}` : ""}`);
   };
   const kindsHere = KINDS.filter((k) => councilsIn(nation, k).length);
+  // Scotland, Wales and Northern Ireland have one kind of council each, so there is nothing to choose but still something to explain.
+  const explained = kind ?? (kindsHere.length === 1 ? kindsHere[0] : undefined);
   return (
     <>
       <div className="space-y-3">
@@ -86,7 +88,7 @@ async function List({ locale, searchParams }: { locale: Locale; searchParams: Pr
           </div>
         ) : null}
       </div>
-      {kind ? <p className="mt-4 measure-62 text-small text-ink-2">{t.kindExplain[kind]}</p> : null}
+      {explained ? <p className="mt-4 measure-62 text-small text-ink-2">{kindLines(t, explained, nation)}</p> : null}
       <p className="mt-4 measure-62 text-small text-ink-2">
         {rows.length === 1 ? t.index.countOne : t.index.count.replace("{n}", formatNumber(locale, rows.length))}.{" "}
         {heldWords(t.index.held, countHeld(rows.map((c) => held(c.id))), (n) => formatNumber(locale, n))}
@@ -119,11 +121,11 @@ async function List({ locale, searchParams }: { locale: Locale; searchParams: Pr
                   <Link href={href(locale, councilPath(c.id))}>{c.short}</Link>
                   {/* On a phone the columns don't fit side by side, so they stand under the name. */}
                   <span className="block text-meta text-ink-3 sm:hidden">
-                    {nation ? c.typeName : `${c.typeName}, ${c.nation}`}. {t.index.records[held(c.id)]}.
+                    {nation ? t.kindOne[c.kind] : `${t.kindOne[c.kind]}, ${c.nation}`}. {t.index.records[held(c.id)]}.
                   </span>
                   {c.endDate ? <span className="block text-meta text-ink-3">{t.index.ending.replace("{date}", formatDate(locale, c.endDate))}</span> : null}
                 </th>
-                <td className="text-ink-2 max-sm:hidden">{c.typeName}</td>
+                <td className="text-ink-2 max-sm:hidden">{t.kindOne[c.kind]}</td>
                 {!nation ? <td className="text-ink-2 max-sm:hidden">{c.nation}</td> : null}
                 <td className="text-right tabular-nums">{formatNumber(locale, c.population)}</td>
                 <td className="text-ink-2 max-sm:hidden">{t.index.records[held(c.id)]}</td>
