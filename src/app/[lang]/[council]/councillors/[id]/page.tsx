@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { committeeName } from "@/lib/committees";
+import { committeeName, placeOnCommittee } from "@/lib/committees";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -245,12 +245,17 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
           <ul className="space-y-1">
             {p.committees.map((x) => {
               const name = committeeName(locale, x.nameEn, x.nameCy);
+              const place = placeOnCommittee(x.role, x.roleRaw, roleLabel);
               return (
                 <li key={x.id}>
                   <Link href={href(locale, `/${c.id}/committees/${x.id}`)} lang={name.lang}>
                     {name.text}
                   </Link>
-                  {x.role !== "member" ? <span className="text-ink-2">, {roleLabel[x.role] ?? x.role}</span> : null}
+                  {place ? (
+                    <span className="text-ink-2" lang={place.own && locale === "cy" ? "en" : undefined}>
+                      , {place.text}
+                    </span>
+                  ) : null}
                 </li>
               );
             })}

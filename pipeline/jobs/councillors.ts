@@ -11,7 +11,7 @@
  *   pnpm pipeline councillors [--council cardiff] [--accept-shorter] [--accept-changed]
  */
 import { sharedFilter } from "../../data/curated/shared-sites";
-import { and, eq, inArray, notInArray } from "drizzle-orm";
+import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { committeeMembers, committees, councillors, wards } from "../../src/db/schema";
 import { webServiceUrl } from "../../src/lib/official-urls";
 import { councilsFor } from "../lib/councils";
@@ -199,6 +199,13 @@ export const councillorsJob: Job = {
         });
         ctx.count("memberships", rows.length);
       });
+      // "Deputy" alone: two or more on one committee are its members' stand-ins (Winchester lists six beside six members), and
+      // are not counted among them. One alone could be a deputy chair, so its page gives the council's word and no more.
+      const deputies = sql`select committee_id from committee_members where council_id = ${council.id} and lower(role_raw) = 'deputy' group by 1 having count(*) > 1`;
+      await ctx.db
+        .update(committeeMembers)
+        .set({ role: "substitute" })
+        .where(and(eq(committeeMembers.councilId, council.id), sql`lower(${committeeMembers.roleRaw}) = 'deputy'`, sql`${committeeMembers.committeeId} in (${deputies})`));
       // Former councillors sit on nothing.
       const former = await ctx.db
         .select({ id: councillors.id })

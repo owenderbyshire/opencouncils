@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { committeeName } from "@/lib/committees";
+import { shownKind } from "@/lib/main-committees";
 import type { MeetingRow } from "@/data/council";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
@@ -45,7 +46,7 @@ export function MeetingItem({
       <div className="min-w-0">
         {councilLabel ? <p className="text-meta text-ink-2">{councilLabel}</p> : null}
         <h3 className="flex items-start gap-2 font-sans text-body font-semibold">
-          <KindIcon kind={row.kind} className="mt-0.5" />
+          <KindIcon kind={shownKind(row.councilId, row.kind, row.committeeEn)} className="mt-0.5" />
           <Link href={href(locale, `/${row.councilId}/meetings/${row.id}`)} lang={name.lang}>
             {name.text}
           </Link>

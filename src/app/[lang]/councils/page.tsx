@@ -45,6 +45,7 @@ async function List({ locale, searchParams }: { locale: Locale; searchParams: Pr
   const nation = nationKey ? NATION_SLUGS[nationKey] : undefined;
   const kind = oneOf(sp, "type", KINDS) as CouncilKind | undefined;
   const rows = councilsIn(nation, kind);
+  const live = rows.filter((c) => liveCouncil(c.id)).length;
   const link = (next: { nation?: string; type?: string }) => {
     const q = new URLSearchParams();
     const n = "nation" in next ? next.nation : nationKey;
@@ -84,7 +85,10 @@ async function List({ locale, searchParams }: { locale: Locale; searchParams: Pr
         ) : null}
       </div>
       {kind ? <p className="mt-4 measure-62 text-small text-ink-2">{t.kindExplain[kind]}</p> : null}
-      <p className="mt-4 text-small text-ink-2">{t.index.count.replace("{n}", formatNumber(locale, rows.length))}</p>
+      <p className="mt-4 measure-62 text-small text-ink-2">
+        {rows.length === 1 ? t.index.countOne : t.index.count.replace("{n}", formatNumber(locale, rows.length))}.{" "}
+        {(live === rows.length ? t.index.recordsAll : live ? t.index.recordsSome : t.index.recordsNone).replace("{live}", formatNumber(locale, live))}
+      </p>
       <div className="mt-2 overflow-x-auto">
         <table className="data-table w-full">
           <thead>

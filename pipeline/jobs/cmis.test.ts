@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { wrongWards } from "./cmis";
+import { listedTwice, setUpAgain, wrongWards } from "./cmis";
 
 // The places and addresses below are made up: this repository is public.
 const LISTED = ["example-quay", "example-quay-north", "bishop-s-example", "ward-1-example"];
@@ -24,5 +24,33 @@ describe("wrongWards", () => {
 
   it("says when no right ward can be told", () => {
     expect([...wrongWards(held("Old Example Address: 3 Made Up Street"), LISTED).values()]).toEqual([null]);
+  });
+});
+
+describe("listedTwice", () => {
+  const person = (id: number, name: string, ward: string | null, read = true) => ({ id, name, ward, read });
+
+  it("finds one person under two numbers, and keeps the entry with a ward", () => {
+    expect([...listedTwice([person(1, "Ann Example", "Example Quay"), person(2, "Ann example", null), person(3, "Bob Example", null)])]).toEqual([[2, 1]]);
+  });
+
+  it("keeps two people who share a name, and anyone whose page could not be read", () => {
+    expect(listedTwice([person(1, "Ann Example", "Example Quay"), person(2, "Ann Example", "Example North")]).size).toBe(0);
+    expect(listedTwice([person(1, "Ann Example", "Example Quay"), person(2, "Ann Example", null, false)]).size).toBe(0);
+    expect(listedTwice([person(1, "Ann Example", "Example Quay"), person(2, "Ann Example", "Example North"), person(3, "Ann Example", null)]).size).toBe(0);
+  });
+});
+
+describe("setUpAgain", () => {
+  const committee = (id: number, name: string, first: string, last: string) => ({ id, name, first, last });
+
+  it("finds last year's committees beside this year's", () => {
+    const list = [committee(137, "Cabinet", "2025-06-18", "2026-04-22"), committee(148, "Cabinet", "2026-06-17", "2027-03-10"), committee(121, "cabinet ", "2024-06-19", "2025-04-16"), committee(149, "Audit Committee", "2026-07-21", "2027-04-14")];
+    expect([...setUpAgain(list)].sort()).toEqual([121, 137]);
+  });
+
+  it("leaves two of one name that meet side by side", () => {
+    expect(setUpAgain([committee(1, "Appeals Panel", "2026-01-10", "2026-09-01"), committee(2, "Appeals Panel", "2026-05-01", "2027-01-10")]).size).toBe(0);
+    expect(setUpAgain([committee(1, "Appeals Panel", "2026-01-10", "2026-05-01"), committee(2, "Appeals Panel", "2026-05-01", "2027-01-10")]).size).toBe(0);
   });
 });

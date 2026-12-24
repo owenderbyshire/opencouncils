@@ -15,6 +15,7 @@ import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
 import { councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
+import { shownKind } from "@/lib/main-committees";
 import { excerpt, pageMetadata } from "@/lib/metadata";
 import { meetingUrl } from "@/lib/official-urls";
 import { issuesForMeeting } from "@/data/issues";
@@ -75,7 +76,7 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
   const t = councilMessages[locale];
   const name = committeeName(locale, m.committeeEn, m.committeeCy);
   const official = m.sourceUrl ?? meetingUrl(c, m.id, locale);
-  const summarised = ["council", "cabinet", "scrutiny", "planning"].includes(m.kind);
+  const summarised = ["council", "cabinet", "policy", "scrutiny", "planning"].includes(shownKind(c.id, m.kind, m.committeeEn));
   const sh = shareMessages[locale];
   return (
     <>

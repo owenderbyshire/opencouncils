@@ -22,6 +22,8 @@ import { z } from "zod";
 import { TOPICS } from "../../data/curated/topics";
 import { topicBriefs } from "../../src/db/schema";
 import { AI_MODEL, cachedSystem } from "../../src/lib/ai/config";
+import { leadMeeting, mainMeeting } from "../../src/lib/main-committees";
+import { readableDigits } from "../../src/lib/readable-digits";
 import type { BriefPoint, BriefSource, TopicBriefContent } from "../../src/lib/topic-brief";
 import { COUNCILS } from "../../data/curated/councils";
 import { BRIEFS_MONTHLY_BUDGET_GBP, briefRoom, callPence, recordBriefSpend } from "../lib/brief-budget";
@@ -119,12 +121,13 @@ export const topicBriefsJob: Job = {
       // Council records on the topic with something said in plain words: a few from each council, the main committees first.
       const records = await ctx.db.execute<{ c: string; m: number; d: string; kind: string; title: string; headline: string | null; decided: string | null; decision: string | null }>(sql`
         select c, m, d, kind, title, headline, decided, decision from (
-          select council_id as c, meeting_id as m, date::text as d, date, committee_kind as kind, title, headline_en as headline, decided_en as decided, decision,
-            row_number() over (partition by council_id order by (committee_kind in ('council', 'cabinet')) desc, (decided_en is not null) desc, date desc) as n
-          from search_items where ${topic.slug} = any(topics) and date >= ${from}::date and date <= current_date
-            and (headline_en is not null or decided_en is not null)
+          select i.council_id as c, i.meeting_id as m, i.date::text as d, i.date, i.committee_kind as kind, i.title, i.headline_en as headline, i.decided_en as decided, i.decision,
+            ${mainMeeting(sql`k`)} as main, row_number() over (partition by i.council_id order by ${leadMeeting(sql`k`)} desc, (i.decided_en is not null) desc, i.date desc) as n
+          from search_items i join committees k on k.council_id = i.council_id and k.id = i.committee_id
+          where i.topics @> array[${topic.slug}]::text[] and i.date >= ${from}::date and i.date <= current_date
+            and (i.headline_en is not null or i.decided_en is not null)
         ) x where n <= ${PER_COUNCIL}
-        order by (kind in ('council', 'cabinet', 'scrutiny', 'planning')) desc, date desc limit 60`);
+        order by main desc, date desc limit 60`);
       const sources: Src[] = records.map((r, i) => ({
         id: `r${i + 1}`,
         kind: "record" as const,
@@ -166,10 +169,11 @@ export const topicBriefsJob: Job = {
           for (const c of block.citations) {
             if (c.type !== "web_search_result_location") continue;
             const had = web.get(c.url);
+            const said = readableDigits(c.cited_text);
             if (had) {
-              if (!had.text.includes(c.cited_text)) had.text += ` … ${c.cited_text}`;
+              if (!had.text.includes(said)) had.text += ` … ${said}`;
             } else
-              web.set(c.url, { id: `w${web.size + 1}`, kind: "web", title: c.title ?? c.url, url: c.url, councilId: null, meetingId: null, date: null, text: c.cited_text });
+              web.set(c.url, { id: `w${web.size + 1}`, kind: "web", title: readableDigits(c.title ?? c.url), url: c.url, councilId: null, meetingId: null, date: null, text: said });
           }
         }
         sources.push(...web.values());

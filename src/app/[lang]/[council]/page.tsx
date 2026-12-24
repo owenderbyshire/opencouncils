@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { CouncilCabinetBlock } from "@/components/cabinet";
+import { CouncilCabinetBlock, Named } from "@/components/cabinet";
 import { CouncilBrief } from "@/components/council-brief";
 import { CouncilTax } from "@/components/council-tax";
 import { Ombudsman } from "@/components/ombudsman";
@@ -23,7 +23,7 @@ import { MeetingItem } from "@/components/meeting-item";
 import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi } from "@/components/outside";
 import { Arriving, BlockSkeleton, ListSkeleton } from "@/components/skeleton";
-import { councilCabinet } from "@/data/cabinets";
+import { councilCabinet, leadersOf } from "@/data/cabinets";
 import { comingUp, councilActivity, councilFacts, hasMeetings, lastReadIfLate, recentlyDecided } from "@/data/council";
 import { topicStats } from "@/data/search";
 import { Figures } from "@/components/figures";
@@ -31,6 +31,7 @@ import { TOPIC_BY_SLUG, topicName } from "@/lib/topics";
 import { forwardPlanCoverage } from "@/data/forward-plans";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber, formatPercent } from "@/i18n/format";
+import { cabinetMessages } from "@/i18n/messages/cabinets";
 import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
@@ -156,11 +157,6 @@ async function Seats({ locale, params }: { locale: Locale; params: Params }) {
   );
 }
 
-/**
- * Who runs the council, in a line: the largest group among its current
- * councillors and whether it has a majority, then the leader. Both from the
- * council's own records; each part is left out when they don't give it.
- */
 /** The next election day, where this council is on the list of those voting (pipeline/jobs/election-day.ts). */
 async function NextElection({ locale, councilId }: { locale: Locale; councilId: string }) {
   const [day, days] = await Promise.all([electionDay(), daysToElection()]);
@@ -173,31 +169,40 @@ async function NextElection({ locale, councilId }: { locale: Locale; councilId: 
   );
 }
 
+/**
+ * Who runs the council, in a line: the largest group among its current
+ * councillors and whether it has a majority, then the leader, then whether it
+ * is run by committees. From the council's own records; each part is left out
+ * when they don't give it.
+ */
 async function RunsLine({ locale, councilId }: { locale: Locale; councilId: string }) {
   const t = ukMessages[locale].council;
   const [seats, cabinet] = await Promise.all([seatsNow(), councilCabinet(councilId)]);
   const top = largestGroup(rowsFor(seats, councilId));
-  const leader = cabinet?.leaderKnown ? cabinet.members.find((m) => m.role === "leader") : undefined;
-  if (!top && !leader) return null;
+  const leaders = cabinet ? leadersOf(cabinet) : [];
+  // Nobody is called leader who isn't in the council's records: whoever chairs its Cabinet is named as that.
+  const chair = leaders.length ? null : (cabinet?.chairedBy ?? null);
+  const people = chair ? [chair] : leaders;
+  const byCommittees = Boolean(cabinet?.byCommittees);
+  if (!top && !people.length && !byCommittees) return null;
   const group = !top
     ? null
     : (top.partyId === "ind" ? (top.majority ? t.indMajority : t.indLargest) : top.majority ? t.groupMajority : t.groupLargest)
         .replace("{party}", partyName(locale, top.partyId, top.label))
         .replace("{n}", formatNumber(locale, top.seats))
         .replace("{total}", formatNumber(locale, top.total));
-  const leaderParty = leader && (leader.partyId || leader.partyLabel) ? partyName(locale, leader.partyId, leader.partyLabel) : null;
   // The party's colour marks the line, as it marks the party's seats in the chart below.
   const colour = top ? partyColour(top.partyId === "ind" ? null : top.partyId) : "var(--rule-strong)";
   return (
     <p className="mt-4 measure-62 border-l-[3px] pl-3 text-body" style={{ borderColor: colour }}>
       {group}
-      {group && leader ? " " : ""}
-      {leader ? (
+      {group && people.length ? " " : ""}
+      {people.length ? (
         <>
-          {t.leaderIs} <Link href={href(locale, `/${councilId}/councillors/${leader.councillorId}`)}>{leader.name}</Link>
-          {leaderParty ? ` (${leaderParty})` : ""}.
+          {chair ? t.cabinetChair : cabinet?.electedMayor ? t.mayorIs : people.length > 1 ? t.leadersAre : t.leaderIs} <Named locale={locale} councilId={councilId} people={people} />.
         </>
       ) : null}
+      {byCommittees ? ` ${cabinetMessages[locale].committees.line}` : ""}
     </p>
   );
 }
@@ -280,7 +285,7 @@ async function Overview({ locale, params }: { locale: Locale; params: Params }) 
 async function WhoAndWhat({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
   const [cabinet, coverage] = await Promise.all([councilCabinet(c.id), forwardPlanCoverage()]);
-  const hasCabinet = Boolean(cabinet?.members.length);
+  const hasCabinet = Boolean(cabinet?.members.length || cabinet?.byCommittees);
   const hasPlan = coverage.some((x) => x.councilId === c.id && x.shown);
   if (!hasCabinet && !hasPlan) return null;
   // Side by side only when both are there: one alone takes the full width.

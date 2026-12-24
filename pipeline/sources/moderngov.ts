@@ -14,6 +14,7 @@
 import { XMLParser } from "fast-xml-parser";
 import { parse } from "node-html-parser";
 import type { AttendanceStatus, CommitteeKind } from "../../src/db/schema";
+import { withoutOwnName, type OwnName } from "../../src/lib/own-name";
 import { decodeEntities, htmlToText, slugify } from "../lib/text";
 
 const parser = new XMLParser({
@@ -186,26 +187,39 @@ export function parseCommittees(xml: string): CommitteeRow[] {
     .filter((c) => c.id > 0);
 }
 
+/** What a council adds to "Council" for one kind of meeting: "Council - Annual Meeting", "Annual Council / Mayor Making". */
+const OCCASION = "(?:ordinary|special|extraordinary|additional|statutory|annual|annual general|budget|mayor making|meeting)";
+/** The meeting of every councillor, by the names councils give it, and by the ones only one or two use. */
+const FULL_COUNCIL = new RegExp(
+  `^(?:the )?(?:${OCCASION} )*(?:of (?:the )?)?(?:(?:full|county borough|county|city|borough|district) )*council(?: assembly)?(?:[ /–-]+${OCCASION})*$` +
+    "|^(?:court of common council|general assembly of the council(?: \\(budget\\))?|council forum|(?:finance|policy) council|annual general meeting and mayor['’]s installation)$" +
+    "|^(?:y )?cyngor(?: llawn| sir)?$",
+);
+
 /**
  * What kind of body a committee is, from its title. Full council, cabinet,
- * scrutiny and planning meetings get plain-language summaries.
+ * scrutiny and planning meetings get plain-language summaries. Some councils
+ * put their own name in front ("Cornwall Council", "Adur Cabinet"), so the
+ * council is given too.
  */
-export function committeeKind(title: string): CommitteeKind {
-  const t = title.toLowerCase().replace(/\s+/g, " ").trim();
+export function committeeKind(title: string, council?: OwnName): CommitteeKind {
+  const t = withoutOwnName(title, council).toLowerCase();
   const isCommittee = /committee|panel|board|forum|group|pwyllgor|sub-|is-/.test(t);
   // Appointment panels often name the post ("Assistant Director Planning"): decide them first.
   if (/appointment|penodi/.test(t)) return "regulatory";
   // Weekly lists of applications and lists of officers' decisions are calendar entries, not meetings.
   if (/\b(weekly|lists?|delegated (decisions?|powers)|decision notices?|officer decisions?)\b/.test(t)) return "other";
-  if (
-    /^(ordinary |special |extraordinary |annual |budget )?(meeting of (the )?)?(full |county |city |borough )?council( meeting)?$/.test(t) ||
-    (/(county|county borough|city|borough) council$/.test(t) && !isCommittee) ||
-    /^(y )?cyngor( llawn| sir)?$/.test(t)
-  )
-    return "council";
+  // Kept as calendar entries, not meetings: "Constitution of Surrey Heath Borough Council", "Planning Members Updates (Not a Meeting)".
+  if (/^(the )?constitution( of .*)?$|\bconstitution$|\(not a meeting\)/.test(t)) return "other";
+  if (FULL_COUNCIL.test(t) || (/(county|county borough|city|borough) council$/.test(t) && !isCommittee)) return "council";
   if (/scrutiny|craffu/.test(t)) return "scrutiny";
-  if (/\bcabinet\b|^(the )?executive( board)?$|^bwrdd gweithredol|pwyllgor gwaith/.test(t)) return "cabinet";
-  if (/planning|cynllunio/.test(t)) return "planning";
+  if (/\byouth cabinet\b/.test(t)) return "other";
+  // "Leadership Team" is what Kensington and Chelsea calls its Cabinet, and "Council Executive" what Erewash does.
+  if (/\bcabinet\b|^(the )?(council )?executive( board| committee)?$|^leadership team$|^bwrdd gweithredol|pwyllgor gwaith/.test(t)) return "cabinet";
+  // Many councils' planning committee is "Development Control" or "Development Management", a few's "Development", "Plans" or
+  // "Strategic Applications". Community planning (Scotland's joint work with the NHS and police), emergency planning and
+  // transport planning decide no planning applications.
+  if (/planning|cynllunio|\bdevelopment (control|management)\b|^((strategic )?development|plans|strategic applications sub) committee$/.test(t) && !/\b(community|emergency|transport) planning\b/.test(t)) return "planning";
   if (/licensing|audit|governance|standards|appeals|appointments|regulatory|democratic services|democracy services|pension|trwyddedu|archwilio|safonau|llywodraethu/.test(t))
     return "regulatory";
   return "other";
@@ -232,14 +246,20 @@ export function parseCommitteesByUser(xml: string): UserCommittee[] {
     .filter((c) => c.committeeId > 0);
 }
 
-/** A councillor's place on a committee, from the role ModernGov gives. */
+/**
+ * A councillor's place on a committee, from the role the council's committee system gives. Scottish councils call a chair a
+ * convener, and a council whose mayor isn't its chair can have a presiding member.
+ */
 export function committeeRole(userRole: string): "chair" | "vice-chair" | "member" | "substitute" | "observer" {
   const t = userRole.toLowerCase().replace(/\s+/g, " ").trim();
-  // Observers, co-opted and advisory members aren't full voting members of the committee.
-  if (/observer|co-?opted|advis|in attendance|sylwedydd|cyfetholedig/.test(t)) return "observer";
-  if (/^(vice|deputy)[ -]?chair/.test(t)) return "vice-chair";
-  if (/^(non-active )?chair(man|person|woman)?$/.test(t)) return "chair";
-  if (/\bsubstitute\b|\breserve\b/.test(t)) return "substitute";
+  // Observers, co-opted and advisory members, guests and officers aren't full voting members of the committee.
+  if (/observer|co-?opt|advis|in attendance|\battendees?\b|\bguest\b|\binvitee\b|non-?voting|^officer$|sylwedydd|cyfetholedig/.test(t)) return "observer";
+  // Adur and Worthing's joint committees have a chair and a vice-chair from each council.
+  const post = t.replace(/^(adur|worthing) /, "");
+  if (/^(vice|deput[ye])[ -]?(chair|conven[eo]r|presiding)/.test(post)) return "vice-chair";
+  if (/^(non-active )?(co[ -]?|joint )?(chair(man|person|woman)?|conven[eo]r)$|^presiding (member|officer)$|^in the chair$/.test(post)) return "chair";
+  // Hampshire names each party's stand-ins: "Conservative Deputy", "Independent Group Deputy".
+  if (/\bsubstitutes?\b|\breserves?\b|^(standing|conservative|labour|liberal democrat|green|reform uk|independent|.+ group) deputy$/.test(t)) return "substitute";
   return "member";
 }
 

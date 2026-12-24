@@ -7,6 +7,7 @@
  *   pnpm pipeline vale [--from 2022-05-01] [--limit 150] [--force]
  */
 import { and, eq, notInArray, sql } from "drizzle-orm";
+import { councilConfig } from "../../data/curated/councils";
 import { agendaItems, attendance, committeeMembers, committees, councillors, decisions, documents, meetings, wards } from "../../src/db/schema";
 import { slugify } from "../lib/text";
 import { fetchBytes, fetchText } from "../lib/http";
@@ -119,7 +120,7 @@ export const valeJob: Job = {
       }
       const name = valeCommitteeName(r.text) ?? link.title ?? "Committee";
       const id = valeId(link.url);
-      const kind = committeeKind(name);
+      const kind = committeeKind(name, councilConfig(COUNCIL));
       const row = { councilId: COUNCIL, id, nameEn: name, nameCy: null, category: null, kind, active: true, sourceUrl: link.url };
       await ctx.db.insert(committees).values(row).onConflictDoUpdate({ target: [committees.councilId, committees.id], set: row });
       found.push({ id, kind, meetings: parseValeCommittee(r.text).filter((m) => m.date >= from) });

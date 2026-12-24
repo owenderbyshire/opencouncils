@@ -1,6 +1,6 @@
-import type { CommitteeKind } from "@/db/schema";
 import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
+import type { ShownKind } from "@/lib/main-committees";
 import { Icon, type IconName } from "./icons";
 
 /**
@@ -25,15 +25,16 @@ export function DateTile({ locale, date }: { locale: Locale; date: string }) {
   );
 }
 
-const KINDS: Partial<Record<CommitteeKind, IconName>> = {
+const KINDS: Partial<Record<ShownKind, IconName>> = {
   council: "council",
   cabinet: "cabinet",
+  policy: "committees",
   scrutiny: "scrutiny",
   planning: "planning",
 };
 
-/** A line icon for a full Council, Cabinet, scrutiny or planning meeting; nothing for other committees. */
-export function KindIcon({ kind, className = "" }: { kind: CommitteeKind; className?: string }) {
+/** A line icon for a full Council, Cabinet, main committee, scrutiny or planning meeting; nothing for other committees. */
+export function KindIcon({ kind, className = "" }: { kind: ShownKind; className?: string }) {
   const name = KINDS[kind];
   if (!name) return null;
   return <Icon name={name} className={`text-ink-2 ${className}`} />;

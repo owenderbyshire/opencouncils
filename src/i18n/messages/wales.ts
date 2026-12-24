@@ -44,6 +44,8 @@ export const walesMessages = defineMessages({
       viaEdau: "Read via Edau.",
       // Meetings and attendance compare only where a full year is held.
       waiting: "Under a year",
+      dash: "A dash means we hold no figure. \"Under a year\" means we hold less than a year of the council's meetings, too little to compare.",
+      noFigure: "No figure",
     },
     map: {
       // Only councils not yet covered carry a status; a covered council is simply a link.
@@ -191,6 +193,8 @@ export const walesMessages = defineMessages({
       notesTitle: "Beth mae'r colofnau'n ei olygu",
       viaEdau: "Wedi'u darllen drwy Edau.",
       waiting: "Llai na blwyddyn",
+      dash: "Mae llinell doriad yn golygu nad oes gennym ffigur. Mae \"Llai na blwyddyn\" yn golygu bod gennym lai na blwyddyn o gyfarfodydd y cyngor, rhy ychydig i'w cymharu.",
+      noFigure: "Dim ffigur",
     },
     map: {
       status: { adding: "Yn cael ei ychwanegu", planned: "I ddod yn nes ymlaen" },

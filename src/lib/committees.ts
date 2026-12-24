@@ -47,3 +47,17 @@ export function committeeName(locale: Locale, nameEn: string | null | undefined,
   if (mine) return { text: mine };
   return { text: other ?? "", lang: other ? (locale === "cy" ? "en" : "cy") : undefined };
 }
+
+/** What councils call a member with no office on a committee. */
+const PLAIN_MEMBER = /^(?:(?:committee|cabinet|executive|board|council|county|voting|full|ordinary)\s+)*(?:member|councillor)$/i;
+
+/**
+ * Someone's place on a committee, as the pages say it: the site's word for a chair, a vice-chair or a substitute, the
+ * council's own for anything else ("Mayor", "Guest", "Co-Optee"), and nothing for a plain member.
+ */
+export function placeOnCommittee(role: string, roleRaw: string | null | undefined, labels: Record<string, string>): { text: string; own: boolean } | null {
+  if (role !== "member" && role !== "observer") return { text: labels[role] ?? role, own: false };
+  const own = (roleRaw ?? "").replace(/\s+/g, " ").trim();
+  if (own && !PLAIN_MEMBER.test(own)) return { text: own, own: true };
+  return role === "observer" ? { text: labels.observer, own: false } : null;
+}

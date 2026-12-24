@@ -7,7 +7,7 @@ import { councillorsUrl } from "@/lib/official-urls";
 import { cabinetParties, partyBalance, type HeldSeats, type OwnLine, type PartyBalance } from "@/lib/party-balance";
 import { partyName } from "@/lib/parties";
 import { SITE } from "@/lib/site";
-import { allCabinets } from "./cabinets";
+import { allCabinets, leadersOf } from "./cabinets";
 import { rows, sql } from "./db";
 import type { ApiList } from "./open-data";
 import { listCompositions } from "./outside";
@@ -61,7 +61,9 @@ export async function partyBalanceRows(): Promise<PartyBalanceRow[]> {
     // A council whose own list is not used has no Cabinet taken from it either.
     const cabinet = balance.source === "council" ? cabinets.find((x) => x.councilId === c.id) : undefined;
     const parties = cabinetParties((cabinet?.members ?? []).map((m) => ({ label: m.partyLabel, partyId: m.partyId })));
-    const leader = cabinet?.leaderKnown ? cabinet.members.find((m) => m.role === "leader") : undefined;
+    // One person or nobody: a post two people share has no single holder, and an elected mayor is given by party alone, as before.
+    const leaders = cabinet && !cabinet.electedMayor ? leadersOf(cabinet) : [];
+    const leader = leaders.length === 1 ? leaders[0] : undefined;
     out.push({
       council: c.id,
       councilName: c.name,

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { KindGuideLink } from "@/components/take-part";
+import { KindGuideLink, kindNote } from "@/components/take-part";
 import { Suspense } from "react";
 import { MeetingItem } from "@/components/meeting-item";
 import { WeekStrip } from "@/components/week-strip";
@@ -9,17 +9,16 @@ import { FilterGroup, Pagination } from "@/components/pagination";
 import { Arriving, BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { listMeetings, type MeetingWhen } from "@/data/council";
 import { PAGE_SIZE } from "@/data/db";
-import type { CommitteeKind } from "@/db/schema";
 import type { Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
 import { councilName, liveCouncil } from "@/lib/councils";
+import { runByCommittees, shownKinds } from "@/lib/main-committees";
 import { pageMetadata } from "@/lib/metadata";
 import { oneOf, pageParam, type SearchParams } from "@/lib/params";
 import { councilFrom } from "@/lib/route";
 
-const KINDS = ["council", "cabinet", "scrutiny", "planning", "regulatory", "other"] as const satisfies readonly CommitteeKind[];
 const WHEN = ["upcoming", "past"] as const satisfies readonly MeetingWhen[];
 const CANCELLED = ["hide"] as const;
 
@@ -30,8 +29,13 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
   const c = liveCouncil((await params).council);
   if (!c) notFound();
   const t = councilMessages[locale].meetings;
-  const name = councilName(locale, c);
-  return pageMetadata({ locale, path: `/${c.id}/meetings`, title: `${t.title}: ${name}`, description: t.lede.replace("{name}", name) });
+  return pageMetadata({ locale, path: `/${c.id}/meetings`, title: `${t.title}: ${councilName(locale, c)}`, description: meetingsLede(locale, c) });
+}
+
+/** Which of the council's meetings are explained: its Cabinet's, or its main committees' where it has none. */
+function meetingsLede(locale: Locale, c: Parameters<typeof councilName>[1] & { id: string }): string {
+  const t = councilMessages[locale].meetings;
+  return (runByCommittees(c.id) ? t.ledeCommittees : t.lede).replace("{name}", councilName(locale, c));
 }
 
 export default async function MeetingsPage({ params, searchParams }: PageProps<"/[lang]/[council]/meetings">) {
@@ -55,7 +59,7 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
 async function Header({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
   const t = councilMessages[locale].meetings;
-  return <PageHeader title={t.title} lede={t.lede.replace("{name}", councilName(locale, c))} />;
+  return <PageHeader title={t.title} lede={meetingsLede(locale, c)} />;
 }
 
 async function Week({ locale, params }: { locale: Locale; params: Params }) {
@@ -67,7 +71,8 @@ async function List({ locale, params, searchParams }: { locale: Locale; params: 
   const c = await councilFrom(params);
   const sp = await searchParams;
   const t = councilMessages[locale];
-  const kind = oneOf(sp, "kind", KINDS);
+  const kinds = shownKinds(c.id);
+  const kind = oneOf(sp, "kind", kinds);
   const when = oneOf(sp, "when", WHEN) ?? "past";
   const page = pageParam(sp);
   const cancelled = oneOf(sp, "cancelled", CANCELLED);
@@ -95,7 +100,7 @@ async function List({ locale, params, searchParams }: { locale: Locale; params: 
           param="kind"
           current={kind}
           params={{ when: when === "past" ? undefined : when, cancelled }}
-          options={[{ value: undefined, label: common[locale].words.all }, ...KINDS.map((k) => ({ value: k, label: t.kinds[k] }))]}
+          options={[{ value: undefined, label: common[locale].words.all }, ...kinds.map((k) => ({ value: k, label: t.kinds[k] }))]}
         />
         <FilterGroup
           label={t.meetings.filterCancelled}
@@ -111,7 +116,7 @@ async function List({ locale, params, searchParams }: { locale: Locale; params: 
         />
         {kind ? (
           <p className="measure-62 text-small text-ink-2">
-            {t.kindNotes[kind]} <KindGuideLink locale={locale} kind={kind} />
+            {kindNote(locale, c.id, kind)} <KindGuideLink locale={locale} kind={kind} />
           </p>
         ) : null}
       </div>

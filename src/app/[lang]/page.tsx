@@ -19,6 +19,7 @@ import { ukMessages } from "@/i18n/messages/uk";
 import { getLocale } from "@/i18n/server";
 import { committeeName } from "@/lib/committees";
 import { councilConfig, councilShort } from "@/lib/councils";
+import { shownKind } from "@/lib/main-committees";
 import { pageMetadata } from "@/lib/metadata";
 import { CURRENT_COUNCILS, KINDS, NATIONS, councilsIn, nationSlug } from "@/lib/register";
 import { areasAt, REORG_AREAS } from "@/lib/reorganisation";
@@ -47,7 +48,7 @@ function reorganising(locale: Locale): string {
  * The home page leads with what happened, drawn as well as written: a map of
  * who has the most seats beside the opening, the last fortnight's decisions
  * by topic, the party balance by nation, then the decisions themselves and
- * the week's full Council and Cabinet meetings.
+ * the week's main meetings: full Council, and the Cabinet or main committees.
  */
 export default async function HomePage() {
   const locale = await getLocale();
@@ -275,7 +276,7 @@ async function Week({ locale }: { locale: Locale }) {
               <DateTile locale={locale} date={m.date} />
               <div className="min-w-0">
                 <p className="flex items-start gap-2 text-small">
-                  <KindIcon kind={m.kind} />
+                  <KindIcon kind={shownKind(m.councilId, m.kind, m.committeeEn)} />
                   <span>
                     <Link href={href(locale, `/${m.councilId}/meetings/${m.meetingId}`)} className="font-semibold" lang={name.lang}>
                       {c ? councilShort(locale, c) : name.text}

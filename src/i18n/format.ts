@@ -147,10 +147,14 @@ export function formatList(locale: Locale, items: string[], opts: { places?: boo
   if (locale === "cy") {
     // Place names take the aspirate mutation after "a": "Rhondda Cynon Taf a Thorfaen".
     if (opts.places) return `${head} ${andPlace(last)}`;
-    const and = /^[aeiouwyâêîôûŵŷ]/i.test(last) ? "ac" : "a";
-    return `${head} ${and} ${last}`;
   }
-  return `${head} and ${last}`;
+  return `${head} ${andBefore(locale, last)} ${last}`;
+}
+
+/** The word before the last of a list written out by hand, such as links to people: "and", or "a" or "ac" in Welsh. */
+export function andBefore(locale: Locale, next: string): string {
+  if (locale !== "cy") return "and";
+  return /^[aeiouwyâêîôûŵŷ]/i.test(next) ? "ac" : "a";
 }
 
 /** ISO date of "today" in the UK. */

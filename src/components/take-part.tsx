@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { href, type Locale } from "@/i18n/config";
+import { councilMessages } from "@/i18n/messages/council";
 import { engageMessages } from "@/i18n/messages/engage";
 import { Rich } from "@/i18n/rich";
+import { runByCommittees, type ShownKind } from "@/lib/main-committees";
 
 /**
  * What someone can do about a meeting. Before the minutes are out the advice
@@ -92,11 +94,18 @@ export function OtherServices({ locale, postcode }: { locale: Locale; postcode?:
 const KIND_GUIDE: Record<string, string> = {
   council: "#term-full-council",
   cabinet: "#term-cabinet",
+  policy: "#who",
   scrutiny: "#term-scrutiny",
   planning: "#who",
   regulatory: "#who",
   other: "#who",
 };
+
+/** What a kind of committee does, in a sentence. Scrutiny's leaves the Cabinet out where the council has none. */
+export function kindNote(locale: Locale, councilId: string, kind: ShownKind): string {
+  const t = councilMessages[locale].kindNotes;
+  return kind === "scrutiny" && runByCommittees(councilId) ? t.scrutinyNoCabinet : t[kind];
+}
 
 /** A short link from a committee type to where the guide explains it. */
 export function KindGuideLink({ locale, kind }: { locale: Locale; kind: string }) {

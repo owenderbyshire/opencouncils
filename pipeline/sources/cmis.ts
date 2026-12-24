@@ -4,6 +4,7 @@
  * 2026. Every id is CMIS's own number: committee `id/<n>` in a details address,
  * meeting `Meeting/<n>`, councillor `ViewCMIS_Person/.../id/<n>`.
  */
+import { parse } from "node-html-parser";
 import { decodeEntities } from "../lib/text";
 
 const MONTHS: Record<string, string> = {
@@ -111,6 +112,51 @@ export function cmisPageLinks(html: string, pageUrl: string): string[] {
     if (url) out.add(url);
   }
   return [...out];
+}
+
+export interface CmisMember {
+  /** The councillor's own number. */
+  id: number;
+  /** As the council writes it: "Member", "Chair", "Portfolio Holder for Housing". */
+  role: string;
+}
+
+export interface CmisMembers {
+  members: CmisMember[];
+  /** The rest of the table, ten members to a page. */
+  more: Array<{ page: number; url: string }>;
+  /** Whether every page of it can be asked for by address. */
+  whole: boolean;
+}
+
+/**
+ * The councillors on a committee now, from the table of elected members on its page. Substitutes, officers and people who
+ * are not councillors have tables of their own there and are not read. Null when the page has no such table: then
+ * nothing can be said about who is on it. Each row gives the dates served, "20/05/2026 - current" or with the day it
+ * ends, and a row whose dates don't take in today is left out.
+ */
+export function parseCmisMembers(html: string, pageUrl: string, today: string): CmisMembers | null {
+  const table = parse(html).querySelectorAll("table").find((t) => /gridMembersElected_ctl\d+$/i.test(t.getAttribute("id") ?? ""));
+  if (!table) return null;
+  const members = new Map<number, CmisMember>();
+  for (const row of table.querySelectorAll("tr.rgRow, tr.rgAltRow")) {
+    const id = Number(row.querySelectorAll("a").map((a) => (a.getAttribute("href") ?? "").match(/ViewCMIS_Person\/.*?\/id\/(\d+)\//i)?.[1]).find(Boolean));
+    const role = plain(row.querySelector(".RoleColumn")?.innerHTML ?? "");
+    const served = plain(row.querySelector(".DatesColumn")?.innerHTML ?? "").match(/^(\d{2})\/(\d{2})\/(\d{4})\s*-\s*(?:(\d{2})\/(\d{2})\/(\d{4})|current)$/i);
+    if (!id || !role || !served) continue;
+    const [, d, m, y, d2, m2, y2] = served;
+    if (`${y}-${m}-${d}` <= today && (!y2 || `${y2}-${m2}-${d2}` >= today)) members.set(id, { id, role });
+  }
+  const more = new Map<number, string>();
+  let whole = true;
+  for (const a of table.querySelectorAll("a")) {
+    const href = a.getAttribute("href") ?? "";
+    const page = Number(href.match(/gridMembersElectedChangePage=(\d+)/i)?.[1]);
+    const url = page > 1 ? absolute(href, pageUrl) : null;
+    if (url) more.set(page, url);
+    else if (!page && !/current/i.test(a.getAttribute("class") ?? "") && /^(?:\d+|\.\.\.)$/.test(plain(a.innerHTML))) whole = false;
+  }
+  return { members: [...members.values()], more: [...more].map(([page, url]) => ({ page, url })), whole };
 }
 
 export interface CmisPerson {
