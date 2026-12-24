@@ -37,6 +37,7 @@ import { KNOWN_QUIET } from "../../data/curated/known-quiet";
 import { MEASURES } from "../../data/curated/performance";
 import { cabinetOf } from "../../src/lib/main-committees";
 import { summaryMismatches, type MeetingSummaryContent } from "../../src/lib/summary";
+import { slugify } from "../lib/text";
 import { measureProblems, runsOn } from "../lib/checks";
 import { PartialFailure, type Job } from "../lib/job";
 import type { PerformanceData } from "./performance";
@@ -105,6 +106,18 @@ export const checksJob: Job = {
     for (const { council, name } of names) if (runsOn(name)) long.set(council, (long.get(council) ?? 0) + 1);
     ctx.count("namesChecked", names.length);
     for (const [council, n] of [...long].sort()) problems.push(`${council}: ${n} wards or councillors have a name that runs on into an address or a label`);
+
+    // A ward's web address is made from its name, and a councillor's ward is one of the council's: anything else could
+    // still hold what a name once picked up.
+    const places = await ctx.db.execute<{ council: string; slug: string; name: string | null }>(sql`
+      select council_id as council, slug, name_en as name from wards
+      union all
+      select p.council_id, p.ward_slug, null from councillors p
+      where p.ward_slug is not null and not exists (select 1 from wards w where w.council_id = p.council_id and w.slug = p.ward_slug)`);
+    const astray = new Map<string, number>();
+    for (const { council, slug, name } of places) if (name === null || slug !== slugify(name)) astray.set(council, (astray.get(council) ?? 0) + 1);
+    ctx.count("wardAddressesChecked", places.length);
+    for (const [council, n] of [...astray].sort()) problems.push(`${council}: ${n} wards or councillors have a ward's address that isn't made from the name of a ward held`);
 
     const listed = Object.keys(COMMITTEE_COUNCILS);
     const cabinets = [
