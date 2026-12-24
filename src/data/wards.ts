@@ -4,19 +4,22 @@ import { REGISTER } from "../../data/curated/councils";
 import type { CouncilWardResults } from "../../pipeline/jobs/ward-results";
 import type { WardByElectionsState } from "../../pipeline/sources/dc-results";
 import type { WardProfilesState } from "../../pipeline/jobs/ward-profiles";
+import type { NewerWardsState } from "../../pipeline/jobs/ward-profiles-newer";
 import { byElectionRows, byElectionsByWard, type WardByElection } from "@/lib/ward-by-elections";
+import { checkedTurnout, usualVoters } from "@/lib/turnout";
+import { censusOf } from "@/lib/ward-census";
 import type { ApiList } from "./open-data";
 import { one, rows, sql } from "./db";
 
 /**
  * Every ward voting on the next election day: its last result (Democracy
- * Club, CC BY), its boundaries and, where the ward is unchanged since 2022,
- * its census figures (ONS and National Records of Scotland, Open Government
- * Licence). Read from what the
- * ward-results and ward-profiles jobs keep. Area figures only.
+ * Club, CC BY), its boundaries and its census figures (ONS and National
+ * Records of Scotland, Open Government Licence). Read from what the
+ * ward-results, ward-profiles and ward-profiles-newer jobs keep. Area
+ * figures only.
  */
 export const WARDS_LICENCE =
-  "Results: Democracy Club, CC BY 4.0 (credit Democracy Club and link each council's result). Votes in Scotland (votesFrom \"indylive\"): Gerry Mulvenna for IndyLive, CC BY-SA 4.0. Census figures: Office for National Statistics and, for Scotland, National Records of Scotland, Open Government Licence v3.0. Boundaries: Democracy Club's Every Election.";
+  "Results: Democracy Club, CC BY 4.0 (credit Democracy Club and link each council's result). Votes in Scotland (votesFrom \"indylive\"): Gerry Mulvenna for IndyLive, CC BY-SA 4.0. Census figures: Office for National Statistics and, for Scotland, National Records of Scotland, Open Government Licence v3.0. Where censusBestFit is true they are added up from the census's output areas, because the ward's map is newer than the census's ward tables. Boundaries: Democracy Club's Every Election.";
 
 export interface WardRow {
   council: string;
@@ -33,6 +36,7 @@ export interface WardRow {
   boundariesChanged: boolean;
   /** False while the ballots for election day are not listed yet: until then these are the wards on the council's map. */
   ballotListed: boolean;
+  /** Null where the source gives none, or gives one that the votes show to be wrong (src/lib/turnout.ts). */
   turnout: number | null;
   electorate: number | null;
   /** Parties of the candidates elected, most votes first. */
@@ -48,8 +52,10 @@ export interface WardRow {
   resultSource: string | null;
   /** By-elections in the ward since that result, newest first. In Scotland and Northern Ireland the votes are first preferences, and are often not published there. */
   byElections: WardByElection[];
-  /** Census shares in per cent: 2021 in England and Wales, 2022 in Scotland. Empty where the ward is new since then or in Northern Ireland. */
+  /** Census shares in per cent: 2021 in England and Wales, 2022 in Scotland. Empty in Northern Ireland, and where the ward's map has no official codes yet. */
   census: Record<string, number>;
+  /** True where the ward's map is newer than the census's ward tables, so its shares are added up from the census's smallest areas (the statistics office's "best fit"). */
+  censusBestFit: boolean;
 }
 
 async function councilState(): Promise<{ id: string; value: CouncilWardResults }[]> {
@@ -61,12 +67,13 @@ export async function wardRows(council: string | null): Promise<WardRow[]> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("reference");
-  const [states, byElectionState, profiles] = await Promise.all([
+  const [states, byElectionState, profiles, newerProfiles] = await Promise.all([
     councilState(),
     one<{ value: WardByElectionsState }>(sql`select value from pipeline_state where key = 'ward-by-elections'`).catch(() => null),
     one<{ value: WardProfilesState }>(sql`select value from pipeline_state where key = 'ward-profiles'`).catch(() => null),
+    one<{ value: NewerWardsState }>(sql`select value from pipeline_state where key = 'ward-profiles-newer'`).catch(() => null),
   ]);
-  const census = profiles?.value?.wards ?? {};
+  const census = (gss: string | null) => censusOf(gss, profiles?.value?.wards ?? {}, newerProfiles?.value?.wards ?? {});
   const names = new Map(REGISTER.map((c) => [c.id, c.name]));
   const stv = new Set(REGISTER.filter((c) => c.nation === "Scotland" || c.nation === "Northern Ireland").map((c) => c.id));
   const since = byElectionsByWard(byElectionState?.value ?? null);
@@ -75,6 +82,7 @@ export async function wardRows(council: string | null): Promise<WardRow[]> {
     if (council && id !== council) continue;
     const voting = stv.has(id) ? "stv" : "most-votes";
     const start = value.boundaries?.start ?? null;
+    const usual = usualVoters(value.wards);
     for (const w of value.wards) {
       const gss = value.codes?.[w.ward] ?? null;
       out.push({
@@ -88,8 +96,7 @@ export async function wardRows(council: string | null): Promise<WardRow[]> {
         uncontested: !!w.uncontested,
         boundariesChanged: !!start && start > w.date,
         ballotListed: value.ballotsListed ?? true,
-        turnout: w.turnout,
-        electorate: w.electorate,
+        ...checkedTurnout(w, usual),
         elected: w.candidates.filter((c) => c.elected).map((c) => c.party),
         candidates: w.candidates.map(({ name, party, partyId, votes, elected }) => ({ name, party, partyId, votes, elected })),
         voting,
@@ -97,12 +104,12 @@ export async function wardRows(council: string | null): Promise<WardRow[]> {
         decidingStage: w.decidingStage ?? null,
         resultSource: w.source,
         byElections: byElectionRows(since.get(`${id}/${w.ward}`), w.date, start),
-        census: (gss && census[gss]?.figures) || {},
+        ...census(gss),
       });
     }
     for (const ward of value.newWards) {
       const gss = value.codes?.[ward] ?? null;
-      out.push({ council: id, councilName: names.get(id) ?? null, ward, name: value.newNames?.[ward] ?? ward, gss, seats: 0, lastVoted: null, uncontested: false, boundariesChanged: true, ballotListed: value.ballotsListed ?? true, turnout: null, electorate: null, elected: [], candidates: [], voting, votesFrom: null, decidingStage: null, resultSource: null, byElections: byElectionRows(since.get(`${id}/${ward}`), null, start), census: (gss && census[gss]?.figures) || {} });
+      out.push({ council: id, councilName: names.get(id) ?? null, ward, name: value.newNames?.[ward] ?? ward, gss, seats: 0, lastVoted: null, uncontested: false, boundariesChanged: true, ballotListed: value.ballotsListed ?? true, turnout: null, electorate: null, elected: [], candidates: [], voting, votesFrom: null, decidingStage: null, resultSource: null, byElections: byElectionRows(since.get(`${id}/${ward}`), null, start), ...census(gss) });
     }
   }
   return out;

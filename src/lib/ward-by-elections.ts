@@ -1,4 +1,5 @@
 import type { WardByElectionsState, WardResult } from "../../pipeline/sources/dc-results";
+import { checkedTurnout } from "./turnout";
 
 export interface WardByElection {
   date: string;
@@ -38,7 +39,7 @@ export function byElectionRows(held: WardResult[] | undefined, lastVoted: string
     .map((w) => ({
       date: w.date,
       seats: w.seats,
-      turnout: w.turnout,
+      turnout: checkedTurnout(w).turnout,
       boundariesChanged: !!start && start > w.date,
       elected: w.candidates.filter((c) => c.elected).map((c) => c.party),
       candidates: w.candidates.map(({ name, party, partyId, votes, elected }) => ({ name, party, partyId, votes, elected })),
