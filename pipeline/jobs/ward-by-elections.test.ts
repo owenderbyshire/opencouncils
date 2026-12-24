@@ -1,14 +1,9 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { byElectionRows, byElectionsByWard } from "../../src/lib/ward-by-elections";
-import * as http from "../lib/http";
-import type { JobContext } from "../lib/job";
-import { byElectionParts, notTheExport, parseByElectionsCsv, parseResultsCsv, PAUSED, readExport, refusedBy, withRefusal, type WardResult } from "../sources/dc-results";
+import { byElectionParts, notTheExport, parseByElectionsCsv, parseResultsCsv, refusedBy, withRefusal, type WardResult } from "../sources/dc-results";
 import { laterBallots } from "../sources/every-election";
-import { daysToRead, reasonToWait, unread, wardByElectionsJob } from "./ward-by-elections";
-import { wardResultsJob } from "./ward-results";
-
-vi.mock("../lib/http", () => ({ fetchText: vi.fn(), fetchJson: vi.fn() }));
+import { daysToRead, reasonToWait, unread } from "./ward-by-elections";
 
 const sample = readFileSync(new URL("../fixtures/dc-results/by-elections-2026-12-10-sample.csv", import.meta.url), "utf8");
 
@@ -117,21 +112,5 @@ describe("reasonToWait", () => {
   });
   it("never asks again by itself after a refusal", () => {
     expect(reasonToWait({ readAt: "2026-01-01T00:00:00Z", left: 217, refusedAt: readAt }, now)).toMatch(/refused us/);
-  });
-});
-
-describe("while reading Democracy Club is paused", () => {
-  it.runIf(PAUSED)("asks its site for nothing and changes nothing held, however a job is started", async () => {
-    const said: string[] = [];
-    const never = () => Promise.reject(new Error("the state was read or stored"));
-    for (const args of [{}, { force: true }, { force: true, all: true }]) {
-      const ctx = { args, log: (m: string) => said.push(m), warn: (m: string) => said.push(m), getState: never, setState: never } as unknown as JobContext;
-      await wardByElectionsJob.run(ctx);
-      await wardResultsJob.run(ctx);
-    }
-    expect(said).toEqual(Array(6).fill(`${PAUSED}; keeping what is held`));
-    expect(await readExport("2026-12-10")).toEqual({ ok: false, error: PAUSED, refused: false });
-    expect(http.fetchText).not.toHaveBeenCalled();
-    expect(http.fetchJson).not.toHaveBeenCalled();
   });
 });

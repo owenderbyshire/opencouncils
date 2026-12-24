@@ -23,13 +23,6 @@ import { csvRecords, type CsvRecord } from "./statswales";
 
 export const DC_CANDIDATES = "https://candidates.democracyclub.org.uk";
 
-/**
- * Why nothing is read from Democracy Club's results for now, or null when they may be read. Its robots file closes this
- * site to automated readers, though its page on reuse invites people to download the data. So everything held stays, and
- * nothing more is read, --force or not, until Democracy Club says we may (24 December 2026). Ask Owen before changing it.
- */
-export const PAUSED: string | null = "not reading Democracy Club's results until it says we may, because its robots file closes the site to automated readers";
-
 /** The election days read, newest last: every ordinary council election day since 2022 (18 May 2023 is Northern Ireland's). */
 export const RESULT_DAYS = ["2022-05-05", "2023-05-04", "2023-05-18", "2024-05-02", "2025-05-01", "2026-05-07"] as const;
 
@@ -48,7 +41,6 @@ export function notTheExport(text: string): NotRead | null {
 
 /** One election day's results, asked for once. */
 export async function readExport(date: string): Promise<{ ok: true; text: string } | NotRead> {
-  if (PAUSED) return { ok: false, error: PAUSED, refused: false };
   const r = await fetchText(exportUrl(date), { fresh: true, retries: 0 });
   if (!r.ok) return { ok: false, error: r.error, refused: refusedBy(r.status) };
   return notTheExport(r.text) ?? { ok: true, text: r.text };
