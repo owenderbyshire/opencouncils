@@ -45,7 +45,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   fake.asked.length = 0;
   fake.saved.clear();
-  state = { "planit-uk": { day: "2026-12-23", used: 44, areas: { "glasgow-city": "Glasgow", fife: "Fife" }, done: {}, read: {} } satisfies PlanitState };
+  state = { "planit-uk": { day: "2026-12-23", used: 44, areas: { "glasgow-city": "Glasgow", fife: "Fife" }, read: {} } satisfies PlanitState };
 });
 afterEach(() => void vi.useRealTimers());
 
@@ -65,17 +65,26 @@ describe("an evening with PlanIt", () => {
 
   it("asks 90 times a day at most, however often it is started, and carries on the next day", async () => {
     fake.reply = council(1);
-    const scotland = REGISTER.filter((c) => c.nation === "Scotland" && c.current).map((c) => [c.id, c.name]);
-    state["planit-uk"] = { ...planit(), areas: Object.fromEntries(scotland) };
+    const councils = REGISTER.filter((c) => c.current && (c.nation === "Scotland" || c.nation === "Northern Ireland")).map((c) => [c.id, c.name]);
+    state["planit-uk"] = { ...planit(), areas: Object.fromEntries(councils) };
     await evening("2026-12-24T18:01:00Z");
     await evening("2026-12-24T20:30:00Z");
     expect(fake.asked).toHaveLength(90);
     expect(planit()).toMatchObject({ day: "2026-12-24", used: 90 });
     await evening("2026-12-25T18:01:00Z");
-    // Four questions a council, each asked once.
-    expect(fake.asked).toHaveLength(scotland.length * 4);
-    expect(new Set(fake.asked.map((a) => `${a.q}`.replace(/end_date=[^&]*/, ""))).size).toBe(scotland.length * 4);
-    expect(Object.keys(planit().read)).toHaveLength(scotland.length);
+    expect(fake.asked.length).toBeGreaterThan(90);
+    // No question is asked twice, and every council is read.
+    expect(new Set(fake.asked.map((a) => `${a.q}`.replace(/end_date=[^&]*/, ""))).size).toBe(fake.asked.length);
+    expect(Object.keys(planit().read)).toHaveLength(councils.length);
+  });
+
+  it("asks for a small council's applications all at once, and a large one's two months at a time", async () => {
+    fake.reply = council(1);
+    state["planit-uk"] = { ...planit(), areas: { fife: "Fife", clackmannanshire: "Clackmannanshire" } };
+    await evening("2026-12-24T18:01:00Z");
+    const days = (area: string) => fake.asked.filter((a) => a.q.get("auth") === area).map((a) => [a.q.get("start_date"), a.q.get("end_date")]);
+    expect(days("Clackmannanshire")).toEqual([["2026-06-15", "2026-12-24"]]);
+    expect(days("Fife")).toEqual([["2026-06-15", "2026-07-31"], ["2026-08-01", "2026-09-30"], ["2026-10-01", "2026-11-30"], ["2026-12-01", "2026-12-24"]]);
   });
 
   it("asks nothing more that day once told to stop, then picks up where it left off", async () => {
@@ -88,7 +97,7 @@ describe("an evening with PlanIt", () => {
     expect(planit().failed).toEqual({});
     await evening("2026-12-25T18:01:00Z");
     // The two stretches read before the stop aren't asked for again.
-    expect(fake.asked.filter((a) => a.q.get("auth") === "Glasgow" && a.q.get("start_date") === "2026-06-15")).toHaveLength(1);
+    expect(fake.asked.slice(3).filter((a) => a.q.get("auth") === "Glasgow").map((a) => a.q.get("start_date"))).toEqual(["2026-10-01", "2026-12-01"]);
     expect(Object.keys(planit().read).sort()).toEqual(["fife", "glasgow-city"]);
   });
 

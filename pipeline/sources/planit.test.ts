@@ -38,6 +38,8 @@ describe("reading the rest of the UK", () => {
   it("splits the days into stretches that leave none out", () => {
     expect(stretches("2026-06-15", "2026-12-23")).toEqual([["2026-06-15", "2026-07-31"], ["2026-08-01", "2026-09-30"], ["2026-10-01", "2026-11-30"], ["2026-12-01", "2026-12-23"]]);
     expect(stretches("2026-12-31", "2027-02-03")).toEqual([["2026-12-31", "2027-01-31"], ["2027-02-01", "2027-02-03"]]);
+    expect(stretches("2026-06-15", "2027-06-10", 12)).toEqual([["2026-06-15", "2027-05-31"], ["2027-06-01", "2027-06-10"]]);
+    expect(stretches("2026-12-25", "2026-12-24")).toEqual([]);
   });
   it("plans an evening: updates for the guide's councils, then new ones, then another look at the unfit", () => {
     const state = {
