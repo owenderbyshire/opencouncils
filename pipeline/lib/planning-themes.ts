@@ -29,6 +29,9 @@ const RULES: Array<[PlanningTheme, RegExp]> = [
   ["loft", /\bloft\b|\battic\b|dormer|hip[- ]to[- ]gable|(?<!\b(flat|pitched|sloping|hipped)[- ])roof (extension|enlargement)/i],
   // Nor is a bigger shop, school or hotel.
   ["other", /^(?=.*\b(hotel|warehouse|factory|industrial|school|classrooms?|church|chapel|supermarket|restaurant|public house|care home|nursing home|surgery|hospital|village hall|community (centre|hall)|car park|clubhouse|retail|commercial|salon|mot)\b)(?!.*\b(dwelling\w*|(?<!public |guest )house|bungalow|cottage|annexe?|domestic|flats?(?![- ]roof))\b)(?=.*\b(extension|extend|garages?|shed|outbuildings?)\b)/i],
+  ["other", /\bexten(?:sion|d|ding)\b(?: (?!(?:house|dwelling\w*|bungalow|cottage|lodge|farmhouse|near|at|adjacent|beside|opposite|by)\b)\w+){0,6} (?:quarry|sub-?station|cemetery)\b|\b(?:quarry|sub-?station|cemetery) extension\b/i],
+  // Nor is a longer cattle shed. A barn may be someone's home by now, so the word alone doesn't tell.
+  ["farm", /^(?=.*\bexten(?:sions?|d|ding)\b)(?=.*\b(?:agricultur\w*|forestry|livestock|cattle|slurry|poultry|stables?)\b)(?!.*\b(?:dwelling\w*|house|farmhouse|bungalow|cottage|lodge|annexe?|domestic|flats?|homes?|porch|conservatory|orangery|kitchen|(?:bed|living|sun|garden|utility) ?rooms?|residential|conver\w+|garage|gym)\b)/i],
   ["extension", /\bextension|\bextend(ing)?\b|conservatory|orangery|\bporch\b|infill to (side|rear)/i],
   ["new-homes", new RegExp(String.raw`\b(?:erect(?:ion|ing)?|(?:re)?construct(?:ion|ing)?|(?:re)?development|provision|(?:re)?build(?:ing of)?|creat(?:e|ion|ing)|form(?:ation)?|retention)\b${BETWEEN}\b(?<!\b(?:to|at|adjoining|serving) )${HOME}|^\W*${SOME}+${HOME}|\b(?:application|permission|principle)\b.{0,80}?\bfor ${SOME}+${HOME}|residential development|\bself[- ]build|replacement dwelling`, "i")],
   ["farm", /^(?!.*\b(conver(t|sion)|solar|photovoltaic)\b).*(agricultur|livestock|cattle|\bhay\b|slurry|silage|forestry|polytunnel|\bfarm (building|shed|track|store)|\bbarn\b|\bstables?\b)/i],
@@ -40,12 +43,19 @@ const RULES: Array<[PlanningTheme, RegExp]> = [
   ["listed", /listed building/i],
 ];
 
+/** The letters a reference ends with, which say what kind of application it is: "26/00123/CLP" gives "CLP", "LDP/123/26" "LDP". */
+export const applicationCode = (reference: string): string => /[A-Za-z]{2,}(?=[^A-Za-z]*$)/.exec(reference)?.[0] ?? "";
+/** Asking the council to certify that something is lawful, so needs no permission. Many descriptions name only the building work. */
+const CERTIFICATE = /^(?:CL(?:[DEPU]|D[EP]|[EP]U|[EP]?UD|W[EP]|OPUD)?|CPL|LAW|LDC[EP]?|LD[EP]U?|L[UW][EP]|PLU)$/i;
+
 export function planningTheme(description: string | null, reference = "", type: string | null = null): PlanningTheme {
   if (type === "Trees" || /\/TPO$|\/TCA$/i.test(reference)) return "trees";
   if (type === "Heritage") return "listed";
   if (type === "Advertising") return "adverts";
   if (type === "Conditions") return "conditions";
   if (type === "Amendment") return "amendment";
+  if (type === "Telecoms") return "phone-mast";
+  if (CERTIFICATE.test(applicationCode(reference))) return "certificate";
   const d = (description ?? "").replace(/\s+/g, " ");
   return RULES.find(([, r]) => r.test(d))?.[0] ?? "other";
 }
