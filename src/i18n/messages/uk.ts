@@ -8,14 +8,15 @@ import { defineMessages } from "../server";
 const en = {
   home: {
     title: "Every council in the UK, in plain words",
-    lede: "What {n} councils across England, Scotland, Wales and Northern Ireland are deciding, who runs them and who represents you.",
+    lede: "What councils across England, Scotland, Wales and Northern Ireland are deciding, who runs them and who represents you.",
     postcodeLabel: "Or find your councils and councillors",
     byNation: "Councils by nation",
     browse: "See every council",
     figures: {
       councils: "councils with records",
       meetings: "meetings",
-      decisions: "decisions explained",
+      /** Word for word from the minutes. Only some have been explained. */
+      decisions: "decisions recorded",
       councillors: "councillors",
     },
     recentTitle: "Recent decisions",
@@ -48,17 +49,37 @@ const en = {
     all: "All",
     countOne: "1 council",
     count: "{n} councils",
-    // What the last column says, for the councils listed: {live} of them have full pages.
-    recordsAll: "Each has its meetings, decisions and councillors here, read from the council's own site.",
-    recordsSome: "{live} have their meetings, decisions and councillors here, read from each council's own site. The rest have a page of basic facts.",
-    recordsNone: "Each has a page of basic facts. We hold no meetings or decisions for them yet.",
+    // What the last column says, counted for the councils listed (src/lib/records-held.ts).
+    held: {
+      decisions: {
+        allOne: "Its meetings, decisions and councillors are here, read from its own site.",
+        allMany: "Each has its meetings, decisions and councillors here, read from the council's own site.",
+        someOne: "One has its meetings, decisions and councillors here, read from its own site.",
+        someMany: "{meetings} have their meetings, decisions and councillors here, read from each council's own site.",
+      },
+      /** Where some of them, or all, have minutes we can't read. */
+      meetings: {
+        allOne: "Its meetings and councillors are here, read from its own site.",
+        allMany: "Each has its meetings and councillors here, read from the council's own site.",
+        someOne: "One has its meetings and councillors here, read from its own site.",
+        someMany: "{meetings} have their meetings and councillors here, read from each council's own site.",
+      },
+      decidedAt: "We can read what was decided at {decisions} of them.",
+      decidedAtOne: "We can read what was decided at one of them.",
+      decidedNone: "We can't read what was decided yet.",
+      restOne: "The other has a page of basic facts.",
+      restMany: "The other {rest} have a page of basic facts.",
+      none: {
+        one: "It has a page of basic facts. We hold no meetings or decisions for it yet.",
+        many: "Each has a page of basic facts. We hold no meetings or decisions for them yet.",
+      },
+    },
     colCouncil: "Council",
     colType: "Type",
     colNation: "Nation",
     colPopulation: "Population",
     colRecords: "Records",
-    full: "Meetings and decisions",
-    registerOnly: "Basic facts",
+    records: { decisions: "Meetings and decisions", meetings: "Meetings", none: "Basic facts" },
     ending: "Ends {date}",
     source: "Source: [mySociety's UK local authority register](source), built from official ONS, OS and government registers. Population figures are 2020 estimates.",
   },
