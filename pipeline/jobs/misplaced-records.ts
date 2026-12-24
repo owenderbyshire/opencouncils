@@ -6,7 +6,8 @@
  * Only copies go: a meeting, committee, councillor or ward leaves only if the council it belongs to holds the same one
  * under the same number. A council's own records, and anything the other council does not hold, stay. So does anyone who
  * attended a meeting that stays, so its attendance stays whole. That is why Worthing is not here: it lists 23 of Adur's
- * councillors as former ones of its own, but they sit on the two councils' joint committees.
+ * councillors as former ones of its own, but they sit on the two councils' joint committees. A record that stays and
+ * links to one that goes (a planned decision to its meeting, say) loses the link, so no page leads nowhere.
  *
  *   pnpm pipeline misplaced-records                               # counts what would go; reads only
  *   pnpm pipeline misplaced-records --council rushmoor --remove   # takes the copies out of the councils named
@@ -117,19 +118,29 @@ async function heldFor(tx: Tx, council: string): Promise<Held> {
 /** The tables whose rows belong to a meeting. */
 const BY_MEETING = ["search_items", "issue_items", "council_papers", "summaries", "declarations", "decisions", "documents", "agenda_items", "attendance"];
 
+const among = (ids: number[]) => sql`any(string_to_array(${ids.join(",")}, ',')::int[])`;
+
 /** Every table a copy has rows in, with the rows that go, in the order they go. */
 function rowsOf(c: Copies): Array<[table: string, where: SQL]> {
-  const list = (ids: number[]) => sql`any(string_to_array(${ids.join(",")}, ',')::int[])`;
-  const ofMeeting = sql`meeting_id = ${list(c.meetings)}`;
-  const ofPerson = sql`councillor_id = ${list(c.councillors)}`;
+  const ofMeeting = sql`meeting_id = ${among(c.meetings)}`;
+  const ofPerson = sql`councillor_id = ${among(c.councillors)}`;
   return [
     ...BY_MEETING.map((t): [string, SQL] => [t, ofMeeting]),
-    ["meetings", sql`id = ${list(c.meetings)}`],
-    ["committee_members", sql`(committee_id = ${list(c.committees)} or ${ofPerson})`],
+    ["meetings", sql`id = ${among(c.meetings)}`],
+    ["committee_members", sql`(committee_id = ${among(c.committees)} or ${ofPerson})`],
     ["executive_posts", ofPerson],
-    ["committees", sql`id = ${list(c.committees)}`],
-    ["councillors", sql`id = ${list(c.councillors)}`],
+    ["committees", sql`id = ${among(c.committees)}`],
+    ["councillors", sql`id = ${among(c.councillors)}`],
     ["wards", sql`slug = any(string_to_array(${c.wards.join(",")}, ','))`],
+  ];
+}
+
+/** Rows that stay but link to a meeting or a councillor that goes, and what empties the link. */
+function linksOf(c: Copies): Array<[table: string, where: SQL, empty: SQL]> {
+  return [
+    ["planned_decisions", sql`taken_meeting_id = ${among(c.meetings)}`, sql`taken_meeting_id = null, taken_item_id = null`],
+    ["planning_applications", sql`meeting_id = ${among(c.meetings)}`, sql`council_id = null, meeting_id = null, agenda_item_id = null`],
+    ["declarations", sql`councillor_id = ${among(c.councillors)} and not meeting_id = ${among(c.meetings)}`, sql`councillor_id = null`],
   ];
 }
 
@@ -167,10 +178,23 @@ export const misplacedRecordsJob: Job = {
             if (remove) await tx.execute(sql`delete from ${rows}`);
             ctx.count(table, counts[table]);
           }
+          const links: Record<string, number> = {};
+          for (const [table, where, empty] of linksOf(copies)) {
+            const linked = sql`council_id = ${council} and ${where}`;
+            links[table] = Number((await tx.execute<{ n: number }>(sql`select count(*)::int as n from ${sql.identifier(table)} where ${linked}`))[0].n);
+            if (remove) await tx.execute(sql`update ${sql.identifier(table)} set ${empty} where ${linked}`);
+            ctx.count("linksEmptied", links[table]);
+          }
+          const [planned] = await tx.execute<{ held: number; same: number }>(sql`
+            select count(*)::int as held, count(o.issue_id)::int as same
+            from planned_decisions p left join planned_decisions o on o.council_id = ${from} and o.issue_id = p.issue_id and o.title = p.title
+            where p.council_id = ${council}`);
           const own = { committees: mine.committees.length - counts.committees, meetings: mine.meetings.length - counts.meetings, councillors: mine.councillors.length - counts.councillors, wards: mine.wards.length - counts.wards };
           const notes = [
             `${council}: ${remove ? "took out" : "would take out"} copies of ${from}'s records: ${JSON.stringify(counts)}`,
             `its own that stay: ${JSON.stringify(own)}`,
+            `links to them ${remove ? "emptied" : "that would be emptied"} in records that stay: ${JSON.stringify(links)}`,
+            `planned decisions held: ${planned.held}, ${planned.same} of them also held for ${from}`,
           ];
           for (const [table, ids] of Object.entries(fewer)) notes.push(`${from} itself holds fewer ${table} for ${ids.length} of these meetings: ${ids.slice(0, 20).join(", ")}`);
           if (both) notes.push(`${both} of ${from}'s councillors still show as serving here, so its own list has not been read yet`);
