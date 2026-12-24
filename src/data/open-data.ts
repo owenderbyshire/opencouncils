@@ -8,6 +8,7 @@ import { CALENDAR_DAYS, changedMoment, cursorOf, cutPage, parseCursor } from "@/
 import { meetingUrl } from "@/lib/official-urls";
 import { isCalendarDate } from "@/lib/params";
 import type { TopicBriefContent } from "@/lib/topic-brief";
+import { readableContent } from "@/lib/readable-digits";
 import { SITE } from "@/lib/site";
 import { roleRows } from "./cabinets";
 import { forwardPlanCoverage, FRESH_DAYS, RECENT_DAYS } from "./forward-plans";
@@ -285,7 +286,7 @@ export async function apiPlannedDecisions(council: string | null, topic: string 
   const where = sql`exists (select 1 from source_reads r where r.council_id = p.council_id and r.source = 'forward-plan'
       and (r.read_at at time zone 'Europe/London')::date >= ${today}::date - ${FRESH_DAYS}::int)
     and (p.listed or p.last_seen >= now() - make_interval(days => ${RECENT_DAYS}::int))
-    and (coalesce(p.executive_due, p.due) is null or coalesce(p.executive_due, p.due) >= ${dateOr(from, "2000-01-01")}::date)
+    and coalesce(p.executive_due, p.due, (to_jsonb(p)->>'not_after')::date, 'infinity') >= ${dateOr(from, "2000-01-01")}::date
     ${council ? sql`and p.council_id = ${council}` : sql``}
     ${topic ? sql`and ${topic} = any(p.topics)` : sql``}
     ${executiveOnly ? sql`and p.executive` : sql``}`;
@@ -293,7 +294,7 @@ export async function apiPlannedDecisions(council: string | null, topic: string 
     const [list, n] = await Promise.all([
       rows<Row>(sql`
         select p.council_id as council, p.issue_id as "issueId", p.title, p.purpose, p.makers as "decisionMakers", p.executive as "cabinet",
-          p.due::text as due, p.due_month_only as "dueMonthOnly", p.executive_due::text as "cabinetDue", p.is_key as "keyDecision",
+          p.due::text as due, p.due_month_only as "dueMonthOnly", to_jsonb(p)->>'not_before' as "notBefore", to_jsonb(p)->>'not_after' as "notAfter", p.executive_due::text as "cabinetDue", p.is_key as "keyDecision",
           p.status, p.lead_member as "leadMember", p.lead_director as "leadDirector", p.restriction, p.notice_published::text as "noticePublished",
           p.topics, p.listed, (p.first_seen at time zone 'Europe/London')::date::text as "firstSeen", (p.last_seen at time zone 'Europe/London')::date::text as "lastSeen",
           p.url as "councilUrl", p.taken_meeting_id as "meetingId", p.taken_item_id as "agendaItemId"
@@ -344,13 +345,16 @@ export interface ApiBrief {
 }
 
 type BriefLike = { sources?: { kind: string; councilId?: string | null; meetingId?: number | null; url?: string | null }[] };
-const withLinks = (c: BriefLike, councilId?: string): unknown => ({
-  ...c,
-  sources: (c.sources ?? []).map((s) => {
-    const cid = councilId ?? s.councilId;
-    return { ...s, page: s.meetingId && cid ? `${SITE.url}/${cid}/meetings/${s.meetingId}` : null };
-  }),
-});
+const withLinks = (stored: BriefLike, councilId?: string): unknown => {
+  const c = readableContent(stored);
+  return {
+    ...c,
+    sources: (c.sources ?? []).map((s) => {
+      const cid = councilId ?? s.councilId;
+      return { ...s, page: s.meetingId && cid ? `${SITE.url}/${cid}/meetings/${s.meetingId}` : null };
+    }),
+  };
+};
 // Both languages are served where every point has Welsh text.
 const langs = (c: Record<string, unknown>): ("en" | "cy")[] => {
   const pts = Object.values(c).flatMap((v) => (Array.isArray(v) ? v : v && typeof v === "object" && "en" in v ? [v] : []));

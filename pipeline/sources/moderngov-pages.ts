@@ -75,10 +75,22 @@ export function parseExecPost(html: string): ExecPost | null {
 
 const FORTHCOMING = "RP=0&DM=0&HD=0&DS=1&Next=true&H=0&META=mgforthcomingdecisions";
 
-/** The council's list of forthcoming decisions, one block each ("Details"), as its own menu links to it. */
-export const forthcomingUrl = (base: string) => `${base}/mgDelegatedDecisions.aspx?${FORTHCOMING}&K=0&V=1&bcr=1`;
+/** A first and last day, as YYYY-MM-DD. */
+export interface Period {
+  from: string;
+  to: string;
+}
+/** The period as the list's own search form writes it: "24/12/2025-26/06/2028". */
+const inPeriod = (p?: Period) => (p ? `&DR=${encodeURIComponent([p.from, p.to].map((d) => d.split("-").reverse().join("/")).join("-"))}` : "");
+
+/**
+ * The council's list of forthcoming decisions, one block each ("Details"), as its own menu links to it. With no period
+ * asked for, a site lists only the matters whose entry changed in the last two or three weeks, however far off the
+ * decision is (measured on 24 December 2026).
+ */
+export const forthcomingUrl = (base: string, period?: Period) => `${base}/mgDelegatedDecisions.aspx?${FORTHCOMING}&K=0&V=1&bcr=1${inPeriod(period)}`;
 /** The same list with the council's own "key decisions only" filter, as a table. */
-export const forthcomingKeyUrl = (base: string) => `${base}/mgDelegatedDecisions.aspx?${FORTHCOMING}&K=1&V=0&bcr=1`;
+export const forthcomingKeyUrl = (base: string, period?: Period) => `${base}/mgDelegatedDecisions.aspx?${FORTHCOMING}&K=1&V=0&bcr=1${inPeriod(period)}`;
 export const issueUrl = (base: string, issueId: number) => `${base}/mgIssueHistoryHome.aspx?IId=${issueId}&Opt=0`;
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -89,12 +101,15 @@ export interface DueDate {
   monthOnly: boolean;
 }
 
+/** Who decides, written after the day: "28/01/2027 Decision-making Executive committee". A day a scrutiny committee looks at a matter is not the day it is due ("03/02/2027 Scrutiny/Policy", Conwy). */
+const DECIDED_BY = /\s+(?=[^\d]*\b(?:cabinet|council|executive|committee)\b)(?![^\d]*\bscrutiny\b)[^\d]+$/i;
+
 /**
  * When a decision is due, as ModernGov writes it: "28/01/2027", "17 Dec 2026",
  * "01/2027", "June 2027". Null for anything else, so a date is never guessed.
  */
 export function parseDue(raw: string): DueDate | null {
-  const t = text(raw);
+  const t = text(raw).replace(DECIDED_BY, "");
   const day = ukDate(t);
   if (day && /^\d{2}\/\d{2}\/\d{4}$/.test(t)) return valid(day, false);
   let m = t.match(/^(\d{1,2}) ([A-Za-z]{3,9}),? (\d{4})$/);
@@ -111,6 +126,40 @@ export function parseDue(raw: string): DueDate | null {
   }
   return null;
 }
+
+/** When a decision will be taken, where a council gives no one day: the earliest and the latest it can be. Either can be missing, never both. */
+export interface DueWindow {
+  notBefore: string | null;
+  notAfter: string | null;
+}
+
+const WRITTEN_DAY = String.raw`(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?((?:\d{1,2}\/\d{1,2}\/\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+[a-z]{3,9},?\s+\d{4}|\d{1,2}\/\d{4}|[a-z]{3,9}\s+\d{4})(?![\d/]))`;
+const BETWEEN = new RegExp(String.raw`^between\s+${WRITTEN_DAY}\s+and\s+${WRITTEN_DAY}`, "i");
+const ONE_END = new RegExp(String.raw`^(not before|not? earlier than|on or after|before)\s+${WRITTEN_DAY}`, "i");
+
+/**
+ * The three ways a council can give no one day: "Not before 13/01/2027", which Kent follows with its reason, "Between
+ * 31/12/2026 and 30/04/2027" (Haringey) and "Before 28/11/2026" (Brent). None is the day the decision is due, so they
+ * are kept apart from it. A month on its own counts from its first day, or to its last where the period ends in it.
+ */
+export function parseDueWindow(raw: string): DueWindow | null {
+  const t = text(raw);
+  const day = (s: string) => parseDue(s.replace(/^(\d{1,2})(?:st|nd|rd|th)/i, "$1").replace(/^(\d)\//, "0$1/").replace(/\/(\d)\//, "/0$1/"));
+  const both = t.match(BETWEEN);
+  if (both) {
+    const from = day(both[1]);
+    const to = day(both[2]);
+    const last = to && (to.monthOnly ? monthEnd(to.date) : to.date);
+    return from && last && from.date <= last ? { notBefore: from.date, notAfter: last } : null;
+  }
+  const one = t.match(ONE_END);
+  const end = one && day(one[2]);
+  if (!end) return null;
+  return one[1].toLowerCase() === "before" ? { notBefore: null, notAfter: end.date } : { notBefore: end.date, notAfter: null };
+}
+
+/** The last day of a day's month. */
+export const monthEnd = (iso: string) => new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 0)).toISOString().slice(0, 10);
 
 function valid(iso: string, monthOnly: boolean): DueDate | null {
   const d = new Date(`${iso}T12:00:00Z`);
@@ -139,6 +188,9 @@ export interface ForthcomingDecision {
   /** Who decides, as published: one body or several. */
   makers: string;
   due: DueDate | null;
+  /** The earliest and the latest day it can be taken, where the council gives either in place of a due date. */
+  notBefore: string | null;
+  notAfter: string | null;
   /** The due date as published, when it could not be read as a date. */
   dueUnread: string | null;
   noticePublished: string | null;
@@ -167,6 +219,7 @@ export function parseForthcoming(html: string): ForthcomingList {
     const get = (...labels: string[]) => f.find(([l]) => labels.includes(l))?.[1] || null;
     const dueRaw = get("decision due date", "decision due");
     const due = dueRaw ? parseDue(dueRaw) : null;
+    const window = dueRaw && !due ? parseDueWindow(dueRaw) : null;
     const purpose = htmlToText(block.querySelector("div.mgWordPara")?.innerHTML ?? "").replace(/\s*\n\s*/g, " ").trim();
     decisions.set(issueId, {
       issueId,
@@ -174,7 +227,9 @@ export function parseForthcoming(html: string): ForthcomingList {
       purpose: purpose || null,
       makers: get("decision maker", "decision makers") ?? "",
       due,
-      dueUnread: dueRaw && !due ? dueRaw : null,
+      notBefore: window?.notBefore ?? null,
+      notAfter: window?.notAfter ?? null,
+      dueUnread: dueRaw && !due && !window ? dueRaw : null,
       noticePublished: ukDate(get("notice of decision", "notice of proposed decision first published") ?? ""),
       restriction: get("anticipated restriction"),
     });

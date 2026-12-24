@@ -17,6 +17,7 @@ import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
 import { ynPlace } from "@/i18n/welsh";
 import { councilConfig, councilShort, liveCouncil } from "@/lib/councils";
+import { runByCommittees } from "@/lib/main-committees";
 import { pageMetadata } from "@/lib/metadata";
 import { oneOf, param, type SearchParams } from "@/lib/params";
 import { SITE } from "@/lib/site";
@@ -67,13 +68,17 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
   const council = councilRaw && liveCouncil(councilRaw) ? councilRaw : undefined;
   const topicRaw = param(sp, "topic");
   const topic = topicRaw && TOPIC_BY_SLUG.has(topicRaw) ? topicRaw : undefined;
-  const makers = oneOf(sp, "makers", ["all"] as const);
+  // A council run by committees has no Cabinet decisions to list first: everything it plans is shown, with no choice to make.
+  const byCommittees = council !== undefined && runByCommittees(council);
+  const chosen = oneOf(sp, "makers", ["all"] as const);
+  const makers = byCommittees ? "all" : chosen;
   const filters = { council, topic, makers };
   const [lists, coverage] = await Promise.all([plannedDecisions(), forwardPlanCoverage()]);
   const keep = (d: PlannedDecision) => (!council || d.councilId === council) && (!topic || d.topics.includes(topic)) && (makers === "all" || d.executive);
   const ahead = lists.ahead.filter(keep);
   const soon = ahead.filter((d) => isSoon(d, lists.today));
   const later = ahead.filter((d) => !isSoon(d, lists.today));
+  const period = lists.period.filter(keep);
   const undated = lists.undated.filter(keep);
   const overdue = lists.overdue.filter(keep);
   const taken = lists.taken.filter(keep);
@@ -87,9 +92,11 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
       ))}
     </ul>
   );
+  // Someone who has chosen a council or a topic with nothing due soon finds the next list open, not a row of closed ones.
+  const lead = (council || topic) && !soon.length ? (later.length ? "later" : period.length ? "period" : undated.length ? "undated" : undefined) : undefined;
   const fold = (id: string, title: string, list: PlannedDecision[], note?: string) =>
     list.length ? (
-      <details id={id} className="border-t border-rule">
+      <details id={id} className="border-t border-rule" open={id === lead}>
         <summary className="cursor-pointer py-4 font-serif text-h4">
           {title} <span className="font-sans text-small text-ink-2 num">({list.length === 1 ? t.countOne : fill(t.count, { n: formatNumber(locale, list.length) })})</span>
         </summary>
@@ -113,16 +120,20 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
     <>
       {!council && !topic && !makers ? <Summary locale={locale} lists={lists} coverage={coverage} /> : null}
       <div className="border-t border-rule pt-6">
-        <FilterForm locale={locale} path="/forward-plans" council={council} topic={topic} hidden={{ makers }} />
-        <nav aria-label={t.makers.label} className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-small text-ink-2">{t.makers.label}</span>
-          <Link href={link({ makers: undefined })} className="chip" aria-current={!makers ? "true" : undefined} scroll={false}>
-            {t.makers.executive}
-          </Link>
-          <Link href={link({ makers: "all" })} className="chip" aria-current={makers ? "true" : undefined} scroll={false}>
-            {t.makers.all}
-          </Link>
-        </nav>
+        <FilterForm locale={locale} path="/forward-plans" council={council} topic={topic} hidden={{ makers: chosen }} />
+        {byCommittees ? (
+          <p className="mt-4 measure-62 text-small text-ink-2">{t.noCabinet}</p>
+        ) : (
+          <nav aria-label={t.makers.label} className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-small text-ink-2">{t.makers.label}</span>
+            <Link href={link({ makers: undefined })} className="chip" aria-current={!makers ? "true" : undefined} scroll={false}>
+              {t.makers.executive}
+            </Link>
+            <Link href={link({ makers: "all" })} className="chip" aria-current={makers ? "true" : undefined} scroll={false}>
+              {t.makers.all}
+            </Link>
+          </nav>
+        )}
       </div>
 
       {chosenMissing ? null : (
@@ -139,10 +150,11 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
                 ) : null}
               </>
             ) : (
-              <p className="measure-62 text-ink-2">{ahead.length || undated.length || overdue.length ? t.soonNone : t.none}</p>
+              <p className="measure-62 text-ink-2">{ahead.length || period.length || undated.length || overdue.length ? t.soonNone : t.none}</p>
             )}
           </Section>
           {fold("later", t.sections.later, later)}
+          {fold("period", t.sections.period, period, t.periodNote)}
           {fold("undated", t.sections.undated, undated, t.undatedNote)}
           {fold("overdue", t.sections.overdue, overdue, t.overdueNote)}
           {fold("taken", t.sections.taken, taken, t.takenNote)}
@@ -163,7 +175,7 @@ function Summary({ locale, lists, coverage }: { locale: Locale; lists: Awaited<R
   const t = forwardPlanMessages[locale];
   const covered = coverage.filter((c) => c.shown);
   const ahead = lists.ahead.filter((d) => d.executive);
-  const listed = [...ahead, ...lists.undated.filter((d) => d.executive), ...lists.overdue.filter((d) => d.executive)];
+  const listed = [...ahead, ...lists.period.filter((d) => d.executive), ...lists.undated.filter((d) => d.executive), ...lists.overdue.filter((d) => d.executive)];
   const soon = ahead.filter((d) => isSoon(d, lists.today)).length;
   const read = covered.map((c) => c.readOn).filter((d): d is string => Boolean(d)).sort();
   const names = covered.map((c) => name(locale, c.councilId)).sort((a, b) => a.localeCompare(b, locale));

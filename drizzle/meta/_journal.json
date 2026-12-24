@@ -190,6 +190,13 @@
       "when": 1798071688641,
       "tag": "0026_search_titles",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798102360432,
+      "tag": "0027_earliest_date",
+      "breakpoints": true
     }
   ]
 }
