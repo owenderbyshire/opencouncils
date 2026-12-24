@@ -111,7 +111,7 @@ export const walesMessages = defineMessages({
     },
     topics: {
       title: "Topics",
-      lede: "What councils are dealing with, by subject. Items are sorted into topics by the words in their titles and decisions, so a few may be in the wrong place.",
+      lede: "What councils are dealing with, by subject. Items are sorted into topics by the words in their titles and in the headlines of our summaries, so a few may be missing or in the wrong place.",
       items: "{n} items in the last 12 months, from the meetings we hold",
       councils: "across {n} councils",
       latest: "Latest",
@@ -262,7 +262,7 @@ export const walesMessages = defineMessages({
     },
     topics: {
       title: "Pynciau",
-      lede: "Beth mae cynghorau ledled Cymru yn delio ag e, fesul pwnc. Caiff eitemau eu rhoi mewn pynciau yn ôl y geiriau yn eu teitlau a'u penderfyniadau, felly gall ambell un fod yn y lle anghywir.",
+      lede: "Beth mae cynghorau ledled Cymru yn delio ag e, fesul pwnc. Caiff eitemau eu rhoi mewn pynciau yn ôl y geiriau yn eu teitlau ac ym mhenawdau ein crynodebau, felly gall ambell un fod ar goll neu yn y lle anghywir.",
       items: "{n} eitem yn ystod y 12 mis diwethaf, o'r cyfarfodydd sydd gan OpenCouncils",
       councils: "ar draws {n} cyngor",
       latest: "Diweddaraf",

@@ -50,6 +50,15 @@ const LONGER = { back: 365, ahead: 550 };
 
 const listHash = (d: ForthcomingDecision) => sha1([d.title, d.makers, d.due?.date ?? ([d.notBefore, d.notAfter].filter(Boolean).join("/") || d.dueUnread || ""), d.restriction ?? ""].join("|"));
 
+/**
+ * A planned decision's topics, by its title. Where that names a contract or a building and no more, the start of the
+ * council's description decides. The whole of one can run to pages and name everything the decision touches.
+ */
+export function topicsOfPlan(title: string, purpose: string | null): string[] {
+  const byTitle = topicsFor(title);
+  return byTitle.length ? byTitle : topicsFor(title, purpose?.slice(0, 200));
+}
+
 /** Whether the date a council gives has passed. A month lasts to its end, and an earliest day alone never says. Null when it gives no date. */
 function passed(d: { due: string | null; monthOnly: boolean; notBefore: string | null; notAfter: string | null }, now: string): boolean | null {
   if (d.due) return (d.monthOnly ? monthEnd(d.due) : d.due) < now;
@@ -177,7 +186,7 @@ export const forwardPlansJob: Job = {
           isKey: before?.detailFetchedAt && before.isKey !== null ? before.isKey : keyIds ? keyIds.has(d.issueId) : (before?.isKey ?? null),
           restriction: d.restriction,
           noticePublished: d.noticePublished,
-          topics: topicsFor(d.title, d.purpose),
+          topics: topicsOfPlan(d.title, d.purpose),
           url: issueUrl(base, d.issueId),
           listed: true,
           lastSeen: seen,

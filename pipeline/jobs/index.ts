@@ -28,7 +28,8 @@ const STATE_KEY = "index";
 type Indexed = Record<string, { at: string; rules: string }>;
 
 type Entry = Omit<typeof searchItems.$inferInsert, "councilId">;
-type Row = Entry & { agendaItemId: number; differs: boolean; held: string[] | null };
+/** `committee` is its name, which the topics may need and the index doesn't hold. */
+type Row = Entry & { agendaItemId: number; committee: string | null; differs: boolean; held: string[] | null };
 
 /** The agenda items the index holds: `a`, with its meeting `m` and committee `c`. */
 const ITEMS = sql`agenda_items a
@@ -52,7 +53,7 @@ export function rowsToCheck(council: string, { since, wordForWord, every }: { si
       ) s cross join lateral jsonb_array_elements(s.content->'items') with ordinality as i(item, n)
       order by s.meeting_id, i.item->>'agendaItemId', i.n
     ), checked as (
-      select a.id, a.meeting_id, m.committee_id, c.kind, m.date, a.title, d.text as decision, a.minutes,
+      select a.id, a.meeting_id, m.committee_id, c.kind, c.name_en as committee, m.date, a.title, d.text as decision, a.minutes,
         s.headline_en, s.headline_cy, s.decided_en, s.decided_cy, h.topics,
         h.agenda_item_id is null
           or (h.meeting_id, h.committee_id, h.committee_kind, h.date, h.title, h.headline_en, h.headline_cy, h.decided_en, h.decided_cy)
@@ -68,7 +69,7 @@ export function rowsToCheck(council: string, { since, wordForWord, every }: { si
       left join search_items h on h.council_id = a.council_id and h.agenda_item_id = a.id
       where a.council_id = ${council}
     )
-    select id as "agendaItemId", meeting_id as "meetingId", committee_id as "committeeId", kind as "committeeKind", date::text as date, title, decision,
+    select id as "agendaItemId", meeting_id as "meetingId", committee_id as "committeeId", kind as "committeeKind", committee, date::text as date, title, decision,
       headline_en as "headlineEn", headline_cy as "headlineCy", decided_en as "decidedEn", decided_cy as "decidedCy",
       nullif(left(minutes, ${MAX_BODY}), '') as body, topics as held, differs
     from checked where ${every ? sql`true` : sql`differs`}`;
@@ -106,8 +107,8 @@ export const indexJob: Job = {
           every: last?.rules !== rules,
         }),
       );
-      const values = rows.flatMap(({ differs, held, ...r }) => {
-        const topics = topicsFor(r.title, r.decision, r.headlineEn, r.decidedEn);
+      const values = rows.flatMap(({ differs, held, committee, ...r }) => {
+        const topics = topicsFor(r.title, r.headlineEn, { kind: r.committeeKind, name: committee });
         return differs || topics.join() !== held?.join() ? [{ ...r, councilId: council.id, topics }] : [];
       });
       const removed = await ctx.db.transaction(async (tx) => {

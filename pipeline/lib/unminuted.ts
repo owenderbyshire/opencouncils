@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { topicsFor } from "../../data/curated/topics";
-import { searchItems } from "../../src/db/schema";
+import { committees, searchItems } from "../../src/db/schema";
 import type { JobContext } from "./job";
 
 /** pipeline_state key holding a copy of each summary taken down, with the day and the reason. */
@@ -42,10 +42,15 @@ export async function withdrawUnminuted(ctx: JobContext, dryRun = false): Promis
       await tx.execute(sql`delete from declarations where council_id = ${g.council} and meeting_id = ${g.meeting} and source = 'minutes-ai'`);
       // Its topics too: some may have come only from the summary's words.
       const inIndex = and(eq(searchItems.councilId, g.council), eq(searchItems.meetingId, Number(g.meeting)));
-      for (const i of await tx.select({ id: searchItems.agendaItemId, title: searchItems.title, decision: searchItems.decision }).from(searchItems).where(inIndex))
+      const left = await tx
+        .select({ id: searchItems.agendaItemId, title: searchItems.title, kind: searchItems.committeeKind, name: committees.nameEn })
+        .from(searchItems)
+        .leftJoin(committees, and(eq(committees.councilId, searchItems.councilId), eq(committees.id, searchItems.committeeId)))
+        .where(inIndex);
+      for (const i of left)
         await tx
           .update(searchItems)
-          .set({ headlineEn: null, headlineCy: null, decidedEn: null, decidedCy: null, topics: topicsFor(i.title, i.decision) })
+          .set({ headlineEn: null, headlineCy: null, decidedEn: null, decidedCy: null, topics: topicsFor(i.title, null, i) })
           .where(and(eq(searchItems.councilId, g.council), eq(searchItems.agendaItemId, i.id)));
     }
     const today = new Date().toISOString().slice(0, 10);
