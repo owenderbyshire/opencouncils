@@ -23,23 +23,29 @@ export function Pagination({
   path,
   page,
   total,
+  more = false,
   pageSize,
   params = {},
+  anchor,
 }: {
   locale: Locale;
   path: string;
   page: number;
-  total: number;
+  /** How many there are in all, or null where that isn't counted: `more` then says whether the list goes on. */
+  total: number | null;
+  more?: boolean;
   pageSize: number;
   params?: Record<string, string | number | undefined | null>;
+  /** The id of the part of the page that holds the list, where the list isn't at the top: the next page opens there. */
+  anchor?: string;
 }) {
-  const pages = Math.max(1, Math.ceil(total / pageSize));
-  if (pages <= 1) return null;
+  const pages = total === null ? null : Math.max(1, Math.ceil(total / pageSize));
+  if (page <= 1 && (pages === null ? !more : pages <= 1)) return null;
   const w = common[locale].words;
   const link = (p: number) =>
-    href(locale, path) + queryString({ ...params, page: p });
+    href(locale, path) + queryString({ ...params, page: p }) + (anchor ? `#${anchor}` : "");
   // A page number past the end (from an old link) offers a way back rather than "Page 999 of 79".
-  if (page > pages) {
+  if (pages !== null && page > pages) {
     return (
       <nav
         aria-label={`${w.page}`}
@@ -65,10 +71,10 @@ export function Pagination({
         <span />
       )}
       <span className="text-ink-2 num">
-        {w.page} {formatNumber(locale, page)} {w.of}{" "}
-        {formatNumber(locale, pages)}
+        {w.page} {formatNumber(locale, page)}
+        {pages === null ? "" : ` ${w.of} ${formatNumber(locale, pages)}`}
       </span>
-      {page < pages ? (
+      {(pages === null ? more : page < pages) ? (
         <Link className="button button-quiet" href={link(page + 1)} rel="next">
           {w.next}
         </Link>

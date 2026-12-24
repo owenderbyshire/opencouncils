@@ -80,6 +80,7 @@ export function FilterForm({
   topic,
   showTopic = true,
   hidden = {},
+  anchor,
 }: {
   locale: Locale;
   path: string;
@@ -87,9 +88,11 @@ export function FilterForm({
   topic?: string;
   showTopic?: boolean;
   hidden?: Record<string, string | undefined>;
+  /** The id of the part of the page that holds the list, where the list isn't at the top: the answer opens there. */
+  anchor?: string;
 }) {
   return (
-    <form action={href(locale, path)} method="get" className="flex flex-wrap items-end gap-3">
+    <form action={href(locale, path) + (anchor ? `#${anchor}` : "")} method="get" className="flex flex-wrap items-end gap-3">
       <FilterFields locale={locale} id={path} council={council} topic={topic} showTopic={showTopic} />
       {Object.entries(hidden).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
     </form>

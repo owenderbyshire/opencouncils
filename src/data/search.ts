@@ -90,7 +90,7 @@ function matchSql(q: string) {
  * Groups 1 and 2 have indexes of their own, so a title match is found however old it is.
  */
 
-/** Matches are counted up to here, and the list goes no further. */
+/** A search's matches are counted up to here, and no list across every council goes further. */
 export const SEARCH_CAP = 2000;
 /** How far back each step looks, in days before today, while there are not yet enough. The last step looks at the rest. */
 const STEPS_BACK = [30, 120, 480];
@@ -198,25 +198,33 @@ async function countByCouncil(where: SQL): Promise<Array<{ councilId: string; n:
   return list.reduce((sum, c) => sum + c.n, 0) > SEARCH_CAP ? null : list;
 }
 
-/** Items in the order given, each with the part of its text that has the words: the summary's decision, the recorded one or the minute. */
-async function itemsWithWords(q: string, keys: Key[]): Promise<ItemRow[]> {
+/** The items named, in the order given. */
+async function itemsFor(keys: Key[], snippet: SQL = sql`null`): Promise<ItemRow[]> {
   if (!keys.length) return [];
-  const typed = typedQuery(typedWords(q));
-  const options = 'StartSel=[[, StopSel=]], MaxWords=32, MinWords=14, ShortWord=2, MaxFragments=1, FragmentDelimiter=" … "';
-  const stems = sql`ts_headline('english', x.t, websearch_to_tsquery('english', ${q}), ${options})`;
   return rows<ItemRow>(sql`
-    select ${ITEM_COLUMNS}, (
-      select ${typed ? sql`case when to_tsvector('simple', x.t) @@ to_tsquery('simple', ${typed}) then ts_headline('simple', x.t, to_tsquery('simple', ${typed}), ${options}) else ${stems} end` : stems}
-      from (values (1, i.decided_en), (2, i.decision), (3, i.body)) as x(n, t)
-      where coalesce(x.t, '') <> ''
-      order by to_tsvector('english', x.t) @@ websearch_to_tsquery('english', ${q}) desc, x.n
-      limit 1
-    ) as snippet
+    select ${ITEM_COLUMNS}, ${snippet} as snippet
     from unnest(string_to_array(${keys.map((k) => k.councilId).join(",")}, ','), string_to_array(${keys.map((k) => k.agendaItemId).join(",")}, ',')::int[])
       with ordinality as k(council_id, agenda_item_id, n)
     join search_items i on i.council_id = k.council_id and i.agenda_item_id = k.agenda_item_id ${ITEM_JOINS}
     order by k.n
   `);
+}
+
+/** Those items, each with the part of its text that has the words: the summary's decision, the recorded one or the minute. */
+function itemsWithWords(q: string, keys: Key[]): Promise<ItemRow[]> {
+  const typed = typedQuery(typedWords(q));
+  const options = 'StartSel=[[, StopSel=]], MaxWords=32, MinWords=14, ShortWord=2, MaxFragments=1, FragmentDelimiter=" … "';
+  const stems = sql`ts_headline('english', x.t, websearch_to_tsquery('english', ${q}), ${options})`;
+  return itemsFor(
+    keys,
+    sql`(
+      select ${typed ? sql`case when to_tsvector('simple', x.t) @@ to_tsquery('simple', ${typed}) then ts_headline('simple', x.t, to_tsquery('simple', ${typed}), ${options}) else ${stems} end` : stems}
+      from (values (1, i.decided_en), (2, i.decision), (3, i.body)) as x(n, t)
+      where coalesce(x.t, '') <> ''
+      order by to_tsvector('english', x.t) @@ websearch_to_tsquery('english', ${q}) desc, x.n
+      limit 1
+    )`,
+  );
 }
 
 export interface SearchResults {
@@ -266,23 +274,40 @@ export async function newestMatches(typed: string, f: ItemFilter, limit: number)
   return itemsWithWords(q, keys);
 }
 
-/** The latest business matching a filter, newest first: topic pages and feeds. */
-export async function latestItems(f: ItemFilter & { page?: number; limit?: number }): Promise<{ rows: ItemRow[]; total: number }> {
+export interface LatestItems {
+  rows: ItemRow[];
+  /** Whether the list goes on after these. */
+  more: boolean;
+  /** How many there are, where a council is chosen. Across every council, counting means reading most of the table. */
+  total: number | null;
+}
+
+/** The latest business matching a filter, newest first: the latest page, topic pages and feeds. */
+export async function latestItems(f: ItemFilter & { page?: number; limit?: number }): Promise<LatestItems> {
   "use cache";
   cacheLife("hours");
   cacheTag("meetings");
-  const where = sql`i.date <= ${ukToday()} ${filterSql(f)}`;
+  const until = sql`${ukToday()}::date`;
   const limit = f.limit ?? PAGE_SIZE;
-  const [list, count] = await Promise.all([
-    rows<ItemRow>(sql`
-      select ${ITEM_COLUMNS} from search_items i ${ITEM_JOINS}
-      where ${where}
-      order by i.date desc, i.meeting_id desc, i.agenda_item_id
-      limit ${limit} offset ${offsetFor(f.page ?? 1, limit)}
-    `),
-    one<{ n: number }>(sql`select count(*)::int as n from search_items i where ${where}`),
+  const from = offsetFor(f.page ?? 1, limit);
+  if (!f.council && from >= SEARCH_CAP) return { rows: [], more: false, total: null };
+  // One more than the page holds says whether the list goes on.
+  const take = f.council ? limit + 1 : Math.min(limit + 1, SEARCH_CAP - from);
+  // A council or a topic has an index that finds its items. Everything there is comes in date order.
+  const list = async () =>
+    f.council || f.topic
+      ? (await newest(sql`true ${filterSql(f)}`, { until, skip: from, take })).keys
+      : rows<Key>(sql`
+          select i.council_id as "councilId", i.agenda_item_id as "agendaItemId" from search_items i
+          where i.date <= ${until} ${filterSql(f)}
+          order by i.date desc, i.council_id, i.meeting_id, i.agenda_item_id
+          limit ${take} offset ${from}
+        `);
+  const [keys, count] = await Promise.all([
+    list(),
+    f.council ? one<{ n: number }>(sql`select count(*)::int as n from search_items i where i.date <= ${until} ${filterSql(f)}`) : null,
   ]);
-  return { rows: list, total: count?.n ?? 0 };
+  return { rows: await itemsFor(keys.slice(0, limit)), more: keys.length > limit, total: count?.n ?? null };
 }
 
 /**
@@ -457,20 +482,6 @@ export async function topicStats(council?: string): Promise<TopicStat[]> {
   `);
 }
 
-/** How much business on a topic each council had in the last 12 months. */
-export async function topicByCouncil(topic: string): Promise<Array<{ councilId: string; items: number; decided: number }>> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("meetings");
-  return rows(sql`
-    select i.council_id as "councilId", count(*)::int as items,
-      count(*) filter (where i.decision is not null or coalesce(i.decided_en, '') <> '')::int as decided
-    from search_items i
-    where ${topic} = any(i.topics) and i.date > current_date - 365 and i.date <= current_date
-    group by 1 order by 2 desc
-  `);
-}
-
 export interface UpcomingRow {
   councilId: string;
   meetingId: number;
@@ -564,7 +575,7 @@ export async function topicTimeline(
   const found = await rows<{ kind: TimelineKind; month: string; n: number }>(sql`
     select i.committee_kind as kind, to_char(i.date, 'YYYY-MM') as month, count(distinct i.meeting_id)::int as n
     from search_items i
-    where i.council_id = ${council} and ${topic} = any(i.topics)
+    where i.council_id = ${council} and i.topics @> array[${topic}]::text[]
       and i.committee_kind in (${sql.join(TIMELINE_KINDS.map((k) => sql`${k}`), sql`, `)})
       and i.date >= ${`${months[0]}-01`} and i.date <= ${today}
     group by 1, 2`);
