@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inTwo, isNotAMeeting, isRoutineItem, opening, tidyMinute, tidyTitle } from "./agenda";
+import { agreesMinutes, inTwo, isNotAMeeting, isRoutineItem, opening, tidyMinute, tidyTitle } from "./agenda";
 
 describe("agenda items", () => {
   it("leaves out routine items", () => {
@@ -49,6 +49,22 @@ describe("agenda items", () => {
       "Renewal of a Sexual Entertainment Venue Licence - Playhouse Gentlemen's Club, 32 St Mary Street",
     ])
       expect(isRoutineItem(t), t).toBe(false);
+  });
+
+  it("tells a meeting agreeing the last minutes from other business", () => {
+    for (const t of [
+      "Minutes",
+      "3. MINUTES",
+      "Minutes of the meeting held on Thursday 24 September 2026",
+      "Unrestricted Minutes",
+      "To approve and sign as a correct record the minutes of the Council meeting held on 11 November 2026",
+      "Confirmation of the Minutes of the Previous Meeting",
+      "Minute of Meeting of 3 November 2026",
+      "Cofnodion y cyfarfod blaenorol",
+    ])
+      expect(agreesMinutes(t), t).toBe(true);
+    for (const t of ["20 Minute Neighbourhoods", "Minute's Silence", "Public Question Time (15 minutes)", "New School (Minute for Confirmation)", "Budget 2027/28"])
+      expect(agreesMinutes(t), t).toBe(false);
   });
 
   it("turns shouted titles into sentences", () => {

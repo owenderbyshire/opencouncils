@@ -9,6 +9,7 @@
  * discussion doesn't, nor does what officers agreed to look into, nor a motion's own "This Council resolves to", which
  * is what its mover asked for and may have been voted down.
  */
+import { agreesMinutes } from "../../src/lib/agenda";
 import { isProceduralItem, resolvedText, type MeetingItem } from "../sources/moderngov";
 
 /** White space within a line: some, or none. No more than a few, so that a line of nothing but spaces can't hold the reading up. */
@@ -114,11 +115,11 @@ export function decidedText(minute: string | null | undefined, title = ""): stri
 }
 
 /**
- * Items every meeting has that isProceduralItem lets by: "Minutes", "Election of Chair", "Date of next meeting". The
- * decisions already held for them stay for now, so only what is found in the newer ways is left out.
+ * With "Minutes", the items every meeting has that isProceduralItem lets by: "Election of Chair", "Date of next
+ * meeting". The decisions already held for them stay for now, so only what is found in the newer ways is left out.
  */
 const EVERY_MEETING =
-  /^(?:(?:exempt|restricted|unrestricted|confidential|open|draft|public|private|non-exempt|the)[\s/&-]*)*minutes\b|\b(?:take|receive|consider|agree|sign|approve|confirm|note)\b[^.]{0,30}\bthe (?:\w+ ){0,2}minutes\b|\belection of (?:an? |the )?(?:(?:vice|deputy|co|joint)[\s-]*)?chair|\bdates? (?:and \w+ )?of (?:the )?(?:next|future)\b/i;
+  /\belection of (?:an? |the )?(?:(?:vice|deputy|co|joint)[\s-]*)?chair|\bdates? (?:and \w+ )?of (?:the )?(?:next|future)\b/i;
 
 /** Published as a decision, and says that nothing came up: "There were no urgent items.", "No representations were received." */
 const NOTHING =
@@ -132,7 +133,7 @@ export function decisionOf(item: Pick<MeetingItem, "title" | "minutes" | "decisi
   if (isProceduralItem(item.title)) return null;
   const resolved = resolvedText(item.minutes);
   if (resolved) return resolved;
-  if (EVERY_MEETING.test(item.title)) return null;
+  if (agreesMinutes(item.title) || EVERY_MEETING.test(item.title)) return null;
   const published = item.decision?.trim();
   if (published && !INTO_PRIVATE.test(published) && !NOTHING.test(published)) return published;
   return decidedText(item.minutes, item.title);

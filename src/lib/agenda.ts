@@ -25,6 +25,12 @@ export function isRoutineItem(title: string): boolean {
   return !t || ROUTINE.test(t) || ROUTINE_ANYWHERE.test(t);
 }
 
+const LAST_MINUTES =
+  /^(?:(?:exempt|restricted|unrestricted|confidential|open|closed|draft|public|private|non-exempt|the)[\s/&-]*)*(?:minutes\b|minute(?: of\b|\.?$)|cofnodion\b)|\b(?:take|receive|consider|agree|sign|approve|confirm|note)\b[^.]{0,30}\bthe (?:\w+ ){0,2}minutes\b|\b(?:confirmation|approval|consideration) of (?:\w+ ){0,3}minutes?\b/i;
+
+/** A meeting agreeing the minutes of the one before it: "Minutes", "To approve the minutes of 3 June", Scotland's "Minute of meeting". */
+export const agreesMinutes = (title: string): boolean => LAST_MINUTES.test(stripNumber(title));
+
 const SMALL = new Set("a an and as at by for from in into of on or the to with via under over per vs".split(" "));
 
 /**

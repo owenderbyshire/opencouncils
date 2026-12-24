@@ -1,6 +1,7 @@
 import type { MeetingDetail } from "@/data/council";
 import type { Locale } from "@/i18n/config";
 import { tidyTitle } from "@/lib/agenda";
+import { decidedOn } from "@/lib/meeting-record";
 import { pickText } from "@/i18n/pick";
 import { splitSentences } from "@/lib/summary";
 
@@ -50,7 +51,7 @@ export function meetingLines(
     return lines.length ? { from: "summary", lines } : null;
   }
   const lines = m.items
-    .filter((i) => i.decision)
+    .filter(decidedOn)
     .map((i): MeetingLine => ({ text: tidyTitle(i.title), lang: locale === "cy" ? "en" : undefined }))
     .filter((l) => l.text);
   return lines.length ? { from: "recorded", lines } : null;

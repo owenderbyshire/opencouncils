@@ -16,7 +16,7 @@ import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
 import { councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
 import { excerpt, pageMetadata } from "@/lib/metadata";
-import { decidedGap, decisionsHeld, declarationsPart, papersUnread, type DecidedGap } from "@/lib/meeting-record";
+import { decidedGap, decidedOn, declarationsPart, papersUnread, type DecidedGap } from "@/lib/meeting-record";
 import { meetingUrl } from "@/lib/official-urls";
 import { issuesForMeeting } from "@/data/issues";
 import { SHOW_ISSUES } from "@/lib/features";
@@ -83,7 +83,7 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
   const official = m.sourceUrl ?? meetingUrl(c, m.id, locale);
   const links = { official: official ?? "" };
   // No summary of what was decided, or not yet, but the decisions themselves.
-  const decided = !m.cancelled && decisionsHeld(m) && (!m.summary || m.summary.mode === "preview");
+  const decided = !m.cancelled && m.items.some(decidedOn) && (!m.summary || m.summary.mode === "preview");
   // A council can publish a morning meeting's decisions the same day.
   const ahead = m.status === "upcoming" && !decided;
   const unread = papersUnread(m, held);
@@ -292,7 +292,7 @@ function Recorded({ locale, m, gap, links }: { locale: Locale; m: MeetingDetail;
       </p>
       <ol className="rows mt-4 measure-72">
         {m.items
-          .filter((i) => i.decision)
+          .filter(decidedOn)
           .map((i) => (
             <li key={i.id} id={`decision-${i.id}`} className="py-4">
               <h3 className="font-sans text-body font-semibold" lang={locale === "cy" ? "en" : undefined}>
@@ -401,8 +401,8 @@ function Agenda({ locale, m, listed, issues }: { locale: Locale; m: MeetingDetai
             {i.decision ? (
               <div className="mt-2">
                 <p className="text-small font-semibold">{t.recordedDecision}</p>
-                <Words locale={locale} text={listed ? opening(i.decision) : i.decision} />
-                {listed && opening(i.decision) !== i.decision ? (
+                <Words locale={locale} text={listed && decidedOn(i) ? opening(i.decision) : i.decision} />
+                {listed && decidedOn(i) && opening(i.decision) !== i.decision ? (
                   <p className="mt-1 text-small">
                     <a href={`#decision-${i.id}`}>{t.decisionAbove}</a>
                   </p>

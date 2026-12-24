@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { councilMessages } from "@/i18n/messages/council";
 import { engageMessages } from "@/i18n/messages/engage";
-import { adviceAfter, adviceBefore, AWAITED_DAYS, decidedGap, declarationsPart, papersUnread } from "./meeting-record";
+import { adviceAfter, adviceBefore, AWAITED_DAYS, decidedGap, decidedOn, declarationsPart, papersUnread } from "./meeting-record";
 
 // The messages modules import defineMessages from src/i18n/server, which reads the root route parameter.
 vi.mock("next/root-params", () => ({ lang: async () => "en" }));
@@ -19,6 +19,17 @@ describe("a meeting we hold no papers for", () => {
     expect(papersUnread({ items: [], summary: null }, NOTHING)).toBe(true);
     expect(papersUnread({ items: [], summary: null }, NO_MINUTES)).toBe(false);
     expect(papersUnread({ items: [item()], summary: null }, NOTHING)).toBe(false);
+  });
+});
+
+describe("what was decided", () => {
+  it("lists the items with a decision, and not the one that agrees the last minutes", () => {
+    const items = [
+      { title: "Minutes", decision: "RESOLVED that the minutes be approved." },
+      { title: "Budget 2027/28", decision: "RESOLVED that the budget be approved." },
+      { title: "Sample Road", decision: null },
+    ];
+    expect(items.filter(decidedOn).map((i) => i.title)).toEqual(["Budget 2027/28"]);
   });
 });
 

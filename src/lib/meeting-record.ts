@@ -1,4 +1,5 @@
 import type { MeetingDetail, PapersHeld } from "@/data/council";
+import { agreesMinutes } from "@/lib/agenda";
 
 /*
  * What a meeting's page shows where part of its record is missing.
@@ -14,8 +15,11 @@ export const AWAITED_DAYS = 120;
 /** Minutes held word for word, under the items of the agenda. */
 export const minutesHeld = (m: Pick<MeetingDetail, "items">) => m.items.some((i) => i.minutes);
 
-/** Decisions held word for word: from the minutes, or as the council published them before its minutes. */
-export const decisionsHeld = (m: Pick<MeetingDetail, "items">) => m.items.some((i) => i.decision);
+/**
+ * An item with its decision held word for word: from the minutes, or as the council published it before its minutes.
+ * Agreeing the last meeting's minutes is one too, but not one to list as what was decided. It stays under the agenda.
+ */
+export const decidedOn = (i: Pick<MeetingDetail["items"][number], "title" | "decision">): boolean => Boolean(i.decision) && !agreesMinutes(i.title);
 
 /** We hold none of the council's papers, and nothing for this meeting: one sentence stands for its agenda and its minutes. */
 export function papersUnread(m: Pick<MeetingDetail, "items" | "summary">, held: PapersHeld): boolean {
