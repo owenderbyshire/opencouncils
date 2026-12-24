@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cmisCategoryLinks, cmisPageLinks, cmisRoot, parseCmisCommittees, parseCmisMeetings, parseCmisPeople, parseCmisProfile, parseCmisWhen } from "./cmis";
+import { cmisCategoryLinks, cmisPageLinks, cmisPeopleLinks, cmisRoot, isPlainName, parseCmisCommittees, parseCmisMeetings, parseCmisPeople, parseCmisProfile, parseCmisWhen } from "./cmis";
 
 const N = "https://cmis.norwich.gov.uk/live/Committees.aspx";
 
@@ -61,8 +61,40 @@ describe("cmis parsers", () => {
 
   it("reads party and ward from a councillor's page", () => {
     const html = `<div>Elected: 06 May 1999 First Elected 06 May 1999 Party: Conservative Ward: Edgbaston Email: <a href="mailto:x@y">x@y</a> Biography: Contact Details</div>`;
-    expect(parseCmisProfile(html)).toEqual({ party: "Conservative", ward: "Edgbaston" });
-    expect(parseCmisProfile("<p>nothing here</p>")).toEqual({ party: null, ward: null });
+    expect(parseCmisProfile(html)).toEqual({ party: "Conservative", ward: "Edgbaston", unread: false });
+    expect(parseCmisProfile("<p>nothing here</p>")).toEqual({ party: null, ward: null, unread: false });
+  });
+
+  // The people and places below are made up: this repository is public.
+  it("keeps an address out of the ward's name", () => {
+    const page = (after: string) => `<div class="Details"><span>Party:</span> <span>Labour Party</span><br/><span>Ward:</span>
+      <span>Bishop&#39;s Example</span><br/>${after}</div>`;
+    const read = { party: "Labour Party", ward: "Bishop's Example", unread: false };
+    expect(parseCmisProfile(page(`<span>Address:</span><span>1 Made Up Street<br/>Example Town<br/>AB1 2CD</span>`))).toEqual(read);
+    expect(parseCmisProfile(page(`<span>Home Address:</span> 1 Made Up Street, Example Town`))).toEqual(read);
+    expect(parseCmisProfile(page(`<span>Council Address : 1 Made Up Street</span>`))).toEqual(read);
+    expect(parseCmisProfile(page(`<a href="mailto:a@b.example">a@b.example</a>`))).toEqual(read);
+    // An address with no label in front of it is a piece of its own.
+    expect(parseCmisProfile(page(`<span>1 Made Up Street, Example Town, AB1 2CD</span>`))).toEqual(read);
+  });
+
+  it("reads a ward's number and dash, and a ward left empty", () => {
+    expect(parseCmisProfile("<p>Party: Scottish National Party Ward: Ward 1 - Example Address: 1 Made Up Street</p>")).toEqual({ party: "Scottish National Party", ward: "Ward 1 - Example", unread: false });
+    expect(parseCmisProfile("<p>Party:</p><p>Independent</p><p>Ward:</p><p>Address:</p><p>1 Made Up Street</p>")).toEqual({ party: "Independent", ward: null, unread: false });
+  });
+
+  it("leaves out text that can't be a name, and says so", () => {
+    expect(parseCmisProfile("<p>Party: Independent Ward: Example 1 Made Up Street AB1 2CD</p>")).toEqual({ party: "Independent", ward: null, unread: true });
+    for (const name of ["Bishop's Example", "Ward 1 - Example", "St. Mary's & Example", "Example (North)", "Fochabers Lhanbryde", "Sutton Reddicap"]) expect(isPlainName(name), name).toBe(true);
+    for (const text of ["Example 1 Made Up Street AB1 2CD", "Example a@b.example", "Example Address: 1", "Example c/o Civic Centre", "Example ".repeat(12)]) expect(isPlainName(text), text).toBe(false);
+  });
+
+  it("finds the councillors page the menu names, the usual one first", () => {
+    const at = "https://council.example/cmis/Committees.aspx";
+    const menu = (...hrefs: string[]) => hrefs.map((h) => `<a href="${h}">x</a>`).join("");
+    expect(cmisPeopleLinks(menu("/cmis/CouncillorsAtoZ.aspx", "/cmis/Committees.aspx"), at)).toEqual(["https://council.example/cmis/CouncillorsAtoZ.aspx"]);
+    expect(cmisPeopleLinks(menu("/cmis/CouncillorsByWard.aspx", "/cmis/Councillors.aspx?a=1"), at)).toEqual(["https://council.example/cmis/Councillors.aspx?a=1", "https://council.example/cmis/CouncillorsByWard.aspx"]);
+    expect(cmisPeopleLinks(menu("https://elsewhere.example/Councillors.aspx", "/cmis/Councillors/tabid/1/ctl/ViewCMIS_Person/id/3/Default.aspx"), at)).toEqual([]);
   });
 });
 
