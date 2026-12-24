@@ -8,7 +8,7 @@ import { ItemRowView } from "@/components/item-row";
 import { NothingFound } from "@/components/nothing-found";
 import { PageHeader, Section } from "@/components/page-header";
 import { Pagination, queryString } from "@/components/pagination";
-import { BlockSkeleton, ListSkeleton } from "@/components/skeleton";
+import { ListSkeleton } from "@/components/skeleton";
 import { papersHeld } from "@/data/council";
 import { PAGE_SIZE } from "@/data/db";
 import { latestItems, MAIN_KINDS, mainMeetingsAhead, SEARCH_CAP, type MainKind } from "@/data/search";
@@ -147,9 +147,7 @@ async function Business({
       {!council && !topic && !all && page === 1 ? (
         <Section id="fortnight" icon="latest" title={ukMessages[locale].home.fortnightTitle} className="mt-6 border-t border-rule">
           <div className="max-w-[44rem]">
-            <Suspense fallback={<BlockSkeleton />}>
-              <Fortnight locale={locale} />
-            </Suspense>
+            <Fortnight locale={locale} />
           </div>
         </Section>
       ) : null}

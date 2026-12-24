@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { PageHeader, Section } from "@/components/page-header";
-import { ListSkeleton } from "@/components/skeleton";
 import { pipelineStatus } from "@/data/council";
 import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import { aboutMessages } from "@/i18n/messages/about";
-import { common } from "@/i18n/messages/common";
 import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
 import { pageMetadata } from "@/lib/metadata";
@@ -36,9 +33,7 @@ export default async function AboutPage() {
       ))}
       <Section id="status" title={t.statusTitle} className="border-t border-rule">
         <p className="-mt-1 mb-4 text-small text-ink-2">{t.statusLede}</p>
-        <Suspense fallback={<ListSkeleton rows={4} label={common[locale].words.loading} />}>
-          <Status locale={locale} />
-        </Suspense>
+        <Status locale={locale} />
       </Section>
       <Section id="source" title={t.sourceTitle} className="border-t border-rule">
         <div className="prose-read">

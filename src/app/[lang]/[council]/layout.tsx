@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { CouncilNav } from "@/components/council-nav";
 import { href, type Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
@@ -16,9 +15,7 @@ export default async function CouncilLayout({ children, params }: LayoutProps<"/
   return (
     <>
       <div className="border-b border-rule bg-accent-soft">
-        <Suspense fallback={<div className="container-page h-[5.27rem]" />}>
-          <CouncilBar locale={locale} params={params} />
-        </Suspense>
+        <CouncilBar locale={locale} params={params} />
       </div>
       {children}
     </>

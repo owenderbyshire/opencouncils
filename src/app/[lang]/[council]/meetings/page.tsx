@@ -6,7 +6,7 @@ import { MeetingItem } from "@/components/meeting-item";
 import { WeekStrip } from "@/components/week-strip";
 import { PageHeader } from "@/components/page-header";
 import { FilterGroup, Pagination } from "@/components/pagination";
-import { Arriving, BlockSkeleton, ListSkeleton } from "@/components/skeleton";
+import { ListSkeleton } from "@/components/skeleton";
 import { listMeetings, papersOf, type MeetingWhen } from "@/data/council";
 import { PAGE_SIZE } from "@/data/db";
 import type { Locale } from "@/i18n/config";
@@ -42,16 +42,11 @@ async function meetingsLede(locale: Locale, c: CouncilConfig): Promise<string> {
 
 export default async function MeetingsPage({ params, searchParams }: PageProps<"/[lang]/[council]/meetings">) {
   const locale = await getLocale();
-  const loading = common[locale].words.loading;
   return (
     <div className="container-page">
-      <Suspense fallback={<BlockSkeleton lines={2} label={loading} />}>
-        <Header locale={locale} params={params} />
-      </Suspense>
-      <Suspense fallback={<Arriving />}>
-        <Week locale={locale} params={params} />
-      </Suspense>
-      <Suspense fallback={<ListSkeleton label={loading} />}>
+      <Header locale={locale} params={params} />
+      <Week locale={locale} params={params} />
+      <Suspense fallback={<ListSkeleton label={common[locale].words.loading} />}>
         <List locale={locale} params={params} searchParams={searchParams as Promise<SearchParams>} />
       </Suspense>
     </div>

@@ -18,12 +18,10 @@ import { engageMessages } from "@/i18n/messages/engage";
 import { followMessages } from "@/i18n/messages/follow";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { MeetingItem } from "@/components/meeting-item";
 import { NothingFound } from "@/components/nothing-found";
 import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi } from "@/components/outside";
-import { Arriving, BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { councilCabinet, leadersOf } from "@/data/cabinets";
 import { comingUp, councilActivity, councilFacts, hasMeetings, lastReadIfLate, papersOf, recentlyDecided } from "@/data/council";
 import { getComposition } from "@/data/outside";
@@ -34,7 +32,6 @@ import { forwardPlanCoverage } from "@/data/forward-plans";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber, formatPercent } from "@/i18n/format";
 import { cabinetMessages } from "@/i18n/messages/cabinets";
-import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
 import { councilName, councilShort, liveCouncil, type CouncilConfig } from "@/lib/councils";
@@ -77,30 +74,17 @@ async function overviewLede(locale: Locale, c: CouncilConfig): Promise<string> {
 
 export default async function CouncilPage({ params }: PageProps<"/[lang]/[council]">) {
   const locale = await getLocale();
-  const loading = common[locale].words.loading;
   return (
     <div className="container-page">
-      <Suspense fallback={<BlockSkeleton lines={2} label={loading} />}>
-        <Header locale={locale} params={params} />
-      </Suspense>
-      <Suspense fallback={<Arriving />}>
-        <YearGlance locale={locale} params={params} />
-      </Suspense>
-      <Suspense fallback={<Arriving />}>
-        <Overview locale={locale} params={params} />
-      </Suspense>
-      <Suspense fallback={<BlockSkeleton lines={4} label={loading} />}>
-        <Seats locale={locale} params={params} />
-      </Suspense>
-      <Suspense fallback={<Arriving />}>
-        <WhoAndWhat locale={locale} params={params} />
-      </Suspense>
-      <Suspense fallback={<ListSkeleton rows={6} label={loading} />}>
-        <Body locale={locale} params={params} />
-        <More locale={locale} params={params} />
-        <Outside locale={locale} params={params} />
-        <Elsewhere locale={locale} params={params} />
-      </Suspense>
+      <Header locale={locale} params={params} />
+      <YearGlance locale={locale} params={params} />
+      <Overview locale={locale} params={params} />
+      <Seats locale={locale} params={params} />
+      <WhoAndWhat locale={locale} params={params} />
+      <Body locale={locale} params={params} />
+      <More locale={locale} params={params} />
+      <Outside locale={locale} params={params} />
+      <Elsewhere locale={locale} params={params} />
     </div>
   );
 }
@@ -131,15 +115,9 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
           </a>
         </p>
       ) : null}
-      <Suspense fallback={<Arriving />}>
-        <LateLine locale={locale} councilId={c.id} />
-      </Suspense>
-      <Suspense fallback={<Arriving />}>
-        <RunsLine locale={locale} councilId={c.id} />
-      </Suspense>
-      <Suspense fallback={<Arriving />}>
-        <NextElection locale={locale} councilId={c.id} />
-      </Suspense>
+      <LateLine locale={locale} councilId={c.id} />
+      <RunsLine locale={locale} councilId={c.id} />
+      <NextElection locale={locale} councilId={c.id} />
       <ReorgLine locale={locale} councilId={c.id} />
     </PageHeader>
   );

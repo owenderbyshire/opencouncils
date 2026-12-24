@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Suspense } from "react";
 import { CouncilTax } from "@/components/council-tax";
 import { Ombudsman } from "@/components/ombudsman";
 import { PlanningPermission } from "@/components/planning-permission";
@@ -9,10 +8,8 @@ import { Regulators } from "@/components/regulators";
 import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi, PartyBalance } from "@/components/outside";
 import { ReorgLine } from "@/components/reorg-line";
-import { BlockSkeleton } from "@/components/skeleton";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber } from "@/i18n/format";
-import { common } from "@/i18n/messages/common";
 import { ukMessages } from "@/i18n/messages/uk";
 import { getLocale } from "@/i18n/server";
 import { liveCouncil } from "@/lib/councils";
@@ -54,9 +51,7 @@ export default async function RegisterPage({ params }: PageProps<"/[lang]/counci
   const locale = await getLocale();
   return (
     <div className="container-page">
-      <Suspense fallback={<BlockSkeleton label={common[locale].words.loading} />}>
-        <Body locale={locale} params={params} />
-      </Suspense>
+      <Body locale={locale} params={params} />
     </div>
   );
 }

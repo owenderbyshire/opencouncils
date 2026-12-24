@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Suspense } from "react";
 import { sharesSiteWith } from "@data/curated/shared-sites";
 import { PageHeader, Section } from "@/components/page-header";
-import { BlockSkeleton } from "@/components/skeleton";
 import { listCouncillors, type CouncillorRow } from "@/data/council";
 import { href, type Locale } from "@/i18n/config";
 import { formatNumber } from "@/i18n/format";
@@ -32,9 +30,7 @@ export default async function CouncillorsPage({ params }: PageProps<"/[lang]/[co
   const locale = await getLocale();
   return (
     <div className="container-page">
-      <Suspense fallback={<BlockSkeleton lines={2} label={common[locale].words.loading} />}>
-        <Body locale={locale} params={params} />
-      </Suspense>
+      <Body locale={locale} params={params} />
     </div>
   );
 }

@@ -56,11 +56,9 @@ export default async function TopicPage({ params, searchParams }: PageProps<"/[l
   const loading = common[locale].words.loading;
   return (
     <div className="container-page">
-      <Suspense fallback={<ListSkeleton rows={2} label={loading} />}>
-        <Header locale={locale} params={params} />
-        <ThisMonth locale={locale} params={params} />
-        <Primer locale={locale} params={params} />
-      </Suspense>
+      <Header locale={locale} params={params} />
+      <ThisMonth locale={locale} params={params} />
+      <Primer locale={locale} params={params} />
       <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_18rem]">
         {/* Next, Previous and the council picker open the page here: the list starts well below the overview. */}
         <div id={LIST} className="min-w-0">
@@ -69,9 +67,7 @@ export default async function TopicPage({ params, searchParams }: PageProps<"/[l
           </Suspense>
         </div>
         <aside className="min-w-0 lg:border-l lg:border-rule lg:pl-10">
-          <Suspense fallback={<ListSkeleton rows={4} label={loading} />}>
-            <Aside locale={locale} params={params} />
-          </Suspense>
+          <Aside locale={locale} params={params} />
         </aside>
       </div>
     </div>
