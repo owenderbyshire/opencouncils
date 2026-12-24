@@ -9,12 +9,12 @@ import {
   parseValeIndex,
   parseValeMeeting,
   parseValeProfile,
+  valeAttendance,
   valeCommitteeKey,
   splitValeMinutes,
-  valeApologies,
   valeCommitteeName,
   valeDateTime,
-  valePresent,
+  valeDecisions,
 } from "./vale";
 
 const fixture = (name: string) => readFileSync(join(__dirname, "../fixtures/vale", name), "utf8");
@@ -62,6 +62,57 @@ describe("Vale of Glamorgan pages", () => {
     expect(m.items[8].title).toBe("Capital Monitoring Quarter 1 2026/27 - 1st April to 30th June 2026.");
   });
 
+  // The council's own markup, with made-up places and names.
+  it("reads a planning agenda set out as a table, with an entry for each application", () => {
+    const m = parseValeMeeting(fixture("meeting-planning-26-12-10.html"));
+    expect(m).toMatchObject({ committee: "PLANNING COMMITTEE", date: "2026-12-10", time: "16:00", venue: "HYBRID MEETING [EASYCONF / CHAMBER]" });
+    expect(m.items.map((i) => [i.number, i.title])).toEqual([
+      ["1", "Apologies for absence."],
+      ["2", "Accept declarations of interest and the nature of such interests under the Council's Code of Conduct."],
+      ["3", "Minutes of the Meeting held on Thursday, 12th November 2026."],
+      ["4", "Site Inspections."],
+      ["5", "Building regulations applications and other building control matters determined by the Director under delegated powers."],
+      ["6", "Planning applications determined by the Director under delegated powers."],
+      ["7", "Appeals."],
+      ["8", "Trees"],
+      ["9", "General Planning Matters."],
+      ["10", "Planning Applications"],
+      [null, "2025/00111/FUL: Tŷ Mawr, High Street, Sample Town"],
+      [null, "2026/00222/FUL: Land at Sample Farm"],
+      [null, "2026/00333/OUT: The Old Sample Works"],
+      ["11", "Any items which the Chair has decided are urgent (Part I)."],
+      ["12", "Any items which the Chair has decided are urgent (Part II)."],
+    ]);
+    expect(m.items[8].text).toBe("(a) Planning Annual Performance Report 2025/26.\n(b) Expiry of the Vale of Glamorgan Local Development Plan 2011-2026.");
+    // The last item keeps clear of the officer who signs the agenda and the committee's members.
+    expect(m.items.at(-1)!.text).toBeNull();
+    // Reports on several items in one file go with the meeting. The minutes of the meeting before stay with that meeting.
+    expect(m.papers.map((d) => d.title)).toEqual(["Planning Reports", "Matters Arising"]);
+    expect(m.items.flatMap((i) => i.documents.map((d) => d.title))).toEqual(["Site Inspections"]);
+  });
+
+  const page = (body: string, date = "26-06-24") =>
+    `<div id="Main-Content-Container"><p>Notice of Meeting: SAMPLE COMMITTEE</p><p>Date and time</p><p>of Meeting: WEDNESDAY, 24TH JUNE, 2026 AT 10.00 A.M.</p><p>Venue: COMMITTEE ROOM</p><p>Agenda</p>${body.replaceAll("PDF", `/Documents/Sample/2026/${date}`)}</div>`;
+
+  it("finds minutes linked as Minutes, and keeps a paper that only has the word in its name", () => {
+    const m = parseValeMeeting(
+      page(`<p>1. Apologies for absence.</p><p>[<a href="PDF/Minutes-E.pdf">Minutes</a>]</p>
+        <p>2. Minutes of the meeting held on <a href="/Documents/Sample/2026/26-05-01/Minutes-and-DN.pdf">1st May, 2026</a>.</p><p><a href="PDF/Minutes-E.pdf">Minutes</a></p>
+        <p>3. <a href="PDF/Forum-Minutes-9-Apr.pdf">Local Access Forum</a> – 9th April, 2026. [<a href="PDF/Appendix.pdf">View Appendix A</a>]</p>`),
+    );
+    expect(m.minutes).toMatch(/26-06-24\/Minutes-E\.pdf$/);
+    expect(m.items.map((i) => [i.title, i.text, i.documents.map((d) => d.title)])).toEqual([
+      ["Apologies for absence.", null, []],
+      ["Minutes of the meeting held on 1st May, 2026.", null, []],
+      ["Local Access Forum – 9th April, 2026.", null, ["Local Access Forum", "Appendix A"]],
+    ]);
+  });
+
+  it("carries on past a number typed with two dots", () => {
+    const m = parseValeMeeting(page("<p>1. Apologies for absence.</p><p>2.. Minutes.</p><p>3. Annual Report.</p>"));
+    expect(m.items.map((i) => i.title)).toEqual(["Apologies for absence.", "Minutes.", "Annual Report."]);
+  });
+
   it("reads Vale dates", () => {
     expect(valeDateTime("THURSDAY 24TH SEPTEMBER 2026 AT 2.00 PM")).toEqual({ date: "2026-09-24", time: "14:00" });
     expect(valeDateTime("Monday, 5th October 2026 – 6.00pm")).toEqual({ date: "2026-10-05", time: "18:00" });
@@ -71,7 +122,7 @@ describe("Vale of Glamorgan pages", () => {
 describe("Vale minutes", () => {
   const text = fixture("minutes-council-26-10-05.txt");
   it("splits the minutes at each minute", () => {
-    const list = splitValeMinutes(text);
+    const { list } = splitValeMinutes(text);
     expect(list.map((m) => m.number).slice(0, 8)).toEqual(["270", "271", "272", "273", "274", "275", "276", "277"]);
     expect(list[7].title).toBe("REVIEW OF SECTION 19 OF THE CONSTITUTION: STANDARDS OF CONDUCT FRAMEWORK (MO/HLDS)");
     expect(list[6].text).toMatch(/^The Leader presented the report/);
@@ -81,12 +132,181 @@ describe("Vale minutes", () => {
 
   it("matches minutes to agenda items", () => {
     const meeting = parseValeMeeting(fixture("meeting-council-26-10-05.html"));
-    const matched = matchValeMinutes(meeting.items, splitValeMinutes(text));
-    expect(matched.get("1")).toMatch(/This was received from/);
-    expect(matched.get("6")).toMatch(/amendments to the Council’s Constitution/);
-    expect(matched.get("7")).toMatch(/Standards Committee Procedures Working Group/);
-    expect(matched.get("10")).toMatch(/reference from Cabinet of 23rd July/);
-    expect(matched.get("14")).toContain("CASH MANAGEMENT");
+    const { minutes } = matchValeMinutes(meeting.items, splitValeMinutes(text).list);
+    expect(minutes.get("1")).toMatch(/This was received from/);
+    expect(minutes.get("6")).toMatch(/amendments to the Council’s Constitution/);
+    expect(minutes.get("7")).toMatch(/Standards Committee Procedures Working Group/);
+    expect(minutes.get("10")).toMatch(/reference from Cabinet of 23rd July/);
+    expect(minutes.get("14")).toContain("CASH MANAGEMENT");
+  });
+
+  const headings = (t: string) => splitValeMinutes(t).list.map((m) => [m.number, m.title]);
+
+  it("reads Cabinet's numbers, and leaves out what is printed on every page", () => {
+    const cabinet = `                                        No. 41
+
+TRIM – Cabinet 2026
+May 14 Minutes and DN (AR/JLT)
+
+CABINET
+
+C31       APOLOGY FOR ABSENCE –
+
+This was received from Councillor A. Sample.
+
+C32       ANNUAL REPORT ON THE UPKEEP OF PARKS AND OPEN SPACES – SECOND
+STAGE (NBS) (SCRUTINY – PLACE) –
+
+The Leader presented the report.
+\f                                        No. 42
+
+TRIM – Cabinet 2026
+May 14 Minutes and DN (AR/JLT)
+
+RESOLVED – T H A T the report of
+   th    th
+12 and 13 May 2026 be noted.
+`;
+    expect(headings(cabinet)).toEqual([
+      ["C31", "APOLOGY FOR ABSENCE"],
+      ["C32", "ANNUAL REPORT ON THE UPKEEP OF PARKS AND OPEN SPACES – SECOND STAGE (NBS) (SCRUTINY – PLACE)"],
+    ]);
+    expect(splitValeMinutes(cabinet).list[1].text).toBe("The Leader presented the report.\n\nRESOLVED – T H A T the report of\n12 and 13 May 2026 be noted.");
+  });
+
+  it("reads minutes numbered 538a, 538b and so on", () => {
+    expect(headings("538a     ANNOUNCEMENT –\n\nThe statement was read.\n\n538b     MINUTES –\n\nRESOLVED – T H A T the minutes be approved.\n")).toEqual([
+      ["538a", "ANNOUNCEMENT"],
+      ["538b", "MINUTES"],
+    ]);
+  });
+
+  it("reads minutes with letters, whose own lists have letters too", () => {
+    const panel = `(a)   Appointment of Chair –
+
+RESOLVED – T H A T Councillor A. Sample be elected Chair.
+
+(b)   Licensing Act 2003 – Review of Premises Licence – Sample Stores, 1 High
+Street, Sample Town –
+
+The panel considered:
+
+(a)   the application; and
+
+(b)   what the police said.
+
+RESOLVED – T H A T the licence continue.
+
+(c)   Any other business –
+
+None.
+`;
+    expect(headings(panel)).toEqual([
+      ["a", "Appointment of Chair"],
+      ["b", "Licensing Act 2003 – Review of Premises Licence – Sample Stores, 1 High Street, Sample Town"],
+      ["c", "Any other business"],
+    ]);
+  });
+
+  it("reads minutes headed by a title alone, and takes no decision for a heading", () => {
+    expect(headings("APOLOGIES FOR ABSENCE –\n\nNone.\n\nSAMPLE PLAN 2026 –\n\nThe plan was presented.\n\nRESOLVED –\n\n(1)   T H A T the plan be agreed.\n\nFORWARD WORK PROGRAMME –\n\nNoted.\n")).toEqual([
+      ["", "APOLOGIES FOR ABSENCE"],
+      ["", "SAMPLE PLAN 2026"],
+      ["", "FORWARD WORK PROGRAMME"],
+    ]);
+  });
+
+  it("places business taken out of turn, and says which minutes fit no item", () => {
+    const items = ["Apologies for absence.", "Declarations of interest.", "Minutes of the last meeting.", "Annual Report on Parks.", "Leisure Centres Update."].map((title, i) => ({
+      key: String(i + 1),
+      number: String(i + 1),
+      title,
+      text: null,
+      documents: [],
+    }));
+    const titles = ["ANNOUNCEMENT", "APOLOGIES FOR ABSENCE", "LEISURE CENTRES UPDATE (NBS)", "MINUTES", "DECLARATIONS OF INTEREST", "ANNUAL REPORT ON PARKS (NBS)", "LATE BUSINESS ABOUT ROADS"];
+    const { minutes, unplaced } = matchValeMinutes(items, titles.map((title, i) => ({ number: String(i), title, text: title.toLowerCase() })));
+    expect(Object.fromEntries(minutes)).toEqual({
+      "1": "apologies for absence",
+      "2": "declarations of interest",
+      "3": "minutes",
+      "4": "annual report on parks (nbs)",
+      "5": "leisure centres update (nbs)",
+    });
+    expect(unplaced.map((m) => m.title)).toEqual(["LATE BUSINESS ABOUT ROADS"]);
+  });
+
+  it("gives each planning application its own minute and decision", () => {
+    const { items } = parseValeMeeting(fixture("meeting-planning-26-12-10.html"));
+    const { list } = splitValeMinutes(`519      SITE INSPECTIONS (CX) –
+
+RESOLVED – T H A T the attendance of the following Councillors be noted.
+
+520      TREES (HSD) –
+
+RESOLVED – T H A T the report be noted.
+
+521      PLANNING APPLICATIONS (HSD) –
+
+Having considered the applications for planning permission,
+
+RESOLVED – T H A T in pursuance of the powers delegated to the Committee, the
+following applications be determined as indicated.
+
+2025/00111/FUL Received on 25 June 2025
+(P78)
+APPLICANT: A. Sample
+
+Tŷ Mawr, High Street, Sample Town
+
+Proposed extension.
+
+REFUSED the application.
+
+Reasons for Refusal:
+
+It is too tall.
+
+2026/00222/FUL Received on 2 March 2026
+(P128)
+
+Land at Sample Farm
+
+RESOLVED – T H A T subject to a legal agreement:
+
+APPROVED subject to the following condition(s):
+
+1.       The development shall begin no later than five years from the date of this
+         decision.
+
+2.       It shall be built as shown.
+
+Reason for decision
+
+It fits the plan.
+
+2026/00333/OUT Received on 9 April 2026
+
+The Old Sample Works
+
+DEFERRED – For a site visit.
+`);
+    const { minutes, unplaced } = matchValeMinutes(items, list);
+    expect(unplaced).toEqual([]);
+    expect([...minutes.keys()]).toEqual(["4", "8", "10 2025/00111/FUL", "10 2026/00222/FUL", "10 2026/00333/OUT", "10"]);
+    expect(minutes.get("10")).not.toContain("Received on");
+    // The item that lists them has no decision of its own, and a permission's conditions stay in its minute.
+    expect(valeDecisions(items, minutes)).toEqual([
+      { key: "4", text: "RESOLVED – T H A T the attendance of the following Councillors be noted." },
+      { key: "8", text: "RESOLVED – T H A T the report be noted." },
+      { key: "10 2025/00111/FUL", text: "REFUSED the application.\n\nReasons for Refusal:\n\nIt is too tall." },
+      {
+        key: "10 2026/00222/FUL",
+        text: "RESOLVED – T H A T subject to a legal agreement:\n\nAPPROVED subject to the following condition(s):\n[…]\n\nReason for decision\n\nIt fits the plan.",
+      },
+      { key: "10 2026/00333/OUT", text: "DEFERRED – For a site visit." },
+    ]);
+    expect(minutes.get("10 2026/00222/FUL")).toContain("It shall be built as shown.");
   });
 });
 
@@ -98,8 +318,8 @@ describe("Vale councillors and attendance", () => {
     expect(list.find((c) => c.surname === "Brooks")?.name).toBe("Bronwen Brooks");
   });
   it("reads who was present and who sent apologies, and matches them", () => {
-    const text = fixture("minutes-council-26-10-05.txt");
-    const present = valePresent(text);
+    const attended = valeAttendance(splitValeMinutes(fixture("minutes-council-26-10-05.txt")));
+    const present = attended.filter((a) => a.status === "present").map((a) => a.name);
     expect(present[0]).toBe("Carys Stallard");
     expect(present).toContain("Shirley Hodges");
     expect(present).toContain("Dr. Ian Johnson");
@@ -114,9 +334,61 @@ describe("Vale councillors and attendance", () => {
       "Neil C. Thomas",
     ]);
     expect(matchValeName("Neil Thomas", list)?.url).toMatch(/Thomas-Neil-C/);
-    const apologies = valeApologies(splitValeMinutes(text));
-    expect(apologies).toEqual(["N.J. Wood"]);
+    expect(attended.filter((a) => a.status === "apologies").map((a) => a.name)).toEqual(["N.J. Wood"]);
     expect(matchValeName("N.J. Wood", list)?.surname).toBe("Wood");
+    // Someone else with a councillor's surname.
+    expect(matchValeName("P. Wood", list)).toBeNull();
+  });
+
+  const who = (top: string, apologies = "None.") =>
+    valeAttendance(splitValeMinutes(`${top}\n\n10       ANNOUNCEMENT –\n\nRead.\n\n11       APOLOGIES FOR ABSENCE –\n\n${apologies}\n`)).map((a) => [a.name, a.status, a.role]);
+
+  it("reads the chair, a substitute and those who came as guests", () => {
+    expect(
+      who(
+        `SAMPLE COMMITTEE
+
+Present: Councillor A.B. Jones (Chair); Councillor B. Evans (Vice-Chair); Councillors: C. Rees,
+Dr. D. Pugh (Substitute for Councillor E. Lloyd) and F. Morgan; and Mr. G. Price (Lay Member).
+
+Co-opted members: H. Sample (Church in Wales).
+
+Also present: Councillors I. Owen (Cabinet Member for Parks, Sport and
+Leisure) and J. Parry; and K. Sample (Licence Holder).`,
+        "These were received from Councillors E. Lloyd, L.\nHughes and Mrs. M.N. Price.",
+      ),
+    ).toEqual([
+      ["A.B. Jones", "present", "Chair"],
+      ["B. Evans", "present", "Vice-Chair"],
+      ["C. Rees", "present", null],
+      ["Dr. D. Pugh", "substitute", null],
+      ["F. Morgan", "present", null],
+      ["I. Owen", "in_attendance", null],
+      ["J. Parry", "in_attendance", null],
+      ["E. Lloyd", "apologies", null],
+      ["L. Hughes", "apologies", null],
+      ["Mrs. M.N. Price", "apologies", null],
+    ]);
+  });
+
+  it("takes only the council's own councillors where others are listed too", () => {
+    expect(
+      who("Present: Councillor A. Jones (Chair); Councillors B. Evans and C. Rees. Representing Town and Community Councils: Councillors D. Pugh (Sample Town Council) and E. Lloyd (Sample Community Council)."),
+    ).toEqual([
+      ["A. Jones", "present", "Chair"],
+      ["B. Evans", "present", null],
+      ["C. Rees", "present", null],
+    ]);
+    // A joint committee lists members council by council, and its apologies don't say whose they are.
+    expect(
+      who(
+        "Representing Sample County Borough Council – Councillor A. Jones (Substitute for Councillor B. Jones) and C. Jones.\n\nRepresenting the Vale of Glamorgan Council – Councillors D. Pugh and E. Lloyd.",
+        "This was received from Councillor F. Morgan.",
+      ),
+    ).toEqual([
+      ["D. Pugh", "present", null],
+      ["E. Lloyd", "present", null],
+    ]);
   });
 
   it("reads a councillor's own page", () => {
