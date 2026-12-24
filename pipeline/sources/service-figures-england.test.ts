@@ -11,6 +11,7 @@ import {
   homelessnessFiles,
   householdWaste,
   landlords,
+  localStatistic,
   noteColumns,
   onsEdition,
   onsFile,
@@ -86,6 +87,44 @@ describe("finding the files", () => {
     ]);
     expect([found.year, found.yearBefore, found.quarter, found.quarterBefore].map((x) => x?.period)).toEqual(["2024-25", "2023-24", "20260630", "20250630"]);
     expect(homelessnessFiles([f("April to June 2026")])).toMatchObject({ year: null, yearBefore: null, quarterBefore: null });
+  });
+});
+
+describe("schools", () => {
+  // Lines of the ONS's file on pupils who are often absent, and one for each other council.
+  const real = `areacd,areanm,period,value
+E06000023,"Bristol, City of",2023-08-01/P1Y,24.79262
+E06000023,"Bristol, City of",2024-08-01/P1Y,22.23007
+E08000016,Barnsley,2023-08-01/P1Y,22.0072
+E08000016,Barnsley,2024-08-01/P1Y,18.55295
+E10000024,Nottinghamshire,2024-08-01/P1Y,16.64483
+E92000001,England,2023-08-01/P1Y,19.950039999999998
+E92000001,England,2024-08-01/P1Y,18.14307`;
+  const there = ["city-of-bristol", "barnsley", "nottinghamshire", "isles-of-scilly"];
+  const others = english.filter((c) => c.kind !== "district" && !there.includes(c.id)).map((c) => `${c.gss},"${c.name}",2024-08-01/P1Y,20`);
+  const file = (from: string) => [from, ...others].join("\r\n");
+
+  it("reads the latest school year and the one before, beside England's", () => {
+    const f = localStatistic(file(real));
+    expect(f).toMatchObject({ period: "2024/25", before: "2023/24", beside: { england: [18.14307, 19.950039999999998] } });
+    expect(f.councils["city-of-bristol"]).toEqual({ now: 22.23007, then: 24.79262, beside: "england" });
+    expect(f.councils.barnsley.now).toBe(18.55295);
+    expect(f.councils.nottinghamshire).toEqual({ now: 16.64483, then: null, beside: "england" });
+    // A place with no line is a gap, and districts don't run schools.
+    expect(f.councils["isles-of-scilly"]).toEqual({ now: null, then: null, beside: null });
+    expect(Object.keys(f.councils).sort()).toEqual(runs("county"));
+  });
+
+  it("sets nothing beside a year when nothing was counted the year before", () => {
+    const f = localStatistic(file(real.replaceAll("2023-08-01", "2022-09-01")));
+    expect(f).toMatchObject({ period: "2024/25", before: null, beside: { england: [18.14307, null] } });
+    expect(f.councils.barnsley.then).toBeNull();
+  });
+
+  it("refuses a file that has lost its councils, its headings or England", () => {
+    expect(() => localStatistic(real)).toThrow("only 3 councils have a figure");
+    expect(() => localStatistic(file(real.replace("areacd", "code")))).toThrow("unknown headings");
+    expect(() => localStatistic(file(real.replaceAll("E92000001", "W92000004")))).toThrow("no year with a figure for England");
   });
 });
 

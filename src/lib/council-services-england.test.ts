@@ -72,17 +72,20 @@ describe("an English council's services", () => {
       expect(r.services.map((s) => s.service)).toEqual(SERVICES.map((s) => s.id));
       for (const s of r.services) expect(s.gap === null, `${r.council} ${s.service}`).toBe(s.figures.length + s.surveys.length + s.judgements.length > 0);
     }
-    expect(service("slough", "schools").gap?.text).toBe(ENGLISH_GAPS.schools);
+    expect(service("slough", "leisure").gap?.text).toBe(ENGLISH_GAPS.leisure);
     expect([of("slough").survey, of("slough").noSurvey]).toEqual([null, null]);
   });
 
   it("puts what the county council runs under its name on a district's page, with the county's own figures", () => {
-    const [care, roads, housing] = ["social-care", "roads", "housing"].map((id) => service("ashford", id));
+    const [care, roads, housing, schools] = ["social-care", "roads", "housing", "schools"].map((id) => service("ashford", id));
     expect(care.runBy).toEqual({ council: "kent", councilName: "Kent County Council" });
     expect(care.surveys[0]).toMatchObject({ value: 64, nation: 52, beside: "England", margin: 5 });
     expect(care.judgements[0]).toMatchObject({ by: "Care Quality Commission", words: "Requires improvement", url: "https://www.cqc.org.uk/kent" });
     expect(care.spending[0]).toMatchObject({ beside: "All county councils" });
     expect(roads.runBy?.council).toBe("kent");
+    expect(schools.runBy?.council).toBe("kent");
+    expect(schools.figures.map((f) => f.key)).toEqual(["persistent-absence", "expected-standard-11", "english-maths-19"]);
+    expect(schools.figures[1]).toMatchObject({ value: 50, nation: 52, beside: "England", when: "2025/26 school year", before: { when: "2024/25 school year", value: 40, nation: 51 } });
     expect(housing.runBy).toBeNull();
     expect(service("ashford", "waste").remarks).toEqual(["Kent County Council is responsible for getting rid of the waste once it has been collected, and for the recycling centres."]);
     expect(service("ashford", "waste").spending[0].beside).toBe("All district councils");

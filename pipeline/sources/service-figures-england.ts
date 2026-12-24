@@ -25,7 +25,7 @@ export interface EnglandValue {
 }
 
 export interface EnglandFigure {
-  /** "2024-25" for a year from April, "20260630" for a day. */
+  /** "2024-25" for a year from April, "2024/25" for a school year, "20260630" for a day. */
   period: string;
   before: string | null;
   beside: Partial<Record<Beside, [number | null, number | null]>>;
@@ -107,6 +107,32 @@ export const onsEdition = (landing: unknown): string | null => (landing as { dat
 export function onsFile(edition: unknown): string | null {
   const files = ((edition as { downloads?: { file?: string }[] } | null)?.downloads ?? []).map((d) => d.file ?? "").filter((f) => /^[\w.-]+\.xlsx$/i.test(f));
   return files.length === 1 ? files[0] : null;
+}
+
+/* ----------------------------------------------------------------- Schools */
+
+/**
+ * One of the ONS's local statistics: a line for each area and year. The latest year with a figure for England, and the
+ * one straight before it. Exams and attendance weren't counted in some years, so there can be none.
+ */
+export function localStatistic(csv: string): EnglandFigure {
+  const [head, ...lines] = csv.trim().split(/\r?\n/);
+  if (head !== "areacd,areanm,period,value") throw new Unread(`unknown headings: "${head.slice(0, 80)}"`);
+  const years = new Map<number, Map<string, number>>();
+  for (const line of lines) {
+    const m = /^([A-Z]\d{8}),(?:"[^"]*"|[^",]*),(\d{4})-0[89]-01\/P1Y,(.*)$/.exec(line);
+    const value = plain(m?.[3]);
+    if (!m || value === null) continue;
+    const id = m[1] === ENGLAND ? ENGLAND : englishCouncil(m[1]);
+    if (id) years.set(Number(m[2]), (years.get(Number(m[2])) ?? new Map<string, number>()).set(id, value));
+  }
+  const first = Math.max(...[...years].filter(([, v]) => v.has(ENGLAND)).map(([y]) => y));
+  const [now, then] = [years.get(first), years.get(first - 1)];
+  if (!now) throw new Unread("no year with a figure for England");
+  const school = (y: number) => `${y}/${String(y + 1).slice(2)}`;
+  const before = then?.has(ENGLAND) ? then : undefined;
+  const values = new Map([...now].filter(([id]) => id !== ENGLAND).map(([id, v]): [string, EnglandValue] => [id, { now: v, then: before?.get(id) ?? null, beside: "england" }]));
+  return together("county", 130, { period: school(first), before: before ? school(first - 1) : null, beside: { england: [now.get(ENGLAND)!, before?.get(ENGLAND) ?? null] } }, values);
 }
 
 /* ------------------------------------------------------------------- Roads */

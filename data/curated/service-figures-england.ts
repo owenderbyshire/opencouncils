@@ -5,6 +5,8 @@
  * Which figures are here: nearly all are in the Government's own list of what it measures councils on, the Local
  * Outcomes Framework (MHCLG, February 2026). Nothing was chosen for how a council does on it. Left out, and why:
  *
+ * - Attainment 8, the list's own measure at 16: we have no open file of it by council. The share with GCSEs in English and
+ *   maths by 19 stands in for it.
  * - Repairs to council homes done in time: each landlord sets its own time limit.
  * - What a council spends on schools: most money for academies goes straight to them, so the figure says more about how
  *   many schools are academies. On housing and on economic development: see service-figures.ts.
@@ -28,9 +30,22 @@ export const ENGLAND_PAGES = {
   spending: `${GOVUK}/statistics/local-authority-revenue-expenditure-and-financing-england-2025-to-2026-individual-local-authority-data-outturn`,
 } as const;
 
+/**
+ * The Department for Education's figures, as the ONS publishes them for each council in its Explore Local Statistics
+ * service: the page for people is `${ONS_LOCAL}/indicators/<name>` and the file `${ONS_LOCAL}/api/v1/data/<name>.csv`.
+ * They can be a few months behind the Department's own.
+ */
+export const ONS_LOCAL = "https://www.ons.gov.uk/explore-local-statistics";
+export const SCHOOL_INDICATORS = {
+  "persistent-absence": "persistent-absences-all-pupils",
+  "expected-standard-11": "pupils-at-expected-standards-end-primary-school",
+  "english-maths-19": "gcses-equivalent-english-maths",
+} as const;
+
 /** The ONS's yearly estimate of how many people live in each council's area. */
 export const ENGLAND_POPULATION = "/peoplepopulationandcommunity/populationandmigration/populationestimates/datasets/estimatesofthepopulationforenglandandwales";
 
+const schools = (key: keyof typeof SCHOOL_INDICATORS) => ({ title: "Department for Education's figures, from the Office for National Statistics", url: `${ONS_LOCAL}/indicators/${SCHOOL_INDICATORS[key]}` });
 const ROADS = { title: "Department for Transport, road condition statistics", url: ENGLAND_PAGES.roads };
 const WASTE = { title: "Department for Environment, Food and Rural Affairs, waste collected by councils", url: ENGLAND_PAGES.waste };
 const HOMELESSNESS = { title: "Ministry of Housing, Communities and Local Government, homelessness tables", url: ENGLAND_PAGES.homelessness };
@@ -71,7 +86,42 @@ export type EnglishMeasure = ServiceMeasure & { tier: Tier };
 const WORN = "were worn enough for the council to think about repairs";
 const ROAD_METHOD = "Councils check these roads in different ways, so the Government says to take care when comparing them.";
 
+const ALL_SCHOOLS = "It counts every state-funded school in the area. Many are academies, which the council doesn't run.";
+
 export const ENGLISH_MEASURES: EnglishMeasure[] = [
+  {
+    key: "persistent-absence",
+    service: "schools",
+    tier: "county",
+    label: "Pupils who missed a tenth or more of school",
+    explain: `The share of pupils away for at least one in ten of the half-days they could have been in school, for any reason. ${ALL_SCHOOLS}`,
+    unit: "percent",
+    decimals: 1,
+    period: "school-year",
+    source: schools("persistent-absence"),
+  },
+  {
+    key: "expected-standard-11",
+    service: "schools",
+    tier: "county",
+    label: "Pupils up to standard in reading, writing and maths at 11",
+    explain: `The share of pupils who met the expected standard in all three at the end of primary school. ${ALL_SCHOOLS}`,
+    unit: "percent",
+    decimals: 0,
+    period: "school-year",
+    source: schools("expected-standard-11"),
+  },
+  {
+    key: "english-maths-19",
+    service: "schools",
+    tier: "county",
+    label: "Young people with GCSEs in English and maths by 19",
+    explain: "The share of young people with a grade 4 or above in both by the age of 19, or a qualification at the same level. It counts those who were at a state-funded school in the area at 15.",
+    unit: "percent",
+    decimals: 1,
+    period: "school-year",
+    source: schools("english-maths-19"),
+  },
   {
     key: "homelessness-prevented",
     service: "housing",
@@ -290,7 +340,6 @@ export const TWO_TIERS: Record<ServiceId, { run: Tier | "both"; other?: string }
 };
 
 export const ENGLISH_GAPS: Partial<Record<ServiceId, string>> = {
-  schools: "We don't have the Department for Education's figures for each council yet.",
   leisure: "We have no official figure for these services yet.",
   "environmental-health": "We have no official figure for this service yet.",
   economy: "We know of no official figure for this service. How many people are in work depends on far more than the council.",

@@ -6,18 +6,20 @@
  *
  *   pnpm pipeline council-services-england [--force] [--dry] [--print]
  */
-import { ENGLAND_PAGES, ENGLAND_POPULATION, ENGLISH_SPENDING_LINES } from "../../data/curated/service-figures-england";
-import { fetchBytes, fetchJson } from "../lib/http";
+import { ENGLAND_PAGES, ENGLAND_POPULATION, ENGLISH_SPENDING_LINES, ONS_LOCAL, SCHOOL_INDICATORS } from "../../data/curated/service-figures-england";
+import { fetchBytes, fetchJson, fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
 import { readXlsx } from "../lib/xlsx";
 import { parseOds, type Sheet } from "../sources/ods";
 import {
   careSatisfaction,
+  ENGLAND,
   govukFiles,
   homelessnessEnded,
   homelessnessFiles,
   householdWaste,
   landlords,
+  localStatistic,
   onsEdition,
   onsFile,
   population,
@@ -62,7 +64,7 @@ const file = (files: GovukFile[], name: RegExp) => files.find((f) => name.test(f
 export const councilServicesEnglandJob: Job = {
   name: "council-services-england",
   watches: [{ tags: ["reference"], sources: [{ table: "pipeline_state", where: "key = 'council-services-england'", expr: "value::text" }] }],
-  description: "Roads, waste, housing, social care and spending by council in England, from the Government's tables",
+  description: "Schools, roads, waste, housing, social care and spending by council in England, from the Government's tables",
   async run(ctx) {
     const held = await ctx.getState<EnglandServicesState>("council-services-england");
     const dry = ctx.args.dry === true;
@@ -87,6 +89,13 @@ export const councilServicesEnglandJob: Job = {
         const beside = Object.entries(figure.beside).map(([k, [now]]) => `${k} ${now?.toFixed(1)}`).join(", ");
         ctx.count("figures");
         ctx.log(`${key}: ${figure.period}, ${beside}; ${all.length - gaps.length} councils${gaps.length ? `; none for ${gaps.join(", ")}` : ""}`);
+      });
+
+    for (const [key, name] of Object.entries(SCHOOL_INDICATORS))
+      await attempt(key, async () => {
+        const r = await fetchText(`${ONS_LOCAL}/api/v1/data/${name}.csv?geo=utla,${ENGLAND}&time=all`, { accept: "text/csv, */*", fresh: true });
+        if (!r.ok) throw new Unread(`${r.url}: ${r.error}`);
+        await keep(key, () => localStatistic(r.text));
       });
 
     await attempt("roads", async () => {

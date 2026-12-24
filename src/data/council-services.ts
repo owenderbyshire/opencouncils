@@ -12,7 +12,7 @@ import type { ApiList } from "./open-data";
 
 /** Each council's services in official figures, beside what people who use them or live there said. Wales and England. Councils are never ranked. */
 export const COUNCIL_SERVICES_LICENCE =
-  "Wales: Welsh Government (StatsWales and the development management survey), and each council's own survey of residents, as it published it. England: the Department for Transport, the Department for Environment, Food and Rural Affairs, the Ministry of Housing, Communities and Local Government, the Department of Health and Social Care, the Regulator of Social Housing and the Office for National Statistics; ratings are the Care Quality Commission's and Ofsted's own. Official figures are under the Open Government Licence v3.0. Some shares and all figures per person are worked out from the publisher's counts. The source of each figure is linked beside it.";
+  "Wales: Welsh Government (StatsWales and the development management survey), and each council's own survey of residents, as it published it. England: the Department for Education, the Department for Transport, the Department for Environment, Food and Rural Affairs, the Ministry of Housing, Communities and Local Government, the Department of Health and Social Care, the Regulator of Social Housing and the Office for National Statistics; ratings are the Care Quality Commission's and Ofsted's own. Official figures are under the Open Government Licence v3.0. Some shares and all figures per person are worked out from the publisher's counts. The source of each figure is linked beside it.";
 
 /** The most councils in one page: an English council's row is about 15 KB, and Vercel sends 4.5 MB at most. */
 const PAGE_MAX = 100;
