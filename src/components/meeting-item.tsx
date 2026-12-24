@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { committeeName } from "@/lib/committees";
+import { shownKind } from "@/lib/main-committees";
 import type { MeetingRow } from "@/data/council";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
@@ -12,13 +13,19 @@ export function MeetingItem({
   locale,
   row,
   showOverview = true,
+  minutesHeld = true,
   councilLabel,
+  heading: Heading = "h3",
 }: {
   locale: Locale;
   row: MeetingRow;
   showOverview?: boolean;
+  /** False where we can't read the council's minutes (papersOf): no summary is on its way, so none is promised. */
+  minutesHeld?: boolean;
   /** Shown above the committee when the list mixes councils. */
   councilLabel?: string;
+  /** "h2" where the rows sit straight under the page's title, so no level is skipped. */
+  heading?: "h2" | "h3";
 }) {
   const t = councilMessages[locale].meetings;
   const name = committeeName(locale, row.committeeEn, row.committeeCy);
@@ -44,12 +51,12 @@ export function MeetingItem({
       )}
       <div className="min-w-0">
         {councilLabel ? <p className="text-meta text-ink-2">{councilLabel}</p> : null}
-        <h3 className="flex items-start gap-2 font-sans text-body font-semibold">
-          <KindIcon kind={row.kind} className="mt-0.5" />
+        <Heading className="flex items-start gap-2 font-sans text-body font-semibold">
+          <KindIcon kind={shownKind(row.councilId, row.kind, row.committeeEn)} className="mt-0.5" />
           <Link href={href(locale, `/${row.councilId}/meetings/${row.id}`)} lang={name.lang}>
             {name.text}
           </Link>
-        </h3>
+        </Heading>
         {tile && row.startTime ? <p className="text-small text-ink-2 num sm:hidden">{row.startTime}</p> : null}
         {row.cancelled ? (
           <p className="text-small text-ink-2">{t.cancelled}</p>
@@ -57,9 +64,9 @@ export function MeetingItem({
           <p className="mt-1 measure-70 text-small text-ink-2" lang={overview.lang}>
             {overview.text}
           </p>
-        ) : showOverview && row.status === "awaiting" ? (
+        ) : showOverview && minutesHeld && row.status === "awaiting" ? (
           <p className="mt-1 measure-70 text-small text-ink-2">{t.awaitingSummary}</p>
-        ) : showOverview && row.status === "minuted" ? (
+        ) : showOverview && minutesHeld && row.status === "minuted" ? (
           <p className="mt-1 measure-70 text-small text-ink-2">{t.minutedNoSummary}</p>
         ) : null}
       </div>

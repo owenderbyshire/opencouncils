@@ -31,6 +31,7 @@ import { AHEAD_DAYS, BRIEFING_MONTHLY_BUDGET_GBP, BRIEFINGS_PAID, ORDER_ID, PAST
 import { briefingEmail, briefingFailedEmail, type BriefingContent, type BriefingPoint, type BriefingSource } from "../../src/lib/briefings/content";
 import { briefingsLink } from "../../src/lib/briefings/links";
 import { canSend, sendEmail } from "../../src/lib/email/send";
+import { mainMeeting } from "../../src/lib/main-committees";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { isSpendLimit, notifyOwner } from "../lib/notify";
 import { argString } from "../lib/util";
@@ -82,9 +83,10 @@ export async function gatherSources(ctx: JobContext, kind: BriefingKind, subject
   const scope = kind === "council" ? sql`i.council_id = ${subject}` : sql`${subject} = any(i.topics)`;
   const records = await ctx.db.execute<{ c: string; m: number; d: string; kind: string; title: string; headline: string | null; decided: string | null; decision: string | null }>(sql`
     select i.council_id as c, i.meeting_id as m, i.date::text as d, i.committee_kind as kind, i.title, i.headline_en as headline, i.decided_en as decided, i.decision
-    from search_items i where ${scope} and i.date >= ${from}::date and i.date <= ${today}::date
+    from search_items i join committees k on k.council_id = i.council_id and k.id = i.committee_id
+    where ${scope} and i.date >= ${from}::date and i.date <= ${today}::date
       and (i.decided_en is not null or i.decision is not null or i.headline_en is not null)
-    order by (i.committee_kind in ('council', 'cabinet', 'scrutiny', 'planning')) desc, i.date desc limit 60`);
+    order by ${mainMeeting(sql`k`)} desc, i.date desc limit 60`);
   const upcoming = await ctx.db.execute<{ c: string; m: number; d: string; kind: string; title: string }>(sql`
     select i.council_id as c, i.meeting_id as m, i.date::text as d, i.committee_kind as kind, i.title
     from search_items i where ${scope} and i.date > ${today}::date and i.date <= ${until}::date

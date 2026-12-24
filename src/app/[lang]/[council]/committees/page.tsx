@@ -1,23 +1,22 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { committeeName } from "@/lib/committees";
-import { KindGuideLink } from "@/components/take-part";
+import { KindGuideLink, kindNote } from "@/components/take-part";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader, Section } from "@/components/page-header";
 import { BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { listCommittees } from "@/data/council";
-import type { CommitteeKind } from "@/db/schema";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
 import { councilName, liveCouncil } from "@/lib/councils";
+import { shownKind, shownKinds } from "@/lib/main-committees";
 import { pageMetadata } from "@/lib/metadata";
 import { councilFrom } from "@/lib/route";
 
-const ORDER: CommitteeKind[] = ["council", "cabinet", "scrutiny", "planning", "regulatory", "other"];
 type Params = Promise<{ council: string }>;
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/committees">): Promise<Metadata> {
@@ -56,31 +55,33 @@ async function Groups({ locale, params }: { locale: Locale; params: Params }) {
   const all = await listCommittees(c.id);
   return (
     <>
-      {ORDER.map((kind) => {
-        const list = all.filter((x) => x.kind === kind);
+      {shownKinds(c.id).map((kind) => {
+        const list = all.filter((x) => shownKind(c.id, x.kind, x.nameEn) === kind);
         if (!list.length) return null;
         return (
           <Section key={kind} id={kind} title={t.kinds[kind]} className="border-t border-rule">
             <p className="-mt-1 mb-4 measure-62 text-small text-ink-2">
-              {t.kindNotes[kind]} <KindGuideLink locale={locale} kind={kind} />
+              {kindNote(locale, c.id, kind)} <KindGuideLink locale={locale} kind={kind} />
             </p>
             <ul className="rows">
               {list.map((x) => {
                 const name = committeeName(locale, x.nameEn, x.nameCy);
+                const about = [
+                  x.members ? (x.members === 1 ? t.committees.membersOne : t.committees.members.replace("{n}", formatNumber(locale, x.members))) : "",
+                  x.nextMeeting
+                    ? t.committees.next.replace("{date}", formatDate(locale, x.nextMeeting, "short"))
+                    : x.lastMeeting
+                      ? t.committees.last.replace("{date}", formatDate(locale, x.lastMeeting, "short"))
+                      : "",
+                ]
+                  .filter(Boolean)
+                  .join(", ");
                 return (
                   <li key={x.id} className="grid gap-x-6 py-3 sm:grid-cols-[1fr_auto]">
                     <Link href={href(locale, `/${c.id}/committees/${x.id}`)} lang={name.lang}>
                       {name.text}
                     </Link>
-                    <span className="text-small text-ink-2">
-                      {x.members ? t.committees.members.replace("{n}", formatNumber(locale, x.members)) : ""}
-                      {x.members && (x.nextMeeting || x.lastMeeting) ? ", " : ""}
-                      {x.nextMeeting ? (
-                        <time dateTime={x.nextMeeting}>{formatDate(locale, x.nextMeeting, "short")}</time>
-                      ) : x.lastMeeting ? (
-                        <time dateTime={x.lastMeeting}>{formatDate(locale, x.lastMeeting, "short")}</time>
-                      ) : null}
-                    </span>
+                    <span className="text-small text-ink-2">{about.charAt(0).toUpperCase() + about.slice(1)}</span>
                   </li>
                 );
               })}

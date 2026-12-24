@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isExecutiveMaker } from "./forward-plan";
+import { isExecutiveMaker, partsOnPage } from "./forward-plan";
 
 /* Decision makers as Swansea, Carmarthenshire, Conwy and Gwynedd publish them. */
 describe("whether a decision is the Cabinet's", () => {
@@ -36,4 +36,29 @@ describe("whether a decision is the Cabinet's", () => {
     expect(isExecutiveMaker(null)).toBe(false);
     expect(isExecutiveMaker(undefined)).toBe(false);
   });
+});
+
+describe("a page of a list in parts", () => {
+  const parts = [
+    { key: "soon", rows: [1, 2, 3] },
+    { key: "later", rows: [] as number[] },
+    { key: "undated", rows: [4, 5, 6, 7] },
+  ];
+
+  it("gives each part's own rows, and how many it has in all", () => {
+    expect(partsOnPage(parts, 1, 5)).toEqual([
+      { key: "soon", total: 3, rows: [1, 2, 3] },
+      { key: "undated", total: 4, rows: [4, 5] },
+    ]);
+    expect(partsOnPage(parts, 2, 5)).toEqual([{ key: "undated", total: 4, rows: [6, 7] }]);
+  });
+
+  it("holds every row once, whatever the size of a page", () => {
+    for (const size of [1, 2, 3, 4, 7, 30]) {
+      const pages = Array.from({ length: Math.ceil(7 / size) }, (_, i) => partsOnPage(parts, i + 1, size));
+      expect(pages.flat().flatMap((p) => p.rows)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    }
+  });
+
+  it("is empty past the end", () => expect(partsOnPage(parts, 9, 5)).toEqual([]));
 });

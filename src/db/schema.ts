@@ -900,6 +900,9 @@ export const plannedDecisions = pgTable(
     /** When the decision is due: the day, or the first of the month where the council gives only a month. */
     due: date("due", { mode: "string" }),
     dueMonthOnly: boolean("due_month_only").notNull().default(false),
+    /** The earliest and the latest day it can be taken, where the council gives either in place of a due date ("Not before 13/01/2027", "Between 31/12/2026 and 30/04/2027"). */
+    notBefore: date("not_before", { mode: "string" }),
+    notAfter: date("not_after", { mode: "string" }),
     /** The day it is due at the Cabinet, where the council's page for the matter gives one. */
     executiveDue: date("executive_due", { mode: "string" }),
     /** Whether the council marks it a key decision. Null when its pages don't say. */

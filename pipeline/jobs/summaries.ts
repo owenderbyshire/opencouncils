@@ -61,6 +61,7 @@ import { AI_MODEL_FAST, cachedSystem, costPence } from "../../src/lib/ai/config"
 import { splitSentences, summaryMismatches, type MeetingSummaryContent } from "../../src/lib/summary";
 import { formatDate } from "../../src/i18n/format";
 import { welshCommitteeName } from "../../src/lib/committees";
+import { mainMeeting } from "../../src/lib/main-committees";
 import { recordCouncilsFor } from "../lib/councils";
 import { councilsMonitored } from "../lib/monitors";
 import { historyReadBefore } from "../lib/history-marks";
@@ -190,7 +191,7 @@ const SUMMARISED = sql`m.cancelled = false
       and (c.kind in ('council', 'cabinet', 'scrutiny', 'planning') or m.date > current_date - 365)
       and exists (select 1 from agenda_items a where a.council_id = m.council_id and a.meeting_id = m.id and a.minutes is not null))
     -- Previews of the main meetings, from their reports, until the minutes arrive.
-    or (c.kind in ('council', 'cabinet', 'scrutiny', 'planning')
+    or (${mainMeeting(sql`c`)}
       and m.date between current_date - 60 and current_date + 30
       and exists (select 1 from documents d where d.council_id = m.council_id and d.meeting_id = m.id and d.text is not null))
   )`;
@@ -689,7 +690,7 @@ export const summariesJob: Job = {
                 ${recent ? sql`-- Recent meetings only, until RECENT_ONLY lapses.
                   and m.date >= current_date - ${recent.days}::int` : sql``}`}
           ${only ? sql`and m.id = ${only}` : sql``}
-        order by (c.kind in ('council', 'cabinet', 'scrutiny', 'planning')) desc, m.date desc, m.id desc
+        order by ${mainMeeting(sql`c`)} desc, m.date desc, m.id desc
         limit ${limit * 3 + Object.keys(failed).length}
       `);
 

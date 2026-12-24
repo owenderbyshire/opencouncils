@@ -26,7 +26,7 @@ export type Matcher = (name: string) => RegisterEntry | null;
 export function councilMatcher(councils: RegisterEntry[] = REGISTER.filter((c) => c.current)): Matcher {
   const by = new Map<string, RegisterEntry | null>();
   for (const c of councils) {
-    for (const key of new Set([bareName(c.name), bareName(c.short)])) {
+    for (const key of new Set([c.name, c.short, c.also ?? ""].map(bareName))) {
       if (!key) continue;
       const had = by.get(key);
       by.set(key, had === undefined || had?.id === c.id ? c : null);

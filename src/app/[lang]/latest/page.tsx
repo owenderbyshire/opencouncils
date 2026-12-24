@@ -5,9 +5,11 @@ import { Suspense } from "react";
 import { FilterForm } from "@/components/filter-form";
 import { Fortnight } from "@/components/fortnight";
 import { ItemRowView } from "@/components/item-row";
+import { NothingFound } from "@/components/nothing-found";
 import { PageHeader, Section } from "@/components/page-header";
 import { Pagination, queryString } from "@/components/pagination";
 import { BlockSkeleton, ListSkeleton } from "@/components/skeleton";
+import { papersHeld } from "@/data/council";
 import { PAGE_SIZE } from "@/data/db";
 import { latestItems, MAIN_KINDS, mainMeetingsAhead, SEARCH_CAP, type MainKind } from "@/data/search";
 import { href, type Locale } from "@/i18n/config";
@@ -111,7 +113,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
       {view === "business" ? (
         <Business locale={locale} council={council} topic={topic} decided={decided} all={all} page={page} link={link} />
       ) : (
-        <Coming locale={locale} council={council} kind={kind} period={period} link={link} />
+        <Coming locale={locale} council={council} kind={kind} period={period} page={page} link={link} />
       )}
     </>
   );
@@ -137,7 +139,8 @@ async function Business({
   const t = walesMessages[locale].latest;
   const { rows, more, total } = await latestItems({ council, topic, decidedOnly: decided, plainOnly: !all, noRoutine: true, page });
   const ends = !council && page * PAGE_SIZE >= SEARCH_CAP;
-  const count = total === null ? null : total === 1 ? t.countOne : t.count.replace("{n}", formatNumber(locale, total));
+  // An empty list says why below: "0 items" would read as a council that has decided nothing.
+  const count = !total ? null : total === 1 ? t.countOne : t.count.replace("{n}", formatNumber(locale, total));
   const note = [count, all ? null : ukMessages[locale].home.recentAi].filter(Boolean).join(". ");
   return (
     <>
@@ -165,7 +168,7 @@ async function Business({
         </span>
       }
     >
-      {note ? <p className="-mt-2 mb-2 text-small text-ink-2 num">{note}</p> : null}
+      {note && rows.length ? <p className="-mt-2 mb-2 text-small text-ink-2 num">{note}</p> : null}
       {rows.length ? (
         <div className="rows">
           {rows.map((r) => (
@@ -173,7 +176,9 @@ async function Business({
           ))}
         </div>
       ) : ends ? null : (
-        <p className="text-ink-2">{t.none}</p>
+        <NothingFound locale={locale} council={council} needs={all && !decided ? "agendas" : "minutes"}>
+          {t.none}
+        </NothingFound>
       )}
       {ends ? <p className="mt-6 text-small text-ink-2">{walesMessages[locale].filter.listEnds.replace("{n}", formatNumber(locale, SEARCH_CAP))}</p> : null}
       <Pagination
@@ -197,17 +202,19 @@ async function Coming({
   council,
   kind,
   period,
+  page,
   link,
 }: {
   locale: Locale;
   council?: string;
   kind?: MainKind;
   period: keyof typeof PERIODS;
+  page: number;
   link: (o: Record<string, string | undefined>) => string;
 }) {
   const t = walesMessages[locale].latest;
   const k = councilMessages[locale].kinds;
-  const rows = await mainMeetingsAhead(PERIODS[period], council, kind);
+  const [{ rows, total }, held] = await Promise.all([mainMeetingsAhead(PERIODS[period], { council, kind, page }), papersHeld()]);
   return (
     <Section id="coming" title={t.coming} className="mt-6 border-t border-rule">
       <p className="-mt-2 mb-3 measure-62 text-small text-ink-2">
@@ -233,6 +240,7 @@ async function Coming({
           </Link>
         </span>
       </nav>
+      {rows.length ? <p className="mb-2 text-small text-ink-2 num">{total === 1 ? t.comingCountOne : t.comingCount.replace("{n}", formatNumber(locale, total))}</p> : null}
       {rows.length ? (
         <ul className="rows">
           {rows.map((m) => {
@@ -261,7 +269,7 @@ async function Coming({
                       ) : null}
                     </ul>
                   ) : (
-                    <p className="mt-1 text-small text-ink-2">{m.agendaPublished ? t.onlyRoutine : t.noAgendaYet}</p>
+                    <p className="mt-1 text-small text-ink-2">{m.agendaHeld ? t.onlyRoutine : held[m.councilId]?.agendas ? t.noAgendaYet : t.agendaUnread}</p>
                   )}
                 </div>
               </li>
@@ -269,8 +277,16 @@ async function Coming({
           })}
         </ul>
       ) : (
-        <p className="text-ink-2">{period === "week" ? t.comingNoneWeek : t.comingNone}</p>
+        <p className="text-ink-2">{total ? t.none : period === "week" ? t.comingNoneWeek : t.comingNone}</p>
       )}
+      <Pagination
+        locale={locale}
+        path="/latest"
+        page={page}
+        total={total}
+        pageSize={PAGE_SIZE}
+        params={{ view: "coming", council, kind, period: period === "month" ? "month" : undefined }}
+      />
     </Section>
   );
 }

@@ -26,3 +26,14 @@ export function isExecutiveMaker(makers: string | null | undefined): boolean {
 export function addDays(iso: string, days: number): string {
   return new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
+
+/** One page of a list made of parts, each under a heading of its own: the parts with rows on that page, in order, with how many each has in all. */
+export function partsOnPage<K extends string, T>(parts: Array<{ key: K; rows: T[] }>, page: number, size: number): Array<{ key: K; total: number; rows: T[] }> {
+  const begin = (page - 1) * size;
+  let before = 0;
+  return parts.flatMap(({ key, rows: all }) => {
+    const rows = all.slice(Math.max(0, begin - before), Math.max(0, begin + size - before));
+    before += all.length;
+    return rows.length ? [{ key, total: all.length, rows }] : [];
+  });
+}

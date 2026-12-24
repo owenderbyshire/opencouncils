@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { ukToday } from "@/i18n/format";
 import { withoutPastWatch, type CouncilBriefContent } from "@/lib/council-brief";
+import { readableContent } from "@/lib/readable-digits";
 import type { TopicBriefContent } from "@/lib/topic-brief";
 import { one, sql } from "./db";
 
@@ -10,9 +11,10 @@ export async function topicBrief(topic: string): Promise<{ month: string; create
   "use cache";
   cacheLife("pipeline");
   cacheTag("topics");
-  return one<{ month: string; createdAt: string; content: TopicBriefContent }>(sql`
+  const b = await one<{ month: string; createdAt: string; content: TopicBriefContent }>(sql`
     select month, created_at::text as "createdAt", content from topic_briefs
     where topic = ${topic} order by month desc limit 1`);
+  return b ? { ...b, content: readableContent(b.content) } : null;
 }
 
 /** The latest monthly overview of a council (pipeline/jobs/council-briefs.ts). */
@@ -24,5 +26,5 @@ export async function councilBrief(councilId: string): Promise<{ month: string; 
   const b = await one<{ month: string; createdAt: string; content: CouncilBriefContent }>(sql`
     select month, created_at::text as "createdAt", content from council_briefs
     where council_id = ${councilId} order by month desc limit 1`).catch(() => null);
-  return b ? { ...b, content: withoutPastWatch(b.content, ukToday()) } : null;
+  return b ? { ...b, content: withoutPastWatch(readableContent(b.content), ukToday()) } : null;
 }

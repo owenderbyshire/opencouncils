@@ -13,6 +13,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { CY_ORIGIN } from "@/i18n/config";
+import { councilRedirect } from "@/lib/council-address";
 import { rememberFirstSource } from "@/lib/remember-source";
 import { WALES_ONLY } from "@/lib/wales-only";
 
@@ -77,6 +78,14 @@ function route(req: NextRequest): NextResponse {
       return NextResponse.rewrite(url);
     }
   } else if (cyPrefixed) return NextResponse.next();
+
+  // A council's name in another form, or at the other of its two places: "/Sheffield", "/bristol", "/leeds".
+  const council = councilRedirect(pathname);
+  if (council) {
+    const url = req.nextUrl.clone();
+    url.pathname = council.to;
+    return NextResponse.redirect(url, council.permanent ? 308 : 307);
+  }
 
   const url = req.nextUrl.clone();
   url.pathname = pathname === "/" ? "/en" : `/en${pathname}`;

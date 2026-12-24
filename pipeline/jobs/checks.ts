@@ -14,6 +14,7 @@
  * - no two councils with the same people serving under the same numbers: one is then showing the other's records (an
  *   address that leads to another council's site, or a shared site missing from data/curated/shared-sites.ts);
  * - no ward or councillor whose name runs on into an address or a label. Only a count is given: the logs are public;
+ * - no council on the list of those run by committees whose own records show a Cabinet (a warning: the site goes by the records);
  * - a summary that reports decisions only where the meeting has minutes;
  * - summaries whose English and Welsh carry the same number of sentences;
  * - every active council has held a meeting in the last 30 days (45 over
@@ -29,10 +30,12 @@
  *   pnpm pipeline checks
  */
 import { sql } from "drizzle-orm";
-import { ACTIVE_COUNCILS, RECORD_COUNCILS } from "../../data/curated/councils";
+import { ACTIVE_COUNCILS, councilConfig, RECORD_COUNCILS } from "../../data/curated/councils";
+import { COMMITTEE_COUNCILS } from "../../data/curated/committee-councils";
 import PLATFORMS from "../../data/curated/platforms.json";
 import { KNOWN_QUIET } from "../../data/curated/known-quiet";
 import { MEASURES } from "../../data/curated/performance";
+import { cabinetOf } from "../../src/lib/main-committees";
 import { summaryMismatches, type MeetingSummaryContent } from "../../src/lib/summary";
 import { measureProblems, runsOn } from "../lib/checks";
 import { PartialFailure, type Job } from "../lib/job";
@@ -102,6 +105,18 @@ export const checksJob: Job = {
     for (const { council, name } of names) if (runsOn(name)) long.set(council, (long.get(council) ?? 0) + 1);
     ctx.count("namesChecked", names.length);
     for (const [council, n] of [...long].sort()) problems.push(`${council}: ${n} wards or councillors have a name that runs on into an address or a label`);
+
+    const listed = Object.keys(COMMITTEE_COUNCILS);
+    const cabinets = [
+      ...(await ctx.db.execute<{ council: string; id: number; nameEn: string; members: number; lastMeeting: string | null }>(sql`
+        select c.council_id as council, c.id, c.name_en as "nameEn",
+          (select count(*)::int from committee_members x join councillors p on p.council_id = x.council_id and p.id = x.councillor_id and p.current
+            where x.council_id = c.council_id and x.committee_id = c.id and x.role not in ('substitute', 'observer')) as members,
+          (select max(m.date)::text from meetings m where m.council_id = c.council_id and m.committee_id = c.id and not m.cancelled) as "lastMeeting"
+        from committees c where c.kind = 'cabinet' and c.active and c.council_id in (${sql.join(listed.map((id) => sql`${id}`), sql`, `)})`)),
+    ];
+    for (const id of listed)
+      if (cabinetOf(councilConfig(id)!, cabinets.filter((c) => c.council === id))) ctx.warn(`${id} is listed as run by committees but its records show a Cabinet: take it off data/curated/committee-councils.ts`);
 
     const [unminuted] = await ctx.db.execute<{ n: number }>(sql`
       select count(*)::int as n from summaries s

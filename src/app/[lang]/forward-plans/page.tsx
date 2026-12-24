@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { Figures } from "@/components/figures";
 import { FilterForm } from "@/components/filter-form";
 import { PageHeader, Section } from "@/components/page-header";
-import { queryString } from "@/components/pagination";
+import { FilterGroup, Pagination, queryString } from "@/components/pagination";
 import { isSoon, PlannedRow } from "@/components/planned";
 import { ListSkeleton } from "@/components/skeleton";
-import { forwardPlanCoverage, plannedDecisions, type ForwardPlanCoverage, type PlannedDecision } from "@/data/forward-plans";
+import { PAGE_SIZE } from "@/data/db";
+import { forwardPlanCoverage, plannedDecisions, type ForwardPlanCoverage, type ForwardPlanGap, type PlannedDecision } from "@/data/forward-plans";
 import { FORWARD_PLAN_PAGES } from "@data/curated/forward-plan-pages";
 import { EN_ORIGIN, href, type Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber } from "@/i18n/format";
@@ -16,25 +17,30 @@ import { forwardPlanMessages } from "@/i18n/messages/forward-plans";
 import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
 import { ynPlace } from "@/i18n/welsh";
+import { tidyTitle } from "@/lib/agenda";
 import { councilConfig, councilShort, liveCouncil } from "@/lib/councils";
+import { partsOnPage } from "@/lib/forward-plan";
+import { runByCommittees } from "@/lib/main-committees";
 import { pageMetadata } from "@/lib/metadata";
-import { oneOf, param, type SearchParams } from "@/lib/params";
+import { oneOf, pageParam, param, type SearchParams } from "@/lib/params";
 import { SITE } from "@/lib/site";
 import { TOPIC_BY_SLUG } from "@/lib/topics";
 
 /*
  * What is coming to Cabinet: decisions councils have said they plan to take,
- * soonest first. With no choice made the page shows its figures, which
- * councils are covered, and the next 28 days; everything further off is one
- * click away. Council, topic and decision maker each have their own address.
+ * soonest first, a page at a time. With no choice made it opens with the
+ * figures. Council, topic and decision maker each have their own address, and
+ * so do the decisions that have since been on an agenda and the councils
+ * whose lists are shown, with why the others are not.
  */
 
 /** Welsh day names take a small letter inside a sentence: "yw dydd Llun". */
 const inSentence = (locale: Locale, s: string) => (locale === "cy" ? s.replace(/^Dydd/, "dydd") : s);
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
 
-/** How many rows a part shows before "Show all". */
-const FIRST = 8;
+const PATH = "/forward-plans";
+/** The part of the page that holds the list. */
+const LIST = "decisions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -67,106 +73,146 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
   const council = councilRaw && liveCouncil(councilRaw) ? councilRaw : undefined;
   const topicRaw = param(sp, "topic");
   const topic = topicRaw && TOPIC_BY_SLUG.has(topicRaw) ? topicRaw : undefined;
-  const makers = oneOf(sp, "makers", ["all"] as const);
+  // A council run by committees has no Cabinet decisions to list first: everything it plans is shown, with no choice to make.
+  const byCommittees = council !== undefined && runByCommittees(council);
+  const chosen = oneOf(sp, "makers", ["all"] as const);
+  const makers = byCommittees ? "all" : chosen;
   const filters = { council, topic, makers };
+  const show = oneOf(sp, "show", ["taken", "councils"] as const);
+  const page = pageParam(sp);
   const [lists, coverage] = await Promise.all([plannedDecisions(), forwardPlanCoverage()]);
   const keep = (d: PlannedDecision) => (!council || d.councilId === council) && (!topic || d.topics.includes(topic)) && (makers === "all" || d.executive);
   const ahead = lists.ahead.filter(keep);
-  const soon = ahead.filter((d) => isSoon(d, lists.today));
-  const later = ahead.filter((d) => !isSoon(d, lists.today));
-  const undated = lists.undated.filter(keep);
-  const overdue = lists.overdue.filter(keep);
-  const taken = lists.taken.filter(keep);
+  const planned = [
+    { key: "soon" as const, rows: ahead.filter((d) => isSoon(d, lists.today)) },
+    { key: "later" as const, rows: ahead.filter((d) => !isSoon(d, lists.today)) },
+    { key: "period" as const, rows: lists.period.filter(keep) },
+    { key: "undated" as const, rows: lists.undated.filter(keep) },
+    { key: "overdue" as const, rows: lists.overdue.filter(keep) },
+  ];
+  const taken = [{ key: "taken" as const, rows: lists.taken.filter(keep) }];
+  const count = (parts: Array<{ rows: unknown[] }>) => parts.reduce((n, p) => n + p.rows.length, 0);
+  const chosenParts = show === "taken" ? taken : planned;
+  const parts = partsOnPage<(typeof planned | typeof taken)[number]["key"], PlannedDecision>(chosenParts, page, PAGE_SIZE);
   const covered = coverage.filter((c) => c.shown);
-  const missing = coverage.filter((c) => !c.shown && (!council || c.councilId === council));
-  const link = (o: Record<string, string | undefined>) => href(locale, "/forward-plans") + queryString({ ...filters, ...o });
-  const rows = (list: PlannedDecision[]) => (
-    <ul className="rows">
-      {list.map((d) => (
-        <PlannedRow key={`${d.councilId}-${d.issueId}`} locale={locale} d={d} showCouncil={!council} filters={filters} />
-      ))}
-    </ul>
-  );
-  const fold = (id: string, title: string, list: PlannedDecision[], note?: string) =>
-    list.length ? (
-      <details id={id} className="border-t border-rule">
-        <summary className="cursor-pointer py-4 font-serif text-h4">
-          {title} <span className="font-sans text-small text-ink-2 num">({list.length === 1 ? t.countOne : fill(t.count, { n: formatNumber(locale, list.length) })})</span>
-        </summary>
-        {note ? <p className="mb-2 measure-62 text-small text-ink-2">{note}</p> : null}
-        {rows(list)}
-      </details>
-    ) : null;
-
-  // A council chosen whose list is not shown: its reason takes the place of the empty lists.
-  const chosenMissing = council ? missing.find((c) => c.councilId === council) : undefined;
+  const missing = coverage.filter((c) => !c.shown);
+  // A council chosen whose list is not shown: the reason takes the place of an empty list.
+  const chosenMissing = missing.find((c) => c.councilId === council);
+  const opening = !council && !topic && !makers && !show && page === 1;
+  const link = (o: Record<string, string | undefined>) => href(locale, PATH) + queryString({ ...filters, ...o });
 
   // Before any list has been read there is nothing to choose between: say so, and show why each council is missing.
   if (!covered.length)
     return (
       <>
         <p className="measure-62 pb-8 text-read">{t.leadNone}</p>
-        <Missing locale={locale} missing={missing} />
+        <Councils locale={locale} covered={covered} missing={missing} />
       </>
     );
   return (
     <>
-      {!council && !topic && !makers ? <Summary locale={locale} lists={lists} coverage={coverage} /> : null}
-      <div className="border-t border-rule pt-6">
-        <FilterForm locale={locale} path="/forward-plans" council={council} topic={topic} hidden={{ makers }} />
-        <nav aria-label={t.makers.label} className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-small text-ink-2">{t.makers.label}</span>
-          <Link href={link({ makers: undefined })} className="chip" aria-current={!makers ? "true" : undefined} scroll={false}>
-            {t.makers.executive}
-          </Link>
-          <Link href={link({ makers: "all" })} className="chip" aria-current={makers ? "true" : undefined} scroll={false}>
-            {t.makers.all}
-          </Link>
-        </nav>
+      {opening ? <Summary locale={locale} lists={lists} coverage={coverage} /> : null}
+      <div className="border-t border-rule pt-6 pb-8">
+        {show === "councils" ? null : <FilterForm locale={locale} path={PATH} council={council} topic={topic} hidden={{ makers: chosen }} />}
+        {show === "councils" ? null : byCommittees ? (
+          <p className="mt-4 measure-62 text-small text-ink-2">{t.noCabinet}</p>
+        ) : (
+          <nav aria-label={t.makers.label} className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-small text-ink-2">{t.makers.label}</span>
+            <Link href={link({ makers: undefined })} className="chip" aria-current={!makers ? "true" : undefined} scroll={false}>
+              {t.makers.executive}
+            </Link>
+            <Link href={link({ makers: "all" })} className="chip" aria-current={makers ? "true" : undefined} scroll={false}>
+              {t.makers.all}
+            </Link>
+          </nav>
+        )}
+        <div className={show === "councils" ? undefined : "mt-3"}>
+          <FilterGroup
+            label={t.show.label}
+            locale={locale}
+            path={PATH}
+            param="show"
+            current={show}
+            params={{ council, topic, makers: chosen }}
+            options={[
+              { value: undefined, label: fill(t.show.planned, { n: formatNumber(locale, count(planned)) }) },
+              ...(show === "taken" || count(taken) ? [{ value: "taken", label: fill(t.show.taken, { n: formatNumber(locale, count(taken)) }) }] : []),
+              { value: "councils", label: t.show.councils },
+            ]}
+          />
+        </div>
+        {opening || council || show === "councils" ? null : (
+          <p className="mt-4 measure-62 text-small text-ink-2">
+            <OnlySome locale={locale} coverage={coverage} />
+          </p>
+        )}
       </div>
 
-      {chosenMissing ? null : (
-        <>
-          <Section id="soon" title={t.sections.soon} className="mt-6 border-t border-rule">
-            {soon.length ? (
-              <>
-                {rows(soon.slice(0, FIRST))}
-                {soon.length > FIRST ? (
-                  <details className="border-t border-rule">
-                    <summary className="cursor-pointer py-3 text-small">{fill(t.showAll, { n: formatNumber(locale, soon.length) })}</summary>
-                    <div className="border-t border-rule">{rows(soon.slice(FIRST))}</div>
-                  </details>
-                ) : null}
-              </>
-            ) : (
-              <p className="measure-62 text-ink-2">{ahead.length || undated.length || overdue.length ? t.soonNone : t.none}</p>
-            )}
-          </Section>
-          {fold("later", t.sections.later, later)}
-          {fold("undated", t.sections.undated, undated, t.undatedNote)}
-          {fold("overdue", t.sections.overdue, overdue, t.overdueNote)}
-          {fold("taken", t.sections.taken, taken, t.takenNote)}
-        </>
+      {show === "councils" ? (
+        <Councils locale={locale} covered={covered} missing={missing} />
+      ) : chosenMissing ? (
+        <NotShown locale={locale} c={chosenMissing} />
+      ) : (
+        <div id={LIST}>
+          {show || page > 1 || planned[0].rows.length ? null : (
+            <p className="measure-62 border-t border-rule py-8 text-ink-2">{count(planned) ? t.soonNone : t.none}</p>
+          )}
+          {parts.map((p) => (
+            <Section
+              key={p.key}
+              id={p.key}
+              title={
+                <span>
+                  {t.sections[p.key]} <span className="font-sans text-small font-normal text-ink-2 num">({p.total === 1 ? t.countOne : fill(t.count, { n: formatNumber(locale, p.total) })})</span>
+                </span>
+              }
+              className="border-t border-rule"
+            >
+              {p.key in NOTES ? <p className="-mt-1 mb-2 measure-62 text-small text-ink-2">{t[NOTES[p.key as keyof typeof NOTES]]}</p> : null}
+              <ul className="rows">
+                {p.rows.map((d) => (
+                  <PlannedRow key={`${d.councilId}-${d.issueId}`} locale={locale} d={d} showCouncil={!council} filters={filters} />
+                ))}
+              </ul>
+            </Section>
+          ))}
+          <div className="pb-8 empty:hidden">
+            <Pagination locale={locale} path={PATH} page={page} total={count(chosenParts)} pageSize={PAGE_SIZE} params={{ council, topic, makers: chosen, show }} anchor={LIST} />
+          </div>
+        </div>
       )}
-      <Missing locale={locale} missing={missing} open={Boolean(chosenMissing)} />
       <Foot locale={locale} filters={filters} />
     </>
+  );
+}
+
+/** The line under a part's heading that says what is in it. */
+const NOTES = { period: "periodNote", undated: "undatedNote", overdue: "overdueNote", taken: "takenNote" } as const;
+
+/** How many councils' lists can be read, with a link to which ones and why not the others. */
+function OnlySome({ locale, coverage }: { locale: Locale; coverage: ForwardPlanCoverage[] }) {
+  return (
+    <Rich
+      text={forwardPlanMessages[locale].onlySome}
+      values={{ k: formatNumber(locale, coverage.filter((c) => c.shown).length), total: formatNumber(locale, coverage.length) }}
+      links={{ all: `${href(locale, PATH)}?show=councils` }}
+    />
   );
 }
 
 /**
  * The page's figures and its lead, all about decisions for a Cabinet, which is what the page lists first. The lead
  * names the soonest day on which a Cabinet is due to decide and how many decisions each council lists for that day,
- * then says which councils' lists can be read.
+ * then says how many councils' lists can be read.
  */
 function Summary({ locale, lists, coverage }: { locale: Locale; lists: Awaited<ReturnType<typeof plannedDecisions>>; coverage: ForwardPlanCoverage[] }) {
   const t = forwardPlanMessages[locale];
   const covered = coverage.filter((c) => c.shown);
   const ahead = lists.ahead.filter((d) => d.executive);
-  const listed = [...ahead, ...lists.undated.filter((d) => d.executive), ...lists.overdue.filter((d) => d.executive)];
+  const listed = [...ahead, ...lists.period.filter((d) => d.executive), ...lists.undated.filter((d) => d.executive), ...lists.overdue.filter((d) => d.executive)];
   const soon = ahead.filter((d) => isSoon(d, lists.today)).length;
   const read = covered.map((c) => c.readOn).filter((d): d is string => Boolean(d)).sort();
-  const names = covered.map((c) => name(locale, c.councilId)).sort((a, b) => a.localeCompare(b, locale));
   const next = ahead.find((d) => !d.monthOnly && d.when);
   const perCouncil = new Map<string, number>();
   for (const d of ahead) if (next && !d.monthOnly && d.when === next.when) perCouncil.set(d.councilId, (perCouncil.get(d.councilId) ?? 0) + 1);
@@ -187,11 +233,7 @@ function Summary({ locale, lists, coverage }: { locale: Locale; lists: Awaited<R
       />
       <p className="mt-6 measure-62 text-read">
         {next ? `${fill(t.leadNext, { date: inSentence(locale, formatDate(locale, next.when, "weekday")), list: formatList(locale, parts) })} ` : ""}
-        {fill(covered.length === 1 ? t.leadCoverageOne : t.leadCoverage, {
-          councils: formatList(locale, names, { places: true }),
-          k: formatNumber(locale, covered.length),
-          total: formatNumber(locale, coverage.length),
-        })}
+        <OnlySome locale={locale} coverage={coverage} />
       </p>
       {read.length ? (
         <p className="mt-2 text-meta text-ink-2">
@@ -202,48 +244,97 @@ function Summary({ locale, lists, coverage }: { locale: Locale; lists: Awaited<R
   );
 }
 
-/** Councils whose planned decisions are not shown, each with the reason and, where there is one, its own forward work programme. */
-function Missing({ locale, missing, open = false }: { locale: Locale; missing: ForwardPlanCoverage[]; open?: boolean }) {
+/** Why one council's planned decisions are not shown, and where its plan is when we know. */
+function NotShown({ locale, c }: { locale: Locale; c: ForwardPlanCoverage }) {
   const t = forwardPlanMessages[locale];
-  if (!missing.length) return null;
-  const sorted = [...missing].sort((a, b) => name(locale, a.councilId).localeCompare(name(locale, b.councilId), locale));
+  const own = FORWARD_PLAN_PAGES[c.councilId];
   return (
-    <details id="missing" className={open ? "mt-6 border-t border-rule" : "border-t border-rule"} open={open}>
-      <summary className="cursor-pointer py-4 font-serif text-h4">
-        {t.sections.missing} <span className="font-sans text-small text-ink-2 num">({formatNumber(locale, sorted.length)})</span>
-      </summary>
-      <p className="mb-2 measure-62 text-small text-ink-2">{t.missingLede}</p>
-      <ul className="rows max-w-[52rem] text-small">
-        {sorted.map((c) => {
-          const own = FORWARD_PLAN_PAGES[c.councilId];
-          return (
-            <li key={c.councilId} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
-              <span className="font-semibold">
-                <Link href={href(locale, `/${c.councilId}`)}>{name(locale, c.councilId)}</Link>
-              </span>
-              <span>
-                {c.gap === "stale" && c.readOn ? fill(t.reasons.stale, { date: formatDate(locale, c.readOn) }) : t.reasons[c.gap === "stale" || !c.gap ? "failed" : c.gap]}
-                {c.paper ? (
-                  <span className="mt-1 block">
-                    {fill(t.paper, { date: formatDate(locale, c.paper.date) })}{" "}
-                    <Link href={href(locale, `/${c.councilId}/meetings/${c.paper.meetingId}#item-${c.paper.itemId}`)} lang={locale === "cy" ? "en" : undefined}>
-                      {c.paper.title}
-                    </Link>
+    <div className="space-y-2 border-t border-rule py-8 measure-62">
+      <p>
+        {fill(t.missingOne, { name: name(locale, c.councilId) })} {c.gap === "stale" && c.readOn ? fill(t.reasons.stale, { date: formatDate(locale, c.readOn) }) : t.reasons[c.gap === "stale" || !c.gap ? "failed" : c.gap]}
+      </p>
+      {c.paper ? (
+        <p>
+          {fill(t.paper, { date: formatDate(locale, c.paper.date) })} <Paper locale={locale} c={c} />
+        </p>
+      ) : null}
+      {own ? (
+        <p>
+          <a href={own} rel="noopener">
+            {t.ownPage}
+          </a>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** The council's plan as an item on its Cabinet's agenda. */
+const Paper = ({ locale, c }: { locale: Locale; c: ForwardPlanCoverage }) =>
+  c.paper ? (
+    <Link href={href(locale, `/${c.councilId}/meetings/${c.paper.meetingId}#item-${c.paper.itemId}`)} lang={locale === "cy" ? "en" : undefined}>
+      {tidyTitle(c.paper.title)}
+    </Link>
+  ) : null;
+
+/** The order in which the reasons are given: what a council's website does, then what its list holds, then what is still to be read. */
+const GAPS: ForwardPlanGap[] = ["robots", "challenge", "none", "missing", "empty", "failed", "stale", "unread"];
+
+/** Which councils' lists are shown, then the others by reason, then those whose plan is somewhere else we can point to. */
+function Councils({ locale, covered, missing }: { locale: Locale; covered: ForwardPlanCoverage[]; missing: ForwardPlanCoverage[] }) {
+  const t = forwardPlanMessages[locale];
+  const byName = (list: ForwardPlanCoverage[]) => [...list].sort((a, b) => name(locale, a.councilId).localeCompare(name(locale, b.councilId), locale));
+  const elsewhere = byName(missing.filter((c) => c.paper || FORWARD_PLAN_PAGES[c.councilId]));
+  const groups = [
+    { key: "shown", title: t.shown, list: byName(covered), to: (id: string) => `${PATH}?council=${id}` },
+    ...GAPS.map((gap) => ({ key: gap, title: t.groups[gap], list: byName(missing.filter((c) => (c.gap ?? "failed") === gap)), to: (id: string) => `/${id}` })),
+  ].filter((g) => g.list.length);
+  return (
+    <Section id="councils" title={t.sections.councils} className="border-t border-rule">
+      <div className="space-y-6">
+        {groups.map((g) => (
+          <div key={g.key}>
+            <h3 className="measure-72 font-sans text-body font-semibold">
+              {g.title} <span className="font-normal text-ink-2 num">({formatNumber(locale, g.list.length)})</span>
+            </h3>
+            <p className="mt-1 measure-72 text-small text-ink-2">
+              {g.list.map((c, i) => (
+                <Fragment key={c.councilId}>
+                  {i ? ", " : ""}
+                  <Link href={href(locale, g.to(c.councilId))}>{name(locale, c.councilId)}</Link>
+                </Fragment>
+              ))}
+            </p>
+          </div>
+        ))}
+        {elsewhere.length ? (
+          <div>
+            <h3 className="font-sans text-body font-semibold">
+              {t.withPlan} <span className="font-normal text-ink-2 num">({formatNumber(locale, elsewhere.length)})</span>
+            </h3>
+            <p className="mt-1 mb-1 measure-62 text-small text-ink-2">{t.withPlanNote}</p>
+            <ul className="rows max-w-[52rem] text-small">
+              {elsewhere.map((c) => (
+                <li key={c.councilId} className="grid gap-x-6 py-2 sm:grid-cols-[11rem_minmax(0,1fr)]">
+                  <span>{name(locale, c.councilId)}</span>
+                  <span>
+                    {c.paper ? (
+                      <>
+                        <Paper locale={locale} c={c} />, <span className="whitespace-nowrap text-ink-2">{formatDate(locale, c.paper.date)}</span>
+                      </>
+                    ) : (
+                      <a href={FORWARD_PLAN_PAGES[c.councilId]} rel="noopener">
+                        {t.withPlanOwn}
+                      </a>
+                    )}
                   </span>
-                ) : null}
-                {own ? (
-                  <span className="mt-1 block">
-                    <a href={own} rel="noopener">
-                      {t.ownPage}
-                    </a>
-                  </span>
-                ) : null}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </details>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+    </Section>
   );
 }
 

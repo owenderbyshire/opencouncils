@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ItemRowView } from "@/components/item-row";
+import { NothingFound } from "@/components/nothing-found";
 import { PageHeader } from "@/components/page-header";
 import { Pagination, queryString } from "@/components/pagination";
 import { SearchForm } from "@/components/search-form";
@@ -57,16 +58,24 @@ async function Results({ locale, searchParams }: { locale: Locale; searchParams:
 
   const { rows, total, more, best, byCouncil } = await search(q, { council, topic, page });
   const quoted = `“${q}”`;
-  const count = more ? t.resultsMore : total === 0 ? t.none : total === 1 ? t.resultsOne : t.results;
+  const count = more ? t.resultsMore : total === 1 ? t.resultsOne : t.results;
   return (
     <div className="border-t border-rule pt-6">
       <SearchForm locale={locale} q={q} council={council} topic={topic} filters counts={byCouncil ? new Map(byCouncil.map((c) => [c.councilId, c.n])) : undefined} />
       <div className="mt-6 grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="min-w-0">
-          <p className="text-small text-ink-2" role="status">
-            {count.replace("{n}", formatNumber(locale, total)).replace("{q}", quoted)}
-            {total > 1 ? ` ${best ? t.best : t.newest}` : ""}
-          </p>
+          <div role="status">
+            {total ? (
+              <p className="text-small text-ink-2">
+                {count.replace("{n}", formatNumber(locale, total)).replace("{q}", quoted)}
+                {total > 1 ? ` ${best ? t.best : t.newest}` : ""}
+              </p>
+            ) : (
+              <NothingFound locale={locale} council={council} needs="agendas">
+                {t.none.replace("{q}", quoted)}
+              </NothingFound>
+            )}
+          </div>
           {rows.length ? (
             <div className="rows mt-2">
               {rows.map((r) => (

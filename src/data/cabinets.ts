@@ -1,9 +1,12 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { COMMITTEE_COUNCILS } from "@data/curated/committee-councils";
+import { ELECTED_MAYORS } from "@data/curated/elected-mayors";
 import { portfolioTopics } from "@data/curated/portfolio-topics";
 import { ukToday } from "@/i18n/format";
-import { buildCabinet, namesPortfolio, officeHolderName, pickCabinet, type ExecutiveRole, type PostSource } from "@/lib/cabinet";
+import { buildCabinet, isExecutivePost, leadersOnList, namesPortfolio, officeHolderName, roleInName, shownPost, type ExecutiveRole, type PostSource } from "@/lib/cabinet";
 import { councilConfig, LIVE_COUNCILS } from "@/lib/councils";
+import { byWeight, cabinetOf, policyCommittee } from "@/lib/main-committees";
 import { committeeUrl, councillorUrl } from "@/lib/official-urls";
 import { rows, sql } from "./db";
 
@@ -21,6 +24,11 @@ export interface OfficeHolder {
   name: string;
   partyId: string | null;
   partyLabel: string | null;
+}
+
+/** Someone with their posts in the council's own words. Empty when its records give none. */
+export interface CouncilLeader extends OfficeHolder {
+  posts: string[];
 }
 
 export interface CabinetMember extends OfficeHolder {
@@ -45,14 +53,34 @@ export interface CommitteeChair extends OfficeHolder {
   kind: "scrutiny" | "planning";
 }
 
+/** One of the committees that take the main decisions at a council with no Cabinet, and who chairs it. */
+export interface MainCommittee {
+  id: number;
+  nameEn: string;
+  nameCy: string | null;
+  chairs: OfficeHolder[];
+}
+
 export interface CouncilCabinet {
   councilId: string;
+  /** Set for a council run by committees, with no Cabinet (data/curated/committee-councils.ts): the page that says so, and its main committees. */
+  byCommittees: { source: string; checked: string; committees: MainCommittee[] } | null;
+  /** Voters choose this council's mayor directly, and the mayor leads it in place of a leader (data/curated/elected-mayors.ts). */
+  electedMayor: boolean;
+  /**
+   * Who leads the council, where its list of councillors says so and `members` doesn't: a council run by committees, or one
+   * whose Cabinet can't be told or doesn't say. One person, or two or three who share the post. Empty when nobody is named.
+   */
+  leaders: CouncilLeader[];
+  /** The one member its records list as chairing the Cabinet. That is usually the leader, but the records don't say so. */
+  chairedBy: OfficeHolder | null;
+  /** People the council lists with its Cabinet who have no post on it, and the posts they do have (buildCabinet). */
+  alsoListed: CouncilLeader[];
   /** The council's Cabinet among its committees, or null when its records don't single one out. */
   cabinet: { id: number; nameEn: string; nameCy: string | null } | null;
   /** The council's own page for its Cabinet. */
   officialUrl: string | null;
   members: CabinetMember[];
-  leaderKnown: boolean;
   chairs: CommitteeChair[];
   /** The day the council's list of councillors and committees was last read. */
   readOn: string | null;
@@ -60,6 +88,12 @@ export interface CouncilCabinet {
   postsReadOn: string | null;
   /** Set when those pages were read before but not in the last fortnight: the day of the last read. What they said is then left out. */
   postsStaleSince: string | null;
+}
+
+/** Everyone who leads a council, on its Cabinet or not: its directly elected mayor, its leader, or two or three who share the post. Empty where its records name nobody. */
+export function leadersOf(c: CouncilCabinet): CouncilLeader[] {
+  const seated = c.members.filter((m) => m.role === "leader");
+  return seated.length ? seated : c.leaders;
 }
 
 /**
@@ -85,9 +119,9 @@ export async function allCabinets(): Promise<CouncilCabinet[]> {
   cacheLife("hours");
   cacheTag("councillors", "committees", "meetings");
   const today = ukToday();
-  const [candidates, seats, posts, holders, chairs, read, postReads] = await Promise.all([
-    rows<{ councilId: string; id: number; nameEn: string; nameCy: string | null; members: number; lastMeeting: string | null }>(sql`
-      select c.council_id as "councilId", c.id, c.name_en as "nameEn", c.name_cy as "nameCy",
+  const [candidates, seats, posts, holders, chairs, read, postReads, committees, leaders] = await Promise.all([
+    rows<{ councilId: string; id: number; nameEn: string; nameCy: string | null; sourceUrl: string | null; members: number; lastMeeting: string | null }>(sql`
+      select c.council_id as "councilId", c.id, c.name_en as "nameEn", c.name_cy as "nameCy", c.source_url as "sourceUrl",
         (select count(*)::int from committee_members x
            join councillors p on p.council_id = x.council_id and p.id = x.councillor_id and p.current
            where x.council_id = c.council_id and x.committee_id = c.id and x.role not in ('substitute', 'observer')) as members,
@@ -120,6 +154,8 @@ export async function allCabinets(): Promise<CouncilCabinet[]> {
       join committees c on c.council_id = x.council_id and c.id = x.committee_id and c.active and c.kind in ('scrutiny', 'planning')
       join councillors p on p.council_id = x.council_id and p.id = x.councillor_id and p.current
       where x.role = 'chair'
+        -- A council run by committees lists its main ones apart, with their chairs.
+        and not ${policyCommittee(sql`c`)}
         -- The council's own committees: joint and regional bodies it shares with other councils are not.
         and c.name_en !~* '\\m(joint|regional|city region|corporate joint)\\M'
         -- Only committees that have met in the last year: councils keep old ones on their lists.
@@ -136,11 +172,33 @@ export async function allCabinets(): Promise<CouncilCabinet[]> {
         coalesce((read_at at time zone 'Europe/London')::date >= ${today}::date - ${POSTS_FRESH_DAYS}::int, false) as fresh
       from source_reads where source = 'executive-posts'
     `),
+    // Councils with no Cabinet: the committees that take their main decisions, one row for each chair. Only those that have met in the last year:
+    // twice where they are told by the general rule, so one set up for a single meeting is not among them, and once where they are named by hand.
+    rows<{ councilId: string; id: number; nameEn: string; nameCy: string | null; councillorId: number | null; name: string | null; partyId: string | null; partyLabel: string | null }>(sql`
+      select c.council_id as "councilId", c.id, c.name_en as "nameEn", c.name_cy as "nameCy",
+        p.id as "councillorId", p.name, p.party_id as "partyId", p.party_label as "partyLabel"
+      from committees c
+      left join committee_members x on x.council_id = c.council_id and x.committee_id = c.id and x.role = 'chair'
+      left join councillors p on p.council_id = x.council_id and p.id = x.councillor_id and p.current
+      where c.active and ${policyCommittee(sql`c`)}
+        and (select count(*) from meetings m where m.council_id = c.council_id and m.committee_id = c.id and not m.cancelled
+          and m.date > ${today}::date - 365 and m.date <= ${today}::date + 60) >= case when c.council_id in (${idList(NAMED_BY_HAND)}) then 1 else 2 end
+      order by c.name_en, p.name
+    `),
+    // Everyone a council's own list of councillors might be calling its leader, or its elected mayor (leadersOnList has the rule).
+    rows<OfficeHolder & { councilId: string; keyPosts: string[] | null }>(sql`
+      select council_id as "councilId", id as "councillorId", name, party_id as "partyId", party_label as "partyLabel", key_posts as "keyPosts"
+      from councillors
+      where current and (concat_ws(' ', name, key_posts::text) ~* 'leader|arweinydd'
+        or (council_id in (${idList([...ELECTED_MAYORS])}) and concat_ws(' ', name, key_posts::text) ~* 'mayor'))
+      order by name
+    `),
   ]);
 
   return LIVE_COUNCILS.map((council) => {
     const mine = candidates.filter((c) => c.councilId === council.id);
-    const picked = pickCabinet(mine);
+    const picked = cabinetOf(council, mine);
+    const electedMayor = ELECTED_MAYORS.has(council.id) ? council : null;
     const postRead = postReads.find((r) => r.councilId === council.id);
     const stored = posts.filter((p) => p.councilId === council.id);
     // Posts read more than a fortnight ago are not used: see POSTS_FRESH_DAYS.
@@ -157,7 +215,9 @@ export async function allCabinets(): Promise<CouncilCabinet[]> {
     const built = buildCabinet({
       members: onIt.map((s) => ({ councillorId: s.councillorId, name: s.name, role: s.role, roleRaw: s.roleRaw, keyPosts: s.keyPosts ?? [] })),
       posts: held,
+      electedMayor,
     });
+    const cabinetPage = fromPage ? (held[0]?.url ?? null) : picked ? (committeeUrl(council, picked.id) ?? picked.sourceUrl) : null;
     const members: CabinetMember[] = built.seats.map((seat) => {
       const p = onIt.find((s) => s.councillorId === seat.councillorId)!;
       const postUrl = seat.postIds.length ? (held.find((h) => h.postId === seat.postIds[0])?.url ?? null) : null;
@@ -170,17 +230,36 @@ export async function allCabinets(): Promise<CouncilCabinet[]> {
         posts: seat.posts,
         portfolio: seat.posts.some(namesPortfolio),
         source: seat.source,
-        sourceUrl: seat.source === "executive-posts" ? postUrl : seat.source === "key-posts" ? (councillorUrl(council, seat.councillorId) ?? p.sourceUrl) : null,
+        sourceUrl: seat.source === "executive-posts" ? postUrl : seat.source === "key-posts" ? (councillorUrl(council, seat.councillorId) ?? p.sourceUrl) : seat.source === "committee-list" ? cabinetPage : null,
         topics: portfolioTopics(...seat.posts),
         unread: postsStaleSince !== null && !seat.posts.some(namesPortfolio),
       };
     });
+    // Listed as run by committees, and nothing in its records says otherwise.
+    const listed = COMMITTEE_COUNCILS[council.id];
+    const byCommittees = listed && !members.length ? { ...listed, committees: mainCommittees(committees.filter((c) => c.councilId === council.id)) } : null;
+    const chair = onIt.find((s) => s.councillorId === built.chairId);
+    // With nobody named as leader, whoever chairs the Cabinet is listed first.
+    if (chair && !built.leaderKnown) members.sort((a, b) => Number(b.councillorId === chair.councillorId) - Number(a.councillorId === chair.councillorId));
     return {
       councilId: council.id,
-      cabinet: picked ? { id: picked.id, nameEn: picked.nameEn, nameCy: mine.find((c) => c.id === picked.id)?.nameCy ?? null } : null,
-      officialUrl: fromPage ? (held[0]?.url ?? null) : picked ? committeeUrl(council, picked.id) : null,
+      byCommittees,
+      electedMayor: electedMayor !== null,
+      leaders: built.leaderKnown
+        ? []
+        : leadersOnList(
+            leaders.filter((l) => l.councilId === council.id),
+            electedMayor,
+          ).map((l) => {
+            const given = (l.keyPosts ?? []).filter((k) => isExecutivePost(k, electedMayor));
+            const inName = roleInName(l.name);
+            return { ...holder(l), posts: [...new Set((given.length || !inName ? given : [inName]).map(shownPost))] };
+          }),
+      chairedBy: chair ? holder(chair) : null,
+      alsoListed: built.alsoListed.map((a) => ({ ...holder(onIt.find((s) => s.councillorId === a.councillorId)!), posts: a.posts })),
+      cabinet: picked ? { id: picked.id, nameEn: picked.nameEn, nameCy: picked.nameCy } : null,
+      officialUrl: cabinetPage,
       members,
-      leaderKnown: built.leaderKnown,
       chairs: chairs
         .filter((c) => c.councilId === council.id)
         .map((c) => ({ committeeId: c.committeeId, committeeEn: c.committeeEn, committeeCy: c.committeeCy, kind: c.kind, councillorId: c.councillorId, name: officeHolderName(c.name), partyId: c.partyId, partyLabel: c.partyLabel })),
@@ -189,6 +268,23 @@ export async function allCabinets(): Promise<CouncilCabinet[]> {
       postsStaleSince,
     };
   });
+}
+
+/** Councils whose main committees are named by hand. */
+const NAMED_BY_HAND = Object.keys(COMMITTEE_COUNCILS).filter((id) => COMMITTEE_COUNCILS[id].main);
+const idList = (ids: string[]) => sql.join(ids.map((id) => sql`${id}`), sql`, `);
+
+const holder = (p: OfficeHolder): OfficeHolder => ({ councillorId: p.councillorId, name: officeHolderName(p.name), partyId: p.partyId, partyLabel: p.partyLabel });
+
+/** Rows of committees and their chairs as one entry a committee, the one that sets overall policy first. */
+function mainCommittees(found: Array<{ id: number; nameEn: string; nameCy: string | null; councillorId: number | null; name: string | null; partyId: string | null; partyLabel: string | null }>): MainCommittee[] {
+  const by = new Map<number, MainCommittee>();
+  for (const c of found) {
+    const entry = by.get(c.id) ?? { id: c.id, nameEn: c.nameEn, nameCy: c.nameCy, chairs: [] };
+    if (c.councillorId !== null && c.name) entry.chairs.push(holder({ councillorId: c.councillorId, name: c.name, partyId: c.partyId, partyLabel: c.partyLabel }));
+    by.set(c.id, entry);
+  }
+  return [...by.values()].sort(byWeight);
 }
 
 export async function councilCabinet(councilId: string): Promise<CouncilCabinet | null> {
@@ -224,10 +320,14 @@ export async function roleRows(): Promise<RoleRow[]> {
   const label: Record<ExecutiveRole, RoleRow["role"]> = { leader: "leader", deputy: "deputy leader", member: "cabinet member" };
   for (const c of await allCabinets()) {
     const council = councilConfig(c.councilId)!;
+    const leads = new Set(leadersOf(c).map((l) => l.councillorId));
+    // A leader its records don't put on a Cabinet: a leader like any other, with no Cabinet post.
+    for (const l of leadersOf(c).filter((x) => !c.members.some((m) => m.councillorId === x.councillorId)))
+      out.push({ council: c.councilId, role: "leader", councillorId: l.councillorId, name: l.name, party: l.partyLabel, partyId: l.partyId, post: null, topics: [], source: councillorUrl(council, l.councillorId), read: c.readOn });
     for (const m of c.members)
       out.push({
         council: c.councilId,
-        role: label[m.role],
+        role: leads.has(m.councillorId) ? "leader" : label[m.role],
         councillorId: m.councillorId,
         name: m.name,
         party: m.partyLabel,

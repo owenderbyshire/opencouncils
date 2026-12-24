@@ -43,7 +43,8 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
   const t = councilMessages[locale].councillors;
   const all = await listCouncillors(c.id);
-  const current = all.filter((p) => p.current);
+  const mayors = all.filter((p) => p.current && p.mayor);
+  const current = all.filter((p) => p.current && !p.mayor);
   const former = all.filter((p) => !p.current && !p.electedTo);
   const neighbours = sharesSiteWith(c.id)
     .map((id) => ({ id, name: councilName(locale, councilConfig(id)!), people: all.filter((p) => p.electedTo === id) }))
@@ -61,6 +62,12 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
         title={t.title}
         lede={t.lede.replace("{count}", formatNumber(locale, current.length)).replace("{name}", councilName(locale, c))}
       />
+      {mayors.length ? (
+        <Section id="mayor" title={t.mayor} className="border-t border-rule">
+          <p className="-mt-1 mb-3 measure-62 text-small text-ink-2">{t.mayorNote}</p>
+          <People locale={locale} councilId={c.id} people={mayors} />
+        </Section>
+      ) : null}
       <Section id="wards" title={t.byWard} className="border-t border-rule">
         {current.length ? (
           <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">

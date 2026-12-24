@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { Section } from "@/components/page-header";
-import { allCabinets, councilCabinet, type CabinetMember, type CommitteeChair, type CouncilCabinet } from "@/data/cabinets";
+import { allCabinets, councilCabinet, leadersOf, type CabinetMember, type CommitteeChair, type CouncilCabinet, type MainCommittee, type OfficeHolder } from "@/data/cabinets";
 import { href, type Locale } from "@/i18n/config";
-import { formatDate, formatNumber } from "@/i18n/format";
+import { andBefore, formatDate, formatNumber } from "@/i18n/format";
 import { cabinetMessages } from "@/i18n/messages/cabinets";
-import { isExecutivePost, saysDeputyLeader, saysLeader } from "@/lib/cabinet";
+import { isExecutivePost, saysDeputyLeader, saysDeputyMayor, saysElectedMayor, saysLeader } from "@/lib/cabinet";
 import { committeeName } from "@/lib/committees";
-import { councilConfig, councilShort } from "@/lib/councils";
+import { councilConfig, councilName, councilShort } from "@/lib/councils";
 import { partyColour, partyName } from "@/lib/parties";
 
 /*
@@ -23,7 +24,7 @@ export function PartyDot({ partyId, partyLabel }: { partyId: string | null; part
 }
 
 /** A councillor's name, linked to their page, with their party beneath. */
-export function Holder({ locale, councilId, p }: { locale: Locale; councilId: string; p: { councillorId: number; name: string; partyId: string | null; partyLabel: string | null } }) {
+export function Holder({ locale, councilId, p }: { locale: Locale; councilId: string; p: OfficeHolder }) {
   return (
     <span className="flex items-start gap-2">
       <PartyDot partyId={p.partyId} partyLabel={p.partyLabel} />
@@ -37,6 +38,17 @@ export function Holder({ locale, councilId, p }: { locale: Locale; councilId: st
   );
 }
 
+/** People named in a sentence: each linked to their page, with their party after. */
+export function Named({ locale, councilId, people }: { locale: Locale; councilId: string; people: OfficeHolder[] }) {
+  return people.map((p, i) => (
+    <Fragment key={p.councillorId}>
+      {i === 0 ? "" : i === people.length - 1 ? ` ${andBefore(locale, p.name)} ` : ", "}
+      <Link href={href(locale, `/${councilId}/councillors/${p.councillorId}`)}>{p.name}</Link>
+      {p.partyId || p.partyLabel ? ` (${partyName(locale, p.partyId, p.partyLabel)})` : ""}
+    </Fragment>
+  ));
+}
+
 /** The portfolio in the council's words, or a plain statement that its records give none. */
 export function Portfolio({ locale, m }: { locale: Locale; m: CabinetMember }) {
   const t = cabinetMessages[locale];
@@ -45,28 +57,42 @@ export function Portfolio({ locale, m }: { locale: Locale; m: CabinetMember }) {
 }
 
 /** Whether the council's wording already says the member's role ("Deputy Leader & Cabinet Member for Education"). */
-function wordingSaysRole(m: CabinetMember): boolean {
-  const test = m.role === "leader" ? saysLeader : m.role === "deputy" ? saysDeputyLeader : isExecutivePost;
-  return m.posts.some(test);
+function wordingSaysRole(m: CabinetMember, c: CouncilCabinet): boolean {
+  const mayor = c.electedMayor ? councilConfig(c.councilId) : null;
+  return m.posts.some((p) => {
+    if (m.role === "leader") return mayor ? saysElectedMayor(p, mayor) : saysLeader(p);
+    if (m.role === "deputy") return mayor ? saysDeputyMayor(p) : saysDeputyLeader(p);
+    return isExecutivePost(p, mayor);
+  });
+}
+
+/** A member's role in a word or two. */
+function roleName(locale: Locale, m: CabinetMember, c: CouncilCabinet): string {
+  const t = cabinetMessages[locale].roles;
+  if (m.role === "leader") return c.electedMayor ? t.mayor : t.leader;
+  if (m.role === "deputy") return c.electedMayor ? t.deputyMayor : t.deputy;
+  return m.councillorId === c.chairedBy?.councillorId && !leadersOf(c).length ? t.chair : t.member;
 }
 
 /**
  * Cabinet members as rows: who, their role, and their post in the council's words. The role is left out in English
- * where the wording already says it; Welsh pages keep it, because the wording is usually English. Where the
- * council's records give no member a post, the rows don't each say so: the note under the list does.
+ * where the wording already says it, unless they chair a Cabinet whose leader isn't named; Welsh pages keep it,
+ * because the wording is usually English. Where the council's records give no member a post, the rows don't each say
+ * so: the note under the list does. A leader needs no portfolio, so nothing is said of one they don't have.
  */
-export function CabinetRows({ locale, councilId, members, noPosts = false }: { locale: Locale; councilId: string; members: CabinetMember[]; noPosts?: boolean }) {
-  const t = cabinetMessages[locale];
+export function CabinetRows({ locale, c, members }: { locale: Locale; c: CouncilCabinet; members: CabinetMember[] }) {
+  const noPosts = !c.members.some((m) => m.posts.length);
   return (
     <ul className="rows">
       {members.map((m) => {
-        const role = locale === "en" && wordingSaysRole(m) ? null : t.roles[m.role];
+        const name = roleName(locale, m, c);
+        const role = locale === "en" && wordingSaysRole(m, c) && name !== cabinetMessages[locale].roles.chair ? null : name;
         return (
           <li key={m.councillorId} className="grid gap-x-8 gap-y-1 py-3 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
-            <Holder locale={locale} councilId={councilId} p={m} />
+            <Holder locale={locale} councilId={c.councilId} p={m} />
             <p className="pl-[1.125rem] text-small sm:pl-0 sm:text-body">
               {role ? <span className="block text-ink-2">{role}</span> : null}
-              {noPosts && !m.posts.length ? null : (
+              {(noPosts || m.role === "leader") && !m.posts.length ? null : (
                 <span className="block">
                   <Portfolio locale={locale} m={m} />
                 </span>
@@ -76,6 +102,29 @@ export function CabinetRows({ locale, councilId, members, noPosts = false }: { l
         );
       })}
     </ul>
+  );
+}
+
+/** People the council lists with its Cabinet who have no post on it, as one line under its members. */
+export function AlsoListed({ locale, c }: { locale: Locale; c: CouncilCabinet }) {
+  if (!c.alsoListed.length) return null;
+  return (
+    <p className="my-3 measure-62 text-small text-ink-2">
+      {cabinetMessages[locale].alsoListed}{" "}
+      {c.alsoListed.map((p, i) => (
+        <Fragment key={p.councillorId}>
+          {i === 0 ? "" : i === c.alsoListed.length - 1 ? ` ${andBefore(locale, p.name)} ` : ", "}
+          <Link href={href(locale, `/${c.councilId}/councillors/${p.councillorId}`)}>{p.name}</Link>
+          {p.posts.length ? (
+            <>
+              {" ("}
+              <span lang={locale === "cy" ? "en" : undefined}>{p.posts.join("; ")}</span>)
+            </>
+          ) : null}
+        </Fragment>
+      ))}
+      .
+    </p>
   );
 }
 
@@ -100,6 +149,81 @@ export function ChairRows({ locale, councilId, chairs }: { locale: Locale; counc
   );
 }
 
+/** The committees that take the main decisions at a council with no Cabinet, each with whoever chairs it. */
+function MainCommitteeRows({ locale, councilId, committees }: { locale: Locale; councilId: string; committees: MainCommittee[] }) {
+  const t = cabinetMessages[locale].committees;
+  return (
+    <ul className="rows">
+      {committees.map((c) => {
+        const name = committeeName(locale, c.nameEn, c.nameCy);
+        return (
+          <li key={c.id} className="py-3">
+            <Link href={href(locale, `/${councilId}/committees/${c.id}`)} className="font-semibold" lang={name.lang}>
+              {name.text}
+            </Link>
+            <span className="mt-1 block text-small text-ink-2">
+              {c.chairs.length ? `${t.chair} ` : t.noChair}
+              {c.chairs.map((p, i) => (
+                <span key={p.councillorId}>
+                  {i ? ", " : ""}
+                  <Link href={href(locale, `/${councilId}/councillors/${p.councillorId}`)}>{p.name}</Link> ({partyName(locale, p.partyId, p.partyLabel)})
+                </span>
+              ))}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Whoever leads the council and isn't listed on a Cabinet: their post in the council's words, or what they are in ours. */
+export function LeaderRows({ locale, c }: { locale: Locale; c: CouncilCabinet }) {
+  const t = cabinetMessages[locale].roles;
+  if (!c.leaders.length) return null;
+  const role = c.electedMayor ? t.mayor : c.leaders.length > 1 ? t.sharedLeader : t.leader;
+  return (
+    <ul className="rows border-b border-rule">
+      {c.leaders.map((p) => (
+        <li key={p.councillorId} className="grid gap-x-8 gap-y-1 py-3 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+          <Holder locale={locale} councilId={c.councilId} p={p} />
+          <p className="pl-[1.125rem] text-small sm:pl-0 sm:text-body">
+            {locale === "en" && p.posts.length && c.leaders.length === 1 ? null : <span className="block text-ink-2">{role}</span>}
+            {p.posts.length ? (
+              <span className="block" lang={locale === "cy" ? "en" : undefined}>
+                {p.posts.join("; ")}
+              </span>
+            ) : null}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Who runs a council with no Cabinet: what that means, its leader where its records name one, and its main committees. */
+export function ByCommittees({ locale, c, first = Infinity }: { locale: Locale; c: CouncilCabinet; first?: number }) {
+  const t = cabinetMessages[locale];
+  const council = councilConfig(c.councilId);
+  if (!c.byCommittees || !council) return null;
+  const { committees } = c.byCommittees;
+  return (
+    <>
+      <p className="-mt-1 mb-2 measure-62 text-small text-ink-2">{fill(t.committees.lede, { name: councilName(locale, council) })}</p>
+      <LeaderRows locale={locale} c={c} />
+      <MainCommitteeRows locale={locale} councilId={c.councilId} committees={committees.slice(0, first)} />
+      {committees.length > first ? (
+        <details className="border-t border-rule">
+          <summary className="cursor-pointer py-3 text-small">{fill(t.committees.showAll, { n: formatNumber(locale, committees.length) })}</summary>
+          <div className="border-t border-rule">
+            <MainCommitteeRows locale={locale} councilId={c.councilId} committees={committees.slice(first)} />
+          </div>
+        </details>
+      ) : null}
+    </>
+  );
+}
+
 /** How many of a Cabinet's members the council's records give no portfolio for, as a sentence; nothing when all have one. */
 export function missingPortfolios(locale: Locale, c: CouncilCabinet): string | null {
   const t = cabinetMessages[locale];
@@ -119,28 +243,36 @@ export function missingPortfolios(locale: Locale, c: CouncilCabinet): string | n
 /**
  * "Who runs the council" on a council's overview: the leader, deputy leaders
  * and the first Cabinet members, with the rest and the committee chairs one
- * click away. Nothing is shown for a council whose records give no Cabinet.
+ * click away. A council run by committees shows those and their chairs.
+ * Nothing is shown for any other council whose records give no Cabinet.
  */
 export async function CouncilCabinetBlock({ locale, councilId }: { locale: Locale; councilId: string }) {
   const c = await councilCabinet(councilId);
-  if (!c || !c.members.length) return null;
+  if (!c || !(c.members.length || c.byCommittees)) return null;
   const t = cabinetMessages[locale];
   const first = c.members.slice(0, 5);
   const rest = c.members.slice(5);
   const missing = missingPortfolios(locale, c);
-  const noPosts = !c.members.some((m) => m.posts.length);
   return (
     <Section id="cabinet" icon="council" title={t.block.title} className="border-t border-rule" aside={<Link href={href(locale, "/cabinets")}>{t.block.all}</Link>}>
-      <p className="-mt-1 mb-2 measure-62 text-small text-ink-2">{t.block.lede}</p>
-      <CabinetRows locale={locale} councilId={councilId} members={first} noPosts={noPosts} />
+      {c.byCommittees ? (
+        <ByCommittees locale={locale} c={c} first={6} />
+      ) : (
+        <>
+          <p className="-mt-1 mb-2 measure-62 text-small text-ink-2">{c.electedMayor ? t.block.ledeMayor : t.block.lede}</p>
+          <LeaderRows locale={locale} c={c} />
+          <CabinetRows locale={locale} c={c} members={first} />
+        </>
+      )}
       {rest.length ? (
         <details className="border-t border-rule">
           <summary className="cursor-pointer py-3 text-small">{fill(t.block.showAll, { n: formatNumber(locale, c.members.length) })}</summary>
           <div className="border-t border-rule">
-            <CabinetRows locale={locale} councilId={councilId} members={rest} noPosts={noPosts} />
+            <CabinetRows locale={locale} c={c} members={rest} />
           </div>
         </details>
       ) : null}
+      <AlsoListed locale={locale} c={c} />
       {c.chairs.length ? (
         <details className="border-t border-rule">
           <summary className="cursor-pointer py-3 text-small">{fill(t.block.chairs, { n: formatNumber(locale, c.chairs.length) })}</summary>
@@ -152,6 +284,14 @@ export async function CouncilCabinetBlock({ locale, councilId }: { locale: Local
       <p className="mt-3 measure-62 text-meta text-ink-2">
         {missing ? `${missing} ` : ""}
         {c.readOn ? fill(t.block.source, { date: formatDate(locale, c.readOn) }) : ""}
+        {c.byCommittees ? (
+          <>
+            {" "}
+            <a href={c.byCommittees.source} rel="noopener">
+              {t.committees.source}
+            </a>
+          </>
+        ) : null}
       </p>
     </Section>
   );

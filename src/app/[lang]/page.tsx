@@ -19,8 +19,9 @@ import { ukMessages } from "@/i18n/messages/uk";
 import { getLocale } from "@/i18n/server";
 import { committeeName } from "@/lib/committees";
 import { councilConfig, councilShort } from "@/lib/councils";
+import { shownKind } from "@/lib/main-committees";
 import { pageMetadata } from "@/lib/metadata";
-import { CURRENT_COUNCILS, KINDS, NATIONS, councilsIn, nationSlug } from "@/lib/register";
+import { KINDS, NATIONS, councilsIn, nationSlug } from "@/lib/register";
 import { areasAt, REORG_AREAS } from "@/lib/reorganisation";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -47,7 +48,7 @@ function reorganising(locale: Locale): string {
  * The home page leads with what happened, drawn as well as written: a map of
  * who has the most seats beside the opening, the last fortnight's decisions
  * by topic, the party balance by nation, then the decisions themselves and
- * the week's full Council and Cabinet meetings.
+ * the week's main meetings: full Council, and the Cabinet or main committees.
  */
 export default async function HomePage() {
   const locale = await getLocale();
@@ -59,7 +60,7 @@ export default async function HomePage() {
         <div className="container-page grid items-center gap-x-16 gap-y-8 pt-10 pb-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:pt-14 lg:pb-12">
           <div>
             <h1 className="max-w-[11.16em] text-[2.5rem] leading-[1.04] sm:text-display lg:text-display-lg">{t.home.title}</h1>
-            <p className="mt-6 measure-58 text-body text-ink-2 sm:text-read">{t.home.lede.replace("{n}", formatNumber(locale, CURRENT_COUNCILS.length))}</p>
+            <p className="mt-6 measure-58 text-body text-ink-2 sm:text-read">{t.home.lede}</p>
             <div className="mt-8 max-w-[34rem] space-y-5">
               <SearchForm locale={locale} id="q-home" large />
               <PostcodeForm locale={locale} label={t.home.postcodeLabel} placeholder={t.find.placeholder} />
@@ -275,7 +276,7 @@ async function Week({ locale }: { locale: Locale }) {
               <DateTile locale={locale} date={m.date} />
               <div className="min-w-0">
                 <p className="flex items-start gap-2 text-small">
-                  <KindIcon kind={m.kind} />
+                  <KindIcon kind={shownKind(m.councilId, m.kind, m.committeeEn)} />
                   <span>
                     <Link href={href(locale, `/${m.councilId}/meetings/${m.meetingId}`)} className="font-semibold" lang={name.lang}>
                       {c ? councilShort(locale, c) : name.text}

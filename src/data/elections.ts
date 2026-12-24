@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { ELECTION_DAY } from "@data/curated/elections";
 import { ukToday } from "@/i18n/format";
-import { currentSeatsQuery } from "@/lib/seats-query";
+import { currentSeatsQuery, HOLDS_SEAT } from "@/lib/seats-query";
 import type { Elections2022State } from "../../pipeline/jobs/election-results";
 import { margins, partyChanges, type Margin, type PartyChange } from "../../pipeline/sources/election-results";
 import { rows, sql } from "./db";
@@ -102,8 +102,8 @@ export async function results2022(): Promise<{ updatedAt: string; councils: Coun
   const state = r[0]?.value;
   if (!state) return null;
   const now = await rows<{ councilId: string; id: number; name: string; partyId: string | null; partyLabel: string | null }>(sql`
-    select council_id as "councilId", id, name, party_id as "partyId", party_label as "partyLabel"
-    from councillors where current and name !~* '^vacan(cy|t)\\b'`);
+    select p.council_id as "councilId", p.id, p.name, p.party_id as "partyId", p.party_label as "partyLabel"
+    from councillors p where ${HOLDS_SEAT}`);
   return {
     updatedAt: state.updatedAt,
     notFound: state.notFound,

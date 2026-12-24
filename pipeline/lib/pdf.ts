@@ -3,6 +3,7 @@
  * (installed on the pipeline's runners; `apt-get install poppler-utils`).
  */
 import { spawn } from "node:child_process";
+import { readableDigits } from "../../src/lib/readable-digits";
 
 export function pdfText(bytes: Uint8Array, opts: { layout?: boolean } = {}): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -17,7 +18,7 @@ export function pdfText(bytes: Uint8Array, opts: { layout?: boolean } = {}): Pro
     );
     p.on("close", (code) =>
       code === 0
-        ? resolve(Buffer.concat(out).toString("utf8"))
+        ? resolve(readableDigits(Buffer.concat(out).toString("utf8")))
         : reject(
             new Error(
               `pdftotext exited ${code}: ${Buffer.concat(err).toString().slice(0, 200)}`,

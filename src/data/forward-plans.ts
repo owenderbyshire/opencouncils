@@ -24,6 +24,9 @@ export interface PlannedDecision {
   when: string | null;
   /** Only a month is given: `when` is its first day. */
   monthOnly: boolean;
+  /** The earliest and the latest day it can be taken, where the council gives either and no day it is due. */
+  notBefore: string | null;
+  notAfter: string | null;
   /** The day the last body named is due to decide, when that is later than `when`. */
   finalDue: string | null;
   isKey: boolean | null;
@@ -56,6 +59,9 @@ const COLUMNS = sql`
   p.council_id as "councilId", p.issue_id as "issueId", p.title, p.purpose, p.makers, p.executive,
   coalesce(p.executive_due, p.due)::text as "when",
   (p.executive_due is null and p.due_month_only) as "monthOnly",
+  -- Read through the row, so a site built before the columns exist still answers.
+  case when p.executive_due is null and p.due is null then to_jsonb(p)->>'not_before' end as "notBefore",
+  case when p.executive_due is null and p.due is null then to_jsonb(p)->>'not_after' end as "notAfter",
   case when p.executive_due is not null and p.due > p.executive_due and not p.due_month_only then p.due::text end as "finalDue",
   p.is_key as "isKey", p.lead_member as "leadMember", p.lead_director as "leadDirector", p.restriction,
   p.notice_published::text as "noticePublished", p.topics, p.url, p.listed,
@@ -76,6 +82,8 @@ export interface PlannedLists {
   today: string;
   /** On the council's list with a day today or later (or a month not yet over), soonest first; a month alone sorts at its end. */
   ahead: PlannedDecision[];
+  /** On the council's list with an earliest or a latest day in place of the day it is due, by the first of them. */
+  period: PlannedDecision[];
   /** On the council's list with no date that could be read. */
   undated: PlannedDecision[];
   /** Still on the council's list though its day has passed. */
@@ -101,14 +109,19 @@ export async function plannedDecisions(): Promise<PlannedLists> {
   `);
   const monthStart = `${today.slice(0, 7)}-01`;
   const isAhead = (d: PlannedDecision) => d.when !== null && (d.monthOnly ? d.when >= monthStart : d.when >= today);
+  const isPast = (d: PlannedDecision) => (d.when !== null ? !isAhead(d) : d.notAfter !== null && d.notAfter < today);
+  const starts = (d: PlannedDecision) => d.notBefore ?? d.notAfter;
   const taken = all.filter((d) => d.takenMeetingId !== null && d.when !== null && d.when < today).reverse();
   const takenKeys = new Set(taken.map((d) => `${d.councilId}:${d.issueId}`));
   const open = all.filter((d) => d.listed && !takenKeys.has(`${d.councilId}:${d.issueId}`));
   return {
     today,
     ahead: open.filter(isAhead),
-    undated: open.filter((d) => d.when === null),
-    overdue: open.filter((d) => d.when !== null && !isAhead(d)),
+    period: open
+      .filter((d) => d.when === null && starts(d) !== null && !isPast(d))
+      .sort((a, b) => starts(a)!.localeCompare(starts(b)!) || a.councilId.localeCompare(b.councilId) || a.title.localeCompare(b.title)),
+    undated: open.filter((d) => d.when === null && starts(d) === null),
+    overdue: open.filter(isPast),
     taken,
   };
 }

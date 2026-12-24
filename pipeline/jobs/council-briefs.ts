@@ -29,10 +29,13 @@ import { councilBriefs } from "../../src/db/schema";
 import { AI_MODEL, cachedSystem } from "../../src/lib/ai/config";
 import type { CouncilBriefContent, CouncilBriefSource } from "../../src/lib/council-brief";
 import type { BriefPoint } from "../../src/lib/topic-brief";
-import { largestGroup } from "../../src/lib/largest-group";
-import { partyName } from "../../src/lib/parties";
+import { balanceOf } from "../../src/lib/largest-group";
+import { mainMeeting } from "../../src/lib/main-committees";
+import { readableContent, readableDigits } from "../../src/lib/readable-digits";
+import { atStart, partyName, partySubject } from "../../src/lib/parties";
 import { seatGroups, type PartySeatsRow } from "../../src/lib/seats";
 import { currentSeatsQuery } from "../../src/lib/seats-query";
+import { formatList } from "../../src/i18n/format";
 import { BRIEFS_MONTHLY_BUDGET_GBP, briefRoom, callPence, recordBriefSpend } from "../lib/brief-budget";
 import { PartialFailure, type Job } from "../lib/job";
 import { argNumber, argString } from "../lib/util";
@@ -115,14 +118,16 @@ const KIND_EN: Record<string, string> = { majority: "has a majority, led by", mi
 
 /**
  * Who has the most seats, in the words the council's page uses beside its
- * chart (src/lib/largest-group.ts). Empty when no group leads or no party is recorded.
+ * chart (src/lib/largest-group.ts). Empty when nothing certain can be said.
  */
-export function largestFact(rows: PartySeatsRow[]): string {
-  const top = largestGroup(rows);
+export function largestFact(rows: PartySeatsRow[], size: number | null = null): string {
+  const top = balanceOf(rows, size);
   if (!top) return "";
-  const who = top.partyId === "ind" ? "Independent councillors" : partyName("en", top.partyId, top.label);
-  const verb = top.partyId === "ind" ? (top.majority ? "have a majority" : "are the largest group") : top.majority ? "has a majority" : "is the largest group";
-  return `${who} ${verb}, with ${top.seats} of the ${top.total} councillors listed${top.majority ? "" : " and no majority"}.`;
+  if (top.kind === "unrecorded") return `The council's own list gives no party for ${top.seats} of its ${top.total} councillors.`;
+  if (top.kind === "level") return `${atStart(formatList("en", top.groups.map((g) => partySubject(g.partyId, g.label).name)))} are level as the largest groups, with ${top.seats} of the ${top.total} seats each.`;
+  const who = partySubject(top.partyId, top.label);
+  const verb = top.majority ? (who.plural ? "have a majority" : "has a majority") : who.plural ? "are the largest group" : "is the largest group";
+  return `${atStart(who.name)} ${verb}, with ${top.seats} of the ${top.total} seats${top.majority ? "" : " and no majority"}.`;
 }
 
 /**
@@ -191,9 +196,11 @@ export const councilBriefsJob: Job = {
       // f1: who sits on the council and who runs it, counted as the chamber diagram beside the overview counts them.
       const seats = [...(await ctx.db.execute<PartySeatsRow>(currentSeatsQuery(c.id)))].map((r) => ({ ...r, seats: Number(r.seats) }));
       const e = electionFor(c.id);
+      const [counted] = await ctx.db.execute<{ seats: number }>(sql`select seats from council_compositions where council_id = ${c.id} order by year desc limit 1`);
+      const size = e?.election2022.total ?? (counted ? Number(counted.seats) : null);
       const facts = [
-        seatsFact(c.shortEn, seats, e?.election2022.total ?? null),
-        e ? `Control: ${KIND_EN[e.control.kind] ?? ""} ${e.control.party === "ind" ? "independent councillors" : partyName("en", e.control.party, e.control.party)}.` : largestFact(seats),
+        seatsFact(c.shortEn, seats, size),
+        e ? `Control: ${KIND_EN[e.control.kind] ?? ""} ${e.control.party === "ind" ? "independent councillors" : partyName("en", e.control.party, e.control.party)}.` : largestFact(seats, size),
         e?.noteEn ?? "",
       ]
         .filter(Boolean)
@@ -204,10 +211,11 @@ export const councilBriefsJob: Job = {
 
       // r…: what it decided lately, the main committees first.
       const records = await ctx.db.execute<{ m: number; d: string; kind: string; title: string; headline: string | null; decided: string | null; decision: string | null }>(sql`
-        select meeting_id as m, date::text as d, committee_kind as kind, title, headline_en as headline, decided_en as decided, decision
-        from search_items where council_id = ${c.id} and date >= ${from}::date and date <= current_date
-          and (decided_en is not null or decision is not null or headline_en is not null)
-        order by (committee_kind in ('council', 'cabinet', 'scrutiny', 'planning')) desc, date desc limit 50`);
+        select i.meeting_id as m, i.date::text as d, i.committee_kind as kind, i.title, i.headline_en as headline, i.decided_en as decided, i.decision
+        from search_items i join committees k on k.council_id = i.council_id and k.id = i.committee_id
+        where i.council_id = ${c.id} and i.date >= ${from}::date and i.date <= current_date
+          and (i.decided_en is not null or i.decision is not null or i.headline_en is not null)
+        order by ${mainMeeting(sql`k`)} desc, i.date desc limit 50`);
       sources.push(
         ...records.map((r, i) => ({
           id: `r${i + 1}`,
@@ -227,7 +235,7 @@ export const councilBriefsJob: Job = {
         join meetings mt on mt.council_id = a.council_id and mt.id = a.meeting_id
         join committees co on co.council_id = mt.council_id and co.id = mt.committee_id
         where a.council_id = ${c.id} and mt.date > current_date and mt.date <= ${until}::date and not mt.cancelled and not a.is_restricted
-          and co.kind in ('council', 'cabinet', 'scrutiny', 'planning')
+          and ${mainMeeting(sql`co`)}
         order by mt.date, a.id limit 120`);
       sources.push(
         ...upcoming
@@ -248,7 +256,7 @@ export const councilBriefsJob: Job = {
       let pence = 0;
       try {
         if (fresh) {
-          sources.push(...fresh.sources);
+          sources.push(...readableContent(fresh.sources));
           ctx.count("webKept");
         } else {
           // Step 1: from official sites only.
@@ -279,9 +287,10 @@ export const councilBriefsJob: Job = {
             for (const cit of block.citations) {
               if (cit.type !== "web_search_result_location") continue;
               const had = web.get(cit.url);
+              const said = readableDigits(cit.cited_text);
               if (had) {
-                if (!had.text.includes(cit.cited_text)) had.text += ` … ${cit.cited_text}`;
-              } else web.set(cit.url, { id: `w${web.size + 1}`, kind: "web", title: cit.title ?? cit.url, url: cit.url, meetingId: null, date: null, text: cit.cited_text });
+                if (!had.text.includes(said)) had.text += ` … ${said}`;
+              } else web.set(cit.url, { id: `w${web.size + 1}`, kind: "web", title: readableDigits(cit.title ?? cit.url), url: cit.url, meetingId: null, date: null, text: said });
             }
           }
           sources.push(...web.values());

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CabinetRows, ChairRows, Holder, missingPortfolios, Portfolio, sortName, topicLeads } from "@/components/cabinet";
+import { AlsoListed, ByCommittees, CabinetRows, ChairRows, Holder, LeaderRows, missingPortfolios, Named, Portfolio, sortName, topicLeads } from "@/components/cabinet";
 import { Figures } from "@/components/figures";
 import { FilterForm } from "@/components/filter-form";
 import { PageHeader, Section } from "@/components/page-header";
 import { queryString } from "@/components/pagination";
-import { partsFrom, SeatsBar, type SeatPart } from "@/components/seats";
+import { partsFrom, SeatsBar } from "@/components/seats";
 import { ListSkeleton } from "@/components/skeleton";
-import { allCabinets, type CouncilCabinet } from "@/data/cabinets";
+import { allCabinets, leadersOf, type CouncilCabinet } from "@/data/cabinets";
 import { PORTFOLIO_TOPIC_RULES } from "@data/curated/portfolio-topics";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber } from "@/i18n/format";
@@ -19,7 +19,7 @@ import { getLocale } from "@/i18n/server";
 import { councilConfig, councilName, liveCouncil } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { param, type SearchParams } from "@/lib/params";
-import { isNationalParty, partyName } from "@/lib/parties";
+import { isNationalParty } from "@/lib/parties";
 import { SITE } from "@/lib/site";
 import { TOPIC_BY_SLUG, topicName } from "@/lib/topics";
 
@@ -31,6 +31,9 @@ import { TOPIC_BY_SLUG, topicName } from "@/lib/topics";
  */
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
+
+/** The law that asks councils run by committees to change. */
+const COMMITTEE_LAW = "https://www.legislation.gov.uk/ukpga/2026/23/section/61";
 
 /** Every role as a spreadsheet, from the open data API: a file to download, so a plain link. */
 const ROLES_CSV = "/api/v1/cabinets?format=csv";
@@ -77,39 +80,38 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
 }
 
 /**
- * The page's figures and its lead. The lead counts the leaders these records name by party: national parties by name,
- * independents and local groups together. A second sentence names the councils whose records name no leader.
+ * The page's figures and its lead. The lead counts the people who lead a council by party, in the order the site's
+ * charts use: national parties by name, independents and local groups together. A second sentence names the councils
+ * whose records name nobody.
  */
 function Summary({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
   const t = cabinetMessages[locale];
   const members = all.flatMap((c) => c.members);
-  const leaders = members.filter((m) => m.role === "leader");
+  const leaders = all.flatMap(leadersOf);
   const chairs = all.reduce((n, c) => n + c.chairs.length, 0);
   const read = all.map((c) => c.readOn).filter((d): d is string => Boolean(d)).sort();
-  const national = new Map<string, number>();
-  let local = 0;
-  let unrecorded = 0;
-  for (const l of leaders) {
-    if (isNationalParty(l.partyId)) national.set(l.partyId!, (national.get(l.partyId!) ?? 0) + 1);
-    else if (l.partyId === "ind" || (l.partyLabel?.trim() && l.partyLabel.trim() !== "No party recorded")) local++;
-    else unrecorded++;
-  }
+  const inParties = partsFrom(
+    locale,
+    leaders.map((l) => ({ partyId: isNationalParty(l.partyId) ? l.partyId : null, seats: 1 })),
+    t.leadersOther,
+  );
+  const others = leaders.filter((l) => !isNationalParty(l.partyId));
+  const local = others.filter((l) => l.partyId === "ind" || (l.partyLabel?.trim() && l.partyLabel.trim() !== "No party recorded")).length;
+  const unrecorded = others.length - local;
   const part = (n: number, one: string, many: string, party = "") => fill(n === 1 ? one : many, { n: formatNumber(locale, n), party });
   const parts = [
-    ...[...national]
-      .map(([id, n]) => ({ n, name: partyName(locale, id, null) }))
-      .sort((x, y) => y.n - x.n || x.name.localeCompare(y.name, locale))
-      .map((x) => part(x.n, t.leadPartOne, t.leadPart, x.name)),
+    ...inParties.filter((p) => p.key !== "other").map((p) => part(p.seats, t.leadPartOne, t.leadPart, p.label)),
     ...(local ? [part(local, t.leadLocalOne, t.leadLocal)] : []),
     ...(unrecorded ? [part(unrecorded, t.leadNoPartyOne, t.leadNoParty)] : []),
   ];
-  const unnamed = all.filter((c) => !c.members.some((m) => m.role === "leader")).map((c) => sortName(locale, c.councilId)).sort((x, y) => x.localeCompare(y, locale));
+  const unnamed = all.filter((c) => !leadersOf(c).length).map((c) => sortName(locale, c.councilId)).sort((x, y) => x.localeCompare(y, locale));
+  const byCommittees = all.filter((c) => c.byCommittees).length;
   return (
     <div className="pb-8">
       <Figures
         items={[
           { value: formatNumber(locale, members.length), label: t.figures.members },
-          { value: fill(t.figures.leadersValue, { n: formatNumber(locale, leaders.length), total: formatNumber(locale, all.length) }), label: t.figures.leaders },
+          { value: fill(t.figures.leadersValue, { n: formatNumber(locale, all.length - unnamed.length), total: formatNumber(locale, all.length) }), label: t.figures.leaders },
           { value: formatNumber(locale, members.filter((m) => m.portfolio).length), label: t.figures.portfolios },
           { value: formatNumber(locale, chairs), label: t.figures.chairs },
         ]}
@@ -118,9 +120,14 @@ function Summary({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
         {leaders.length ? fill(t.lead, { n: formatNumber(locale, leaders.length), list: formatList(locale, parts) }) : t.leadNone}
         {leaders.length && unnamed.length ? ` ${unnamed.length <= 5 ? fill(t.leadMissing, { councils: formatList(locale, unnamed, { places: true }) }) : fill(t.leadMissingMany, { n: formatNumber(locale, unnamed.length) })}` : ""}
       </p>
+      {byCommittees > 1 ? (
+        <p className="mt-3 measure-62 text-small text-ink-2">
+          {fill(t.committees.count, { n: formatNumber(locale, byCommittees) })} <Rich text={t.committees.change} links={{ law: COMMITTEE_LAW }} />
+        </p>
+      ) : null}
       {leaders.length > 1 ? (
         <div className="mt-5 max-w-[44rem]">
-          <SeatsBar locale={locale} parts={byCount(partsFrom(locale, leaders.map((l) => ({ partyId: l.partyId, seats: 1 })), t.leadersOther))} label={t.leadersBar} compact />
+          <SeatsBar locale={locale} parts={inParties} label={t.leadersBar} compact />
         </div>
       ) : null}
       {read.length ? (
@@ -132,16 +139,13 @@ function Summary({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
   );
 }
 
-/** Largest party first, as the sentence above the bar reads; the mixed "other" group stays last. */
-const byCount = (parts: SeatPart[]) => [...parts].sort((a, b) => Number(a.key === "other") - Number(b.key === "other") || b.seats - a.seats);
-
 const councilLink = (locale: Locale, council: string, topic?: string) => href(locale, "/cabinets") + queryString({ council, topic });
 
-/** Every council's leader: the first eight, the rest one click away. */
+/** Who leads each council: the first eight, the rest one click away. */
 function Leaders({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
   const t = cabinetMessages[locale];
-  // Councils whose records name a leader come first, so the open rows always say something.
-  const named = (c: CouncilCabinet) => (c.members.some((m) => m.role === "leader") ? 0 : 1);
+  // Councils whose records name somebody come first, so the open rows always say something.
+  const named = (c: CouncilCabinet) => (leadersOf(c).length ? 0 : 1);
   const sorted = [...all].sort((a, b) => named(a) - named(b) || sortName(locale, a.councilId).localeCompare(sortName(locale, b.councilId), locale));
   const table = (list: CouncilCabinet[], head: boolean) => (
     <table className="data-table data-table-stack">
@@ -154,7 +158,8 @@ function Leaders({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
       </thead>
       <tbody>
         {list.map((c) => {
-          const leader = c.members.find((m) => m.role === "leader");
+          const leaders = leadersOf(c);
+          const posts = [...new Set(leaders.flatMap((l) => l.posts))];
           return (
             <tr key={c.councilId}>
               <th scope="row" className="sm:w-[14rem]">
@@ -162,18 +167,35 @@ function Leaders({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
                   {sortName(locale, c.councilId)}
                 </Link>
               </th>
-              {leader ? (
+              {leaders.length ? (
                 <>
                   <td data-label={t.cols.leader} className="sm:w-[16rem]">
-                    <Holder locale={locale} councilId={c.councilId} p={leader} />
+                    <div className="space-y-2">
+                      {leaders.map((l) => (
+                        <Holder key={l.councillorId} locale={locale} councilId={c.councilId} p={l} />
+                      ))}
+                    </div>
                   </td>
                   <td data-label={t.cols.portfolio}>
-                    <Portfolio locale={locale} m={leader} />
+                    {posts.length ? (
+                      <span className="block" lang={locale === "cy" ? "en" : undefined}>
+                        {posts.join("; ")}
+                      </span>
+                    ) : c.electedMayor ? (
+                      <span className="block text-ink-2">{t.roles.mayor}</span>
+                    ) : null}
+                    {c.byCommittees ? <span className="block text-small text-ink-2">{t.committees.none}</span> : null}
                   </td>
                 </>
               ) : (
                 <td colSpan={2} className="text-ink-2">
                   {t.leaderUnknown}
+                  {c.byCommittees ? `. ${t.committees.none}` : ""}
+                  {c.chairedBy ? (
+                    <>
+                      . {t.chairedBy} <Named locale={locale} councilId={c.councilId} people={[c.chairedBy]} />
+                    </>
+                  ) : null}
                 </td>
               )}
             </tr>
@@ -215,7 +237,7 @@ function CouncilView({ locale, c, topic }: { locale: Locale; c: CouncilCabinet; 
     <>
       <Section
         id="cabinet"
-        title={topic ? `${fill(t.councilTitle, { name })}: ${topicName(locale, topic)}` : fill(t.councilTitle, { name })}
+        title={c.byCommittees ? fill(t.committees.title, { name }) : topic ? `${fill(t.councilTitle, { name })}: ${topicName(locale, topic)}` : fill(t.councilTitle, { name })}
         className="mt-8 border-t border-rule"
         aside={
           <Link href={href(locale, "/cabinets") + queryString({ topic })} scroll={false}>
@@ -223,10 +245,14 @@ function CouncilView({ locale, c, topic }: { locale: Locale; c: CouncilCabinet; 
           </Link>
         }
       >
-        {members.length ? (
-          <CabinetRows locale={locale} councilId={c.councilId} members={members} noPosts={!c.members.some((m) => m.posts.length)} />
+        {c.byCommittees ? (
+          <ByCommittees locale={locale} c={c} />
         ) : (
-          <p className="measure-62 text-ink-2">{none}</p>
+          <>
+            {topic ? null : <LeaderRows locale={locale} c={c} />}
+            {members.length ? <CabinetRows locale={locale} c={c} members={members} /> : <p className={`measure-62 text-ink-2 ${c.leaders.length ? "mt-3" : ""}`}>{none}</p>}
+            {topic ? null : <AlsoListed locale={locale} c={c} />}
+          </>
         )}
         {topic && c.members.length ? (
           <p className="mt-3 text-small">
@@ -240,19 +266,19 @@ function CouncilView({ locale, c, topic }: { locale: Locale; c: CouncilCabinet; 
           {c.readOn ? <p>{fill(t.sourceLine, { name, date: formatDate(locale, c.readOn) })}</p> : null}
           {c.postsReadOn ? <p>{fill(council.system === "vale" ? t.sourceCabinetPage : t.sourcePosts, { date: formatDate(locale, c.postsReadOn) })}</p> : null}
           <p>
-            {c.officialUrl ? (
-              <a href={c.officialUrl} rel="noopener">
-                {t.officialCabinet}
+            {c.officialUrl || c.byCommittees ? (
+              <a href={c.byCommittees?.source ?? c.officialUrl!} rel="noopener">
+                {c.byCommittees ? t.committees.source : t.officialCabinet}
               </a>
             ) : null}
-            {c.officialUrl ? ". " : ""}
+            {c.officialUrl || c.byCommittees ? ". " : ""}
             <Link href={href(locale, `/${c.councilId}`)}>{name}</Link>
           </p>
         </div>
       </Section>
       {!topic ? (
-        <Section id="chairs" title={t.chairsTitle} className="border-t border-rule">
-          <p className="-mt-1 mb-2 measure-62 text-small text-ink-2">{t.chairsLede}</p>
+        <Section id="chairs" title={c.byCommittees ? t.committees.chairsTitle : t.chairsTitle} className="border-t border-rule">
+          <p className="-mt-1 mb-2 measure-62 text-small text-ink-2">{c.byCommittees ? t.committees.chairsLede : t.chairsLede}</p>
           {c.chairs.length ? <ChairRows locale={locale} councilId={c.councilId} chairs={c.chairs} /> : <p className="text-ink-2">{t.chairsNone}</p>}
         </Section>
       ) : null}
@@ -268,7 +294,8 @@ function TopicView({ locale, all, topic }: { locale: Locale; all: CouncilCabinet
   const byName = (a: CouncilCabinet, b: CouncilCabinet) => sortName(locale, a.councilId).localeCompare(sortName(locale, b.councilId), locale);
   // Councils whose records name portfolios, none of them for this topic; and councils whose records name none at all, which can't be matched.
   const without = all.filter((c) => !withLead.has(c.councilId) && c.members.some((m) => m.portfolio)).sort(byName);
-  const unknown = all.filter((c) => !c.members.some((m) => m.portfolio)).sort(byName);
+  const unknown = all.filter((c) => !c.members.some((m) => m.portfolio) && !c.byCommittees).sort(byName);
+  const byCommittees = all.filter((c) => c.byCommittees).sort(byName);
   const councilList = (list: CouncilCabinet[]) =>
     list.map((c, i) => (
       <span key={c.councilId}>
@@ -352,6 +379,12 @@ function TopicView({ locale, all, topic }: { locale: Locale; all: CouncilCabinet
           {councilList(unknown)}.
         </p>
       ) : null}
+      {byCommittees.length ? (
+        <p className="mt-2 measure-68 text-small text-ink-2">
+          {t.committees.topic}
+          {councilList(byCommittees)}.
+        </p>
+      ) : null}
     </Section>
   );
 }
@@ -360,11 +393,13 @@ function TopicView({ locale, all, topic }: { locale: Locale; all: CouncilCabinet
 function Method({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
   const t = cabinetMessages[locale];
   const source = (c: CouncilCabinet) => {
+    if (c.byCommittees) return t.committees.none;
     if (!c.members.length) return t.coverageNoCabinet;
     const kinds = new Set(c.members.filter((m) => m.portfolio).map((m) => m.source));
     if (kinds.has("key-posts") && kinds.has("executive-posts")) return t.coverageBoth;
     if (kinds.has("key-posts")) return t.coverageKey;
     if (kinds.has("executive-posts")) return t.coveragePosts;
+    if (kinds.has("committee-list")) return t.coverageList;
     return t.coverageNone;
   };
   const sorted = [...all].sort((a, b) => sortName(locale, a.councilId).localeCompare(sortName(locale, b.councilId), locale));
