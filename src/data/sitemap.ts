@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { REMOVED_STATUS } from "@/lib/meeting-status";
 import { rows, sql } from "./db";
+import { electedTo, neighbourWard } from "./neighbours";
 
 /** Every page a council's records give it, for that council's sitemap. */
 export interface CouncilSitemapPaths {
@@ -19,8 +20,8 @@ export async function councilSitemapPaths(councilId: string): Promise<CouncilSit
   const [meetings, committees, councillors, wards] = await Promise.all([
     ids(sql`select id from meetings where council_id = ${councilId} and status is distinct from ${REMOVED_STATUS} order by date desc, id`),
     ids(sql`select id from committees where council_id = ${councilId} order by id`),
-    ids(sql`select id from councillors where council_id = ${councilId} order by id`),
-    rows<{ slug: string }>(sql`select slug from wards where council_id = ${councilId} order by slug`).catch(() => []),
+    ids(sql`select p.id from councillors p where p.council_id = ${councilId} and ${electedTo(councilId)} is null order by p.id`),
+    rows<{ slug: string }>(sql`select w.slug from wards w where w.council_id = ${councilId} and not ${neighbourWard(councilId)} order by w.slug`).catch(() => []),
   ]);
   return { meetings, committees, councillors, wards: wards.map((w) => w.slug) };
 }

@@ -13,7 +13,7 @@ import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
 import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
-import { councilName, liveCouncil } from "@/lib/councils";
+import { councilConfig, councilName, liveCouncil } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { councillorUrl } from "@/lib/official-urls";
 import { partyColour, partyName } from "@/lib/parties";
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
   return pageMetadata({
     locale,
     path: `/${c.id}/councillors/${p.id}`,
-    title: `${p.name}, ${councilName(locale, c)}`,
+    title: `${p.name}, ${councilName(locale, councilConfig(p.electedTo ?? c.id)!)}`,
     description: [partyName(locale, p.partyId, p.partyLabel), ward].filter(Boolean).join(", "),
   });
 }
@@ -56,6 +56,7 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
   if (!p) notFound();
   const t = councilMessages[locale];
   const w = common[locale].words;
+  const neighbour = p.electedTo ? councilConfig(p.electedTo) : undefined;
   const ward = pickText(locale, p.wardEn, p.wardCy);
   const official = councillorUrl(c, p.id, locale) ?? p.sourceUrl;
   // The Vale of Glamorgan's committee membership comes from each councillor's own page (pipeline/jobs/vale.ts).
@@ -75,16 +76,32 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
   return (
     <>
       <PageHeader
-        kicker={p.current ? w.councillor : w.formerCouncillor}
+        kicker={p.current ? w.councillor : neighbour ? councilName(locale, neighbour) : w.formerCouncillor}
         title={p.honorific ? `${p.honorific} ${p.name}` : p.name}
-        lede={p.current ? undefined : t.councillor.formerNote}
+        lede={
+          p.current
+            ? undefined
+            : neighbour
+              ? t.councillor.neighbourNote.replace("{theirs}", councilName(locale, neighbour)).replace("{name}", councilName(locale, c))
+              : t.councillor.formerNote
+        }
       >
         <dl className="grid max-w-[60ch] grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-small">
+          {neighbour ? (
+            <>
+              <dt className="text-ink-2">{t.councillor.councilLabel}</dt>
+              <dd>
+                <Link href={href(locale, `/${neighbour.id}/councillors/${p.id}`)}>
+                  {t.councillor.neighbourPage.replace("{theirs}", councilName(locale, neighbour))}
+                </Link>
+              </dd>
+            </>
+          ) : null}
           {p.wardSlug ? (
             <>
               <dt className="text-ink-2">{t.councillor.wardLabel}</dt>
               <dd>
-                <Link href={href(locale, `/${c.id}/wards/${p.wardSlug}`)} lang={ward.lang}>
+                <Link href={href(locale, `/${(neighbour ?? c).id}/wards/${p.wardSlug}`)} lang={ward.lang}>
                   {ward.text}
                 </Link>
               </dd>

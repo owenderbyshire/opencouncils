@@ -100,7 +100,7 @@ export async function readByElectionDays(year: number): Promise<{ ok: true; data
   return { ok: true, data: byElectionDays(all) };
 }
 
-/** A set of ward boundaries: the order that made them and the wards with their GSS codes. */
+/** A set of ward boundaries: the order that made them and its wards. */
 export interface DivisionSet {
   start: string;
   end: string | null;
@@ -108,6 +108,8 @@ export interface DivisionSet {
   legislation: string | null;
   /** Ward id ("adamsdown") → GSS code ("W05001270"); wards without a GSS code are left out. */
   codes: Record<string, string>;
+  /** Ward id → name, for every ward in the set. */
+  names: Record<string, string>;
 }
 
 interface RawDivisionSet {
@@ -116,8 +118,28 @@ interface RawDivisionSet {
   end_date: string | null;
   short_title: string;
   legislation_url?: string | null;
-  divisions?: { slug: string; official_identifier: string }[];
+  divisions?: { slug: string; name?: string; official_identifier: string }[];
 }
+
+/**
+ * Some maps are dated from when their data was published, a few weeks or months after the election they were first used
+ * at. These are the councils where that is so. In each, every ward that voted on the earlier day is on the map by name
+ * (checked on 24 December 2026). Check a council the same way before adding it.
+ */
+const FIRST_USED: { dated: string; voted: string; councils: string[] }[] = [
+  { dated: "2007-07-17", voted: "2007-05-03", councils: ["dacorum", "south-holland"] },
+  { dated: "2007-10-18", voted: "2007-05-03", councils: ["argyll-and-bute", "dundee-city", "the-scottish-borders", "west-lothian"] },
+  { dated: "2012-05-31", voted: "2012-05-03", councils: ["broxbourne", "rushmoor"] },
+  { dated: "2014-05-30", voted: "2014-05-22", councils: ["three-rivers"] },
+  {
+    dated: "2015-05-22",
+    voted: "2015-05-07",
+    councils: ["arun", "boston", "breckland", "bromsgrove", "east-lindsey", "erewash", "gedling", "high-peak", "leicester", "lichfield", "north-west-leicestershire", "rugby", "south-hams", "south-kesteven", "south-ribble", "stafford", "swale", "west-devon", "west-lindsey", "wyre", "wyre-forest"],
+  },
+];
+
+/** The day a council's ward map was first used at: the day it is dated from, unless that is known to be late. */
+export const firstUsed = (council: string, start: string): string => FIRST_USED.find((f) => f.dated === start && f.councils.includes(council))?.voted ?? start;
 
 /** The set in force on a day: started on or before it and not ended before it. */
 export function setOnDay(sets: Pick<RawDivisionSet, "url" | "start_date" | "end_date">[], date: string): string | null {
@@ -127,11 +149,13 @@ export function setOnDay(sets: Pick<RawDivisionSet, "url" | "start_date" | "end_
 
 export function parseDivisionSet(raw: RawDivisionSet): DivisionSet {
   const codes: Record<string, string> = {};
+  const names: Record<string, string> = {};
   for (const d of raw.divisions ?? []) {
+    names[d.slug] = d.name || d.slug;
     const m = /^gss:([EWSN]\d{8})$/.exec(d.official_identifier ?? "");
     if (m) codes[d.slug] = m[1];
   }
-  return { start: raw.start_date, end: raw.end_date, title: raw.short_title, legislation: raw.legislation_url || null, codes };
+  return { start: raw.start_date, end: raw.end_date, title: raw.short_title, legislation: raw.legislation_url || null, codes, names };
 }
 
 /** A council's wards as they stand on a day, from its Every Election address. */

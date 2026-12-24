@@ -1,0 +1,82 @@
+﻿person_name,merge_ballot_paper,ward,party_id,party_name,votes_cast,elected,seats_contested_calc,results_source,DC_ballot_paper_id
+Candidate 1,adur.buckingham.2006-05-04,Buckingham,PP52,Conservative and Unionist Party,0,t,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 2,adur.churchill.2006-05-04,Churchill,PP52,Conservative and Unionist Party,575,t,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 3,adur.churchill.2006-05-04,Churchill,PP90,Liberal Democrats,514,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 4,adur.buckingham.2010-05-05,Buckingham,PP52,Conservative and Unionist Party,1301,t,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 5,adur.buckingham.2010-05-05,Buckingham,PP85,UK Independence Party (UKIP),197,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 6,adur.buckingham.2010-05-05,Buckingham,PP90,Liberal Democrats,828,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 7,adur.churchill.2010-05-05,Churchill,PP52,Conservative and Unionist Party,885,t,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 8,adur.churchill.2010-05-05,Churchill,PP85,UK Independence Party (UKIP),314,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 9,adur.churchill.2010-05-05,Churchill,PP63,Green Party,117,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 10,adur.churchill.2010-05-05,Churchill,PP90,Liberal Democrats,762,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 11,adur.cokeham.2010-05-05,Cokeham,NR_Ind,Independent,446,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 12,adur.cokeham.2010-05-05,Cokeham,PP90,Liberal Democrats,594,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 13,adur.cokeham.2010-05-05,Cokeham,PP85,UK Independence Party (UKIP),226,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 14,adur.cokeham.2010-05-05,Cokeham,PP52,Conservative and Unionist Party,923,t,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 15,adur.mash-barn.2010-05-05,Mash Barn,PP90,Liberal Democrats,815,t,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 16,adur.mash-barn.2010-05-05,Mash Barn,PP85,UK Independence Party (UKIP),343,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 17,adur.mash-barn.2010-05-05,Mash Barn,PP52,Conservative and Unionist Party,787,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 18,adur.widewater.2010-05-05,Widewater,PP63,Green Party,135,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 19,adur.widewater.2010-05-05,Widewater,PP53,Labour Party,490,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 20,adur.widewater.2010-05-05,Widewater,PP90,Liberal Democrats,817,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 21,adur.widewater.2010-05-05,Widewater,PP85,UK Independence Party (UKIP),334,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 22,adur.widewater.2010-05-05,Widewater,PP52,Conservative and Unionist Party,1357,t,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 23,adur.buckingham.2012-05-03,Buckingham,PP52,Conservative and Unionist Party,577,t,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 24,adur.buckingham.2012-05-03,Buckingham,PP90,Liberal Democrats,77,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 25,adur.buckingham.2012-05-03,Buckingham,PP85,UK Independence Party (UKIP),128,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 26,adur.buckingham.2012-05-03,Buckingham,PP53,Labour Party,167,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 27,adur.churchill.2012-05-03,Churchill,PP85,UK Independence Party (UKIP),325,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 28,adur.churchill.2012-05-03,Churchill,PP52,Conservative and Unionist Party,326,t,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 29,adur.churchill.2012-05-03,Churchill,PP90,Liberal Democrats,252,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 30,adur.cokeham.2012-05-03,Cokeham,PP53,Labour Party,393,t,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 31,adur.cokeham.2012-05-03,Cokeham,PP85,UK Independence Party (UKIP),189,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 32,adur.cokeham.2012-05-03,Cokeham,PP90,Liberal Democrats,58,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 33,adur.cokeham.2012-05-03,Cokeham,PP52,Conservative and Unionist Party,351,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 34,adur.mash-barn.2012-05-03,Mash Barn,PP52,Conservative and Unionist Party,269,t,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 35,adur.mash-barn.2012-05-03,Mash Barn,PP53,Labour Party,174,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 36,adur.mash-barn.2012-05-03,Mash Barn,PP90,Liberal Democrats,151,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 37,adur.mash-barn.2012-05-03,Mash Barn,PP85,UK Independence Party (UKIP),190,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 38,adur.widewater.2012-05-03,Widewater,PP52,Conservative and Unionist Party,564,t,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 39,adur.widewater.2012-05-03,Widewater,PP53,Labour Party,390,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 40,adur.widewater.2012-05-03,Widewater,PP52,Conservative and Unionist Party,489,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 41,adur.widewater.2012-05-03,Widewater,PP85,UK Independence Party (UKIP),296,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 42,adur.widewater.2012-05-03,Widewater,PP90,Liberal Democrats,206,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 43,adur.widewater.2012-05-03,Widewater,PP53,Labour Party,363,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 44,adur.southlands.2013-05-02,Southlands,PP53,Labour Party,254,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 45,adur.southlands.2013-05-02,Southlands,PP90,Liberal Democrats,51,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 46,adur.southlands.2013-05-02,Southlands,PP85,UK Independence Party (UKIP),354,t,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 47,adur.southlands.2013-05-02,Southlands,PP52,Conservative and Unionist Party,228,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 48,adur.mash-barn.2017-10-05,Mash Barn,PP90,Liberal Democrats,89,f,1,https://www.adur-worthing.gov.uk/elections-and-voting/election-results/2017/#mash-barn-ward-results-05-10-2017,local.adur.mash-barn.by.2017-10-05
+Candidate 49,adur.mash-barn.2017-10-05,Mash Barn,PP52,Conservative and Unionist Party,384,f,1,https://www.adur-worthing.gov.uk/elections-and-voting/election-results/2017/#mash-barn-ward-results-05-10-2017,local.adur.mash-barn.by.2017-10-05
+Candidate 50,adur.mash-barn.2017-10-05,Mash Barn,PP53,Labour Party,490,t,1,https://www.adur-worthing.gov.uk/elections-and-voting/election-results/2017/#mash-barn-ward-results-05-10-2017,local.adur.mash-barn.by.2017-10-05
+Candidate 51,adur.mash-barn.2017-10-05,Mash Barn,PP63,Green Party,31,f,1,https://www.adur-worthing.gov.uk/elections-and-voting/election-results/2017/#mash-barn-ward-results-05-10-2017,local.adur.mash-barn.by.2017-10-05
+Candidate 52,adur.widewater.2022-05-05,Widewater,PP53,Labour Party,659,f,1,Democracy Club data at https://candidates.democracyclub.org.uk/data/,local.adur.widewater.2022-05-05
+Candidate 53,adur.widewater.2022-05-05,Widewater,PP52,Conservative and Unionist Party,713,t,1,Democracy Club data at https://candidates.democracyclub.org.uk/data/,local.adur.widewater.2022-05-05
+Candidate 54,adur.widewater.2022-05-05,Widewater,PP63,Green Party,149,f,1,Democracy Club data at https://candidates.democracyclub.org.uk/data/,local.adur.widewater.2022-05-05
+Candidate 55,amber-valley.heage-ambergate.2011-05-05,Heage Ambergate,PP52,Conservative and Unionist Party,933,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 56,amber-valley.heage-ambergate.2011-05-05,Heage Ambergate,PP53,Labour Party,763,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 57,amber-valley.heage-ambergate.2011-05-05,Heage Ambergate,PP90,Liberal Democrats,114,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 58,amber-valley.heage-ambergate.2011-05-05,Heage Ambergate,PP53,Labour Party,1017,t,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 59,amber-valley.heage-ambergate.2011-05-05,Heage Ambergate,PP52,Conservative and Unionist Party,716,f,1,LEAP data at https://www.andrewteale.me.uk/leap/downloads,
+Candidate 60,amber-valley.heage-ambergate.2016-05-05,Heage Ambergate,PP52,Conservative and Unionist Party,749,t,1,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.amber-valley.heage-and-ambergate.2016-05-05
+Candidate 61,amber-valley.heage-ambergate.2016-05-05,Heage Ambergate,PP90,Liberal Democrats,36,f,1,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.amber-valley.heage-and-ambergate.2016-05-05
+Candidate 62,amber-valley.heage-ambergate.2016-05-05,Heage Ambergate,PP85,UK Independence Party (UKIP),168,f,1,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.amber-valley.heage-and-ambergate.2016-05-05
+Candidate 63,amber-valley.heage-ambergate.2016-05-05,Heage Ambergate,PP53,Labour Party,579,f,1,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.amber-valley.heage-and-ambergate.2016-05-05
+Candidate 64,amber-valley.heage-ambergate.2016-05-05,Heage Ambergate,PP63,Green Party,69,f,1,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.amber-valley.heage-and-ambergate.2016-05-05
+Candidate 65,pembrokeshire.camrose.2017-05-04,Camrose,NR_Ind, Independent Berwick Hills Resident ,448,t,1,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.pembrokeshire.camrose.2017-05-04
+Candidate 66,pembrokeshire.camrose.2017-05-04,Camrose,PP52,Conservative and Unionist Party,275,f,1,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.pembrokeshire.camrose.2017-05-04
+Candidate 67,pembrokeshire.camrose.2017-05-04,Camrose,PP77,Plaid Cymru - The Party of Wales,135,f,1,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.pembrokeshire.camrose.2017-05-04
+Candidate 68,pembrokeshire.camrose.2017-05-04,Camrose,NR_Ind, Independent Berwick Hills Resident ,358,f,1,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.pembrokeshire.camrose.2017-05-04
+Candidate 69,lincoln.abbey.2016-05-05,Abbey,PP85,UK Independence Party (UKIP),271,f,3,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.city-of-lincoln.abbey.2016-05-05
+Candidate 70,lincoln.abbey.2016-05-05,Abbey,PP52,Conservative and Unionist Party,286,f,3,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.city-of-lincoln.abbey.2016-05-05
+Candidate 71,lincoln.abbey.2016-05-05,Abbey,PP90,Liberal Democrats,191,f,3,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.city-of-lincoln.abbey.2016-05-05
+Candidate 72,lincoln.abbey.2016-05-05,Abbey,PP52,Conservative and Unionist Party,303,f,3,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.city-of-lincoln.abbey.2016-05-05
+Candidate 73,lincoln.abbey.2016-05-05,Abbey,PP53,Labour Party,833,t,3,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.city-of-lincoln.abbey.2016-05-05
+Candidate 74,lincoln.abbey.2016-05-05,Abbey,PP52,Conservative and Unionist Party,381,f,3,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.city-of-lincoln.abbey.2016-05-05
+Candidate 75,lincoln.abbey.2016-05-05,Abbey,PP804,Trade Unionist and Socialist Coalition,61,f,3,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.city-of-lincoln.abbey.2016-05-05
+Candidate 76,lincoln.abbey.2016-05-05,Abbey,PP804,Trade Unionist and Socialist Coalition,54,f,3,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.city-of-lincoln.abbey.2016-05-05
+Candidate 77,lincoln.abbey.2016-05-05,Abbey,PP53,Labour Party,877,t,3,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.city-of-lincoln.abbey.2016-05-05
+Candidate 78,lincoln.abbey.2016-05-05,Abbey,PP63,Green Party,247,f,3,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.city-of-lincoln.abbey.2016-05-05
+Candidate 79,lincoln.abbey.2016-05-05,Abbey,PP90,Liberal Democrats,188,f,3,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.city-of-lincoln.abbey.2016-05-05
+Candidate 80,lincoln.abbey.2016-05-05,Abbey,PP804,Trade Unionist and Socialist Coalition,64,f,3,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.city-of-lincoln.abbey.2016-05-05
+Candidate 81,lincoln.abbey.2016-05-05,Abbey,PP53,Labour Party,790,t,3,Democracy Club data at https://candidates.democracyclub.org.uk/data/. LEAP data at https://www.andrewteale.me.uk/leap/downloads,local.city-of-lincoln.abbey.2016-05-05

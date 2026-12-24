@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { isSharedSiteCouncil, sharedFilter } from "./shared-sites";
+import { councilConfig } from "./councils";
+import { isSharedSiteCouncil, sharedFilter, sharesSiteWith } from "./shared-sites";
 
 describe("shared ModernGov sites", () => {
   it("knows the councils that share a site", () => {
     expect(isSharedSiteCouncil("lewes")).toBe(true);
     expect(isSharedSiteCouncil("cardiff")).toBe(false);
     expect(sharedFilter("cardiff")).toBeNull();
+  });
+
+  it("names the neighbour, which is a council with pages of its own", () => {
+    expect(sharesSiteWith("worthing")).toEqual(["adur"]);
+    expect(sharesSiteWith("adur")).toEqual(["worthing"]);
+    expect(sharesSiteWith("cardiff")).toEqual([]);
+    for (const id of ["adur", "broadland", "eastbourne", "high-peak"]) {
+      for (const neighbour of sharesSiteWith(id)) expect(councilConfig(neighbour)?.active, neighbour).toBe(true);
+    }
   });
 
   it("gives each council its own committees and joint ones to both", () => {

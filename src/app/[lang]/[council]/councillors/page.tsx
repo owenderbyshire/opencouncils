@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
+import { sharesSiteWith } from "@data/curated/shared-sites";
 import { PageHeader, Section } from "@/components/page-header";
 import { BlockSkeleton } from "@/components/skeleton";
 import { listCouncillors, type CouncillorRow } from "@/data/council";
@@ -11,7 +12,7 @@ import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
-import { councilName, liveCouncil } from "@/lib/councils";
+import { councilConfig, councilName, liveCouncil } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { partyColour, partyName } from "@/lib/parties";
 import { councilFrom } from "@/lib/route";
@@ -43,7 +44,10 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
   const t = councilMessages[locale].councillors;
   const all = await listCouncillors(c.id);
   const current = all.filter((p) => p.current);
-  const former = all.filter((p) => !p.current);
+  const former = all.filter((p) => !p.current && !p.electedTo);
+  const neighbours = sharesSiteWith(c.id)
+    .map((id) => ({ id, name: councilName(locale, councilConfig(id)!), people: all.filter((p) => p.electedTo === id) }))
+    .filter((n) => n.people.length);
   const wards = new Map<string, { name: { text: string; lang?: Locale }; people: CouncillorRow[] }>();
   for (const p of current) {
     const key = p.wardSlug ?? "";
@@ -84,6 +88,14 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
           <People locale={locale} councilId={c.id} people={former} columns />
         </Section>
       ) : null}
+      {neighbours.map((n) => (
+        <Section key={n.id} id={n.id} title={t.neighbour.replace("{name}", n.name)} className="border-t border-rule">
+          <p className="-mt-1 mb-3 max-w-[62ch] text-small text-ink-2">
+            {t.neighbourNote.replace("{theirs}", n.name).replace("{name}", councilName(locale, c))}
+          </p>
+          <People locale={locale} councilId={n.id} people={n.people} columns />
+        </Section>
+      ))}
     </>
   );
 }

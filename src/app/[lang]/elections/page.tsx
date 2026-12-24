@@ -18,6 +18,7 @@ import { leadOf } from "@/lib/composition";
 import { pageMetadata } from "@/lib/metadata";
 import { isNationalParty, partyColour, partyName } from "@/lib/parties";
 import { councilPath, CURRENT_COUNCILS, NATION_SLUGS, NATIONS, nationSlug } from "@/lib/register";
+import { going, REORG_AREAS } from "@/lib/reorganisation";
 
 /*
  * The next council elections across the UK: how many councils vote and where,
@@ -75,6 +76,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
     const s = day.councils[c.id].system;
     if (s) systems[s] += 1;
   }
+  const changing = REORG_AREAS.flatMap(going).filter((id) => ids.has(id)).length;
   const leads = voting.map(lead).filter((l) => l !== null);
   const holds = byCount(partsFrom(locale, leads.map((l) => ({ partyId: isNationalParty(l.partyId) ? l.partyId : null, seats: 1 })), t.holdOther));
   const link = (n?: string) => `${href(locale, "/elections")}${n ? `?nation=${n}` : ""}#councils`;
@@ -115,6 +117,11 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
                 );
               })}
             </ul>
+            {changing ? (
+              <p className="mt-5 max-w-[58ch] text-small text-pretty text-ink-2">
+                {fill(t.reorg, { n: formatNumber(locale, changing) })} <Link href={href(locale, "/reorganisation")}>{t.reorgLink}</Link>
+              </p>
+            ) : null}
           </Section>
           {holds.length ? (
             <Section id="holds" title={t.holdTitle} className="border-t border-rule">

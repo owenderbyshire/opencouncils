@@ -6,10 +6,12 @@
  * that shows it credits Democracy Club and links to the council's own result
  * (`results_source`).
  *
- * Only ordinary contests are kept: by-elections ("<ward>.by.<date>") and
- * cancelled polls are left out, so a ward's latest result is the one the
- * whole ward last voted in. Figures are kept as published: a turnout or
- * electorate the source does not give stays null.
+ * Only ordinary contests are kept: by-elections ("<ward>.by.<date>") are left
+ * out, so a ward's latest result is the one the whole ward last voted in. The
+ * source marks a poll as cancelled when no more people stood than there were
+ * seats. Those wards are kept, as won without a vote (`uncontested`); a poll
+ * put off to another day is left out. Figures are kept as published:
+ * a turnout or electorate the source does not give stays null.
  */
 import { fetchText } from "../lib/http";
 import type { DecidingStage, ScottishWardVotes } from "./scottish-votes";
@@ -68,6 +70,10 @@ export interface WardResult {
   source: string | null;
   /** Most votes first. */
   candidates: Candidate[];
+  /** No more people stood than there were seats, so all of them were elected without a vote. */
+  uncontested?: true;
+  /** The source names fewer winners than there were seats for. Never shown: kept so that the council's seats that day are not given short. */
+  winnersMissing?: true;
   /** Single transferable vote (Scotland and Northern Ireland): each candidate's votes are first preferences. */
   stv?: true;
   /** Where the votes came from, when not Democracy Club ("indylive"). */
@@ -97,8 +103,8 @@ export function byElectionParts(ballot: string): { council: string; ward: string
 /** Every ordinary council ward contest in one export, by council slug, then ward. With `partsOf`, the contests it names instead. */
 export function parseResults(rows: CsvRecord[], partsOf = ballotParts): Map<string, Map<string, WardResult>> {
   const out = new Map<string, Map<string, WardResult>>();
+  const cancelled = new Set<WardResult>();
   for (const r of rows) {
-    if (r.cancelled_poll === "t") continue;
     const parts = partsOf(r.ballot_paper_id ?? "");
     if (!parts) continue;
     let wards = out.get(parts.council);
@@ -118,10 +124,25 @@ export function parseResults(rows: CsvRecord[], partsOf = ballotParts): Map<stri
         candidates: [],
       };
       wards.set(parts.ward, w);
+      if (r.cancelled_poll === "t") cancelled.add(w);
     }
     w.candidates.push({ id: r.person_id, name: r.person_name, party: r.party_name, partyId: r.party_id, votes: num(r.votes_cast), elected: r.elected === "t" });
   }
-  for (const wards of out.values()) for (const w of wards.values()) w.candidates.sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || a.name.localeCompare(b.name));
+  for (const [council, wards] of out) {
+    for (const [ward, w] of wards) {
+      w.candidates.sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || a.name.localeCompare(b.name));
+      if (!cancelled.has(w)) continue;
+      // More people than seats: the vote was put off, as when a candidate dies, and held on another day.
+      if (w.candidates.length > w.seats) {
+        wards.delete(ward);
+        continue;
+      }
+      for (const c of w.candidates) c.votes = null;
+      if (w.candidates.every((c) => c.elected)) w.uncontested = true;
+      else w.winnersMissing = true;
+    }
+    if (!wards.size) out.delete(council);
+  }
   return out;
 }
 
@@ -152,23 +173,21 @@ export interface WardByElectionsState {
 export const withRefusal = (held: WardByElectionsState | null | undefined, at: string): WardByElectionsState => ({ readAt: at, days: {}, ...held, refusedAt: at });
 
 /**
- * Each ward's latest ordinary result before the coming election, for the
- * councils asked for: a later day's contest replaces an earlier one, so a
- * council that elects by thirds shows each ward's own last vote.
+ * Each ward's ordinary results before the coming election, newest first, for
+ * the councils asked for. A council that elects by thirds has several, and
+ * the first is the ward's own last vote.
  */
-export function latestByWard(days: Map<string, Map<string, WardResult>>[], councils: Set<string>): Map<string, Map<string, WardResult>> {
-  const out = new Map<string, Map<string, WardResult>>();
+export function resultsByWard(days: Map<string, Map<string, WardResult>>[], councils: Set<string>): Map<string, Map<string, WardResult[]>> {
+  const out = new Map<string, Map<string, WardResult[]>>();
   for (const day of days) {
     for (const [council, wards] of day) {
       if (!councils.has(council)) continue;
       let held = out.get(council);
       if (!held) out.set(council, (held = new Map()));
-      for (const [ward, w] of wards) {
-        const before = held.get(ward);
-        if (!before || before.date < w.date) held.set(ward, w);
-      }
+      for (const [ward, w] of wards) if (!w.winnersMissing) held.set(ward, [...(held.get(ward) ?? []), w]);
     }
   }
+  for (const wards of out.values()) for (const list of wards.values()) list.sort((a, b) => b.date.localeCompare(a.date));
   return out;
 }
 

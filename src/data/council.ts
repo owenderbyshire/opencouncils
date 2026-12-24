@@ -7,6 +7,7 @@ import { isNotAMeeting } from "@/lib/agenda";
 import { addDays } from "@/lib/forward-plan";
 import { REMOVED_STATUS } from "@/lib/meeting-status";
 import { offsetFor, one, PAGE_SIZE, rows, sql } from "./db";
+import { electedTo, neighbourWard } from "./neighbours";
 
 /**
  * Attendance rates count meetings a councillor was expected at as a full
@@ -350,11 +351,13 @@ export interface CouncillorRow {
   wardCy: string | null;
   current: boolean;
   keyPosts: string[];
+  /** The neighbour that elected them, for someone held here only because the two councils share committees. */
+  electedTo: string | null;
 }
 
-const COUNCILLOR_COLUMNS = sql`
+const councillorColumns = (councilId: string) => sql`
   p.id, p.name, p.honorific, p.party_id as "partyId", p.party_label as "partyLabel", p.ward_slug as "wardSlug",
-  w.name_en as "wardEn", w.name_cy as "wardCy", p.current, p.key_posts as "keyPosts"
+  w.name_en as "wardEn", w.name_cy as "wardCy", p.current, p.key_posts as "keyPosts", ${electedTo(councilId)} as "electedTo"
 `;
 
 export async function listCouncillors(councilId: string): Promise<CouncillorRow[]> {
@@ -362,7 +365,7 @@ export async function listCouncillors(councilId: string): Promise<CouncillorRow[
   cacheLife("pipeline");
   cacheTag("councillors");
   return rows<CouncillorRow>(sql`
-    select ${COUNCILLOR_COLUMNS}
+    select ${councillorColumns(councilId)}
     from councillors p left join wards w on w.council_id = p.council_id and w.slug = p.ward_slug
     where p.council_id = ${councilId}
     order by w.name_en, p.name
@@ -440,7 +443,7 @@ export async function getCouncillor(councilId: string, id: number): Promise<Coun
   const attendanceComparable = councilId !== "vale-of-glamorgan";
   const canRank = attendanceComparable && Boolean(loaded?.first && loaded.first <= sixMonthsAgo);
   const p = await one<CouncillorRow & Pick<CouncillorDetail, "photoUrl" | "email" | "phone" | "termStart" | "sourceUrl" | "officialAttendance">>(sql`
-    select ${COUNCILLOR_COLUMNS}, p.photo_url as "photoUrl", p.email, p.phone, p.term_start::text as "termStart",
+    select ${councillorColumns(councilId)}, p.photo_url as "photoUrl", p.email, p.phone, p.term_start::text as "termStart",
       p.source_url as "sourceUrl", p.official_attendance as "officialAttendance"
     from councillors p left join wards w on w.council_id = p.council_id and w.slug = p.ward_slug
     where p.council_id = ${councilId} and p.id = ${id}
@@ -578,11 +581,12 @@ export async function getWard(councilId: string, slug: string): Promise<WardDeta
   cacheLife("pipeline");
   cacheTag("councillors");
   const w = await one<Omit<WardDetail, "councillors">>(sql`
-    select slug, name_en as "nameEn", name_cy as "nameCy", seats from wards where council_id = ${councilId} and slug = ${slug}
+    select w.slug, w.name_en as "nameEn", w.name_cy as "nameCy", w.seats from wards w
+    where w.council_id = ${councilId} and w.slug = ${slug} and not ${neighbourWard(councilId)}
   `);
   if (!w) return null;
   const councillors = await rows<CouncillorRow>(sql`
-    select ${COUNCILLOR_COLUMNS}
+    select ${councillorColumns(councilId)}
     from councillors p left join wards w on w.council_id = p.council_id and w.slug = p.ward_slug
     where p.council_id = ${councilId} and p.ward_slug = ${slug} and p.current
     order by p.name
