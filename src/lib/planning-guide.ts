@@ -129,7 +129,10 @@ export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision"> & { 
 
 /** `reasons` is null for a council read from UK PlanIt: its refusals are then shown without any. */
 export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: string, takenOff: ReadonlySet<string> = TAKEN_OFF): CouncilGuide {
-  const rows = apps.filter((a) => !comesFirst(a)).map((a) => ({
+  // UK PlanIt lists a few applications twice, and may have gone back for the decision on one copy only.
+  const once = new Map<string, GuideApp>();
+  for (const a of apps) if (!comesFirst(a) && (!once.has(a.reference) || (a.decided && !once.get(a.reference)!.decided))) once.set(a.reference, a);
+  const rows = [...once.values()].map((a) => ({
     ...a,
     theme: planningTheme(a.description, a.reference, a.type),
     status: outcome(a),

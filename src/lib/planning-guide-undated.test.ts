@@ -41,6 +41,10 @@ describe("councils read from UK PlanIt", () => {
     expect(g).toMatchObject({ why: false, homes: { refused: 1, read: 0 }, themes: { extension: { received: 3, approved: 1, refused: 1, waiting: 1 } } });
     expect(g.homeRefusals).toMatchObject([{ ref: "PA/1", k: [], r: [] }]);
   });
+  it("counts an application listed twice once, by the copy that has its decision", () => {
+    const twice = [app(1, { state: "Undecided", decided: null, decision: null }), app(1, { state: "Rejected", decision: "Refuse" }), app(1, { state: "Undecided", decided: null, decision: null })];
+    expect(councilGuide(twice, null, "2026-12-23")).toMatchObject({ total: 1, themes: { extension: { received: 1, refused: 1, waiting: 0 } }, homeRefusals: [{ ref: "PA/1" }] });
+  });
   // Figures held on 23 December 2026.
   it("lets in only whole and current records", () => {
     const fit = (received: number, outcome: number, official: number | null, checked: number | null = null) => fitToShow({ received, outcome, official, checked });
