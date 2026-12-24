@@ -1,5 +1,7 @@
-# Commitments in Edau UK's menu, just merged
-https://www.edau.uk
+# The AI reviews on commitments, at Atlas's own address
+https://atlas.edau.uk
 /
-/topics
-/commitments
+/commitments/wales/2-1-4
+/commitments/scotland/1-4-2
+/commitments/northern-ireland/1-3
+/commitments/uk/3-1
