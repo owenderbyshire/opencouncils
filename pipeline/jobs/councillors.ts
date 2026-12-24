@@ -5,12 +5,13 @@
  * Councillors who drop out of the council's list are kept, marked as no
  * longer current, so their attendance and declarations stay linked.
  *
- * A list much shorter than the one held never replaces it (looksPartial).
+ * A list much shorter than the one held never replaces it (looksPartial), nor
+ * does a list of other people (looksLikeAnotherCouncils).
  *
- *   pnpm pipeline councillors [--council cardiff] [--accept-shorter]
+ *   pnpm pipeline councillors [--council cardiff] [--accept-shorter] [--accept-changed]
  */
 import { sharedFilter } from "../../data/curated/shared-sites";
-import { and, count, eq, inArray, notInArray } from "drizzle-orm";
+import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { committeeMembers, committees, councillors, wards } from "../../src/db/schema";
 import { webServiceUrl } from "../../src/lib/official-urls";
 import { councilsFor } from "../lib/councils";
@@ -26,6 +27,21 @@ import { committeeRole, parseCommittees, parseCommitteesByUser, parseCouncillors
  */
 export function looksPartial(held: number, listed: number): boolean {
   return held - listed > Math.max(3, held / 10);
+}
+
+/**
+ * Whether a list is another council's: nobody on it has the number and name of anyone held for this council, serving or
+ * not, and fewer than a quarter of the names are known. After an election the councillors who return keep their numbers,
+ * and a council that moves to a new site keeps its people, so neither looks like this. Rushmoor's 39 councillors were
+ * replaced by its county's 78 for want of this check (14 December 2026).
+ */
+export function looksLikeAnotherCouncils(held: Array<{ id: number; name: string }>, listed: Array<{ id: number; name: string }>): boolean {
+  // Too few held to compare with: a council read for the first time.
+  if (held.length < 5) return false;
+  const name = (c: { name: string }) => c.name.toLowerCase();
+  const known = new Set(held.map((c) => `${c.id} ${name(c)}`));
+  const names = new Set(held.map(name));
+  return !listed.some((c) => known.has(`${c.id} ${name(c)}`)) && listed.filter((c) => names.has(name(c))).length < listed.length / 4;
 }
 
 export const councillorsJob: Job = {
@@ -79,15 +95,22 @@ export const councillorsJob: Job = {
         return;
       }
 
-      // A list much shorter than the one held is taken for a partial reply, so the full one stays.
-      const [held] = await ctx.db
-        .select({ n: count() })
+      const held = await ctx.db
+        .select({ id: councillors.id, name: councillors.name, current: councillors.current })
         .from(councillors)
-        .where(and(eq(councillors.councilId, council.id), eq(councillors.current, true)));
-      if (ctx.args["accept-shorter"] !== true && looksPartial(held.n, list.length)) {
-        const why = `${council.id}: ${list.length} councillors listed where ${held.n} are held; the fuller list is kept (if the shorter one is right, run --council ${council.id} --accept-shorter)`;
-        ctx.warn(why);
-        failed.push(why);
+        .where(eq(councillors.councilId, council.id));
+      const serving = held.filter((c) => c.current).length;
+      // A list of other people means its address leads to another council's site, so the one held stays.
+      // A list much shorter than the one held is taken for a partial reply, so the full one stays.
+      const refused =
+        ctx.args["accept-changed"] !== true && looksLikeAnotherCouncils(held, list)
+          ? `the ${list.length} councillors listed are not the ones held, so the list looks like another council's; the one held is kept (check its address in platforms.json; if the new list is right, run --council ${council.id} --accept-changed)`
+          : ctx.args["accept-shorter"] !== true && looksPartial(serving, list.length)
+            ? `${list.length} councillors listed where ${serving} are held; the fuller list is kept (if the shorter one is right, run --council ${council.id} --accept-shorter)`
+            : null;
+      if (refused) {
+        ctx.warn(`${council.id}: ${refused}`);
+        failed.push(`${council.id}: ${refused}`);
         return;
       }
 

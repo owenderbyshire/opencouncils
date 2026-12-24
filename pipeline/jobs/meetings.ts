@@ -7,7 +7,9 @@
  *           skipped when its record hasn't changed.
  *
  *   pnpm pipeline meetings [--council cardiff] [--from 2022-05-01 --to 2026-10-31]
- *   pnpm pipeline meeting-details [--council cardiff] [--from ...] [--to ...] [--meeting 12345] [--skip-reports]
+ *   pnpm pipeline meeting-details [--council cardiff] [--from ...] [--to ...] [--meeting 12345] [--skip-reports] [--force]
+ *
+ * --force reads every meeting in the window again, with settled and unchanged ones.
  *
  * --skip-reports keeps everything in the meeting's record, the links to its
  * papers included, and downloads no report: the history run reads past
@@ -172,6 +174,7 @@ export const meetingDetailsJob: Job = {
     const from = argString(ctx.args, "from") ?? addDays(to, -90);
     const only = argNumber(ctx.args, "meeting");
     const skipReports = ctx.args["skip-reports"] === true;
+    const force = ctx.args.force === true;
     const stopAt = argNumber(ctx.args, "stop-at");
     let notReached = 0;
     let failures = 0;
@@ -199,7 +202,7 @@ export const meetingDetailsJob: Job = {
               : and(
                   gte(meetings.date, from),
                   lte(meetings.date, addDays(to, 21)),
-                  sql`(${meetings.minutesPublished} = false or ${meetings.detailFetchedAt} is null or ${meetings.date} >= ${addDays(today(), -45)})`,
+                  force ? undefined : sql`(${meetings.minutesPublished} = false or ${meetings.detailFetchedAt} is null or ${meetings.date} >= ${addDays(today(), -45)})`,
                 ),
           ),
         );
@@ -223,7 +226,7 @@ export const meetingDetailsJob: Job = {
           return;
         }
         const hash = sha1(r.text);
-        if (hash === row.hash && !ctx.args.force) {
+        if (hash === row.hash && !force) {
           ctx.count("unchanged");
           return;
         }

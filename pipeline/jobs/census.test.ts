@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { findSystems, guesses, moderngovBaseOf, pickWebsite } from "./census";
+import { REGISTER } from "../../data/curated/councils";
+import PLATFORMS from "../../data/curated/platforms.json";
+import { findSystems, guesses, isOwnAddress, moderngovBaseOf, pickWebsite } from "./census";
 
 describe("census", () => {
   it("takes the ModernGov base from a page link", () => {
@@ -83,6 +85,87 @@ describe("censusOne and a site that stops answering", () => {
   it("still follows a council that moves to CMIS", async () => {
     const censusOne = await load((url) => reply(url === "https://www.oldham.example", '<a href="/cmis5/Meetings.aspx">Meetings</a>'));
     expect((await censusOne(entry, known)).platform).toBe("cmis");
+  });
+
+  it("keeps a CMIS address too when the council's home page misses a check", async () => {
+    const censusOne = await load(() => reply(false));
+    const cmis = { ...known, platform: "cmis" as const, base: "https://cmis.oldham.example" };
+    expect(await censusOne(entry, cmis)).toMatchObject({ platform: "cmis", base: cmis.base });
+  });
+
+  it("does not take the county's site when a district's own misses a check (Rushmoor, 14 December 2026)", async () => {
+    const county = "https://democracy.county.example";
+    const censusOne = await load((url) => {
+      if (url === "https://www.oldham.example") return reply(true, `<a href="${county}/mgMemberIndex.aspx">Your county councillors</a>`);
+      return reply(url.startsWith(county), "<councillorsbyward></councillorsbyward>");
+    });
+    const kept = await censusOne(entry, known);
+    expect(kept).toMatchObject({ platform: "moderngov", base: known.base, feedOk: false });
+    // With no address of its own known, it is left without one, and the note says what was passed over.
+    const none = await censusOne(entry, { ...known, platform: "unknown", base: null });
+    expect(none).toMatchObject({ platform: "unknown", base: null });
+    expect(none.note).toContain(county);
+  });
+
+  it("does not take a site another council holds, its county's included", async () => {
+    const base = "https://records.oldham.example";
+    const censusOne = await load((url) => (url === "https://www.oldham.example" ? reply(true, `<a href="${base}/mgListCommittees.aspx">Meetings</a>`) : reply(url.startsWith(base), "<councillorsbyward></councillorsbyward>")));
+    const district = { ...(entry as object), county: "lancashire" } as never;
+    const blank = { ...known, platform: "unknown" as const, base: null };
+    expect(await censusOne(district, blank)).toMatchObject({ base });
+    expect(await censusOne(district, blank, new Map([[base, "lancashire"]]))).toMatchObject({ base: null });
+  });
+});
+
+describe("isOwnAddress", () => {
+  it("accepts the council's own domain, and its name on a supplier's", () => {
+    const rushmoor = { short: "Rushmoor" };
+    expect(isOwnAddress("https://democracy.rushmoor.gov.uk", "http://www.rushmoor.gov.uk", rushmoor)).toBe(true);
+    expect(isOwnAddress("https://rushmoor.moderngov.co.uk", null, rushmoor)).toBe(true);
+    expect(isOwnAddress("https://easthants.moderngov.co.uk", "http://www.easthants.gov.uk", { short: "East Hampshire" })).toBe(true);
+    expect(isOwnAddress("https://birmingham.cmis.uk.com/Birmingham", "https://www.birmingham.gov.uk", { short: "Birmingham" })).toBe(true);
+    expect(isOwnAddress("https://www.shropshire.gov.uk/committee-services", "https://next.shropshire.gov.uk", { short: "Shropshire" })).toBe(true);
+  });
+
+  it("refuses another council's, however close the name", () => {
+    expect(isOwnAddress("https://democracy.hants.gov.uk", "http://www.rushmoor.gov.uk", { short: "Rushmoor" })).toBe(false);
+    expect(isOwnAddress("https://council.lancashire.gov.uk", "https://www.rossendale.gov.uk", { short: "Rossendale" })).toBe(false);
+    expect(isOwnAddress("https://derbyshire.moderngov.co.uk", "https://www.derby.gov.uk", { short: "Derby" })).toBe(false);
+    expect(isOwnAddress("https://derby.moderngov.co.uk", "https://www.derbyshire.gov.uk", { short: "Derbyshire" })).toBe(false);
+  });
+
+  it("holds for every address in platforms.json but the two checked by hand", () => {
+    const names = new Map(REGISTER.map((c) => [c.id, c]));
+    const other = Object.entries(PLATFORMS.councils as Record<string, { base: string | null; website: string | null }>)
+      .filter(([id, p]) => p.base && !isOwnAddress(p.base, p.website, names.get(id)!))
+      .map(([id]) => id);
+    expect(other).toEqual(["rutland", "south-derbyshire"]);
+  });
+});
+
+describe("the census and platforms.json", () => {
+  it("goes by the committed file where the stored address differs", async () => {
+    vi.resetModules();
+    const own = (PLATFORMS.councils as Record<string, { base: string | null }>).rushmoor.base!;
+    vi.doMock("../lib/http", async (original) => ({
+      ...(await original<typeof import("../lib/http")>()),
+      fetchText: async (url: string) => (url.startsWith(own) ? { ok: true, status: 200, url, text: "<councillorsbyward></councillorsbyward>" } : { ok: false, status: null, url, error: "down" }),
+    }));
+    const { censusJob } = await import("./census");
+    const wrong = { platform: "moderngov", base: "https://democracy.hants.gov.uk", website: null, feedOk: true, via: "homepage", note: null, checked: "2026-12-21" };
+    let saved: Record<string, { base: string | null }> = {};
+    await censusJob.run({
+      args: { council: "rushmoor" },
+      stats: {},
+      count: () => {},
+      log: () => {},
+      warn: () => {},
+      getState: async () => ({ rushmoor: { ...wrong } }),
+      setState: async (_key: string, value: unknown) => void (saved = value as typeof saved),
+    } as never);
+    expect(saved.rushmoor.base).toBe(own);
+    vi.doUnmock("../lib/http");
+    vi.resetModules();
   });
 });
 
