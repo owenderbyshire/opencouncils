@@ -54,6 +54,8 @@ export type Reasons = Record<string, { reasons: string[] } | undefined>;
 /** A decision as shown: type, description, address, reference, day decided, ward and the council's own page. */
 export type Shown = { t: PlanningTheme; d: string; a?: string; ref: string; on?: string; w?: string; u?: string };
 export type ShownRefusal = Shown & { k: string[]; l: string[]; r: string[] };
+/** Received, approved, refused, undecided, withdrawn, applications old enough to judge speed on, median days (null: over half undecided). */
+type Counts = { received: number; approved: number; refused: number; waiting: number; withdrawn: number; speedBase: number; median: number | null };
 type Tally = { refused: number; read: number; kinds: [string, number][]; policies: [string, number][] };
 export type CouncilGuide = {
   /** Day the register was last read. */
@@ -61,8 +63,10 @@ export type CouncilGuide = {
   total: number;
   /** False where the records come from UK PlanIt, which has no reasons for refusal. */
   why: boolean;
-  /** By type: received, approved, refused, undecided, withdrawn, applications old enough to judge speed on, median days (null: over half undecided). */
-  themes: Partial<Record<PlanningTheme, { received: number; approved: number; refused: number; waiting: number; withdrawn: number; speedBase: number; median: number | null }>>;
+  /** By type. */
+  themes: Partial<Record<PlanningTheme, Counts>>;
+  /** Every change of use, shared houses among them. Null where there are none. */
+  uses: Counts | null;
   homes: Tally;
   others: Tally;
   homeRefusals: ShownRefusal[];
@@ -121,9 +125,7 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: st
   }));
   const oldEnough = new Date(Date.parse(read) - SETTLED * DAY).toISOString().slice(0, 10);
 
-  const themes: CouncilGuide["themes"] = {};
-  for (const t of new Set(rows.map((r) => r.theme))) {
-    const mine = rows.filter((r) => r.theme === t);
+  const counts = (mine: typeof rows): Counts => {
     const count = (s: string) => mine.filter((r) => r.status === s).length;
     // Speed is judged only on applications received at least 91 days before the last read, undecided ones included.
     const old = mine.filter((r) => r.start && r.start <= oldEnough && !["withdrawn", "referred", "answered"].includes(r.status));
@@ -135,8 +137,11 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: st
     const told = mine.filter((r) => r.status === "approved" || r.status === "refused");
     if (told.filter((r) => r.days === null).length > told.length / 7 || old.filter((r) => r.status === "unknown").length > old.length / 7) days.length = 0;
     const median = days.length ? days[Math.ceil(days.length / 2) - 1] : null;
-    themes[t] = { received: mine.length, approved: count("approved"), refused: count("refused"), waiting: count("waiting"), withdrawn: count("withdrawn"), speedBase: days.length, median: median === null || median === Infinity ? null : median };
-  }
+    return { received: mine.length, approved: count("approved"), refused: count("refused"), waiting: count("waiting"), withdrawn: count("withdrawn"), speedBase: days.length, median: median === null || median === Infinity ? null : median };
+  };
+  const themes: CouncilGuide["themes"] = {};
+  for (const t of new Set(rows.map((r) => r.theme))) themes[t] = counts(rows.filter((r) => r.theme === t));
+  const uses = rows.filter((r) => r.theme === "change-of-use" || r.theme === "shared-house");
 
   const newest = rows.filter((r) => r.decided || r.status === "refused").sort((a, b) => (b.decided ?? "").localeCompare(a.decided ?? "") || a.reference.localeCompare(b.reference));
   const tidy = (t: string) => t.replace(/\s+/g, " ").trim();
@@ -165,6 +170,7 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: st
     total: rows.length,
     why: !!reasons,
     themes,
+    uses: uses.length ? counts(uses) : null,
     homes: about(refused.filter((r) => HOMES.includes(r.theme))),
     others: about(refused.filter((r) => !HOMES.includes(r.theme))),
     homeRefusals: ["extension", "loft", "outbuilding"].flatMap((t) => fit.filter((r) => r.theme === t).slice(0, 4).map(refusal)),

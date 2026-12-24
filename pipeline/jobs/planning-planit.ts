@@ -2,7 +2,7 @@
  * Planning applications for the planning guide from UK PlanIt, for the councils whose own registers we don't read. Its
  * robots file closes the addresses we need, but its owner has said we may use them within the FAQ's guidelines (Owen,
  * 23 December 2026): in the evening, a minute or more apart, an address to write to in the User-Agent, and no more than
- * 300 requests a day. opencouncil.wales spends about 200 of those, so this job spends 90 at most.
+ * 300 requests a day between us. opencouncil.wales spends up to 90 of those, and this job 90 at most.
  *
  *   pnpm pipeline planning-planit                      an evening's reading, in the order `evening` gives
  *   pnpm pipeline planning-planit --council leeds,fife [--budget 30]    those councils, read right through
@@ -42,14 +42,16 @@ export type PlanitState = Reading & {
   received?: [number, number][];
   /** Our council id to PlanIt's name for the area. */
   areas: Record<string, string>;
-  /** First day of each stretch read so far, for a council cut short. */
-  done: Record<string, string[]>;
+  /** The last day read so far, for a council cut short. */
+  through?: Record<string, string>;
   /**
    * Of a council's older applications still undecided when we read it right through: how many PlanIt had gone back to the
    * register for in the 45 days before, and how many there were.
    */
   checked?: Record<string, [number, number]>;
 };
+
+const dayAfter = (day: string) => new Date(Date.parse(day) + DAY).toISOString().slice(0, 10);
 
 type Pages = {
   apps: Application[];
@@ -65,6 +67,9 @@ const COUNCILS = REGISTER.filter(
 )
   .sort((a, b) => Number(b.nation === "Scotland") - Number(a.nation === "Scotland") || (b.population ?? 0) - (a.population ?? 0))
   .map((c) => c.id);
+
+/** Councils with few enough applications to ask for all of them at once: about four pages at most. The others go two months at a time. */
+const SMALL = new Set(REGISTER.filter((c) => (c.population ?? Infinity) < 150_000).map((c) => c.id));
 
 /** Each council's share refused among the kinds of application the official figures count, beside the official share. Counts only. */
 async function compareWithOfficial(ctx: JobContext) {
@@ -98,11 +103,12 @@ export const planningPlanitJob: Job = {
       return void (await compareWithOfficial(ctx));
     }
     const today = new Date().toISOString().slice(0, 10);
-    const state: PlanitState = (await ctx.getState<PlanitState>("planit-uk")) ?? { day: today, used: 0, areas: {}, done: {}, read: {} };
+    const state: PlanitState = (await ctx.getState<PlanitState>("planit-uk")) ?? { day: today, used: 0, areas: {}, read: {} };
     if (state.day !== today) Object.assign(state, { day: today, used: 0 });
     const updated = (state.updated ??= {});
     const failed = (state.failed ??= {});
     const checked = (state.checked ??= {});
+    const through = (state.through ??= {});
     const cap = Math.min(DAILY, state.used + (argNumber(ctx.args, "budget") ?? DAILY));
     const problems: string[] = [];
     let stop: string | null = null;
@@ -165,7 +171,7 @@ export const planningPlanitJob: Job = {
       }
       const middle = new Date((Date.parse(from) + Date.parse(to)) / 2).toISOString().slice(0, 10);
       const a = await stretch(id, from, middle, keep);
-      const b = a && (await stretch(id, new Date(Date.parse(middle) + DAY).toISOString().slice(0, 10), to, keep));
+      const b = a && (await stretch(id, dayAfter(middle), to, keep));
       return a && b && { apps: [...a.apps, ...b.apps], scraped: new Map([...a.scraped, ...b.scraped]) };
     };
 
@@ -202,30 +208,30 @@ export const planningPlanitJob: Job = {
         if (got !== "heavy") continue;
       }
       const all: Application[] = [];
-      const parts = stretches(GUIDE_FROM, today);
-      const done = new Set(compare ? [] : (state.done[id] ?? []));
-      if (!compare && !done.size) checked[id] = [0, 0];
+      const from = through[id] && !compare ? dayAfter(through[id]) : GUIDE_FROM;
+      if (!compare && from === GUIDE_FROM) checked[id] = [0, 0];
+      const parts = stretches(from, today, SMALL.has(id) ? 12 : 2);
+      let left = parts.length;
       // How long ago PlanIt went back to each older application it still shows as undecided, in days.
       const ages: number[] = [];
-      for (const [from, to] of parts) {
-        if (done.has(from)) continue;
-        const got = await stretch(id, from, to, !compare);
+      for (const [first, last] of parts) {
+        const got = await stretch(id, first, last, !compare);
         if (!got) break;
         all.push(...got.apps);
         const looked = got.apps
           .filter((x) => planningStatus(x) === "waiting" && x.startDate && Date.parse(x.startDate) <= Date.now() - OLD * DAY)
           .map((x) => (Date.now() - Date.parse(got.scraped.get(x.name) ?? "")) / DAY);
         ages.push(...looked);
-        done.add(from);
+        left--;
         if (!compare) {
-          state.done[id] = [...done];
+          through[id] = last;
           const [recent, undecided] = checked[id] ?? [0, 0];
           checked[id] = [recent + looked.filter((d) => d <= 45).length, undecided + looked.length];
         }
       }
       const n = (s: string) => all.filter((x) => planningStatus(x) === s).length;
       const within = (days: number) => ages.filter((d) => d <= days).length;
-      ctx.log(`PLANIT ${id} ${JSON.stringify({ read: all.length, parts: `${done.size}/${parts.length}`, approved: n("approved"), refused: n("refused"), waiting: n("waiting"), decided: n("decided"), unknown: n("unknown"), withdrawn: n("withdrawn"), olderWaiting: ages.length, lookedAtIn: { 15: within(15), 30: within(30), 45: within(45), 90: within(90) } })}`);
+      ctx.log(`PLANIT ${id} ${JSON.stringify({ read: all.length, from, partsLeft: left, approved: n("approved"), refused: n("refused"), waiting: n("waiting"), decided: n("decided"), unknown: n("unknown"), withdrawn: n("withdrawn"), olderWaiting: ages.length, lookedAtIn: { 15: within(15), 30: within(30), 45: within(45), 90: within(90) } })}`);
       if (compare) {
         const ours = await ctx.db.execute<{ reference: string; app_state: string | null; decided_date: string | null; decision: string | null }>(sql`
           select reference, app_state, decided_date::text, decision from planning_applications where authority = ${id} and reference is not null and start_date >= ${GUIDE_FROM}::date`);
@@ -237,9 +243,9 @@ export const planningPlanitJob: Job = {
         }
         const held = new Set(ours.map((o) => o.reference));
         ctx.log(`COMPARE ${id} (register > PlanIt) ours ${ours.length}, only PlanIt's ${all.filter((x) => !held.has(x.reference ?? "")).length}: ${[...pairs].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${v}`).join("; ")}`);
-      } else if (done.size === parts.length) {
+      } else if (!left) {
         state.read[id] = updated[id] = new Date().toISOString();
-        delete state.done[id];
+        delete through[id];
         delete failed[id];
       } else if (!stop || !/hours we read|out of requests|already stopped|429/.test(stop)) failed[id] = new Date().toISOString();
     }

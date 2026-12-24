@@ -23,6 +23,18 @@ it("tidies ward names and a pointer left at the start of a reason", () => {
   expect(g.homeRefusals[0].r).toEqual(["Planning permission granted consent for less."]);
 });
 
+it("counts shared houses and conversions among the changes of use, and still tells shared houses apart", () => {
+  const g = councilGuide([
+    app(1, { description: "Change of use from shop to restaurant" }),
+    app(2, { description: "Conversion of office to 3 flats", state: "Rejected", decision: "Refuse" }),
+    app(3, { description: "Change of use from a dwelling to a 6 bed HMO", state: "Rejected", decision: "Refuse" }),
+    app(4, { description: "Loft conversion with rear dormer" }),
+  ], null, "2026-12-23");
+  expect(g.uses).toMatchObject({ received: 3, approved: 1, refused: 2 });
+  expect(g.themes["shared-house"]).toMatchObject({ approved: 0, refused: 1 });
+  expect(councilGuide([app(1, {})], null, "2026-12-23").uses).toBeNull();
+});
+
 describe("councils read from UK PlanIt", () => {
   it("shows their refusals without a reason, and says it has none", () => {
     const g = councilGuide([app(1, { state: "Rejected", decision: "Refuse" }), app(2, {}), app(3, { state: "Undecided", decided: null, decision: null })], null, "2026-12-23");
