@@ -155,8 +155,11 @@ export async function ComingToCabinetBlock({ locale, councilId }: { locale: Loca
 export async function TopicPlannedBlock({ locale, topic }: { locale: Locale; topic: string }) {
   const t = forwardPlanMessages[locale];
   const lists = await plannedDecisions();
-  const ahead = [...lists.ahead, ...lists.period].filter((d) => d.topics.includes(topic));
+  const onTopic = (d: PlannedDecision) => d.topics.includes(topic);
+  const ahead = [...lists.ahead, ...lists.period].filter(onTopic);
   if (!ahead.length) return null;
+  // What the linked page shows: those with no date, or whose date has passed, are on the council's list too.
+  const all = ahead.length + [...lists.undated, ...lists.overdue].filter(onTopic).length;
   return (
     <Section id="planned" title={t.topicBlock.title} className="border-t border-rule">
       <p className="-mt-1 mb-2 text-meta text-ink-2">{t.topicBlock.lede}</p>
@@ -179,7 +182,7 @@ export async function TopicPlannedBlock({ locale, topic }: { locale: Locale; top
         })}
       </ul>
       <p className="mt-3 text-small">
-        <Link href={`${href(locale, "/forward-plans")}?topic=${topic}&makers=all`}>{fill(t.topicBlock.showAll, { n: formatNumber(locale, ahead.length) })}</Link>
+        <Link href={`${href(locale, "/forward-plans")}?topic=${topic}&makers=all`}>{fill(t.topicBlock.showAll, { n: formatNumber(locale, all) })}</Link>
       </p>
     </Section>
   );
