@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { byElectionRows, byElectionsByWard } from "../../src/lib/ward-by-elections";
 import { byElectionParts, notTheExport, parseByElectionsCsv, parseResultsCsv, refusedBy, withRefusal, type WardResult } from "../sources/dc-results";
-import { byElectionDays } from "../sources/every-election";
-import { daysToRead, reasonToWait } from "./ward-by-elections";
+import { laterBallots } from "../sources/every-election";
+import { daysToRead, reasonToWait, unread } from "./ward-by-elections";
 
 const sample = readFileSync(new URL("../fixtures/dc-results/by-elections-2026-12-10-sample.csv", import.meta.url), "utf8");
 
@@ -27,17 +27,42 @@ describe("ward by-elections", () => {
     expect(parseByElectionsCsv(sample.replace(/,1189,t,/, ",,,")).has("bolton")).toBe(false);
   });
 
-  it("lists polling days, without cancelled or deleted ballots", () => {
+  it("lists polling days, with votes that were put off, and without cancelled or deleted ballots", () => {
     const e = (election_id: string, more = {}) => ({ election_id, poll_open_date: election_id.slice(-10), cancelled: false, deleted: false, ...more });
-    const days = byElectionDays([e("local.a.b.by.2026-10-08"), e("local.c.d.by.2026-10-08"), e("local.e.f.by.2026-10-15", { cancelled: true }), e("local.a.2026-10-08")]);
-    expect([...days]).toEqual([["2026-10-08", ["local.a.b.by.2026-10-08", "local.c.d.by.2026-10-08"]]]);
+    const days = laterBallots([
+      e("local.a.b.by.2026-10-08"),
+      e("local.c.d.by.2026-10-08"),
+      e("local.e.f.by.2026-10-15", { cancelled: true }),
+      e("local.a.2026-10-08"),
+      e("local.bradford.idle-thackley.2026-05-07", { cancelled: true }),
+      e("local.bradford.shipley.2026-05-07"),
+      e("local.bradford.idle-thackley.2026-06-18"),
+      e("local.bradford.2026-06-18"),
+      e("local.city-of-london-alder.tower.2026-07-02"),
+    ]);
+    expect([...days]).toEqual([
+      ["2026-10-08", ["local.a.b.by.2026-10-08", "local.c.d.by.2026-10-08"]],
+      ["2026-06-18", ["local.bradford.idle-thackley.2026-06-18"]],
+    ]);
   });
 
   it("reads new and recent days, and every day only when asked", () => {
     const held = { "2024-02-01": { listed: 1, results: [] }, "2026-12-10": { listed: 1, results: [] } };
-    const listed = ["2022-01-13", "2024-02-01", "2025-03-06", "2026-12-10", "2027-01-14"];
+    const listed = new Map(["2022-01-13", "2024-02-01", "2025-03-06", "2026-12-10", "2027-01-14"].map((d) => [d, [`local.a.b.by.${d}`]]));
     expect(daysToRead(listed, held, "2026-12-23")).toEqual(["2025-03-06", "2026-12-10"]);
-    expect(daysToRead(listed, held, "2026-12-23", true)).toEqual(["2024-02-01", "2025-03-06", "2026-12-10"]);
+    expect(daysToRead(listed, held, "2026-12-23", true)).toEqual(["2025-03-06", "2026-12-10", "2024-02-01"]);
+  });
+
+  it("starts with the days that votes were put off to, and reads again one read before those were looked for", () => {
+    const listed = new Map([
+      ["2023-06-15", ["local.a.b.2023-06-15", "local.c.d.by.2023-06-15"]],
+      ["2024-06-20", ["local.a.b.2024-06-20"]],
+      ["2026-06-18", ["local.a.b.2026-06-18"]],
+      ["2026-07-09", ["local.c.d.by.2026-07-09"]],
+    ]);
+    const held = { "2023-06-15": { listed: 1, results: [] }, "2024-06-20": { listed: 0, results: [], putOff: 1 } };
+    expect(daysToRead(listed, held, "2026-12-23")).toEqual(["2026-06-18", "2023-06-15", "2026-07-09"]);
+    expect(unread(listed, held, "2026-12-23")).toHaveLength(3);
   });
 
   it("gives a ward the by-elections since its last result, newest first, and marks those on old boundaries", () => {
@@ -46,6 +71,13 @@ describe("ward by-elections", () => {
     const rows = byElectionRows(by.get("x/a"), "2023-05-04", "2025-01-01");
     expect(rows.map((r) => [r.date, r.boundariesChanged, r.elected])).toEqual([["2025-06-05", false, ["P"]], ["2024-06-06", true, ["P"]]]);
     expect(byElectionRows(undefined, null, null)).toEqual([]);
+  });
+
+  it("calls a vote put off from an election day a by-election only where the ward elected someone on the day too", () => {
+    const vote = { ward: "a", name: "A", date: "2022-06-30", ballot: "", seats: 1, turnout: null, electorate: null, spoilt: null, source: null, candidates: [], putOff: true } as WardResult;
+    expect(byElectionRows([vote], "2022-05-05", null)).toHaveLength(1);
+    expect(byElectionRows([vote], "2017-05-04", null)).toEqual([]);
+    expect(byElectionRows([vote], null, null)).toEqual([]);
   });
 });
 

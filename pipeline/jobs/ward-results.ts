@@ -18,6 +18,11 @@
  * Scottish wards' first-preference votes come from a second open file
  * (pipeline/sources/scottish-votes.ts), joined by candidate id.
  *
+ * When a candidate dies, the ward votes some weeks after the others. The
+ * `ward-by-elections` job reads that vote, and it is put here with the election
+ * day it was put off from. Until it has been read, that council's seats on the
+ * day are left out.
+ *
  * Results since 2022 don't change, so a failed read keeps what is held. In the
  * nightly run it reads again only when the summary is a week old:
  *
@@ -31,7 +36,7 @@ import { fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
 import { argString } from "../lib/util";
 import { councilElections, pastResults, type ElectionTotals, type PastResult } from "../../src/lib/past-results";
-import { parseResultsCsv, readExport, RESULT_DAYS, resultsByWard, withScottishVotes, type WardResult } from "../sources/dc-results";
+import { addPutOff, parseResultsCsv, readExport, RESULT_DAYS, resultsByWard, withScottishVotes, type WardByElectionsState, type WardResult } from "../sources/dc-results";
 import { parseScottishVotes, SCOTTISH_VOTES_DAY, SCOTTISH_VOTES_URL, type ScottishWardVotes } from "../sources/scottish-votes";
 import { REGISTER } from "../../data/curated/councils";
 import { ELECTION_DAY } from "../../data/curated/elections";
@@ -84,7 +89,7 @@ function wardsVoting(ballots: string[] | undefined, known: Map<string, WardResul
   const voted = [...known.keys()].sort();
   const names = Object.keys(set?.names ?? {});
   if (!names.length) return voted;
-  const electionDays = new Set([...known.values()].flat().map((w) => w.date));
+  const electionDays = new Set([...known.values()].flat().filter((w) => !w.putOff).map((w) => w.date));
   return electionDays.size > 1 ? voted.filter((id) => names.includes(id)) : names;
 }
 
@@ -183,6 +188,19 @@ export const wardResultsJob: Job = {
     }
     const nations = new Map(REGISTER.map((c) => [c.id, c.nation]));
 
+    // Votes put off from an election day go with it.
+    const later = Object.values((await ctx.getState<WardByElectionsState>("ward-by-elections"))?.days ?? {}).flatMap((d) => d.results);
+    const councilDays = new Map<string, Map<string, Map<string, WardResult>>>();
+    for (const [id, e] of entries) {
+      const slug = slugOf(e.id);
+      const own = new Map(RESULT_DAYS.flatMap((date, i) => (days[i].has(slug) ? [[date, days[i].get(slug)!] as const] : [])));
+      const added = addPutOff(own, later.filter((w) => w.council === id).map((w) => [w.ward, w]));
+      if (added.length) ctx.log(`${id}: votes put off, now with their election day: ${added.map((w) => `${w.ward} ${w.date}`).join(", ")}`);
+      ctx.count("votes put off from an election day", added.length);
+      for (const [date, wards] of own) for (const w of wards.values()) if (w.winnersMissing) ctx.log(`${id}: ${w.ward} has no winner named for ${date}, so the council's seats that day are left out`);
+      councilDays.set(id, own);
+    }
+
     const results = resultsByWard(days, slugs);
     const readAt = new Date().toISOString();
     let wards = 0;
@@ -206,7 +224,7 @@ export const wardResultsJob: Job = {
           set = { ...set, codes: { ...found, ...set.codes } };
         }
       }
-      const elections = councilElections(days.map((d) => d.get(slugOf(e.id))));
+      const elections = councilElections([...(councilDays.get(id)?.values() ?? [])]);
       const c: CouncilWardResults = { ...councilResults(e.id, e.ballots, results.get(slugOf(e.id)), readAt, set), elections };
       const nation = nations.get(id);
       if (nation === "Scotland" || nation === "Northern Ireland") {

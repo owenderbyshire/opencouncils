@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { councilResults, heldSet } from "../jobs/ward-results";
 import { daySummary } from "../lib/democracy-club";
 import { electionTotals } from "../../src/lib/past-results";
-import { ballotParts, parseResultsCsv, resultsByWard, type WardResult } from "./dc-results";
+import { addPutOff, ballotParts, parsePutOffCsv, parseResultsCsv, resultLink, resultsByWard, type WardResult } from "./dc-results";
 import type { DivisionSet } from "./every-election";
 
 const sample = readFileSync(new URL("../fixtures/dc-results/cardiff-2022-sample.csv", import.meta.url), "utf8");
@@ -27,7 +27,7 @@ describe("Democracy Club results", () => {
     expect(ward.source).toMatch(/^https:\/\/cardiff\.moderngov\.co\.uk\//);
   });
 
-  it("keeps a ward where nobody stood against the winners, and leaves out a vote put off to another day", () => {
+  it("keeps a ward where nobody stood against the winners, and says that a winner is missing where the vote was put off", () => {
     const [head, ...lines] = sample.trim().split("\n");
     const cols = head.replace(/\r$/, "").split(",");
     const at = (name: string) => cols.indexOf(name);
@@ -39,7 +39,9 @@ describe("Democracy Club results", () => {
     const ward = cancelled(winners, { cancelled_poll: "t", votes_cast: "0" })!;
     expect(ward.uncontested).toBe(true);
     expect(ward.candidates.map((c) => [c.elected, c.votes])).toEqual([[true, null], [true, null]]);
-    expect(cancelled(lines, { cancelled_poll: "t" })).toBeUndefined();
+    // More people than seats: a candidate died, and the ward votes on another day.
+    expect(cancelled(lines, { cancelled_poll: "t", elected: "" })).toMatchObject({ winnersMissing: true });
+    expect(electionTotals(read(lines, { cancelled_poll: "t", elected: "" }).get("cardiff"))).toBeNull();
     // No winner named: never a result, and the council's seats that day are not added up without it.
     const unnamed = read(winners, { cancelled_poll: "t", elected: "" });
     expect(unnamed.get("cardiff")!.get("adamsdown")).toMatchObject({ winnersMissing: true });
@@ -47,6 +49,36 @@ describe("Democracy Club results", () => {
     expect(electionTotals(unnamed.get("cardiff"))).toBeNull();
     expect(daySummary("2022-05-05", unnamed)).toContain("0 with a winner named, 0 won without a vote, 1 cancelled with no winner named");
     expect(cancelled(winners, {})!.uncontested).toBeUndefined();
+  });
+
+  it("puts a vote that was put off with its election day, under its own date", () => {
+    const vote = parsePutOffCsv(sample.replaceAll("2022-05-05", "2022-06-23")).get("cardiff")!.get("adamsdown")!;
+    expect(vote).toMatchObject({ date: "2022-06-23", putOff: true });
+    const w = (ward: string, date: string, elected: boolean) => ({ ward, date, seats: 1, candidates: [{ name: "N", party: "P", partyId: "", votes: elected ? 5 : null, elected }], ...(elected ? {} : { winnersMissing: true }) }) as WardResult;
+    const councilDays = (adamsdown?: WardResult) => new Map([["2017-05-04", new Map([["b", w("b", "2017-05-04", true)]])], ["2022-05-05", new Map([["b", w("b", "2022-05-05", true)], ...(adamsdown ? [["adamsdown", adamsdown] as const] : [])])]]);
+
+    for (const onTheDay of [undefined, w("adamsdown", "2022-05-05", false)]) {
+      const days = councilDays(onTheDay);
+      expect(addPutOff(days, [["adamsdown", vote]])).toHaveLength(1);
+      expect(electionTotals(days.get("2022-05-05"))).toMatchObject({ date: "2022-05-05", wards: 2, seats: 3 });
+      expect(days.get("2017-05-04")!.size).toBe(1);
+    }
+    // A ward that elected someone on the day has voted again since; one held months later belongs to no election day.
+    const both = councilDays(w("adamsdown", "2022-05-05", true));
+    expect(addPutOff(both, [["adamsdown", vote]])).toEqual([]);
+    expect(both.get("2022-05-05")!.get("adamsdown")!.date).toBe("2022-05-05");
+    expect(addPutOff(councilDays(), [["adamsdown", { ...vote, date: "2022-09-01" }]])).toEqual([]);
+    // One that the source calls a by-election counts only where the ward's vote is known to have been cancelled on the day.
+    const by = { ...vote, putOff: undefined };
+    expect(addPutOff(councilDays(), [["adamsdown", by]])).toEqual([]);
+    expect(addPutOff(councilDays(w("adamsdown", "2022-05-05", false)), [["adamsdown", by]])).toHaveLength(1);
+  });
+
+  it("takes the council's own address from a note of where the result was found", () => {
+    expect(resultLink("https://www.example.gov.uk/results")).toBe("https://www.example.gov.uk/results");
+    expect(resultLink("https://twitter.com/x/status/1 and https://w3.example.gov.uk/results?ID=61")).toBe("https://w3.example.gov.uk/results?ID=61");
+    expect(resultLink("https://www.facebook.com/x/videos/9 4h10m")).toBe("https://www.facebook.com/x/videos/9");
+    expect([undefined, "", "Democracy Club data at https://candidates.democracyclub.org.uk/data/"].map(resultLink)).toEqual([null, null, null]);
   });
 
   it("splits each ward's results into its last and those before, and lists wards with none", () => {
@@ -74,6 +106,9 @@ describe("Democracy Club results", () => {
     const once = new Map([["a", [w("a", "2022-05-05")]], ["gone", [w("gone", "2022-05-05")]]]);
     const all = councilResults("local.x.2027-05-06", [], once, "t", set);
     expect([all.ballotsListed, all.wards.map((r) => r.ward), all.newWards]).toEqual([false, ["a"], ["b"]]);
+    // A vote put off to June isn't a second election day.
+    const putOff = new Map([["a", [w("a", "2022-05-05")]], ["gone", [{ ...w("gone", "2022-06-23"), putOff: true as const }]]]);
+    expect(councilResults("local.x.2027-05-06", [], putOff, "t", set).newWards).toEqual(["b"]);
     // One that votes in most years may not vote in every ward next time: only those that have voted are listed.
     const thirds = new Map([["a", [w("a", "2024-05-02"), w("a", "2023-05-04")]], ["gone", [w("gone", "2023-05-04")]]]);
     expect(councilResults("local.x.2027-05-06", [], thirds, "t", set)).toMatchObject({ wards: [{ ward: "a" }], newWards: [] });

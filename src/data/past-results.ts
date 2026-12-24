@@ -24,7 +24,7 @@ export interface PastResultsRow {
   councilName: string | null;
   /** The ward map the council votes on next: the day it began, and the order that made it where the source names one. Null where it could not be read. */
   boundaries: { from: string; title: string | null; order: string | null } | null;
-  /** Every ward that voted each day, whatever its boundaries since. A ward whose vote was put off, as when a candidate died, is not in its council's day. Councils that elect by thirds fill about a third of their seats at a time. A day is left out where the source has not named every winner. */
+  /** Every ward that voted each day, whatever its boundaries since. A ward whose vote was put off, as when a candidate died, is in it with the vote it held some weeks later. Councils that elect by thirds fill about a third of their seats at a time. A day is left out where every winner isn't known. */
   elections: ElectionRow[];
   /** Only the wards with a result to give: held on the boundaries they vote on next. */
   wards: { ward: string; name: string; results: EarlierResult[] }[];

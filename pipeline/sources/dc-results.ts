@@ -9,10 +9,14 @@
  * Only ordinary contests are kept: by-elections ("<ward>.by.<date>") are left
  * out, so a ward's latest result is the one the whole ward last voted in. The
  * source marks a poll as cancelled when no more people stood than there were
- * seats. Those wards are kept, as won without a vote (`uncontested`); a poll
- * put off to another day is left out. Figures are kept as published:
- * a turnout or electorate the source does not give stays null.
+ * seats. Those wards are kept, as won without a vote (`uncontested`). It marks
+ * one the same way when a candidate died and the vote was put off: that vote
+ * comes some weeks later, under an ordinary ballot id with its own date, and
+ * goes with the election day it was put off from (`addPutOff`). Figures are
+ * kept as published: a turnout or electorate the source does not give stays
+ * null.
  */
+import { soonAfter } from "../../src/lib/ward-by-elections";
 import { fetchText } from "../lib/http";
 import type { DecidingStage, ScottishWardVotes } from "./scottish-votes";
 import { csvRecords, type CsvRecord } from "./statswales";
@@ -74,6 +78,11 @@ export interface WardResult {
   uncontested?: true;
   /** The source names fewer winners than there were seats for. Never shown: kept so that the council's seats that day are not given short. */
   winnersMissing?: true;
+  /**
+   * Held in the weeks after the council's election day, under an ordinary ballot id: a vote put off, as when a candidate
+   * dies, or one for a seat that nobody stood for on the day.
+   */
+  putOff?: true;
   /** Single transferable vote (Scotland and Northern Ireland): each candidate's votes are first preferences. */
   stv?: true;
   /** Where the votes came from, when not Democracy Club ("indylive"). */
@@ -87,6 +96,12 @@ const num = (s: string | undefined): number | null => {
   const n = Number(s);
   return Number.isFinite(n) ? n : null;
 };
+
+/** The address in a note of where a result was found: the council's own where the note has two, as some do, or words after it. Null for a note that doesn't start with one. */
+export function resultLink(note: string | undefined): string | null {
+  const links = note?.startsWith("http") ? (note.match(/https?:\/\/\S+/g) ?? []) : [];
+  return links.find((l) => /^https?:\/\/[^/]+\.gov\.uk(\/|$)/.test(l)) ?? links[0] ?? null;
+}
 
 /** "local.cardiff.adamsdown.2022-05-05" → council "cardiff", ward "adamsdown"; null for a by-election or anything else. */
 export function ballotParts(ballot: string): { council: string; ward: string } | null {
@@ -120,7 +135,7 @@ export function parseResults(rows: CsvRecord[], partsOf = ballotParts): Map<stri
         turnout: num(r.turnout_percentage),
         electorate: num(r.total_electorate),
         spoilt: num(r.spoilt_ballots),
-        source: r.results_source?.startsWith("http") ? r.results_source : null,
+        source: resultLink(r.results_source),
         candidates: [],
       };
       wards.set(parts.ward, w);
@@ -128,34 +143,59 @@ export function parseResults(rows: CsvRecord[], partsOf = ballotParts): Map<stri
     }
     w.candidates.push({ id: r.person_id, name: r.person_name, party: r.party_name, partyId: r.party_id, votes: num(r.votes_cast), elected: r.elected === "t" });
   }
-  for (const [council, wards] of out) {
-    for (const [ward, w] of wards) {
+  for (const wards of out.values()) {
+    for (const w of wards.values()) {
       w.candidates.sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || a.name.localeCompare(b.name));
       if (!cancelled.has(w)) continue;
-      // More people than seats: the vote was put off, as when a candidate dies, and held on another day.
-      if (w.candidates.length > w.seats) {
-        wards.delete(ward);
-        continue;
-      }
       for (const c of w.candidates) c.votes = null;
-      if (w.candidates.every((c) => c.elected)) w.uncontested = true;
+      // With more people than seats the vote was put off, so nobody is named as elected here.
+      if (w.candidates.length <= w.seats && w.candidates.every((c) => c.elected)) w.uncontested = true;
       else w.winnersMissing = true;
     }
-    if (!wards.size) out.delete(council);
   }
   return out;
 }
 
 export const parseResultsCsv = (text: string) => parseResults(csvRecords(text));
 
-/** Every council by-election in one export that has a winner recorded, by council slug, then ward. */
-export function parseByElectionsCsv(text: string): Map<string, Map<string, WardResult>> {
-  const all = parseResults(csvRecords(text), byElectionParts);
+const winnerNamed = (w: WardResult) => w.candidates.some((c) => c.elected);
+
+/** The contests in one export that have a winner recorded, by council slug, then ward. */
+function decided(text: string, partsOf: typeof ballotParts): Map<string, Map<string, WardResult>> {
+  const all = parseResults(csvRecords(text), partsOf);
   for (const [council, wards] of all) {
-    for (const [ward, w] of wards) if (!w.candidates.some((c) => c.elected)) wards.delete(ward);
+    for (const [ward, w] of wards) if (!winnerNamed(w)) wards.delete(ward);
     if (!wards.size) all.delete(council);
   }
   return all;
+}
+
+/** Every council by-election in one export that has a winner recorded. */
+export const parseByElectionsCsv = (text: string) => decided(text, byElectionParts);
+
+/** The ordinary contests in the export of a day that votes were put off to. */
+export function parsePutOffCsv(text: string): Map<string, Map<string, WardResult>> {
+  const all = decided(text, ballotParts);
+  for (const wards of all.values()) for (const w of wards.values()) w.putOff = true;
+  return all;
+}
+
+/**
+ * Puts a council's votes that were put off into the election day each was put off from: its last one, if that was in the
+ * weeks before and the ward elected nobody then. Each keeps its own date. The source calls a few of them by-elections, so
+ * one of those counts where the ward's vote is known to have been cancelled on the day. A ward that did elect someone on
+ * the day has voted again since, and is left as it was. Returns those put in.
+ */
+export function addPutOff(days: Map<string, Map<string, WardResult>>, later: [ward: string, vote: WardResult][]): WardResult[] {
+  return later.flatMap(([ward, vote]) => {
+    const from = [...days.keys()].filter((day) => soonAfter(vote.date, day)).sort().at(-1);
+    const wards = from ? days.get(from) : undefined;
+    const held = wards?.get(ward);
+    if (!wards || (held ? winnerNamed(held) : !vote.putOff)) return [];
+    const w: WardResult = { ...vote, putOff: true };
+    wards.set(ward, w);
+    return [w];
+  });
 }
 
 /** What the ward-by-elections job keeps in `pipeline_state`. */
@@ -165,8 +205,11 @@ export interface WardByElectionsState {
   left?: number;
   /** When the source refused us, whichever job was asking. Neither asks again by itself after that. */
   refusedAt?: string;
-  /** By polling day: how many by-elections were listed, and those with a result. `council` is our id. */
-  days: Record<string, { listed: number; results: (WardResult & { council: string })[] }>;
+  /**
+   * By polling day: how many by-elections were listed, and those with a result. `council` is our id. The results include
+   * votes put off to the day, where any were listed: `putOff` says how many, and is absent on a day read without looking.
+   */
+  days: Record<string, { listed: number; results: (WardResult & { council: string })[]; putOff?: number }>;
 }
 
 /** What is held, with a refusal added. */

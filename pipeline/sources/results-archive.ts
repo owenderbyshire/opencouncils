@@ -11,6 +11,9 @@
  * - By-elections are marked only from 2016. Before that a day counts as a
  *   council's ordinary election day when at least a quarter of its wards voted
  *   (`ordinaryDays`). No by-election day comes near that.
+ * - A ward's vote put off when a candidate died has its own, later day, and
+ *   goes with the election day it was put off from. There are 11 up to 2021 in
+ *   the councils voting on 6 May 2027.
  * - A ward's seats are counted from the winners it names. A party never puts
  *   up more people than there are seats, so where one did, a winner is missing
  *   (`winnersMissing`), unless we looked it up (`SEATS`).
@@ -23,7 +26,7 @@
  * from Democracy Club (pipeline/sources/dc-results.ts).
  */
 import { fetchText } from "../lib/http";
-import type { WardResult } from "./dc-results";
+import { addPutOff, resultLink, type WardResult } from "./dc-results";
 import { csvRows } from "./statswales";
 
 /** https://doi.org/10.6084/m9.figshare.28920872.v1, "British local election results dataset 2006-2024". */
@@ -48,6 +51,17 @@ const SEATS: Record<string, number> = {
   "neath-port-talbot.bryn-coch-south.2008-05-01": 1,
   "swale.sheerness-east.2010-05-05": 1,
   "wolverhampton.tettenhall-regis.2016-05-05": 1,
+};
+
+/** Marked as by-elections, but put off from 2 May 2019: these wards are the only ones in their councils with no vote that day. */
+const PUT_OFF = new Set(["salford.walkden-south.2019-06-20", "tendring.st-osyth.2019-05-23"]);
+
+/** Wards with a new name since, on the same boundaries. Ashfield renamed these four on 1 December 2020, by its own notice. */
+const RENAMED: Record<string, string> = {
+  "ashfield.central-new-cross": "sutton-central-new-cross",
+  "ashfield.jacksdale": "westwood-jacksdale",
+  "ashfield.st-marys": "sutton-st-marys",
+  "ashfield.summit": "greenwood-summit",
 };
 
 /** Polling day → ward (`wardKey`) → result. */
@@ -92,17 +106,16 @@ export function parseArchive(text: string): ResultsArchive {
     const otherId = cell("DC_ballot_paper_id").split(".");
     if (otherId[1] && otherId[1] !== council) otherIds.set(otherId[1], council);
     const date = DAY_PUT_RIGHT[day] ?? day;
-    if (date > LAST_DAY || otherId.includes("by")) continue;
+    if (date > LAST_DAY || (otherId.includes("by") && !PUT_OFF.has(id))) continue;
 
     const days = councils.get(council) ?? new Map<string, Map<string, WardResult>>();
     councils.set(council, days);
     const wards = days.get(date) ?? new Map<string, WardResult>();
     days.set(date, wards);
-    const key = wardKey(wardId);
+    const key = wardKey(RENAMED[`${council}.${wardId}`] ?? wardId);
     let w = wards.get(key);
     if (!w) {
-      const source = cell("results_source");
-      w = { ward: key, name: cell("ward"), date, ballot: id, seats: Number(cell("seats_contested_calc")) || 0, turnout: null, electorate: null, spoilt: null, source: source.startsWith("http") ? source : null, candidates: [] };
+      w = { ward: key, name: cell("ward"), date, ballot: id, seats: Number(cell("seats_contested_calc")) || 0, turnout: null, electorate: null, spoilt: null, source: resultLink(cell("results_source")), candidates: [] };
       wards.set(key, w);
     }
     const party = cell("party_id");
@@ -132,5 +145,8 @@ function finish(w: WardResult): void {
 export function ordinaryDays(archive: ResultsArchive, ids: string[], from: string | null): CouncilDays {
   const all = [...new Set(ids.map((id) => archive.otherIds.get(id) ?? id))].flatMap((id) => [...(archive.councils.get(id) ?? [])]);
   const most = Math.max(0, ...all.map(([, wards]) => wards.size));
-  return new Map(all.filter(([date, wards]) => wards.size >= most / 4 && (!from || date >= from)));
+  const days: CouncilDays = new Map(all.filter(([date, wards]) => wards.size >= most / 4 && (!from || date >= from)));
+  const others = all.filter(([date]) => !days.has(date)).flatMap(([, wards]) => [...wards]);
+  addPutOff(days, others.map(([ward, w]) => [ward, { ...w, putOff: true }]));
+  return days;
 }

@@ -64,11 +64,20 @@ export async function readElections(date: string): Promise<{ ok: true; data: Map
   return { ok: true, data: parseElections(all, date) };
 }
 
-/** The by-election ballots in one page of the list, by polling day. Cancelled and deleted ones are left out. */
-export function byElectionDays(results: Pick<RawElection, "election_id" | "poll_open_date" | "cancelled" | "deleted">[]): Map<string, string[]> {
+/**
+ * A council by-election; or an ordinary ballot from 20 May to the end of July, which is a vote put off from the election
+ * day at the start of May, as when a candidate dies.
+ */
+const laterBallotIn = (year: string) => `^local\\.[^.]+\\.[^.]+\\.(by\\.${year}-|${year}-(05-[23]|0[67]))`;
+const LATER_BALLOT = new RegExp(laterBallotIn("[0-9]{4}"));
+/** The City of London's wards hold their ordinary elections on days of their own, so nothing there was put off. */
+const ofTheCity = (ballot: string) => ballot.startsWith("local.city-of-london") && !ballot.includes(".by.");
+
+/** The by-elections and votes put off in one page of the list, by polling day. Cancelled and deleted ballots are left out. */
+export function laterBallots(results: Pick<RawElection, "election_id" | "poll_open_date" | "cancelled" | "deleted">[]): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const r of results) {
-    if (r.cancelled || r.deleted || !/^local\.[^.]+\.[^.]+\.by\.\d{4}-\d{2}-\d{2}$/.test(r.election_id)) continue;
+    if (r.cancelled || r.deleted || !LATER_BALLOT.test(r.election_id) || ofTheCity(r.election_id)) continue;
     out.set(r.poll_open_date, [...(out.get(r.poll_open_date) ?? []), r.election_id]);
   }
   return out;
@@ -77,10 +86,10 @@ export function byElectionDays(results: Pick<RawElection, "election_id" | "poll_
 /** The wait between pages: the site is run by Democracy Club, whose firewall stopped a fast read on 23 December 2026. */
 const PAGE_WAIT_MS = 3_000;
 
-/** Every council by-election listed for a year, by polling day. Each page is asked for once. */
-export async function readByElectionDays(year: number): Promise<{ ok: true; data: Map<string, string[]> } | NotRead> {
+/** Every council by-election and vote put off listed for a year, by polling day. Each page is asked for once. */
+export async function readLaterBallots(year: number): Promise<{ ok: true; data: Map<string, string[]> } | NotRead> {
   const all: RawElection[] = [];
-  let url: string | null = `${EVERY_ELECTION}/api/elections/?election_id_regex=${encodeURIComponent(`^local\\..*\\.by\\.${year}-`)}&limit=100`;
+  let url: string | null = `${EVERY_ELECTION}/api/elections/?election_id_regex=${encodeURIComponent(laterBallotIn(String(year)))}&limit=100`;
   for (let page = 0; url; page += 1) {
     if (page >= 20) return { ok: false, error: `more than ${page} pages of by-elections for ${year}`, refused: false };
     if (page) await new Promise((done) => setTimeout(done, PAGE_WAIT_MS));
@@ -97,7 +106,7 @@ export async function readByElectionDays(year: number): Promise<{ ok: true; data
     all.push(...data.results);
     url = data.next ? data.next.replace(/^http:/, "https:") : null;
   }
-  return { ok: true, data: byElectionDays(all) };
+  return { ok: true, data: laterBallots(all) };
 }
 
 /** A set of ward boundaries: the order that made them and its wards. */
@@ -125,6 +134,9 @@ interface RawDivisionSet {
  * Some maps are dated from when their data was published, a few weeks or months after the election they were first used
  * at. These are the councils where that is so. In each, every ward that voted on the earlier day is on the map by name
  * (checked on 24 December 2026). Check a council the same way before adding it.
+ *
+ * Ashfield's is dated from the first election after it renamed four of its wards. Their boundaries are those of 2015, and
+ * results-archive.ts has the names they had before.
  */
 const FIRST_USED: { dated: string; voted: string; councils: string[] }[] = [
   { dated: "2007-07-17", voted: "2007-05-03", councils: ["dacorum", "south-holland"] },
@@ -136,6 +148,7 @@ const FIRST_USED: { dated: string; voted: string; councils: string[] }[] = [
     voted: "2015-05-07",
     councils: ["arun", "boston", "breckland", "bromsgrove", "east-lindsey", "erewash", "gedling", "high-peak", "leicester", "lichfield", "north-west-leicestershire", "rugby", "south-hams", "south-kesteven", "south-ribble", "stafford", "swale", "west-devon", "west-lindsey", "wyre", "wyre-forest"],
   },
+  { dated: "2023-05-04", voted: "2015-05-07", councils: ["ashfield"] },
 ];
 
 /** The day a council's ward map was first used at: the day it is dated from, unless that is known to be late. */

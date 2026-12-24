@@ -10,12 +10,15 @@
  * A past day's results are read once. Days in the last RECENT_DAYS are read again each time, because results are typed in
  * over the following weeks. A day that can't be read keeps what is held and is tried again next time.
  *
+ * When a candidate dies, the ward's vote is put off and held some weeks after the rest of the council's. Those votes are
+ * read here too, before anything else, and `ward-results` puts each with the election day it was put off from.
+ *
  *   pnpm pipeline ward-by-elections [--force] [--all] [--dry]   (--all reads every day again; --dry stores nothing)
  */
 import { REGISTER } from "../../data/curated/councils";
 import { PartialFailure, type Job } from "../lib/job";
-import { parseByElectionsCsv, readExport, withRefusal, type WardByElectionsState } from "../sources/dc-results";
-import { readByElectionDays } from "../sources/every-election";
+import { ballotParts, parseByElectionsCsv, parsePutOffCsv, readExport, withRefusal, type WardByElectionsState } from "../sources/dc-results";
+import { readLaterBallots } from "../sources/every-election";
 import { slugOf } from "./ward-results";
 import type { ElectionDayState } from "./election-day";
 
@@ -28,10 +31,28 @@ const WAIT_MS = 15_000;
 /** How often the job looks again once every past day is held. Until then it reads some each night. */
 const READ_EVERY_DAYS = 7;
 
-/** The days to read: those not held, those recent enough to change, and with `all` every one. */
-export function daysToRead(listed: string[], held: WardByElectionsState["days"], today: string, all = false): string[] {
+type Days = WardByElectionsState["days"];
+/** By polling day, the ballots listed. */
+type Listed = Map<string, string[]>;
+
+/** The votes put off to a day: its ordinary ballots. */
+const putOffTo = (listed: Listed, day: string) => (listed.get(day) ?? []).filter(ballotParts);
+
+/** The past days not read yet, or read before their votes put off were looked for. */
+export const unread = (listed: Listed, held: Days, today: string) =>
+  [...listed.keys()].filter((d) => d >= BY_ELECTIONS_FROM && d <= today && (!held[d] || (putOffTo(listed, d).length > 0 && held[d].putOff === undefined)));
+
+/**
+ * The days to read, in the order to read them: those not read yet, starting with any that a vote was put off to; then
+ * those recent enough to have changed, or with `all` every other one. Newest first in each.
+ */
+export function daysToRead(listed: Listed, held: Days, today: string, all = false): string[] {
   const recent = new Date(Date.parse(today) - RECENT_DAYS * 86_400_000).toISOString().slice(0, 10);
-  return listed.filter((d) => d >= BY_ELECTIONS_FROM && d <= today && (all || !held[d] || d >= recent)).sort();
+  const first = new Set(unread(listed, held, today));
+  const order = (d: string) => (!first.has(d) ? 2 : putOffTo(listed, d).length ? 0 : 1);
+  return [...listed.keys()]
+    .filter((d) => first.has(d) || (d >= BY_ELECTIONS_FROM && d <= today && (all || d >= recent)))
+    .sort((a, b) => order(a) - order(b) || b.localeCompare(a));
 }
 
 /** Why tonight's run should not read, or null when it should. */
@@ -61,9 +82,9 @@ export const wardByElectionsJob: Job = {
     for (const c of REGISTER) if (!ids.has(c.id)) ids.set(c.id, c.id);
 
     const today = new Date().toISOString().slice(0, 10);
-    const listed = new Map<string, string[]>();
+    const listed: Listed = new Map();
     for (let y = Number(BY_ELECTIONS_FROM.slice(0, 4)); y <= Number(today.slice(0, 4)); y += 1) {
-      const r = await readByElectionDays(y);
+      const r = await readLaterBallots(y);
       if (!r.ok) {
         ctx.warn(`${y}: the list of by-elections could not be read (${r.error}); keeping what was held`);
         if (r.refused) {
@@ -78,10 +99,7 @@ export const wardByElectionsJob: Job = {
     const problems: string[] = [];
     let refusedAt: string | undefined;
     const unknown = new Set<string>();
-    const wanted = daysToRead([...listed.keys()], days, today, ctx.args.all === true)
-      .reverse()
-      // Days never read come before recent ones read again.
-      .sort((a, b) => Number(!!days[a]) - Number(!!days[b]));
+    const wanted = daysToRead(listed, days, today, ctx.args.all === true);
     for (const [i, d] of wanted.slice(0, DAYS_A_RUN).entries()) {
       if (i) await new Promise((done) => setTimeout(done, WAIT_MS));
       const r = await readExport(d);
@@ -94,8 +112,9 @@ export const wardByElectionsJob: Job = {
         }
         continue;
       }
-      const results: WardByElectionsState["days"][string]["results"] = [];
-      for (const [slug, wards] of parseByElectionsCsv(r.text)) {
+      const putOff = putOffTo(listed, d);
+      const results: Days[string]["results"] = [];
+      for (const [slug, wards] of [...parseByElectionsCsv(r.text), ...(putOff.length ? parsePutOffCsv(r.text) : [])]) {
         const council = ids.get(slug);
         if (!council) unknown.add(slug);
         else for (const w of wards.values()) results.push({ council, ...w });
@@ -105,17 +124,20 @@ export const wardByElectionsJob: Job = {
         problems.push(`${d}: ${results.length} results, fewer than the ${days[d].results.length} held`);
         continue;
       }
-      days[d] = { listed: listed.get(d)?.length ?? 0, results };
+      days[d] = { listed: listed.get(d)!.length - putOff.length, results, ...(putOff.length ? { putOff: putOff.length } : {}) };
+      if (putOff.length) ctx.log(`votes put off to ${d}: ${putOff.map((b) => `${b}${results.some((w) => w.ballot === b) ? "" : " (no result yet)"}`).join(", ")}`);
       ctx.count("days read");
     }
     if (wanted.length > DAYS_A_RUN) ctx.count("days left for later runs", wanted.length - DAYS_A_RUN);
     const all = Object.values(days);
-    const results = all.reduce((n, x) => n + x.results.length, 0);
+    const results = all.flatMap((x) => x.results);
+    const putOff = results.filter((w) => w.putOff);
     ctx.count("by-elections listed", all.reduce((n, x) => n + x.listed, 0));
-    ctx.count("by-elections with a result", results);
+    ctx.count("by-elections with a result", results.length - putOff.length);
+    ctx.count("votes put off, with a result", putOff.length);
     if (unknown.size) ctx.log(`councils not in our register (abolished, or under another name): ${[...unknown].sort().join(", ")}`);
-    if (!results && !refusedAt) throw new Error("no by-election results found: the source may have changed");
-    if (!dry) await ctx.setState("ward-by-elections", { readAt: new Date().toISOString(), left: [...listed.keys()].filter((d) => d >= BY_ELECTIONS_FROM && d <= today && !days[d]).length, refusedAt, days } satisfies WardByElectionsState);
+    if (!results.length && !refusedAt) throw new Error("no by-election results found: the source may have changed");
+    if (!dry) await ctx.setState("ward-by-elections", { readAt: new Date().toISOString(), left: unread(listed, days, today).length, refusedAt, days } satisfies WardByElectionsState);
     if (problems.length) throw new PartialFailure(problems.join("; "));
   },
 };

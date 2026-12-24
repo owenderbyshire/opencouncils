@@ -48,5 +48,6 @@ describe("ward boundaries", () => {
     expect(firstUsed("swale", "2015-05-22")).toBe("2015-05-07");
     expect(firstUsed("cardiff", "2015-05-22")).toBe("2015-05-22");
     expect(firstUsed("swale", "2019-05-02")).toBe("2019-05-02");
+    expect(firstUsed("ashfield", "2023-05-04")).toBe("2015-05-07");
   });
 });
