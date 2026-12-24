@@ -1,0 +1,7 @@
+https://www.opencouncils.com/robots.txt
+
+User-Agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://opencouncils.com/sitemap.xml

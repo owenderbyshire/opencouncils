@@ -1,0 +1,8 @@
+https://planning.edau.uk/robots.txt
+
+User-agent: *
+Allow: /
+Allow: /planning-guide/*.
+Disallow: /planning-guide/
+
+Sitemap: https://planning.edau.uk/sitemap.xml
