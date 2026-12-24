@@ -15,7 +15,7 @@ const en = {
     figures: {
       councils: "councils with records",
       meetings: "meetings",
-      /** Word for word from the minutes. Only some have been explained. */
+      /** Word for word, from the minutes or as the council published them before its minutes. Only some have been explained. */
       decisions: "decisions recorded",
       councillors: "councillors",
     },

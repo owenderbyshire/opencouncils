@@ -30,7 +30,7 @@ export const dataMessages = defineMessages({
     endpoints: [
       ["/api/v1/councils", "The councils we read"],
       ["/api/v1/councils/cardiff/meetings?from=2026-01-01", "A council's meetings, newest first"],
-      ["/api/v1/councils/cardiff/meetings/{id}", "One meeting: agenda, minutes, recorded decisions, papers, attendance and summary"],
+      ["/api/v1/councils/cardiff/meetings/{id}", "One meeting: agenda, minutes, papers, attendance, summary and the decisions recorded, some of them published before the minutes"],
       ["/api/v1/councils/cardiff/councillors", "A council's councillors, current and former"],
       ["/api/v1/councils/cardiff/committees", "A council's committees"],
       ["/api/v1/meetings?council=cardiff", "Every meeting in full, a page at a time, for copying the whole record. Each page gives the address of the next"],

@@ -20,6 +20,7 @@ import { absUrl, type Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
 import { forwardPlanMessages } from "@/i18n/messages/forward-plans";
 import { pickText } from "@/i18n/pick";
+import { opening, tidyMinute } from "@/lib/agenda";
 import { committeeName } from "@/lib/committees";
 import { councilConfig, councilName, councilShort, liveCouncil } from "@/lib/councils";
 import { meetingUrl } from "@/lib/official-urls";
@@ -36,7 +37,7 @@ function rss(locale: Locale, title: string, link: string, items: ItemRow[]): Res
       const c = councilConfig(r.councilId);
       const committee = committeeName(locale, r.committeeEn, r.committeeCy).text;
       const headline = pickText(locale, r.headlineEn, r.headlineCy).text || r.title;
-      const decided = pickText(locale, r.decidedEn, r.decidedCy).text || r.decision || "";
+      const decided = pickText(locale, r.decidedEn, r.decidedCy).text || opening(tidyMinute(r.decision ?? ""), 1000);
       const url = `${absUrl(locale, `/${r.councilId}/meetings/${r.meetingId}`)}#item-${r.agendaItemId}`;
       const where = [c ? councilName(locale, c) : r.councilId, committee].join(", ");
       return `<item>

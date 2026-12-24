@@ -17,6 +17,7 @@ export const aboutMessages = defineMessages({
         title: "How the summaries are written",
         body: [
           "Councils don't publish a word-for-word record of what is said in meetings. Instead they publish minutes: a short official record of what each meeting decided. Once the minutes are out, we use AI to explain each decision and the reasons given for it in plain English. Before then, for the main meetings, the summary explains what the reports on the agenda propose, and says plainly that nothing has been decided yet.",
+          "Many councils publish the decisions on their own first, a few days after a meeting. Where they do, the meeting's page gives them word for word until the minutes come.",
           "The AI is given only that meeting's minutes and reports. It is told to state a decision only when the minutes record one, and every item links to the documents it was written from. Any sentence with a number or a name that can't be found in those papers is removed automatically. Summaries can still contain mistakes, so the official papers are always one click away.",
           "Summaries cover the main meetings, such as the full Council, the Cabinet or main decision-making committees, scrutiny and planning, and other committees' meetings from the last year. There is a monthly spending limit, so some meetings wait for a summary.",
         ],
@@ -67,6 +68,7 @@ export const aboutMessages = defineMessages({
         title: "Sut mae'r crynodebau'n cael eu hysgrifennu",
         body: [
           "Dyw cynghorau ddim yn cyhoeddi cofnod gair am air o'r hyn sy'n cael ei ddweud mewn cyfarfodydd. Yn hytrach, maen nhw'n cyhoeddi cofnodion: cofnod swyddogol byr o'r hyn a benderfynodd pob cyfarfod. Unwaith y bydd y cofnodion wedi'u cyhoeddi, mae OpenCouncils yn defnyddio AI i esbonio pob penderfyniad a'r rhesymau a roddwyd drosto mewn Cymraeg a Saesneg clir. Cyn hynny, ar gyfer y prif gyfarfodydd, mae'n esbonio beth mae'r adroddiadau ar yr agenda yn ei gynnig, ac yn dweud yn glir nad oes dim wedi'i benderfynu eto.",
+          "Mae llawer o gynghorau'n cyhoeddi'r penderfyniadau ar eu pen eu hunain yn gyntaf, ychydig ddyddiau ar ôl cyfarfod. Lle maen nhw'n gwneud hynny, mae tudalen y cyfarfod yn eu rhoi air am air nes daw'r cofnodion.",
           "Dim ond cofnodion ac adroddiadau'r cyfarfod hwnnw y mae'r AI yn eu cael. Mae'n cael ei gyfarwyddo i nodi penderfyniad dim ond pan fydd y cofnodion yn ei gofnodi, ac mae pob eitem yn cysylltu â'r dogfennau y cafodd ei hysgrifennu ohonyn nhw. Mae unrhyw frawddeg â rhif neu enw na ellir dod o hyd iddo yn y papurau hynny'n cael ei thynnu'n awtomatig. Gall crynodebau gynnwys camgymeriadau o hyd, felly mae'r papurau swyddogol bob amser un clic i ffwrdd.",
           "Mae crynodebau'n ymdrin â chyfarfodydd y Cyngor llawn, y Cabinet, pwyllgorau craffu a phwyllgorau cynllunio yn ôl i fis Mai 2022, lle mae gan OpenCouncils nhw, a chyfarfodydd pwyllgorau eraill o'r flwyddyn ddiwethaf. Mae terfyn gwario misol, felly gall ambell gyfarfod aros am grynodeb.",
         ],

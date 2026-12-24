@@ -75,6 +75,7 @@ export const councilMessages = defineMessages({
       summarised: "Summary",
       awaitingSummary: "Summary when the minutes are published, usually a few weeks after the meeting.",
       minutedNoSummary: "The minutes are published. We have no summary of this meeting.",
+      decidedNoSummary: "Its decisions are published, in the council's own words.",
       filterCancelled: "Cancelled meetings",
       showCancelled: "Show",
       hideCancelled: "Hide",
@@ -88,8 +89,16 @@ export const councilMessages = defineMessages({
       previewNote:
         "Written by AI from the reports on the agenda, before the minutes are published. Reports say what council officers recommend; the meeting can decide differently.",
       previewNext: "Once the minutes are out, this becomes a summary of what was decided.",
+      /** Above the same, where the page has just given the decisions: the AI hasn't read them. */
+      previewBeside:
+        "Written by AI from the reports on the agenda, without the decisions above. Reports say what council officers recommend; the meeting can decide differently.",
       proposed: "Proposed",
-      recordedNote: "The decisions as the council's minutes record them, word for word. We have no plain-language summary of this meeting.",
+      recordedNote: "The decisions as the council recorded them, word for word. We have no plain-language summary of this meeting.",
+      publishedNote: "The decisions as the council published them, word for word.",
+      restOfDecision: "Read the rest of this decision",
+      decisionAbove: "Read the whole decision above",
+      /** The titles of what was decided on, for search engines and shared links. */
+      decidedOn: "Decisions on: {items}",
       summaryNote:
         "Written by AI from the council's minutes and reports. Sentences with a number or name that can't be found in those papers are removed automatically, but mistakes are still possible. Councils publish no word-for-word record of meetings, so this says what was decided and why. Read the official papers to be sure.",
       partLost: "Some sentences of this summary are missing in English, because an older automatic check removed them from the English only. The [Welsh version](other) has them.",
@@ -107,6 +116,13 @@ export const councilMessages = defineMessages({
         awaited:
           "We don't have the minutes of this meeting yet. They are the council's official record of what was decided. Once it publishes them, usually a few weeks after the meeting, a plain-language summary appears here.",
         none: "We hold no minutes for this meeting, so this page can't say what was decided. [The council's own page for it](official) has what the council has published.",
+      },
+      /** The same, after the decisions the council published on their own. */
+      afterDecisions: {
+        unread: "We can't read this council's minutes yet. [Its own page for this meeting](official) has any it has published.",
+        asDocument: "It has published the minutes too, but not in a form we can read. [Its own page for this meeting](official) has them.",
+        awaited: "The minutes, the official record of the meeting, usually follow within a few weeks. A plain-language summary appears here once they're out.",
+        none: "We hold no minutes for this meeting. [The council's own page for it](official) has what the council has published.",
       },
       summaryAhead: "A plain-language summary of what was decided appears here once the council publishes the minutes, usually a few weeks after the meeting.",
       unreadTitle: "Agenda and minutes",
@@ -306,6 +322,7 @@ export const councilMessages = defineMessages({
       summarised: "Crynodeb",
       awaitingSummary: "Crynodeb pan fydd y cofnodion wedi'u cyhoeddi, fel arfer ychydig wythnosau ar ôl y cyfarfod.",
       minutedNoSummary: "Mae'r cofnodion wedi'u cyhoeddi. Does gennym ni ddim crynodeb o'r cyfarfod hwn.",
+      decidedNoSummary: "Mae ei benderfyniadau wedi'u cyhoeddi, yng ngeiriau'r cyngor ei hun.",
       filterCancelled: "Cyfarfodydd wedi'u canslo",
       showCancelled: "Dangos",
       hideCancelled: "Cuddio",
@@ -319,8 +336,14 @@ export const councilMessages = defineMessages({
       previewNote:
         "Wedi'i ysgrifennu gan AI o'r adroddiadau ar yr agenda, cyn i'r cofnodion gael eu cyhoeddi. Mae adroddiadau'n dweud beth mae swyddogion y cyngor yn ei argymell; gall y cyfarfod benderfynu'n wahanol.",
       previewNext: "Pan fydd y cofnodion allan, bydd hwn yn troi'n grynodeb o'r hyn a benderfynwyd.",
+      previewBeside:
+        "Wedi'i ysgrifennu gan AI o'r adroddiadau ar yr agenda, heb y penderfyniadau uchod. Mae adroddiadau'n dweud beth mae swyddogion y cyngor yn ei argymell; gall y cyfarfod benderfynu'n wahanol.",
       proposed: "Cynnig",
-      recordedNote: "Y penderfyniadau fel y mae cofnodion y cyngor yn eu cofnodi, air am air. Does gennym ni ddim crynodeb mewn iaith glir o'r cyfarfod hwn.",
+      recordedNote: "Y penderfyniadau fel y cofnododd y cyngor nhw, air am air. Does gennym ni ddim crynodeb mewn iaith glir o'r cyfarfod hwn.",
+      publishedNote: "Y penderfyniadau fel y cyhoeddodd y cyngor nhw, air am air.",
+      restOfDecision: "Darllen gweddill y penderfyniad hwn",
+      decisionAbove: "Darllen y penderfyniad cyfan uchod",
+      decidedOn: "Penderfyniadau ar: {items}",
       summaryNote:
         "Wedi'i ysgrifennu gan AI o gofnodion ac adroddiadau'r cyngor. Mae brawddegau â rhif neu enw na ellir dod o hyd iddo yn y papurau hynny'n cael eu tynnu'n awtomatig, ond mae camgymeriadau'n dal yn bosibl. Dyw cynghorau ddim yn cyhoeddi cofnod gair am air o gyfarfodydd, felly mae hwn yn dweud beth gafodd ei benderfynu a pham. Darllenwch y papurau swyddogol i fod yn siŵr.",
       partLost: "Mae rhai brawddegau o'r crynodeb hwn ar goll yn Gymraeg, oherwydd bod hen wiriad awtomatig wedi'u tynnu o'r Gymraeg yn unig. Mae'r [fersiwn Saesneg](other) yn eu cynnwys.",
@@ -337,6 +360,12 @@ export const councilMessages = defineMessages({
         awaited:
           "Dyw cofnodion y cyfarfod hwn ddim gennym ni eto. Nhw yw cofnod swyddogol y cyngor o'r hyn a benderfynwyd. Pan fydd yn eu cyhoeddi, ychydig wythnosau ar ôl y cyfarfod fel arfer, bydd crynodeb mewn iaith glir yn ymddangos yma.",
         none: "Does gennym ni ddim cofnodion ar gyfer y cyfarfod hwn, felly all y dudalen hon ddim dweud beth gafodd ei benderfynu. Mae'r hyn y mae'r cyngor wedi'i gyhoeddi ar [ei dudalen ei hun ar ei gyfer](official).",
+      },
+      afterDecisions: {
+        unread: "Allwn ni ddim darllen cofnodion y cyngor hwn eto. Mae unrhyw rai y mae wedi'u cyhoeddi ar [ei dudalen ei hun ar gyfer y cyfarfod](official).",
+        asDocument: "Mae wedi cyhoeddi'r cofnodion hefyd, ond nid mewn ffurf y gallwn ni ei darllen. Maen nhw ar [ei dudalen ei hun ar gyfer y cyfarfod](official).",
+        awaited: "Mae'r cofnodion, sef cofnod swyddogol y cyfarfod, fel arfer yn dilyn o fewn ychydig wythnosau. Bydd crynodeb mewn iaith glir yn ymddangos yma pan fyddan nhw allan.",
+        none: "Does gennym ni ddim cofnodion ar gyfer y cyfarfod hwn. Mae'r hyn y mae'r cyngor wedi'i gyhoeddi ar [ei dudalen ei hun ar ei gyfer](official).",
       },
       summaryAhead: "Bydd crynodeb mewn iaith glir o'r hyn a benderfynwyd yn ymddangos yma pan fydd y cyngor yn cyhoeddi'r cofnodion, ychydig wythnosau ar ôl y cyfarfod fel arfer.",
       unreadTitle: "Agenda a chofnodion",

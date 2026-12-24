@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNotAMeeting, isRoutineItem, opening, tidyMinute, tidyTitle } from "./agenda";
+import { agreesMinutes, inTwo, isNotAMeeting, isRoutineItem, opening, tidyMinute, tidyTitle } from "./agenda";
 
 describe("agenda items", () => {
   it("leaves out routine items", () => {
@@ -49,6 +49,22 @@ describe("agenda items", () => {
       "Renewal of a Sexual Entertainment Venue Licence - Playhouse Gentlemen's Club, 32 St Mary Street",
     ])
       expect(isRoutineItem(t), t).toBe(false);
+  });
+
+  it("tells a meeting agreeing the last minutes from other business", () => {
+    for (const t of [
+      "Minutes",
+      "3. MINUTES",
+      "Minutes of the meeting held on Thursday 24 September 2026",
+      "Unrestricted Minutes",
+      "To approve and sign as a correct record the minutes of the Council meeting held on 11 November 2026",
+      "Confirmation of the Minutes of the Previous Meeting",
+      "Minute of Meeting of 3 November 2026",
+      "Cofnodion y cyfarfod blaenorol",
+    ])
+      expect(agreesMinutes(t), t).toBe(true);
+    for (const t of ["20 Minute Neighbourhoods", "Minute's Silence", "Public Question Time (15 minutes)", "New School (Minute for Confirmation)", "Budget 2027/28"])
+      expect(agreesMinutes(t), t).toBe(false);
   });
 
   it("turns shouted titles into sentences", () => {
@@ -111,5 +127,35 @@ describe("the opening of a long text", () => {
   it("never gives more than was asked for, and one mark", () => {
     const long = "word ".repeat(10_000);
     expect(opening(long).length).toBeLessThanOrEqual(401);
+  });
+});
+
+describe("a long text in two parts", () => {
+  const line = "The Cabinet agreed the report. ";
+  it("leaves a text alone that would hardly gain", () => {
+    expect(inTwo("That the budget be approved.")).toEqual(["That the budget be approved.", null]);
+    expect(inTwo("x".repeat(1800))).toEqual(["x".repeat(1800), null]);
+  });
+  it("parts it where a line ends", () => {
+    const [start, rest] = inTwo(`${"1. That the budget be approved.\n".repeat(90)}End`);
+    expect(start.length).toBeLessThanOrEqual(1200);
+    expect(start.endsWith("approved.")).toBe(true);
+    expect(rest!.startsWith("1. That")).toBe(true);
+    expect(rest!.endsWith("End")).toBe(true);
+  });
+  it("parts it where a sentence ends when there are no lines, or none near", () => {
+    expect(inTwo(line.repeat(100))[0].endsWith("report.")).toBe(true);
+    expect(inTwo(`Agreed\n${line.repeat(100)}`)[0].endsWith("report.")).toBe(true);
+  });
+  it("keeps a line that introduces the next one with it", () => {
+    const [start, rest] = inTwo(`${line.repeat(30)}\n\nThe reasons are:\n\n${line.repeat(60)}`);
+    expect(start.endsWith("report.")).toBe(true);
+    expect(rest!.startsWith("The reasons are:")).toBe(true);
+  });
+  it("loses nothing, whatever the text", () => {
+    for (const text of [line.repeat(100), "x".repeat(5000), `${"word ".repeat(100)}\n\n${"word ".repeat(900)}`, `${"The reasons are:\n".repeat(200)}`]) {
+      const [start, rest] = inTwo(text);
+      expect(`${start}${rest}`.replace(/\s/g, "")).toBe(text.replace(/\s/g, ""));
+    }
   });
 });

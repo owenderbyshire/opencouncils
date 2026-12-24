@@ -7,6 +7,7 @@ import { isNotAMeeting } from "@/lib/agenda";
 import { officeHolderName } from "@/lib/cabinet";
 import { addDays } from "@/lib/forward-plan";
 import { leadMeeting, mainMeeting, policyCommittee, shownKind, shownKinds, type ShownKind } from "@/lib/main-committees";
+import { AWAITED_DAYS } from "@/lib/meeting-record";
 import { REMOVED_STATUS } from "@/lib/meeting-status";
 import { HOLDS_SEAT, IS_ELECTED_MAYOR } from "@/lib/seats-query";
 import { isWard } from "@/lib/whole-area";
@@ -50,23 +51,22 @@ export interface MeetingRow {
   /**
    * Where a meeting without a summary stands: "upcoming"; "awaiting" (held in
    * the last four months, minutes not out: a summary follows when they are);
-   * "minuted" (minutes out, no summary); "none" (held longer ago than that,
-   * and we hold no minutes, so none is promised).
+   * "decided" (minutes not out, and we hold the decisions the council has
+   * published on their own); "minuted" (minutes out, no summary); "none" (held
+   * longer ago than that, and we hold no minutes, so none is promised).
    */
-  status: "upcoming" | "awaiting" | "minuted" | "none";
+  status: "upcoming" | "awaiting" | "decided" | "minuted" | "none";
 }
 
 /** The meetings most readers follow: full Council, Cabinet, scrutiny and planning. Licensing panels and the like come after them. */
 const MAIN = mainMeeting(sql`c`);
 
-/** Minutes usually come one to six weeks after a meeting. Past four months, a page no longer says they are on their way. */
-const AWAITED_DAYS = 120;
-
 /** Columns for a meeting row; `today` is the UK date, for whether a meeting has happened. */
 const meetingColumns = (today: string) => sql`
   ${MEETING_COLUMNS},
   case when m.date >= ${today}::date then 'upcoming'
-    when m.minutes_published or m.decisions_published then 'minuted'
+    when m.minutes_published then 'minuted'
+    when exists (select 1 from decisions d where d.council_id = m.council_id and d.meeting_id = m.id) then 'decided'
     when m.date > ${today}::date - ${AWAITED_DAYS}::int then 'awaiting'
     else 'none' end as status
 `;
@@ -190,7 +190,7 @@ export async function listMeetings(
 export interface PapersHeld {
   /** We hold agenda items from this council. */
   agendas: boolean;
-  /** We hold the words of its minutes, which decisions and summaries come from. */
+  /** We hold the words of its minutes, which summaries and most decisions come from. */
   minutes: boolean;
 }
 

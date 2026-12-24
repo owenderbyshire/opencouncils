@@ -18,7 +18,7 @@ const en = {
   meetingVoteAbstained: "{for} for, {against} against, {abstained} abstained",
   meetingAiLabel: "AI summary of the council's minutes",
   meetingSourceAi: "Source: the council's minutes. Summary written by AI from them; read the minutes to be sure.",
-  meetingSourceMinutes: "Source: the council's minutes, in its own words",
+  meetingSourceRecorded: "Source: the council's own record of its decisions",
   meetingCta: "See what was decided",
   meetingPicture: "A picture of what was decided to share",
   meetingPictureAlt: "{committee}, {council}, {date}: what was decided.",

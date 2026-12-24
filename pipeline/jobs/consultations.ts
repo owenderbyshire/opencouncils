@@ -93,7 +93,7 @@ async function government(ctx: JobContext): Promise<void> {
       opens: page.opens ?? item.published,
       closes: page.closes,
       open: true,
-      topics: topicsFor(title, page.summary, item.area),
+      topics: topicsFor(title, [item.area, page.summary].filter(Boolean).join(". ")),
       fetchedAt: new Date(),
     };
     await ctx.db.insert(consultations).values(row).onConflictDoUpdate({ target: consultations.url, set: row });

@@ -42,8 +42,8 @@ function Line({ n, line, size, vote, detail }: { n: number; line: MeetingLine; s
 
 /**
  * A meeting's share picture: what it decided, as the checked AI summary's
- * headlines (labelled AI on the picture) or, with no summary, the titles of
- * the items the minutes record a decision on. Null when there is nothing
+ * headlines (labelled AI on the picture) or, with no summary of it, the titles
+ * of the items the council recorded a decision on. Null when there is nothing
  * decided to show.
  */
 export async function meetingPicture(locale: Locale, councilId: string, id: number, format: "portrait" | "landscape") {
@@ -57,7 +57,7 @@ export async function meetingPicture(locale: Locale, councilId: string, id: numb
   const committee = committeeName(locale, m.committeeEn, m.committeeCy);
   const kicker = t.meetingKicker.replace("{council}", councilName(locale, c)).replace("{date}", formatDate(locale, m.date));
   const title = t.meetingTitle.replace("{committee}", committee.text);
-  const source = pick.from === "summary" ? t.meetingSourceAi : t.meetingSourceMinutes;
+  const source = pick.from === "summary" ? t.meetingSourceAi : t.meetingSourceRecorded;
   const label = pick.from === "summary" ? t.meetingAiLabel : null;
   const address = absUrl(locale, `/${c.id}/meetings/${m.id}`).replace(/^https?:\/\//, "");
   const headers = { "Cache-Control": "public, max-age=3600, s-maxage=86400" };

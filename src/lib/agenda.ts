@@ -25,6 +25,12 @@ export function isRoutineItem(title: string): boolean {
   return !t || ROUTINE.test(t) || ROUTINE_ANYWHERE.test(t);
 }
 
+const LAST_MINUTES =
+  /^(?:(?:exempt|restricted|unrestricted|confidential|open|closed|draft|public|private|non-exempt|the)[\s/&-]*)*(?:minutes\b|minute(?: of\b|\.?$)|cofnodion\b)|\b(?:take|receive|consider|agree|sign|approve|confirm|note)\b[^.]{0,30}\bthe (?:\w+ ){0,2}minutes\b|\b(?:confirmation|approval|consideration) of (?:\w+ ){0,3}minutes?\b/i;
+
+/** A meeting agreeing the minutes of the one before it: "Minutes", "To approve the minutes of 3 June", Scotland's "Minute of meeting". */
+export const agreesMinutes = (title: string): boolean => LAST_MINUTES.test(stripNumber(title));
+
 const SMALL = new Set("a an and as at by for from in into of on or the to with via under over per vs".split(" "));
 
 /**
@@ -91,6 +97,22 @@ export function opening(text: string, letters = 400): string {
   const cut = text.slice(0, letters + 1);
   const end = cut.search(/\s\S*$/);
   return `${(end > 0 ? cut.slice(0, end) : cut.slice(0, letters)).trimEnd()}…`;
+}
+
+/**
+ * A long text in two parts, for a page that shows the first and keeps the second for a reader who asks. Nothing is left
+ * out, and the first part ends where a line does, or else a sentence.
+ */
+export function inTwo(text: string, letters = 1200): [string, string | null] {
+  if (text.length <= letters * 1.5) return [text, null];
+  const start = text.slice(0, letters);
+  const line = start.lastIndexOf("\n");
+  const sentence = start.lastIndexOf(". ") + 1;
+  let at = line > letters / 3 ? line : sentence > 0 ? sentence : letters;
+  // A line that introduces the next one goes with it: "The reasons are:".
+  const intro = text.slice(0, at).search(/\n[^\n]+:\s*$/);
+  if (intro > letters / 3) at = intro;
+  return [text.slice(0, at).trimEnd(), text.slice(at).trimStart()];
 }
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ForthcomingDecision } from "../sources/moderngov-pages";
-import { plannedNow } from "./forward-plans";
+import { plannedNow, topicsOfPlan } from "./forward-plans";
 
 const matter = (issueId: number, when: Partial<Pick<ForthcomingDecision, "due" | "notBefore" | "notAfter">> = {}): ForthcomingDecision => ({
   issueId,
@@ -44,5 +44,18 @@ describe("what a council plans now", () => {
   it("keeps everything on the council's usual list, whatever its date, and counts a matter on both once", () => {
     const usual = [matter(1, due("2026-12-01")), matter(2), matter(3, due("2027-01-05"))];
     expect(ids(plannedNow(usual, [matter(3, due("2027-01-05")), matter(4, due("2027-03-01"))], now))).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe("the topics of a planned decision", () => {
+  const purpose = `To consider the replacement of the boilers at three sheltered housing schemes. ${"The background is set out below. ".repeat(10)}The money comes from the capital programme, and works would close a car park.`;
+
+  it("come from its title", () => {
+    expect(topicsOfPlan("Library Strategy 2027 to 2032", purpose)).toEqual(["leisure-culture"]);
+  });
+
+  it("come from the opening of the description where the title names none", () => {
+    expect(topicsOfPlan("Award of contract KD1234", purpose)).toEqual(["housing"]);
+    expect(topicsOfPlan("Award of contract KD1234", null)).toEqual([]);
   });
 });

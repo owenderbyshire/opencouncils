@@ -1,4 +1,5 @@
 import type { MeetingDetail, PapersHeld } from "@/data/council";
+import { agreesMinutes } from "@/lib/agenda";
 
 /*
  * What a meeting's page shows where part of its record is missing.
@@ -8,15 +9,27 @@ import type { MeetingDetail, PapersHeld } from "@/data/council";
  * published them: Birmingham's pages did, for papers that are on its own website.
  */
 
+/** Minutes usually come one to six weeks after a meeting. Past four months, a page no longer says they are on their way. */
+export const AWAITED_DAYS = 120;
+
 /** Minutes held word for word, under the items of the agenda. */
-const minutesHeld = (m: Pick<MeetingDetail, "items">) => m.items.some((i) => i.minutes);
+export const minutesHeld = (m: Pick<MeetingDetail, "items">) => m.items.some((i) => i.minutes);
+
+/**
+ * An item with its decision held word for word: from the minutes, or as the council published it before its minutes.
+ * Agreeing the last meeting's minutes is one too, but not one to list as what was decided. It stays under the agenda.
+ */
+export const decidedOn = (i: Pick<MeetingDetail["items"][number], "title" | "decision">): boolean => Boolean(i.decision) && !agreesMinutes(i.title);
 
 /** We hold none of the council's papers, and nothing for this meeting: one sentence stands for its agenda and its minutes. */
 export function papersUnread(m: Pick<MeetingDetail, "items" | "summary">, held: PapersHeld): boolean {
   return !held.agendas && !m.items.length && !m.summary;
 }
 
-/** Why a meeting has no summary of what was decided: the key of a sentence in the council messages (meeting.gaps). */
+/**
+ * Why a meeting has no summary of what was decided: the key of a sentence in the council messages, in meeting.gaps, or
+ * in meeting.afterDecisions where the page has given the decisions the council published on their own.
+ */
 export type DecidedGap = "unsummarised" | "unread" | "asDocument" | "awaited" | "none";
 
 /**
@@ -26,11 +39,11 @@ export type DecidedGap = "unsummarised" | "unread" | "asDocument" | "awaited" | 
  * - "awaited": the meeting is still to come, or was held lately enough for the minutes to be on their way.
  * - "none": it was held longer ago than that.
  */
-export function decidedGap(m: Pick<MeetingDetail, "items" | "status">, held: PapersHeld): DecidedGap {
+export function decidedGap(m: Pick<MeetingDetail, "items" | "status" | "daysAgo">, held: PapersHeld): DecidedGap {
   if (minutesHeld(m)) return "unsummarised";
   if (!held.minutes) return "unread";
   if (m.status === "minuted") return "asDocument";
-  return m.status === "none" ? "none" : "awaited";
+  return m.daysAgo >= AWAITED_DAYS ? "none" : "awaited";
 }
 
 /** What to say about declarations of interest, or null to leave the part out: it says nothing without the minutes. */

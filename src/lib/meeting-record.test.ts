@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { councilMessages } from "@/i18n/messages/council";
 import { engageMessages } from "@/i18n/messages/engage";
-import { adviceAfter, adviceBefore, decidedGap, declarationsPart, papersUnread } from "./meeting-record";
+import { adviceAfter, adviceBefore, AWAITED_DAYS, decidedGap, decidedOn, declarationsPart, papersUnread } from "./meeting-record";
 
 // The messages modules import defineMessages from src/i18n/server, which reads the root route parameter.
 vi.mock("next/root-params", () => ({ lang: async () => "en" }));
@@ -22,23 +22,36 @@ describe("a meeting we hold no papers for", () => {
   });
 });
 
+describe("what was decided", () => {
+  it("lists the items with a decision, and not the one that agrees the last minutes", () => {
+    const items = [
+      { title: "Minutes", decision: "RESOLVED that the minutes be approved." },
+      { title: "Budget 2027/28", decision: "RESOLVED that the budget be approved." },
+      { title: "Sample Road", decision: null },
+    ];
+    expect(items.filter(decidedOn).map((i) => i.title)).toEqual(["Budget 2027/28"]);
+  });
+});
+
 describe("why a meeting has no summary", () => {
   it("says so when we hold the minutes and none was written", () => {
-    expect(decidedGap({ items: [item(), item("The report was noted.")], status: "minuted" }, READS)).toBe("unsummarised");
+    expect(decidedGap({ items: [item(), item("The report was noted.")], status: "minuted", daysAgo: 30 }, READS)).toBe("unsummarised");
   });
   it("says that we can't read a council's minutes, not that they are on their way", () => {
-    for (const status of ["awaiting", "minuted", "none", "upcoming"] as const) {
-      expect(decidedGap({ items: [item()], status }, NO_MINUTES)).toBe("unread");
-      expect(decidedGap({ items: [], status }, NOTHING)).toBe("unread");
+    for (const status of ["awaiting", "minuted", "decided", "none", "upcoming"] as const) {
+      expect(decidedGap({ items: [item()], status, daysAgo: 30 }, NO_MINUTES)).toBe("unread");
+      expect(decidedGap({ items: [], status, daysAgo: 30 }, NOTHING)).toBe("unread");
     }
   });
   it("tells minutes published as a document from minutes still to come", () => {
-    expect(decidedGap({ items: [item()], status: "minuted" }, READS)).toBe("asDocument");
-    expect(decidedGap({ items: [item()], status: "awaiting" }, READS)).toBe("awaited");
-    expect(decidedGap({ items: [item()], status: "upcoming" }, READS)).toBe("awaited");
+    expect(decidedGap({ items: [item()], status: "minuted", daysAgo: 30 }, READS)).toBe("asDocument");
+    expect(decidedGap({ items: [item()], status: "awaiting", daysAgo: 30 }, READS)).toBe("awaited");
+    expect(decidedGap({ items: [item()], status: "decided", daysAgo: 5 }, READS)).toBe("awaited");
+    expect(decidedGap({ items: [item()], status: "upcoming", daysAgo: -3 }, READS)).toBe("awaited");
   });
-  it("promises nothing for a meeting held long ago", () => {
-    expect(decidedGap({ items: [item()], status: "none" }, READS)).toBe("none");
+  it("promises nothing for a meeting held long ago, its decisions published or not", () => {
+    expect(decidedGap({ items: [item()], status: "none", daysAgo: AWAITED_DAYS }, READS)).toBe("none");
+    expect(decidedGap({ items: [item()], status: "decided", daysAgo: AWAITED_DAYS }, READS)).toBe("none");
   });
 });
 

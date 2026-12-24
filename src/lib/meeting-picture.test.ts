@@ -38,6 +38,14 @@ describe("meetingLines", () => {
     const r = meetingLines("en", { cancelled: false, items: [item(1, "Apologies"), item(2, "Budget 2027", "RESOLVED that the budget be approved")], summary: null });
     expect(r).toEqual({ from: "recorded", lines: [{ text: "Budget 2027", lang: undefined }] });
   });
+  it("puts decisions the council has published before what a preview says was proposed", () => {
+    const r = meetingLines("en", {
+      cancelled: false,
+      items: [item(1, "Apologies"), item(2, "Budget 2027", "That the budget be approved.")],
+      summary: { mode: "preview", overviewEn: "Cabinet is asked to approve the budget.", overviewCy: "", items: [sItem(2, "New budget proposed", "")] },
+    });
+    expect(r).toEqual({ from: "recorded", lines: [{ text: "Budget 2027", lang: undefined }] });
+  });
   it("shows nothing for a cancelled meeting or one with nothing decided", () => {
     expect(meetingLines("en", { cancelled: true, items: [item(2, "Budget", "RESOLVED")], summary: null })).toBeNull();
     expect(meetingLines("en", { cancelled: false, items, summary: null })).toBeNull();

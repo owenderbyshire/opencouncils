@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made up, in the shape ModernGov gives a Cabinet meeting whose decisions are out and whose minutes aren't. -->
+<meeting>
+  <meetingid>12345</meetingid>
+  <meetingdate>14/12/2026</meetingdate>
+  <meetingstatus>Confirmed</meetingstatus>
+  <isdisplayallowed>True</isdisplayallowed>
+  <meetingtime>7.00 pm</meetingtime>
+  <meetingactualstarttime>
+  </meetingactualstarttime>
+  <meetinglocation>Council Chamber</meetinglocation>
+  <agendaid>12345</agendaid>
+  <agendapublished>True</agendapublished>
+  <decisionpublished>True</decisionpublished>
+  <minutepublished>False</minutepublished>
+  <committeeid>120</committeeid>
+  <committeetitle>Cabinet</committeetitle>
+  <agendaitems>
+    <agendaitem>
+      <agendaitemid>9001</agendaitemid>
+      <agendaitemtitle>Minutes</agendaitemtitle>
+      <agendatext>&lt;div class="WordSection1"&gt;
+&lt;p class="MsoNormal"&gt;To agree the minutes of the last meeting.&lt;/p&gt;
+&lt;/div&gt;
+</agendatext>
+      <actualmeetingdate>14/12/2026</actualmeetingdate>
+      <agendaitemnumber>1</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>1.</fulldisplaynumberformat>
+      <decisionnonemptyhtmlbody>&lt;p&gt;That the minutes of the meeting held on 26 November 2026 be
+signed as a correct record.&lt;/p&gt;</decisionnonemptyhtmlbody>
+      <minutesnonemptyhtmlbody>
+      </minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>True</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>True</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>False</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>14/12/2026</meetingdate>
+      <meetingtime>7.00 pm</meetingtime>
+      <linkeddocuments>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>9002</agendaitemid>
+      <agendaitemtitle>Questions from the public</agendaitemtitle>
+      <agendatext>&lt;div class="WordSection1"&gt;
+&lt;p class="MsoNormal"&gt;To answer questions of which notice has been given.&lt;/p&gt;
+&lt;/div&gt;
+</agendatext>
+      <actualmeetingdate>14/12/2026</actualmeetingdate>
+      <agendaitemnumber>2</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>2.</fulldisplaynumberformat>
+      <minutesnonemptyhtmlbody>
+      </minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>False</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>14/12/2026</meetingdate>
+      <meetingtime>7.00 pm</meetingtime>
+      <linkeddocuments>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>9003</agendaitemid>
+      <agendaitemtitle>Library opening hours</agendaitemtitle>
+      <agendatext>&lt;div class="WordSection1"&gt;
+&lt;p class="MsoNormal"&gt;To agree new opening hours for the branch libraries.&lt;/p&gt;
+&lt;/div&gt;
+</agendatext>
+      <actualmeetingdate>14/12/2026</actualmeetingdate>
+      <agendaitemnumber>3</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>3.</fulldisplaynumberformat>
+      <decisionnonemptyhtmlbody>&lt;div class="WordSection1"&gt;
+&lt;p class="MsoListParagraph" style=
+"text-align:left; text-indent:-36.0pt"&gt;&lt;span style=""&gt;(1)&lt;span style=
+"font:7.0pt &amp;quot;Times New Roman&amp;quot;"&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;/span&gt;&lt;/span&gt;
+That Cabinet approved the opening hours in Appendix
+1 from 1 April 2027; and&lt;/p&gt;
+&lt;p class="MsoListParagraph"&gt;(2) That a report on how the libraries are used come back in the autumn.&lt;/p&gt;
+&lt;/div&gt;
+</decisionnonemptyhtmlbody>
+      <minutesnonemptyhtmlbody>
+      </minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>True</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>True</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>False</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>14/12/2026</meetingdate>
+      <meetingtime>7.00 pm</meetingtime>
+      <linkeddocuments>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>9004</agendaitemid>
+      <agendaitemtitle>Exclusion of public and press</agendaitemtitle>
+      <agendatext>&lt;div class="WordSection1"&gt;
+&lt;p class="MsoNormal"&gt;To consider going into private.&lt;/p&gt;
+&lt;/div&gt;
+</agendatext>
+      <actualmeetingdate>14/12/2026</actualmeetingdate>
+      <agendaitemnumber>4</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>4.</fulldisplaynumberformat>
+      <decisionnonemptyhtmlbody>&lt;p&gt;That the public and press be excluded for the next item.&lt;/p&gt;</decisionnonemptyhtmlbody>
+      <minutesnonemptyhtmlbody>
+      </minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>True</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>True</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>False</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>14/12/2026</meetingdate>
+      <meetingtime>7.00 pm</meetingtime>
+      <linkeddocuments>
+      </linkeddocuments>
+    </agendaitem>
+  </agendaitems>
+  <attendees>
+    <attendee memberid="901" name="Councillor Ada Example" roledescription="Chair" attendance="Present, as expected" />
+  </attendees>
+</meeting>
