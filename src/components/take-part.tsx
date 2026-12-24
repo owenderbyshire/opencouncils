@@ -1,33 +1,20 @@
 import Link from "next/link";
+import type { MeetingDetail } from "@/data/council";
 import { href, type Locale } from "@/i18n/config";
+import { councilMessages } from "@/i18n/messages/council";
 import { engageMessages } from "@/i18n/messages/engage";
 import { Rich } from "@/i18n/rich";
+import { runByCommittees, type ShownKind } from "@/lib/main-committees";
+import { adviceAfter, adviceBefore } from "@/lib/meeting-record";
 
 /**
- * What someone can do about a meeting. Before the minutes are out the advice
- * is about the meeting itself (attend, speak, ask a question); afterwards it
- * is about what happens next (call-in, correcting the minutes, following up).
+ * What someone can do about a meeting. Before it the advice is about the
+ * meeting itself (attend, speak, ask a question); afterwards it is about what
+ * can still be done (call-in, correcting the minutes, following up).
  */
-export function TakePart({
-  locale,
-  kind,
-  settled,
-  official,
-}: {
-  locale: Locale;
-  kind: string;
-  settled: boolean;
-  official: string | null;
-}) {
+export function TakePart({ locale, m, official }: { locale: Locale; m: MeetingDetail; official: string | null }) {
   const t = engageMessages[locale];
-  const before = [
-    t.upcoming.watch,
-    kind === "planning" ? t.upcoming.speakPlanning : null,
-    kind === "council" ? t.upcoming.question : null,
-    t.upcoming.tellCouncillor,
-  ];
-  const after = [kind === "cabinet" ? t.past.callIn : null, t.past.minutes, t.past.followUp];
-  const lines = (settled ? after : before).filter((x): x is string => Boolean(x));
+  const lines: string[] = m.status === "upcoming" ? adviceBefore(m.kind).map((k) => t.upcoming[k]) : adviceAfter(m).map((k) => t.past[k]);
   return (
     <div className="grid gap-x-12 gap-y-6 md:grid-cols-[minmax(0,1fr)_16rem]">
       <ul className="measure-62 space-y-3">
@@ -92,11 +79,18 @@ export function OtherServices({ locale, postcode }: { locale: Locale; postcode?:
 const KIND_GUIDE: Record<string, string> = {
   council: "#term-full-council",
   cabinet: "#term-cabinet",
+  policy: "#who",
   scrutiny: "#term-scrutiny",
   planning: "#who",
   regulatory: "#who",
   other: "#who",
 };
+
+/** What a kind of committee does, in a sentence. Scrutiny's leaves the Cabinet out where the council has none. */
+export function kindNote(locale: Locale, councilId: string, kind: ShownKind): string {
+  const t = councilMessages[locale].kindNotes;
+  return kind === "scrutiny" && runByCommittees(councilId) ? t.scrutinyNoCabinet : t[kind];
+}
 
 /** A short link from a committee type to where the guide explains it. */
 export function KindGuideLink({ locale, kind }: { locale: Locale; kind: string }) {

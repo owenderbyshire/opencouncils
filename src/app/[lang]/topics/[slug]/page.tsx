@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FollowLinks } from "@/components/follow-links";
 import { ItemRowView } from "@/components/item-row";
+import { NothingFound } from "@/components/nothing-found";
 import { PageHeader, Section } from "@/components/page-header";
 import { TopicPrimer } from "@/components/topic-primer";
 import { Pagination } from "@/components/pagination";
@@ -185,7 +186,9 @@ async function Latest({ locale, params, searchParams }: { locale: Locale; params
           ))}
         </div>
       ) : ends ? null : (
-        <p className="text-ink-2">{t.none}</p>
+        <NothingFound locale={locale} council={council} needs="agendas">
+          {t.none}
+        </NothingFound>
       )}
       {ends ? <p className="mt-6 text-small text-ink-2">{walesMessages[locale].filter.listEnds.replace("{n}", formatNumber(locale, SEARCH_CAP))}</p> : null}
       <Pagination locale={locale} path={`/topics/${topic.slug}`} page={page} total={rows.length ? total : 0} more={more} pageSize={PAGE_SIZE} params={{ council }} anchor={LIST} />

@@ -38,16 +38,22 @@ describe("seatsFact", () => {
 });
 
 describe("largestFact", () => {
-  it("says who has a majority of the councillors listed", () => {
-    expect(largestFact([{ partyId: "lab", label: null, seats: 55 }, { partyId: "con", label: null, seats: 20 }])).toBe("Labour has a majority, with 55 of the 75 councillors listed.");
+  it("says who has a majority of the seats, the empty ones too", () => {
+    expect(largestFact([{ partyId: "lab", label: null, seats: 55 }, { partyId: "con", label: null, seats: 20 }])).toBe("Labour has a majority, with 55 of the 75 seats.");
+    expect(largestFact([{ partyId: "con", label: null, seats: 28 }, { partyId: "lab", label: null, seats: 27 }], 56)).toBe("The Conservatives are the largest group, with 28 of the 56 seats and no majority.");
   });
   it("says when the largest group has no majority", () => {
     expect(largestFact([{ partyId: "ind", label: null, seats: 20 }, { partyId: "con", label: null, seats: 18 }, { partyId: "ld", label: null, seats: 10 }])).toBe(
-      "Independent councillors are the largest group, with 20 of the 48 councillors listed and no majority.",
+      "Independent councillors are the largest group, with 20 of the 48 seats and no majority.",
     );
   });
-  it("says nothing when two groups tie", () => {
-    expect(largestFact([{ partyId: "lab", label: null, seats: 20 }, { partyId: "con", label: null, seats: 20 }])).toBe("");
+  it("names two groups that are level", () => {
+    expect(largestFact([{ partyId: "lab", label: null, seats: 20 }, { partyId: "con", label: null, seats: 20 }, { partyId: "green", label: null, seats: 1 }])).toBe(
+      "Labour and the Conservatives are level as the largest groups, with 20 of the 41 seats each.",
+    );
+  });
+  it("calls no group the largest where the council gives most councillors no party", () => {
+    expect(largestFact([{ partyId: "lab", label: null, seats: 7 }, { partyId: null, label: "No party recorded", seats: 118 }])).toBe("The council's own list gives no party for 118 of its 125 councillors.");
   });
 });
 

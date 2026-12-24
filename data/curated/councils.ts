@@ -29,7 +29,10 @@ export interface RegisterEntry {
   id: string;
   code: string | null;
   name: string;
+  /** How the council is named in running text and lists. */
   short: string;
+  /** mySociety's own short name, where ours differs (scripts/build-register.mjs): pages elsewhere may use it. */
+  also?: string;
   nation: Nation;
   region: string | null;
   kind: CouncilKind;
@@ -70,6 +73,8 @@ export interface CouncilConfig {
   /** How the council is named in running text and lists. */
   shortEn: string;
   shortCy: string;
+  /** Another short name the council goes by, as in the register: "City of Edinburgh". */
+  also?: string;
   website: string;
   moderngovBase: string | null;
   /** Query parameter that switches the council's ModernGov pages to Welsh. */
@@ -188,6 +193,7 @@ export const COUNCILS: CouncilConfig[] = CURRENT_COUNCILS.map((r) => {
     typeName: r.typeName,
     gss: r.gss,
     population: r.population,
+    ...(r.also ? { also: r.also } : {}),
   };
   const welsh = WELSH.get(r.id);
   if (welsh) return { ...base, ...welsh };

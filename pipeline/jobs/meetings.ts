@@ -30,6 +30,7 @@ import {
   documents,
   meetings,
 } from "../../src/db/schema";
+import { isPolicyCommittee } from "../../src/lib/main-committees";
 import { REMOVED_STATUS } from "../../src/lib/meeting-status";
 import { webServiceUrl } from "../../src/lib/official-urls";
 import { councilsFor } from "../lib/councils";
@@ -190,7 +191,7 @@ export const meetingDetailsJob: Job = {
       // Meetings in the window that haven't been settled: no minutes yet, or
       // minutes published within the last fortnight (councils correct them).
       const todo = await ctx.db
-        .select({ id: meetings.id, kind: committees.kind, hash: meetings.detailHash })
+        .select({ id: meetings.id, kind: committees.kind, committee: committees.nameEn, hash: meetings.detailHash })
         .from(meetings)
         .innerJoin(committees, and(eq(committees.councilId, meetings.councilId), eq(committees.id, meetings.committeeId)))
         .where(
@@ -239,7 +240,7 @@ export const meetingDetailsJob: Job = {
           failures++;
           return;
         }
-        const summarised = SUMMARISED_KINDS.has(row.kind);
+        const summarised = SUMMARISED_KINDS.has(row.kind) || isPolicyCommittee(council.id, row.kind, row.committee);
         const items = m.items.filter((i) => !i.isRestricted);
 
         // Text of agenda reports, for meetings that get a summary once their minutes are out.

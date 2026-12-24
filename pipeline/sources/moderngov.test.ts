@@ -36,6 +36,22 @@ describe("parseCouncillorsByWard", () => {
       expect(r.wardSlug).toMatch(/^[a-z0-9-]+$/);
     }
   });
+  // Made-up people, as the service lists them.
+  const one = (fullusername: string, keyposts = "") =>
+    parseCouncillorsByWard(
+      `<councillorsbyward><wards><ward><wardtitle>Example</wardtitle><councillors><councillor><councillorid>1</councillorid><fullusername>${fullusername}</fullusername><keyposts>${keyposts}</keyposts></councillor></councillors></ward></wards></councillorsbyward>`,
+    );
+  it("leaves out an empty seat, and a councillor marked as having died", () => {
+    for (const name of ["Vacancy", "Vacant", "Councillor Vacancy", "Councillor Ann Example (Deceased)"]) expect(one(name), name).toEqual([]);
+    expect(one("Councillor Ann Example")).toHaveLength(1);
+  });
+  it("splits a councillor's posts, and drops an empty one", () => {
+    // How Oxford's service wrote its leader's posts on 24 December 2026.
+    const posts = (keyposts: string) => one("Councillor Ann Example", keyposts)[0].keyPosts;
+    expect(posts("Leader of the Council, , Cabinet Member for Partnership Working")).toEqual(["Leader of the Council, Cabinet Member for Partnership Working"]);
+    expect(posts("Cabinet Member for Housing, Parks and Leisure; ; Mayor's Deputy")).toEqual(["Cabinet Member for Housing, Parks and Leisure", "Mayor's Deputy"]);
+    expect(posts("")).toEqual([]);
+  });
 });
 
 describe("splitHonorific", () => {
@@ -128,6 +144,33 @@ describe("committeeKind", () => {
     expect(committeeKind("Pwyllgor Cynllunio")).toBe("planning");
     expect(committeeKind("Cyngor")).toBe("council");
   });
+  it("knows full Council by the names councils give it", () => {
+    for (const t of ["Full Council", "Annual Council", "Annual Council / Mayor Making", "Council - Annual Meeting", "Extraordinary Council", "Special Meeting of Council", "Budget Council", "Council Assembly", "Court of Common Council", "Borough Council"]) expect(committeeKind(t), t).toBe("council");
+    for (const t of ["Council Tax Setting Committee", "Youth Council", "Council Housing Board", "Council Tax Resolution Committee", "Constitution of Surrey Heath Borough Council"]) expect(committeeKind(t), t).not.toBe("council");
+  });
+  it("reads past the council's own name", () => {
+    const cornwall = { nameEn: "Cornwall Council", shortEn: "Cornwall" };
+    const adur = { nameEn: "Adur District Council", shortEn: "Adur" };
+    expect(committeeKind("Cornwall Council", cornwall)).toBe("council");
+    expect(committeeKind("Adur Council", adur)).toBe("council");
+    expect(committeeKind("Adur Cabinet", adur)).toBe("cabinet");
+    expect(committeeKind("Adur Planning Committee", adur)).toBe("planning");
+  });
+  it("reads past either of a council's two names", () => {
+    const edinburgh = { nameEn: "City of Edinburgh Council", shortEn: "Edinburgh", also: "City of Edinburgh" };
+    expect(committeeKind("The City of Edinburgh Council", edinburgh)).toBe("council");
+    expect(committeeKind("Edinburgh Council", edinburgh)).toBe("council");
+    const lynn = { nameEn: "Borough Council of King's Lynn and West Norfolk", shortEn: "King's Lynn and West Norfolk", also: "Kings Lynn and West Norfolk" };
+    for (const t of ["King's Lynn and West Norfolk Borough Council Cabinet", "Kings Lynn & West Norfolk Borough Council Cabinet", "King’s Lynn and West Norfolk Cabinet"]) expect(committeeKind(t, lynn), t).toBe("cabinet");
+  });
+  it("knows a planning committee by its other names, and what only sounds like one", () => {
+    for (const t of ["Development Control Committee", "Development Management Committee", "Strategic Development Committee", "Plans Committee"]) expect(committeeKind(t), t).toBe("planning");
+    for (const t of ["Community Planning Partnership Board", "Emergency Planning Committee", "Transport Planning Group", "Economic Development Committee"]) expect(committeeKind(t), t).toBe("other");
+  });
+  it("knows a Cabinet by its other names", () => {
+    for (const t of ["Executive Committee", "Council Executive", "Leadership Team", "Public Cabinet", "Mayor and Cabinet"]) expect(committeeKind(t), t).toBe("cabinet");
+    expect(committeeKind("Youth Cabinet")).toBe("other");
+  });
 });
 
 describe("committeeRole", () => {
@@ -139,6 +182,17 @@ describe("committeeRole", () => {
     expect(committeeRole("Committee Member")).toBe("member");
     expect(committeeRole("Leader of Opposition Observer")).toBe("observer");
     expect(committeeRole("Co-opted Member")).toBe("observer");
+    // Scotland.
+    for (const chair of ["Convener", "Convenor"]) expect(committeeRole(chair)).toBe("chair");
+    for (const vice of ["Vice-Convener", "Depute Convener", "Depute Chair"]) expect(committeeRole(vice)).toBe("vice-chair");
+  });
+  it("counts those who share the chair as chairs, and stand-ins and people with no vote as neither", () => {
+    for (const chair of ["Co-Chair", "Joint Chair", "Presiding Member", "in the Chair", "Adur Chair", "Worthing Chair"]) expect(committeeRole(chair)).toBe("chair");
+    for (const vice of ["Deputy Presiding Member", "Worthing Vice-Chair"]) expect(committeeRole(vice)).toBe("vice-chair");
+    for (const other of ["Standing Deputy", "Reserve", "Substitute Member", "Substitutes", "Conservative Deputy", "Independent Group Deputy"]) expect(committeeRole(other)).toBe("substitute");
+    for (const other of ["Guest", "Co-Optee", "Non-voting Member", "Officer", "Advisory Member", "Attendee"]) expect(committeeRole(other)).toBe("observer");
+    // Members with an office elsewhere sit and vote like the others.
+    for (const member of ["Mayor", "Leader of the Council", "ex-Officio", "Spokesperson", "Deputy Leader", "Deputy", "Adur Member", "Shadow Chairman"]) expect(committeeRole(member)).toBe("member");
   });
 });
 

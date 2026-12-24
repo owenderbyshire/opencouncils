@@ -11,7 +11,7 @@ export const engageMessages = defineMessages({
       watch:
         "Most council meetings are open to the public, and many are broadcast live. The council's page for this meeting has the venue and, where there is one, the webcast link.",
       speakPlanning:
-        "If you have commented on an application on this agenda, you may be able to speak to the committee before it decides. Each council sets its own rules and deadline, usually a few working days before the meeting. Ask the council's democratic services team.",
+        "If you have commented on a planning application due at this meeting, you may be able to speak before the committee decides it. Each council sets its own rules and deadline, usually a few working days before the meeting. Ask the council's democratic services team.",
       question:
         "Most councils let residents ask a question at a full Council meeting if they send it in by a deadline before the meeting. The council's constitution or website explains how.",
       tellCouncillor: "Tell your councillors what you think before the meeting. They can raise it for you.",
@@ -54,7 +54,7 @@ export const engageMessages = defineMessages({
       watch:
         "Mae'r rhan fwyaf o gyfarfodydd cyngor yn agored i'r cyhoedd, a llawer yn cael eu darlledu'n fyw. Mae tudalen y cyngor ar gyfer y cyfarfod hwn yn rhoi'r lleoliad ac, os oes un, y ddolen i'r gweddarllediad.",
       speakPlanning:
-        "Os ydych wedi rhoi sylwadau ar gais sydd ar yr agenda hon, efallai y gallwch siarad â'r pwyllgor cyn iddo benderfynu. Mae pob cyngor yn gosod ei reolau a'i ddyddiad cau ei hun, fel arfer ychydig ddyddiau gwaith cyn y cyfarfod. Holwch dîm gwasanaethau democrataidd y cyngor.",
+        "Os ydych wedi rhoi sylwadau ar gais cynllunio sydd i ddod gerbron y cyfarfod hwn, efallai y gallwch siarad cyn i'r pwyllgor ei benderfynu. Mae pob cyngor yn gosod ei reolau a'i ddyddiad cau ei hun, fel arfer ychydig ddyddiau gwaith cyn y cyfarfod. Holwch dîm gwasanaethau democrataidd y cyngor.",
       question:
         "Mae'r rhan fwyaf o gynghorau yn gadael i drigolion ofyn cwestiwn mewn cyfarfod o'r Cyngor llawn os ydyn nhw'n ei anfon erbyn dyddiad cau cyn y cyfarfod. Mae cyfansoddiad neu wefan y cyngor yn esbonio sut.",
       tellCouncillor: "Dywedwch wrth eich cynghorwyr beth yw eich barn cyn y cyfarfod. Gallan nhw ei godi ar eich rhan.",

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { isKeyType, isModernGovPage, officerPost, parseDecisionTableIds, parseDue, parseExecPost, parseExecPostList, parseForthcoming, parseIssue } from "./moderngov-pages";
+import { isKeyType, isModernGovPage, officerPost, parseDecisionTableIds, parseDue, parseDueWindow, parseExecPost, parseExecPostList, parseForthcoming, parseIssue } from "./moderngov-pages";
 
 /* Real replies from councils' ModernGov sites, read on 11 November 2026, with officers' names and contact details taken out. */
 const fixture = (name: string) => readFileSync(path.join(import.meta.dirname, "../fixtures/moderngov", name), "utf8");
@@ -48,8 +48,34 @@ describe("when a decision is due", () => {
     expect(parseDue("01/2027")).toEqual({ date: "2027-01-01", monthOnly: true });
     expect(parseDue("June 2027")).toEqual({ date: "2027-06-01", monthOnly: true });
   });
+  it("reads a day with the body that decides after it", () => {
+    expect(parseDue("28/01/2027 Decision-making Executive committee")).toEqual({ date: "2027-01-28", monthOnly: false });
+    expect(parseDue("01/2027 Cabinet")).toEqual({ date: "2027-01-01", monthOnly: true });
+  });
   it("gives nothing for anything else", () => {
-    for (const s of ["", "Not before 1st Jan 2027", "31/02/2027", "13/2027", "Spring 2027", "TBC"]) expect(parseDue(s)).toBeNull();
+    for (const s of ["", "Not before 1st Jan 2027", "31/02/2027", "13/2027", "Spring 2027", "TBC", "Before the Cabinet meets"]) expect(parseDue(s)).toBeNull();
+    // The day scrutiny looks at it, and one of two days.
+    for (const s of ["03/02/2027 Scrutiny/Policy", "10/2027 Scrutiny", "03/02/2027 Scrutiny Committee", "03/02/2027 Cabinet 10/03/2027"]) expect(parseDue(s)).toBeNull();
+  });
+});
+
+describe("a decision with no one day", () => {
+  const from = (day: string) => ({ notBefore: day, notAfter: null });
+  it("reads the earliest day, and leaves out the reason after it (Kent)", () => {
+    expect(parseDueWindow("Not before 13/01/2027 To allow 28 day notice period required under Executive Decision regulations")).toEqual(from("2027-01-13"));
+    expect(parseDueWindow("Not before 13/01/2027 o allow 28 day notice period")).toEqual(from("2027-01-13"));
+    expect(parseDueWindow("Not before 1st Jan 2027")).toEqual(from("2027-01-01"));
+    expect(parseDueWindow("Not before Monday, 4 January 2027")).toEqual(from("2027-01-04"));
+    expect(parseDueWindow("Not before 3/1/2027")).toEqual(from("2027-01-03"));
+    expect(parseDueWindow("Not earlier than February 2027")).toEqual(from("2027-02-01"));
+  });
+  it("reads the first and last day of a period (Haringey), and a latest day alone (Brent)", () => {
+    expect(parseDueWindow("Between 31/12/2026 and 30/04/2027")).toEqual({ notBefore: "2026-12-31", notAfter: "2027-04-30" });
+    expect(parseDueWindow("Between January 2027 and February 2027")).toEqual({ notBefore: "2027-01-01", notAfter: "2027-02-28" });
+    expect(parseDueWindow("Before 28/11/2026")).toEqual({ notBefore: null, notAfter: "2026-11-28" });
+  });
+  it("gives nothing for a due date, for words with no date, or for a period that ends before it starts", () => {
+    for (const s of ["", "13/01/2027", "Not before the budget is set", "Not before 31/02/2027", "Not before Spring 2027", "Not before 13/01/20277", "Between 30/04/2027 and 31/12/2026", "Between 31/12/2026 and the budget", "Before the election"]) expect(parseDueWindow(s)).toBeNull();
   });
 });
 
@@ -65,6 +91,8 @@ describe("forthcoming decisions", () => {
         "To explain the requirement to annually consider whether to revise or replace the Council’s existing Council Tax Reduction Scheme and the requirement to either adopt a new scheme or re-adopt the existing scheme by 31 January 2027.",
       makers: "Council",
       due: { date: "2027-01-28", monthOnly: false },
+      notBefore: null,
+      notAfter: null,
       dueUnread: null,
       noticePublished: "2026-11-06",
       restriction: "Open",

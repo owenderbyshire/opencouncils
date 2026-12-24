@@ -3,12 +3,20 @@
  * forthcoming decisions, from the decisions pages of its ModernGov site
  * (the same list a visitor sees under "Forthcoming decisions").
  *
- * For each council: the list (one request), the same list through the
+ * For each council: the list as its menu links to it (one request), the same
+ * list over a longer period (one request), the same again through the
  * council's own "key decisions only" filter (one request), then the council's
  * page for each matter that is new or has changed, for the lead member and
- * the day it goes to the Cabinet. A matter that drops off the list is kept,
- * marked as no longer listed; once the agenda item the council links for the
- * day it was due is in the meetings held here, the decision links to it.
+ * the day it goes to the Cabinet. The menu's list holds only what the council
+ * published or changed in the last two or three weeks, and is empty at a
+ * council that published its plan before then: on 24 December 2026 that was
+ * so at seven of the councils whose list can be read. Of 304 matters still to
+ * come on the longer lists of the 12 councils whose latest plan could be read
+ * too, 286 were on that plan.
+ *
+ * A matter that drops off the lists is kept, marked as no longer listed; once
+ * the agenda item the council links for the day it was due is in the meetings
+ * held here, the decision links to it.
  *
  * These are web pages, so each is asked for only where the council's
  * robots.txt allows, and a site that answers with a check for automated
@@ -26,9 +34,9 @@ import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
 import { eachCouncil } from "../lib/each-council";
 import { recordRead, refusalOutcome } from "../lib/reads";
-import { mayRead, permission } from "../lib/robots";
+import { mayRead, permission, ROBOTS_OVERRIDE_HOSTS } from "../lib/robots";
 import { addDays, sha1, today } from "../lib/util";
-import { forthcomingKeyUrl, forthcomingUrl, isKeyType, issueUrl, parseDecisionTableIds, parseForthcoming, parseIssue, type ForthcomingDecision } from "../sources/moderngov-pages";
+import { forthcomingKeyUrl, forthcomingUrl, isKeyType, issueUrl, monthEnd, parseDecisionTableIds, parseForthcoming, parseIssue, type ForthcomingDecision, type Period } from "../sources/moderngov-pages";
 
 /** The council's pages for single matters read in one run, per council. */
 const MAX_ISSUE_PAGES = 90;
@@ -37,7 +45,27 @@ const LOOK_BACK_DAYS = 45;
 /** A site that was closed or refused is asked again after this many days, not every day. */
 const RETRY_CLOSED_DAYS = 6;
 
-const listHash = (d: ForthcomingDecision) => sha1([d.title, d.makers, d.due?.date ?? d.dueUnread ?? "", d.restriction ?? ""].join("|"));
+/** How far back and ahead the longer list goes, in days. A council's plan for a year can be up to a year old. */
+const LONGER = { back: 365, ahead: 550 };
+
+const listHash = (d: ForthcomingDecision) => sha1([d.title, d.makers, d.due?.date ?? ([d.notBefore, d.notAfter].filter(Boolean).join("/") || d.dueUnread || ""), d.restriction ?? ""].join("|"));
+
+/** Whether the date a council gives has passed. A month lasts to its end, and an earliest day alone never says. Null when it gives no date. */
+function passed(d: { due: string | null; monthOnly: boolean; notBefore: string | null; notAfter: string | null }, now: string): boolean | null {
+  if (d.due) return (d.monthOnly ? monthEnd(d.due) : d.due) < now;
+  return d.notAfter ? d.notAfter < now : d.notBefore ? false : null;
+}
+
+/**
+ * What a council plans now. Its usual list stands as it is. The longer one holds old plans too, so a matter is taken from it
+ * only with a date still to come: due today or later, or in a period not yet over. One with no date can't be told from an old
+ * plan: Gedling's only one had been to a meeting five months before. Nor can one whose earliest day has gone by.
+ */
+export function plannedNow(usual: ForthcomingDecision[], longer: ForthcomingDecision[], now: string): ForthcomingDecision[] {
+  const had = new Set(usual.map((d) => d.issueId));
+  const toCome = (d: ForthcomingDecision) => passed({ due: d.due?.date ?? null, monthOnly: d.due?.monthOnly ?? false, notBefore: d.notBefore, notAfter: d.notAfter }, now) === false && (d.due !== null || d.notAfter !== null || d.notBefore! >= now);
+  return [...usual, ...longer.filter((d) => !had.has(d.issueId) && toCome(d))];
+}
 
 export const forwardPlansJob: Job = {
   name: "forward-plans",
@@ -83,18 +111,35 @@ export const forwardPlansJob: Job = {
         if (outcome === "failed") trouble.push(`${council.id}: ${r.error.slice(0, 120)}`);
         return;
       }
-      const list = parseForthcoming(r.text);
-      if (!list.recognised) {
+      const usual = parseForthcoming(r.text);
+      if (!usual.recognised) {
         await recordRead(ctx, council.id, "forward-plan", "failed", 0, "the reply was not the decisions list");
         trouble.push(`${council.id}: the reply was not the decisions list`);
         return;
       }
+      // The longer period. Not at the two councils whose robots.txt closes every page, which Owen chose to go on reading while
+      // access is asked for: nothing more is asked of them than before.
+      const closed = ROBOTS_OVERRIDE_HOSTS.has(new URL(base).host);
+      const period: Period = { from: addDays(now, -LONGER.back), to: addDays(now, LONGER.ahead) };
+      const asked = !closed && (await mayRead(forthcomingUrl(base, period)));
+      // Some sites take most of a minute over it, so it is given time and asked for once more at most.
+      const l = asked ? await fetchText(forthcomingUrl(base, period), { fresh: true, retries: 1, timeoutMs: 90_000 }) : null;
+      const longer = l?.ok ? parseForthcoming(l.text) : null;
+      const whole = longer?.recognised === true;
+      if (asked && !whole) ctx.warn(`${council.id}: the list over a longer period could not be read (${l && !l.ok ? l.error.slice(0, 80) : "not the decisions list"})`);
+      const decisions = plannedNow(usual.decisions, whole ? longer.decisions : [], now);
 
       const held = await ctx.db.select().from(plannedDecisions).where(eq(plannedDecisions.councilId, council.id));
       const heldById = new Map(held.map((h) => [h.issueId, h]));
       const listedBefore = held.filter((h) => h.listed).length;
+      // The menu's list says nothing by being empty: the longer one has to be read too.
+      if (!decisions.length && asked && !whole) {
+        await recordRead(ctx, council.id, "forward-plan", "failed", 0, "the list over a longer period could not be read, and the usual one is empty");
+        trouble.push(`${council.id}: the list over a longer period could not be read`);
+        return;
+      }
       // A list that comes back empty where many matters were listed the day before is more likely a fault than a clear-out.
-      if (!list.decisions.length && listedBefore >= 5) {
+      if (!decisions.length && listedBefore >= 5) {
         await recordRead(ctx, council.id, "forward-plan", "failed", 0, `the list came back empty; ${listedBefore} were listed before and are left as they were`);
         trouble.push(`${council.id}: the list came back empty where ${listedBefore} were listed`);
         return;
@@ -102,17 +147,17 @@ export const forwardPlansJob: Job = {
 
       // Which of them the council's own filter calls key decisions. If that can't be read, what was known stays.
       let keyIds: Set<number> | null = null;
-      if (list.decisions.length) {
-        const k = await fetchText(forthcomingKeyUrl(base), { fresh: true, retries: 1 });
+      if (decisions.length) {
+        const k = await fetchText(forthcomingKeyUrl(base, whole ? period : undefined), { fresh: true, retries: 1, timeoutMs: 90_000 });
         const parsed = k.ok ? parseDecisionTableIds(k.text) : null;
         // A filter that hands back every matter on a long list may not be filtering at all (Conwy and Swansea, November 2026):
         // it then says nothing, and each matter's own page decides.
-        if (parsed?.recognised && !(list.decisions.length >= 10 && list.decisions.every((d) => parsed.issueIds.includes(d.issueId)))) keyIds = new Set(parsed.issueIds);
+        if (parsed?.recognised && !(decisions.length >= 10 && decisions.every((d) => parsed.issueIds.includes(d.issueId)))) keyIds = new Set(parsed.issueIds);
         else ctx.warn(`${council.id}: the key decisions filter could not be read`);
       }
 
       const seen = new Date();
-      for (const d of list.decisions) {
+      for (const d of decisions) {
         const before = heldById.get(d.issueId);
         const executive = isExecutiveMaker(d.makers);
         const row = {
@@ -124,6 +169,8 @@ export const forwardPlansJob: Job = {
           executive,
           due: d.due?.date ?? null,
           dueMonthOnly: d.due?.monthOnly ?? false,
+          notBefore: d.notBefore,
+          notAfter: d.notAfter,
           // Where the Cabinet alone decides, the day it is due is the day it goes to the Cabinet. Otherwise the council's page for the matter says.
           executiveDue: executive && d.due && !d.due.monthOnly && !d.makers.includes(",") ? d.due.date : (before?.executiveDue ?? null),
           // The matter's own page, once read, decides (below); until then the council's filter, where it filters.
@@ -142,8 +189,10 @@ export const forwardPlansJob: Job = {
         if (d.dueUnread) ctx.count("dueUnread");
         ctx.count(before ? "kept" : "new");
       }
-      const listedIds = list.decisions.map((d) => d.issueId);
-      const gone = held.filter((h) => h.listed && !listedIds.includes(h.issueId)).map((h) => h.issueId);
+      const listedIds = new Set(decisions.map((d) => d.issueId));
+      const unseen = held.filter((h) => h.listed && !listedIds.has(h.issueId));
+      // Where the longer list could not be read tonight, a matter still to come may be on it: it stays.
+      const gone = unseen.filter((h) => whole || !asked || passed({ due: h.due, monthOnly: h.dueMonthOnly, notBefore: h.notBefore, notAfter: h.notAfter }, now) !== false).map((h) => h.issueId);
       if (gone.length)
         await ctx.db
           .update(plannedDecisions)
@@ -152,8 +201,8 @@ export const forwardPlansJob: Job = {
       ctx.count("noLongerListed", gone.length);
 
       // The council's page for each matter: new or changed ones first, then those whose day has come, to find the agenda item.
-      const hashes = new Map(list.decisions.map((d) => [d.issueId, listHash(d)]));
-      const fresh = list.decisions
+      const hashes = new Map(decisions.map((d) => [d.issueId, listHash(d)]));
+      const fresh = decisions
         .filter((d) => heldById.get(d.issueId)?.detailHash !== hashes.get(d.issueId))
         .sort((a, b) => (a.due?.date ?? "9999").localeCompare(b.due?.date ?? "9999"))
         .map((d) => d.issueId);
@@ -215,8 +264,9 @@ export const forwardPlansJob: Job = {
       }
       ctx.count("issuePages", pages);
       ctx.count("issuePagesUnread", unread);
-      await recordRead(ctx, council.id, "forward-plan", list.decisions.length ? "ok" : "empty", list.decisions.length);
-      ctx.log(`${council.id}: ${list.decisions.length} listed, ${gone.length} no longer listed, ${pages} pages read`);
+      const listed = decisions.length + unseen.length - gone.length;
+      await recordRead(ctx, council.id, "forward-plan", listed ? "ok" : "empty", listed);
+      ctx.log(`${council.id}: ${listed} listed, ${decisions.length - usual.decisions.length} of them from the longer list, ${gone.length} no longer listed, ${pages} pages read`);
     });
     if (trouble.length) throw new PartialFailure(`forthcoming decisions could not be read: ${trouble.join("; ")}`);
   },

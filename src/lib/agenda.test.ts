@@ -76,6 +76,14 @@ describe("agenda items", () => {
     expect(tidyTitle("Update from U.K.")).toBe("Update from U.K.");
   });
 
+  it("gives a letter after an apostrophe a capital only in a name", () => {
+    expect(tidyTitle("ANNUAL UPDATES TO THE COUNCIL'S CONSTITUTION")).toBe("Annual Updates to the Council's Constitution");
+    expect(tidyTitle("CHILDREN’S SERVICES IMPROVEMENT PLAN")).toBe("Children’s Services Improvement Plan");
+    expect(tidyTitle("MOTION FROM COUNCILLOR O'BRIEN AND COUNCILLOR D’ARCY")).toBe("Motion from Councillor O'Brien and Councillor D’Arcy");
+    expect(tidyTitle("LOCAL GOVERNMENT REORGANISATION: 'MINDED-TO' DECISION")).toBe("Local Government Reorganisation: 'Minded-To' Decision");
+    expect(tidyTitle("CYFLWYNIAD I'R PWYLLGOR")).toBe("Cyflwyniad I'r Pwyllgor");
+  });
+
   it("joins letters spaced out for emphasis", () => {
     expect(tidyMinute("RESOLVED – (1) T H A T the report be noted")).toBe("RESOLVED – (1) THAT the report be noted");
     expect(tidyMinute("Item A and B were noted")).toBe("Item A and B were noted");

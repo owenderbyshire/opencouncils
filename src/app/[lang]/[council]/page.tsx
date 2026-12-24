@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { CouncilCabinetBlock } from "@/components/cabinet";
+import { CouncilCabinetBlock, Named } from "@/components/cabinet";
 import { CouncilBrief } from "@/components/council-brief";
 import { CouncilTax } from "@/components/council-tax";
 import { Ombudsman } from "@/components/ombudsman";
@@ -20,17 +20,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { MeetingItem } from "@/components/meeting-item";
+import { NothingFound } from "@/components/nothing-found";
 import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi } from "@/components/outside";
 import { Arriving, BlockSkeleton, ListSkeleton } from "@/components/skeleton";
-import { councilCabinet } from "@/data/cabinets";
-import { comingUp, councilActivity, councilFacts, hasMeetings, lastReadIfLate, recentlyDecided } from "@/data/council";
+import { councilCabinet, leadersOf } from "@/data/cabinets";
+import { comingUp, councilActivity, councilFacts, hasMeetings, lastReadIfLate, papersOf, recentlyDecided } from "@/data/council";
+import { getComposition } from "@/data/outside";
 import { topicStats } from "@/data/search";
 import { Figures } from "@/components/figures";
 import { TOPIC_BY_SLUG, topicName } from "@/lib/topics";
 import { forwardPlanCoverage } from "@/data/forward-plans";
 import { href, type Locale } from "@/i18n/config";
-import { formatDate, formatNumber, formatPercent } from "@/i18n/format";
+import { formatDate, formatList, formatNumber, formatPercent } from "@/i18n/format";
+import { cabinetMessages } from "@/i18n/messages/cabinets";
 import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
@@ -46,8 +49,8 @@ import { electionDay } from "@/data/election-day";
 import { daysToElection } from "@/data/elections";
 import { electionDayMessages } from "@/i18n/messages/election-day";
 import { ReorgLine } from "@/components/reorg-line";
-import { largestGroup } from "@/lib/largest-group";
-import { partyColour, partyName } from "@/lib/parties";
+import { balanceOf, type Balance } from "@/lib/largest-group";
+import { atStart, partyColour, partySubject } from "@/lib/parties";
 import { ukMessages } from "@/i18n/messages/uk";
 
 type Params = Promise<{ council: string }>;
@@ -61,8 +64,15 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]"
     locale,
     path: `/${c.id}`,
     title: name,
-    description: councilMessages[locale].overview.lede.replace("{name}", name),
+    description: await overviewLede(locale, c),
   });
+}
+
+/** What the page holds: it promises decisions only where we can read the council's minutes, and its records only where we hold some. */
+async function overviewLede(locale: Locale, c: CouncilConfig): Promise<string> {
+  const t = councilMessages[locale].overview;
+  const [papers, meetings, facts] = await Promise.all([papersOf(c.id), hasMeetings(c.id), councilFacts(c.id)]);
+  return (papers.minutes ? t.lede : meetings || facts.councillors ? t.ledeUnread : t.ledeOutside).replace("{name}", councilName(locale, c));
 }
 
 export default async function CouncilPage({ params }: PageProps<"/[lang]/[council]">) {
@@ -101,7 +111,7 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
   const facts = await councilFacts(c.id);
   const name = councilName(locale, c);
   return (
-    <PageHeader title={name} lede={t.lede.replace("{name}", name)}>
+    <PageHeader title={name} lede={await overviewLede(locale, c)}>
       {facts.councillors ? (
         <p className="text-small text-ink-2">
           {(facts.wards ? t.facts : t.factsNoWards)
@@ -115,7 +125,7 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
         </p>
       )}
       {registerEntry(c.id)?.nation === "Wales" ? (
-        <p className="text-small">
+        <p className="mt-1.5 text-small">
           <a href={`${SITE.sister.url}/${c.id}`} rel="noopener">
             {t.fullRecord.replace("{name}", councilShort(locale, c))}
           </a>
@@ -144,10 +154,16 @@ async function LateLine({ locale, councilId }: { locale: Locale; councilId: stri
   return line ? <p className="mt-3 measure-62 text-small text-ink-2">{line}</p> : null;
 }
 
+/** How many seats the council has, so that an empty one shows as empty. Open Council Data UK counts them each year. */
+async function councilSize(councilId: string): Promise<number | null> {
+  return electionFor(councilId)?.election2022.total ?? (await getComposition(councilId))?.seats ?? null;
+}
+
 /** The council's chamber now: one dot per seat, by party or group, from its own list of current councillors. */
 async function Seats({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
-  const groups = chamberGroups(locale, rowsFor(await seatsNow(), c.id), electionFor(c.id)?.election2022.total ?? null);
+  const [seats, size] = await Promise.all([seatsNow(), councilSize(c.id)]);
+  const groups = chamberGroups(locale, rowsFor(seats, c.id), size);
   if (!groups.length) return null;
   return (
     <Section id="chamber" icon="council" title={graphicsMessages[locale].chamber.title} className="border-t border-rule">
@@ -156,11 +172,6 @@ async function Seats({ locale, params }: { locale: Locale; params: Params }) {
   );
 }
 
-/**
- * Who runs the council, in a line: the largest group among its current
- * councillors and whether it has a majority, then the leader. Both from the
- * council's own records; each part is left out when they don't give it.
- */
 /** The next election day, where this council is on the list of those voting (pipeline/jobs/election-day.ts). */
 async function NextElection({ locale, councilId }: { locale: Locale; councilId: string }) {
   const [day, days] = await Promise.all([electionDay(), daysToElection()]);
@@ -173,31 +184,47 @@ async function NextElection({ locale, councilId }: { locale: Locale; councilId: 
   );
 }
 
+/** Who has the most seats, in a sentence. */
+function balanceWords(locale: Locale, b: Balance): string {
+  const t = ukMessages[locale].council;
+  const words = () => {
+    if (b.kind === "unrecorded") return t.unrecorded;
+    if (b.kind === "level") return t.groupsLevel.replace("{parties}", atStart(formatList(locale, b.groups.map((g) => partySubject(g.partyId, g.label).name))));
+    const party = partySubject(b.partyId, b.label);
+    return (b.majority ? t.groupMajority : t.groupLargest)[party.plural ? "many" : "one"].replace("{party}", atStart(party.name));
+  };
+  return words().replace("{n}", formatNumber(locale, b.seats)).replace("{total}", formatNumber(locale, b.total));
+}
+
+/**
+ * Who runs the council, in a line: the largest group among its current
+ * councillors and whether it has a majority, then the leader, then whether it
+ * is run by committees. From the council's own records; each part is left out
+ * when they don't give it.
+ */
 async function RunsLine({ locale, councilId }: { locale: Locale; councilId: string }) {
   const t = ukMessages[locale].council;
-  const [seats, cabinet] = await Promise.all([seatsNow(), councilCabinet(councilId)]);
-  const top = largestGroup(rowsFor(seats, councilId));
-  const leader = cabinet?.leaderKnown ? cabinet.members.find((m) => m.role === "leader") : undefined;
-  if (!top && !leader) return null;
-  const group = !top
-    ? null
-    : (top.partyId === "ind" ? (top.majority ? t.indMajority : t.indLargest) : top.majority ? t.groupMajority : t.groupLargest)
-        .replace("{party}", partyName(locale, top.partyId, top.label))
-        .replace("{n}", formatNumber(locale, top.seats))
-        .replace("{total}", formatNumber(locale, top.total));
-  const leaderParty = leader && (leader.partyId || leader.partyLabel) ? partyName(locale, leader.partyId, leader.partyLabel) : null;
+  const [seats, size, cabinet] = await Promise.all([seatsNow(), councilSize(councilId), councilCabinet(councilId)]);
+  const top = balanceOf(rowsFor(seats, councilId), size);
+  const leaders = cabinet ? leadersOf(cabinet) : [];
+  // Nobody is called leader who isn't in the council's records: whoever chairs its Cabinet is named as that.
+  const chair = leaders.length ? null : (cabinet?.chairedBy ?? null);
+  const people = chair ? [chair] : leaders;
+  const byCommittees = Boolean(cabinet?.byCommittees);
+  if (!top && !people.length && !byCommittees) return null;
+  const group = top ? balanceWords(locale, top) : null;
   // The party's colour marks the line, as it marks the party's seats in the chart below.
-  const colour = top ? partyColour(top.partyId === "ind" ? null : top.partyId) : "var(--rule-strong)";
+  const colour = top?.kind === "largest" ? partyColour(top.partyId === "ind" ? null : top.partyId) : "var(--rule-strong)";
   return (
     <p className="mt-4 measure-62 border-l-[3px] pl-3 text-body" style={{ borderColor: colour }}>
       {group}
-      {group && leader ? " " : ""}
-      {leader ? (
+      {group && people.length ? " " : ""}
+      {people.length ? (
         <>
-          {t.leaderIs} <Link href={href(locale, `/${councilId}/councillors/${leader.councillorId}`)}>{leader.name}</Link>
-          {leaderParty ? ` (${leaderParty})` : ""}.
+          {chair ? t.cabinetChair : cabinet?.electedMayor ? t.mayorIs : people.length > 1 ? t.leadersAre : t.leaderIs} <Named locale={locale} councilId={councilId} people={people} />.
         </>
       ) : null}
+      {byCommittees ? ` ${cabinetMessages[locale].committees.line}` : ""}
     </p>
   );
 }
@@ -280,7 +307,7 @@ async function Overview({ locale, params }: { locale: Locale; params: Params }) 
 async function WhoAndWhat({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
   const [cabinet, coverage] = await Promise.all([councilCabinet(c.id), forwardPlanCoverage()]);
-  const hasCabinet = Boolean(cabinet?.members.length);
+  const hasCabinet = Boolean(cabinet?.members.length || cabinet?.byCommittees);
   const hasPlan = coverage.some((x) => x.councilId === c.id && x.shown);
   if (!hasCabinet && !hasPlan) return null;
   // Side by side only when both are there: one alone takes the full width.
@@ -306,7 +333,9 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
             ))}
           </div>
         ) : (
-          <p className="measure-62 text-ink-2">{loadedMeetings ? t.recentNone : t.meetingsNotLoaded}</p>
+          <NothingFound locale={locale} council={loadedMeetings ? c.id : undefined} needs="minutes">
+            {loadedMeetings ? t.recentNone : t.meetingsNotLoaded}
+          </NothingFound>
         )}
       </Section>
       <Section
@@ -314,7 +343,7 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
         icon="meetings"
         title={t.upcoming}
         className="border-t border-rule"
-        aside={<Link href={href(locale, `/${c.id}/meetings`)}>{t.allMeetings}</Link>}
+        aside={loadedMeetings ? <Link href={href(locale, `/${c.id}/meetings`)}>{t.allMeetings}</Link> : undefined}
       >
         {upcoming.length ? (
           <div className="rows">
@@ -350,9 +379,11 @@ async function More({ locale, params }: { locale: Locale; params: Params }) {
           <Link href={href(locale, "/guide#have-your-say")}>{e.howCouncilsWork}</Link>
         </li>
       </ul>
-      <div className="mt-6">
-        <FollowLinks locale={locale} ics={`/feeds/${c.id}.ics`} />
-      </div>
+      {(await hasMeetings(c.id)) ? (
+        <div className="mt-6">
+          <FollowLinks locale={locale} ics={`/feeds/${c.id}.ics`} />
+        </div>
+      ) : null}
     </Section>
   );
 }

@@ -21,6 +21,9 @@ type Params = Promise<{ council: string; slug: string }>;
 
 const isSlug = (s: string) => /^[a-z0-9-]{1,80}$/.test(s);
 
+/** "Brownswood ward", and "Old Malden Ward" as it is: some councils write the word as part of the name. */
+const wardTitle = (locale: Locale, ward: string) => (/\bward\b/i.test(ward) ? ward : councilMessages[locale].ward.title.replace("{ward}", ward));
+
 // No generateStaticParams: with it, every ward page anyone opens is saved as its own copy, and Vercel
 // bills each save (AGENTS.md, Conventions). tests/page-copies.test.ts holds this line.
 
@@ -34,7 +37,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
   return pageMetadata({
     locale,
     path: `/${c.id}/wards/${w.slug}`,
-    title: `${councilMessages[locale].ward.title.replace("{ward}", ward)}, ${councilName(locale, c)}`,
+    title: `${wardTitle(locale, ward)}, ${councilName(locale, c)}`,
   });
 }
 
@@ -62,24 +65,27 @@ async function Ward({ locale, params }: { locale: Locale; params: Params }) {
   return (
     <>
       <PageHeader
-        title={<span lang={ward.lang}>{t.title.replace("{ward}", ward.text)}</span>}
+        title={<span lang={ward.lang}>{wardTitle(locale, ward.text)}</span>}
         lede={t.lede.replace("{ward}", ward.text).replace("{name}", council)}
       >
-        {w.seats ? <p className="text-small text-ink-2">{t.seats.replace("{n}", formatNumber(locale, w.seats))}</p> : null}
+        {w.seats ? <p className="text-small text-ink-2">{w.seats === 1 ? t.oneSeat : t.seats.replace("{n}", formatNumber(locale, w.seats))}</p> : null}
+        {w.councillors.length ? null : <p className="text-small text-ink-2">{t.empty}</p>}
       </PageHeader>
-      <ul className="rows max-w-[48rem] border-t border-rule">
-        {w.councillors.map((p) => (
-          <li key={p.id} className="flex items-start gap-3 py-4">
-            <span aria-hidden="true" className="mt-2 inline-block h-3 w-3 shrink-0 rounded-full" style={{ background: partyColour(p.partyId, p.partyLabel) }} />
-            <span>
-              <Link href={href(locale, `/${c.id}/councillors/${p.id}`)} className="font-semibold">
-                {p.name}
-              </Link>
-              <span className="block text-small text-ink-2">{partyName(locale, p.partyId, p.partyLabel)}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+      {w.councillors.length ? (
+        <ul className="rows max-w-[48rem] border-t border-rule">
+          {w.councillors.map((p) => (
+            <li key={p.id} className="flex items-start gap-3 py-4">
+              <span aria-hidden="true" className="mt-2 inline-block h-3 w-3 shrink-0 rounded-full" style={{ background: partyColour(p.partyId, p.partyLabel) }} />
+              <span>
+                <Link href={href(locale, `/${c.id}/councillors/${p.id}`)} className="font-semibold">
+                  {p.name}
+                </Link>
+                <span className="block text-small text-ink-2">{partyName(locale, p.partyId, p.partyLabel)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </>
   );
 }

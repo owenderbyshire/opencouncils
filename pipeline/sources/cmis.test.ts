@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cmisCategoryLinks, cmisPageLinks, cmisPeopleLinks, cmisRoot, isPlainName, parseCmisCommittees, parseCmisMeetings, parseCmisPeople, parseCmisProfile, parseCmisWhen } from "./cmis";
+import { cmisCategoryLinks, cmisPageLinks, cmisPeopleLinks, cmisRoot, isPlainName, parseCmisCommittees, parseCmisMeetings, parseCmisMembers, parseCmisPeople, parseCmisProfile, parseCmisWhen } from "./cmis";
 
 const N = "https://cmis.norwich.gov.uk/live/Committees.aspx";
 
@@ -95,6 +95,43 @@ describe("cmis parsers", () => {
     expect(cmisPeopleLinks(menu("/cmis/CouncillorsAtoZ.aspx", "/cmis/Committees.aspx"), at)).toEqual(["https://council.example/cmis/CouncillorsAtoZ.aspx"]);
     expect(cmisPeopleLinks(menu("/cmis/CouncillorsByWard.aspx", "/cmis/Councillors.aspx?a=1"), at)).toEqual(["https://council.example/cmis/Councillors.aspx?a=1", "https://council.example/cmis/CouncillorsByWard.aspx"]);
     expect(cmisPeopleLinks(menu("https://elsewhere.example/Councillors.aspx", "/cmis/Councillors/tabid/1/ctl/ViewCMIS_Person/id/3/Default.aspx"), at)).toEqual([]);
+  });
+});
+
+describe("who sits on a committee", () => {
+  const PAGE = "https://council.example/cmis/Committees/tabid/62/ctl/ViewCMIS_CommitteeDetails/mid/381/id/1/Default.aspx";
+  /** One row as the committee page sets it out. The people are made up. */
+  const row = (id: number, role: string, served: string, i = 0) => `<tr class="${i % 2 ? "rgAltRow" : "rgRow"}">
+    <td class="PartyColumn"><div class="PartyColour"></div><div class="PartyName">Example Party</div></td>
+    <td class="NameColumn"><a href="/cmis/Councillors/tabid/63/ctl/ViewCMIS_Person/mid/383/id/${id}/ScreenMode/Alphabetical/Default.aspx">Councillor Ann Example</a></td>
+    <td class="RoleColumn">${role}</td><td class="DatesColumn">${served}</td></tr>`;
+  const grid = (name: string, body: string) => `<div class="RadGrid"><table class="rgMasterTable" id="dnn_ctr381_ViewCommitteeDetails_gridMembers${name}_ctl00"><tbody>${body}</tbody></table></div>`;
+  const read = (html: string) => parseCmisMembers(html, PAGE, "2026-12-24");
+
+  it("reads each councillor's place, and nobody from the tables of substitutes and appointees", () => {
+    const html = grid("Elected", row(80, "Portfolio Holder for Housing &amp; Homelessness", "20/05/2026 - current") + row(81, " Chair ", "20/05/2026 - 19/05/2027", 1)) + grid("Substitutes", row(82, "Substitute", "20/05/2026 - current"));
+    expect(read(html)).toEqual({ members: [{ id: 80, role: "Portfolio Holder for Housing & Homelessness" }, { id: 81, role: "Chair" }], more: [], whole: true });
+  });
+
+  it("leaves out places that have ended or not begun", () => {
+    const html = grid("Elected", row(80, "Member", "20/05/2024 - 14/05/2025") + row(81, "Member", "05/01/2027 - current") + row(82, "Member", "24/12/2026 - 24/12/2026") + row(83, "Member", "to be confirmed"));
+    expect(read(html)?.members.map((m) => m.id)).toEqual([82]);
+  });
+
+  it("tells a table with nobody in it from a page with no table", () => {
+    expect(read(grid("Elected", `<tr class="rgNoRecords"><td>No records to display.</td></tr>`))).toEqual({ members: [], more: [], whole: true });
+    expect(read(`<h1>Error</h1>${grid("Substitutes", row(82, "Substitute", "20/05/2026 - current"))}`)).toBeNull();
+  });
+
+  it("finds the rest of a long table, and says when it can't be asked for", () => {
+    const pager = (...links: string[]) => `<tr class="rgPager"><td>${links.join("")}</td></tr>`;
+    const at = (n: number) => `<a href="Default.aspx?dnn_ctr381_ViewCommitteeDetails_gridMembersElectedChangePage=${n}&amp;x=1">${n}</a>`;
+    const body = row(80, "Member", "20/05/2026 - current");
+    const found = read(grid("Elected", body + pager(`<a href="javascript:__doPostBack('x','')" class="rgCurrentPage"><span>1</span></a>`, at(2), at(3))));
+    expect(found?.whole).toBe(true);
+    expect(found?.more.map((m) => m.page)).toEqual([2, 3]);
+    expect(found?.more[0].url).toBe("https://council.example/cmis/Committees/tabid/62/ctl/ViewCMIS_CommitteeDetails/mid/381/id/1/Default.aspx?dnn_ctr381_ViewCommitteeDetails_gridMembersElectedChangePage=2&x=1");
+    expect(read(grid("Elected", body + pager(`<a href="javascript:__doPostBack('x','')">2</a>`)))?.whole).toBe(false);
   });
 });
 

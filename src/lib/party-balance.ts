@@ -4,6 +4,7 @@
  * one rule for every council. Pure, so it can be tested.
  */
 import { partyName } from "./parties";
+import { isWard } from "./whole-area";
 
 /** Some of a council's current councillors, as its own list gives them: the ward's address, the party in the council's words, our party id where we know it, and how many. */
 export interface OwnLine {
@@ -87,10 +88,6 @@ function count(parties: HeldSeats[], seats: number): SeatCount {
   return { seats, parties, notGiven: Math.max(0, seats - known), majority: parties.find((p) => p.partyId !== "ind" && p.seats * 2 > seats)?.party ?? null };
 }
 
-const NO_WARD = "no-ward";
-/** What councils write as the ward of a mayor elected by the whole area. */
-const WHOLE_AREA = /^(?:no-ward|all|all-wards\b.*|(?:city|borough|district)-?wide|.*\belected-mayor\b.*)$/;
-
 /**
  * A council's list without the people on it who hold no ward seat: the directly elected mayor, for the councils that
  * have one, and anyone listed with neither a ward nor a party (co-opted members, civic mayors).
@@ -100,8 +97,8 @@ export function wardSeats(own: OwnLine[], council: { id: string; mayor: boolean 
   let mayor: OwnLine | null = null;
   for (const l of own) {
     const given = !!l.partyId || !!tidy(l.label);
-    if (council.mayor && given && (!l.ward || WHOLE_AREA.test(l.ward) || l.ward === council.id)) mayor = l;
-    else if (given || (l.ward && l.ward !== NO_WARD)) lines.push(l);
+    if (council.mayor && given && !isWard(l.ward, council.id)) mayor = l;
+    else if (given || isWard(l.ward, council.id)) lines.push(l);
   }
   return { lines, mayor };
 }

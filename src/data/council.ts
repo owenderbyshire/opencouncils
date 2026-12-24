@@ -4,8 +4,12 @@ import type { AttendanceStatus, CommitteeKind } from "@/db/schema";
 import type { MeetingSummaryContent } from "@/lib/summary";
 import { ukToday } from "@/i18n/format";
 import { isNotAMeeting } from "@/lib/agenda";
+import { officeHolderName } from "@/lib/cabinet";
 import { addDays } from "@/lib/forward-plan";
+import { leadMeeting, mainMeeting, policyCommittee, shownKind, shownKinds, type ShownKind } from "@/lib/main-committees";
 import { REMOVED_STATUS } from "@/lib/meeting-status";
+import { HOLDS_SEAT, IS_ELECTED_MAYOR } from "@/lib/seats-query";
+import { isWard } from "@/lib/whole-area";
 import { offsetFor, one, PAGE_SIZE, rows, sql } from "./db";
 import { electedTo, neighbourWard } from "./neighbours";
 
@@ -44,20 +48,26 @@ export interface MeetingRow {
   /** "preview" when the summary was written from the agenda before the minutes were out. */
   summaryMode: "minutes" | "preview" | null;
   /**
-   * Where a meeting without a summary stands: "upcoming"; "awaiting" (it has
-   * happened, the minutes aren't out, and a summary will be written when they
-   * are); "minuted" (minutes out, no summary yet); "none" (no minutes and no
-   * summary planned: older meetings of minor committees).
+   * Where a meeting without a summary stands: "upcoming"; "awaiting" (held in
+   * the last four months, minutes not out: a summary follows when they are);
+   * "minuted" (minutes out, no summary); "none" (held longer ago than that,
+   * and we hold no minutes, so none is promised).
    */
   status: "upcoming" | "awaiting" | "minuted" | "none";
 }
+
+/** The meetings most readers follow: full Council, Cabinet, scrutiny and planning. Licensing panels and the like come after them. */
+const MAIN = mainMeeting(sql`c`);
+
+/** Minutes usually come one to six weeks after a meeting. Past four months, a page no longer says they are on their way. */
+const AWAITED_DAYS = 120;
 
 /** Columns for a meeting row; `today` is the UK date, for whether a meeting has happened. */
 const meetingColumns = (today: string) => sql`
   ${MEETING_COLUMNS},
   case when m.date >= ${today}::date then 'upcoming'
     when m.minutes_published or m.decisions_published then 'minuted'
-    when c.kind in ('council', 'cabinet', 'scrutiny', 'planning') or m.date > ${today}::date - 365 then 'awaiting'
+    when m.date > ${today}::date - ${AWAITED_DAYS}::int then 'awaiting'
     else 'none' end as status
 `;
 
@@ -106,9 +116,6 @@ export async function recentlySummarised(councilId: string | null, limit = 6): P
   `);
 }
 
-/** The meetings most readers follow: full Council, Cabinet, scrutiny and planning. Licensing panels and the like come after them. */
-const MAIN = sql`c.kind in ('council', 'cabinet', 'scrutiny', 'planning')`;
-
 /**
  * A council's overview lists its main meetings first: summarised meetings of
  * full Council, Cabinet, scrutiny and planning from the last four months, and
@@ -151,7 +158,7 @@ export type MeetingWhen = "upcoming" | "past";
 
 export async function listMeetings(
   councilId: string,
-  opts: { kind?: CommitteeKind; when: MeetingWhen; page: number; committeeId?: number; hideCancelled?: boolean },
+  opts: { kind?: ShownKind; when: MeetingWhen; page: number; committeeId?: number; hideCancelled?: boolean },
 ): Promise<{ rows: MeetingRow[]; total: number }> {
   "use cache";
   cacheLife("hours");
@@ -159,7 +166,7 @@ export async function listMeetings(
   const today = ukToday();
   const where = sql`
     m.council_id = ${councilId}
-    ${opts.kind ? sql`and c.kind = ${opts.kind}` : sql``}
+    ${opts.kind === "policy" ? sql`and ${policyCommittee(sql`c`)}` : opts.kind ? sql`and c.kind = ${opts.kind} and not ${policyCommittee(sql`c`)}` : sql``}
     ${opts.committeeId ? sql`and m.committee_id = ${opts.committeeId}` : sql``}
     and m.status is distinct from ${REMOVED_STATUS}
     ${opts.hideCancelled ? sql`and not m.cancelled` : sql``}
@@ -177,6 +184,37 @@ export async function listMeetings(
     `),
   ]);
   return { rows: list, total: count?.n ?? 0 };
+}
+
+/** What we can read of a council's papers. */
+export interface PapersHeld {
+  /** We hold agenda items from this council. */
+  agendas: boolean;
+  /** We hold the words of its minutes, which decisions and summaries come from. */
+  minutes: boolean;
+}
+
+/**
+ * What we can read of each council's papers, by council. Some councils' systems give us their meetings and
+ * councillors only, and some publish their minutes as documents. Their pages have to say that we can't read them:
+ * an empty list must never look like a council that has decided nothing, or published nothing.
+ */
+export async function papersHeld(): Promise<Record<string, PapersHeld>> {
+  "use cache";
+  cacheLife("pipeline");
+  cacheTag("meetings");
+  const list = await rows<{ id: string } & PapersHeld>(sql`
+    select c.id,
+      exists (select 1 from agenda_items a where a.council_id = c.id) as agendas,
+      exists (select 1 from agenda_items a where a.council_id = c.id and a.minutes is not null) as minutes
+    from (select distinct council_id as id from meetings) c
+  `);
+  return Object.fromEntries(list.map(({ id, agendas, minutes }) => [id, { agendas, minutes }]));
+}
+
+/** One council's entry in papersHeld. A council with no meetings here has no papers either. */
+export async function papersOf(councilId: string): Promise<PapersHeld> {
+  return (await papersHeld())[councilId] ?? { agendas: false, minutes: false };
 }
 
 export interface MeetingDetail extends MeetingRow {
@@ -202,6 +240,8 @@ export interface MeetingDetail extends MeetingRow {
     councillorId: number;
     name: string;
     status: AttendanceStatus;
+    /** The council's own word for it, shown where it is none of ours. */
+    statusRaw: string | null;
     role: string | null;
     partyId: string | null;
     partyLabel: string | null;
@@ -216,6 +256,10 @@ export interface MeetingDetail extends MeetingRow {
     item: string | null;
   }>;
   hasDeclarationsMinute: boolean;
+  /** Days since the meeting: 0 on the day, below 0 before it. */
+  daysAgo: number;
+  /** Its committee has met again since, and approves the last meeting's minutes when it does. */
+  metSince: boolean;
 }
 
 export async function getMeeting(councilId: string, id: number): Promise<MeetingDetail | null> {
@@ -223,8 +267,13 @@ export async function getMeeting(councilId: string, id: number): Promise<Meeting
   cacheLife("hours");
   cacheTag("meetings", `meeting:${councilId}:${id}`);
   const today = ukToday();
-  const m = await one<MeetingRow & { location: string | null; agendaPublished: boolean; sourceUrl: string | null; recordingUrl: string | null }>(sql`
-    select ${meetingColumns(today)}, m.location, m.agenda_published as "agendaPublished", m.source_url as "sourceUrl", m.recording_url as "recordingUrl"
+  const m = await one<MeetingRow & Pick<MeetingDetail, "location" | "agendaPublished" | "sourceUrl" | "recordingUrl" | "daysAgo" | "metSince">>(sql`
+    select ${meetingColumns(today)}, m.location, m.agenda_published as "agendaPublished", m.source_url as "sourceUrl", m.recording_url as "recordingUrl",
+      (${today}::date - m.date)::int as "daysAgo",
+      exists (
+        select 1 from meetings x
+        where x.council_id = m.council_id and x.committee_id = m.committee_id and x.date > m.date and x.date < ${today}::date and not x.cancelled
+      ) as "metSince"
     from meetings m ${MEETING_JOINS}
     where m.council_id = ${councilId} and m.id = ${id}
   `);
@@ -246,9 +295,11 @@ export async function getMeeting(councilId: string, id: number): Promise<Meeting
       order by a.seq
     `),
     rows<MeetingDetail["attendance"][number]>(sql`
-      select a.councillor_id as "councillorId", p.name, a.status, a.role, p.party_id as "partyId", p.party_label as "partyLabel"
+      select a.councillor_id as "councillorId", p.name, a.status, a.status_raw as "statusRaw", a.role, p.party_id as "partyId", p.party_label as "partyLabel"
       from attendance a join councillors p on p.council_id = a.council_id and p.id = a.councillor_id
       where a.council_id = ${councilId} and a.meeting_id = ${id}
+        -- Licensing panels list every councillor who could have been called, most of them as "Not required".
+        and coalesce(a.status_raw, '') !~* '^not required'
       order by case when a.role ilike '%chair%' then 0 else 1 end, p.name
     `),
     rows<MeetingDetail["declarations"][number]>(sql`
@@ -316,24 +367,37 @@ export interface CommitteeDetail {
   nameCy: string | null;
   kind: CommitteeKind;
   sourceUrl: string | null;
-  members: Array<{ id: number; name: string; role: string; partyId: string | null; partyLabel: string | null }>;
+  members: Array<{ id: number; name: string; role: string; roleRaw: string | null; partyId: string | null; partyLabel: string | null }>;
+  /** Where the council has set this committee up again under the same name: the one it has now. */
+  now: number | null;
+  /** Earlier ones of the same name, with the day each last met, latest first. */
+  before: Array<{ id: number; last: string }>;
 }
 
 export async function getCommittee(councilId: string, id: number): Promise<CommitteeDetail | null> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("committees", "councillors");
-  const c = await one<Omit<CommitteeDetail, "members">>(sql`
-    select id, name_en as "nameEn", name_cy as "nameCy", kind, source_url as "sourceUrl" from committees where council_id = ${councilId} and id = ${id}
+  const c = await one<Omit<CommitteeDetail, "members" | "now" | "before"> & { active: boolean }>(sql`
+    select id, name_en as "nameEn", name_cy as "nameCy", kind, source_url as "sourceUrl", active from committees where council_id = ${councilId} and id = ${id}
   `);
   if (!c) return null;
-  const members = await rows<CommitteeDetail["members"][number]>(sql`
-    select p.id, p.name, x.role, p.party_id as "partyId", p.party_label as "partyLabel"
-    from committee_members x join councillors p on p.council_id = x.council_id and p.id = x.councillor_id
-    where x.council_id = ${councilId} and x.committee_id = ${id}
-    order by case x.role when 'chair' then 0 when 'vice-chair' then 1 when 'member' then 2 else 3 end, p.name
-  `);
-  return { ...c, members };
+  const { active, ...committee } = c;
+  const [members, namesakes] = await Promise.all([
+    rows<CommitteeDetail["members"][number]>(sql`
+      select p.id, p.name, x.role, x.role_raw as "roleRaw", p.party_id as "partyId", p.party_label as "partyLabel"
+      from committee_members x join councillors p on p.council_id = x.council_id and p.id = x.councillor_id
+      where x.council_id = ${councilId} and x.committee_id = ${id}
+      order by case x.role when 'chair' then 0 when 'vice-chair' then 1 when 'member' then 2 else 3 end, p.name
+    `),
+    rows<{ id: number; last: string }>(sql`
+      select c.id, max(m.date)::text as last
+      from committees c join meetings m on m.council_id = c.council_id and m.committee_id = c.id and not m.cancelled
+      where c.council_id = ${councilId} and c.active <> ${active} and lower(btrim(c.name_en)) = lower(btrim(${c.nameEn}::text))
+      group by 1 order by 2 desc
+    `),
+  ]);
+  return { ...committee, members, now: active ? null : (namesakes[0]?.id ?? null), before: active ? namesakes : [] };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -350,6 +414,8 @@ export interface CouncillorRow {
   wardEn: string | null;
   wardCy: string | null;
   current: boolean;
+  /** Elected by the whole area to run the council, and holding none of its seats. */
+  mayor: boolean;
   keyPosts: string[];
   /** The neighbour that elected them, for someone held here only because the two councils share committees. */
   electedTo: string | null;
@@ -357,19 +423,33 @@ export interface CouncillorRow {
 
 const councillorColumns = (councilId: string) => sql`
   p.id, p.name, p.honorific, p.party_id as "partyId", p.party_label as "partyLabel", p.ward_slug as "wardSlug",
-  w.name_en as "wardEn", w.name_cy as "wardCy", p.current, p.key_posts as "keyPosts", ${electedTo(councilId)} as "electedTo"
+  w.name_en as "wardEn", w.name_cy as "wardCy", p.current, ${IS_ELECTED_MAYOR} as mayor, p.key_posts as "keyPosts", ${electedTo(councilId)} as "electedTo"
 `;
+
+const DIED = /\s*\(deceased\)\s*$/i;
+
+/**
+ * A councillor as the pages show them: no ward where the council's word for it isn't one ("No Ward"), a mayor's name
+ * without the title, which stands beside it, and someone the council marks as having died among those who served.
+ */
+const shown = <T extends CouncillorRow>(councilId: string, p: T): T => ({
+  ...p,
+  ...(isWard(p.wardSlug, councilId) ? {} : { wardSlug: null, wardEn: null, wardCy: null }),
+  name: p.mayor ? officeHolderName(p.name) : p.name.replace(DIED, ""),
+  current: p.current && !DIED.test(p.name),
+});
 
 export async function listCouncillors(councilId: string): Promise<CouncillorRow[]> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("councillors");
-  return rows<CouncillorRow>(sql`
+  const list = await rows<CouncillorRow>(sql`
     select ${councillorColumns(councilId)}
     from councillors p left join wards w on w.council_id = p.council_id and w.slug = p.ward_slug
     where p.council_id = ${councilId}
     order by w.name_en, p.name
   `);
+  return list.map((p) => shown(councilId, p));
 }
 
 export interface CouncillorDetail extends CouncillorRow {
@@ -384,7 +464,7 @@ export interface CouncillorDetail extends CouncillorRow {
     period: string | null;
     rows: Array<{ name: string; committeeId: number | null; held: number | null; attended: number | null; apologies: number | null }>;
   } | null;
-  committees: Array<{ id: number; nameEn: string; nameCy: string | null; role: string }>;
+  committees: Array<{ id: number; nameEn: string; nameCy: string | null; role: string; roleRaw: string | null }>;
   attendance: { expected: number; attended: number };
   /**
    * The first date the attendance figures cover: twelve months ago, or the
@@ -393,11 +473,13 @@ export interface CouncillorDetail extends CouncillorRow {
   attendanceFrom: string | null;
   /** Whether attendance covers the full twelve months. */
   attendanceFull: boolean;
-  /** Whether this council's attendance can be ranked at all (some councils don't publish who was absent). */
+  /** Whether this council's figures can be set beside each other (some councils don't publish who was absent). */
   attendanceComparable: boolean;
-  /** Where their attendance rate places them among the council's current councillors (1 = best), and the council's median rate. Only with at least six months of meetings. */
-  attendanceRank: { rank: number; of: number; median: number; tied: boolean } | null;
-  /** Agenda items that name them. */
+  /** The middle attendance figure among the council's current councillors, and how many it covers. Only with at least six months of meetings. */
+  attendanceMiddle: { of: number; median: number } | null;
+  /** How many were found in all, where the lists below stop at the latest few dozen. Null when the papers can't tell this councillor from another. */
+  found: { declarations: number; mentions: number | null; questions: number | null; motions: number | null };
+  /** Agenda items that name them, the latest 40. */
   mentions: Array<{
     meetingId: number;
     date: string;
@@ -410,8 +492,7 @@ export interface CouncillorDetail extends CouncillorRow {
   }>;
   /** No mentions are shown because another current councillor has the same surname and first initial. */
   mentionsAmbiguous: boolean;
-  /** Declarations come from summarised meetings only; the list shows the latest 50. */
-  declarationsCapped: boolean;
+  /** Declarations come from summarised meetings only: the latest 50. */
   declarations: Array<{
     meetingId: number;
     date: string;
@@ -441,7 +522,7 @@ export async function getCouncillor(councilId: string, id: number): Promise<Coun
   // The Vale of Glamorgan's minutes list who was present and who sent apologies, but not who was absent, and not every
   // name can be matched: its rates aren't comparable.
   const attendanceComparable = councilId !== "vale-of-glamorgan";
-  const canRank = attendanceComparable && Boolean(loaded?.first && loaded.first <= sixMonthsAgo);
+  const canCompare = attendanceComparable && Boolean(loaded?.first && loaded.first <= sixMonthsAgo);
   const p = await one<CouncillorRow & Pick<CouncillorDetail, "photoUrl" | "email" | "phone" | "termStart" | "sourceUrl" | "officialAttendance">>(sql`
     select ${councillorColumns(councilId)}, p.photo_url as "photoUrl", p.email, p.phone, p.term_start::text as "termStart",
       p.source_url as "sourceUrl", p.official_attendance as "officialAttendance"
@@ -451,10 +532,10 @@ export async function getCouncillor(councilId: string, id: number): Promise<Coun
   if (!p) return null;
   const [committees, att, declarations] = await Promise.all([
     rows<CouncillorDetail["committees"][number]>(sql`
-      select c.id, c.name_en as "nameEn", c.name_cy as "nameCy", x.role
+      select c.id, c.name_en as "nameEn", c.name_cy as "nameCy", x.role, x.role_raw as "roleRaw"
       from committee_members x join committees c on c.council_id = x.council_id and c.id = x.committee_id
-      where x.council_id = ${councilId} and x.councillor_id = ${id}
-      order by case x.role when 'chair' then 0 when 'vice-chair' then 1 else 2 end, c.name_en
+      where x.council_id = ${councilId} and x.councillor_id = ${id} and c.active
+      order by case x.role when 'chair' then 0 when 'vice-chair' then 1 when 'member' then 2 else 3 end, c.name_en
     `),
     // Meetings where they were expected: attended (present, substitute for someone else) or not (apologies, sent a substitute, absent).
     one<{ expected: number; attended: number }>(sql`
@@ -464,19 +545,19 @@ export async function getCouncillor(councilId: string, id: number): Promise<Coun
       where a.council_id = ${councilId} and a.councillor_id = ${id}
         and m.date > (${today}::date - interval '12 months') and m.date <= ${today}
     `),
-    rows<CouncillorDetail["declarations"][number]>(sql`
-      select d.meeting_id as "meetingId", m.date::text as date, c.name_en as "committeeEn", c.name_cy as "committeeCy",
+    rows<CouncillorDetail["declarations"][number] & { total: number }>(sql`
+      select count(*) over ()::int as total, d.meeting_id as "meetingId", m.date::text as date, c.name_en as "committeeEn", c.name_cy as "committeeCy",
         d.kind, d.nature_en as "natureEn", d.nature_cy as "natureCy", d.item_as_recorded as item
       from declarations d
       join meetings m on m.council_id = d.council_id and m.id = d.meeting_id
       join committees c on c.council_id = m.council_id and c.id = m.committee_id
       where d.council_id = ${councilId} and d.councillor_id = ${id}
-      order by m.date desc limit 51
+      order by m.date desc limit 50
     `),
   ]);
-  const [rankRow, mentions] = await Promise.all([
+  const [middle, named] = await Promise.all([
     // Each current councillor's attendance rate over the same 12 months, for those expected at five or more meetings.
-    !canRank ? Promise.resolve(null) : one<{ rank: number; of: number; median: number; tied: boolean }>(sql`
+    !canCompare ? Promise.resolve(null) : one<{ of: number; median: number }>(sql`
       with rates as (
         select a.councillor_id as id,
           count(*) filter (where a.status = 'present' and ${MEMBER_ROLE})::float8
@@ -488,26 +569,37 @@ export async function getCouncillor(councilId: string, id: number): Promise<Coun
         where a.council_id = ${councilId} and m.date > (${today}::date - interval '12 months') and m.date <= ${today}
         group by a.councillor_id
       ), eligible as (select * from rates where expected >= 5 and rate is not null)
-      select (select count(*) from eligible e where e.rate > me.rate)::int + 1 as rank,
-        (select count(*) from eligible)::int as of,
-        (select percentile_cont(0.5) within group (order by rate) from eligible)::float8 as median,
-        ((select count(*) from eligible e where e.rate = me.rate) > 1) as tied
-      from eligible me where me.id = ${id}
+      select count(*)::int as of, (percentile_cont(0.5) within group (order by rate))::float8 as median
+      from eligible having bool_or(id = ${id})
     `),
-    mentionsOf(councilId, p.name, id),
+    mentionsOf(councilId, officeHolderName(p.name.replace(DIED, "")), id, p.mayor),
   ]);
   return {
-    ...p,
+    ...shown(councilId, p),
     committees,
     attendance: att ?? { expected: 0, attended: 0 },
     attendanceFrom,
     attendanceFull,
     attendanceComparable,
-    attendanceRank: rankRow ?? null,
-    mentions: mentions ?? [],
-    mentionsAmbiguous: mentions === null,
-    declarations: declarations.slice(0, 50),
-    declarationsCapped: declarations.length > 50,
+    attendanceMiddle: middle ?? null,
+    found: {
+      declarations: declarations[0]?.total ?? 0,
+      mentions: named && named.total,
+      questions: named && named.questions,
+      motions: named && named.motions,
+    },
+    mentions: named?.items ?? [],
+    mentionsAmbiguous: named === null,
+    declarations: declarations.map((d) => ({
+      meetingId: d.meetingId,
+      date: d.date,
+      committeeEn: d.committeeEn,
+      committeeCy: d.committeeCy,
+      kind: d.kind,
+      natureEn: d.natureEn,
+      natureCy: d.natureCy,
+      item: d.item,
+    })),
   };
 }
 
@@ -533,10 +625,17 @@ export function nameParts(name: string): { first: string; surname: string } | nu
  * in item titles and agenda text, newest first. Null when another current
  * councillor has the same surname and first initial, so a match could be either.
  * "Question" and "motion" are used only when the text says they asked or moved it.
+ * The counts are of every such item, and the items the latest 40.
  */
-async function mentionsOf(councilId: string, name: string, id: number): Promise<CouncillorDetail["mentions"] | null> {
+async function mentionsOf(
+  councilId: string,
+  name: string,
+  id: number,
+  mayor: boolean,
+): Promise<{ total: number; questions: number; motions: number; items: CouncillorDetail["mentions"] } | null> {
+  const none = { total: 0, questions: 0, motions: 0, items: [] };
   const parts = nameParts(name);
-  if (!parts) return [];
+  if (!parts) return none;
   const { first, surname } = parts;
   const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const others = await rows<{ name: string }>(sql`
@@ -544,28 +643,53 @@ async function mentionsOf(councilId: string, name: string, id: number): Promise<
   `);
   const same = others.map((o) => nameParts(o.name)).filter((o) => o && o.surname.toLowerCase() === surname.toLowerCase());
   if (same.some((o) => o!.first[0].toLowerCase() === first[0].toLowerCase())) return null;
-  const title = "(councillor|councillors|cllr\\.?|cynghorydd|y cynghorydd)\\s+(dr\\.?\\s+)?";
+  // Papers call an elected mayor "Mayor Ann Example", never a councillor.
+  const title = `${mayor ? "mayor,?" : "(councillor|councillors|cllr\\.?|cynghorydd|y cynghorydd)"}\\s+(dr\\.?\\s+)?`;
   const pattern = same.length
     ? `${title}(${esc(first)}|${esc(first[0])}\\.?(\\s*[a-z]\\.)*)\\s*${esc(surname)}\\M`
     : `${title}(${esc(first)}\\s+|([a-z]\\.\\s*)+)?${esc(surname)}\\M`;
   const asked = `(question|cwestiwn)[^\n]{0,60}(from|by|gan)\\s+${pattern}`;
   const moved = `(motion|cynnig)[^\n]{0,80}(proposed|moved|submitted|cyflwynwyd|gan)[^\n]{0,20}${pattern}`;
-  return rows<CouncillorDetail["mentions"][number]>(sql`
-    select a.meeting_id as "meetingId", m.date::text as date, c.name_en as "committeeEn", c.name_cy as "committeeCy",
-      a.title,
+  const words = sql`(a.title || ' ' || left(coalesce(a.agenda_text, ''), 4000))`;
+  const found = await rows<CouncillorDetail["mentions"][number] & { total: number; questions: number; motions: number }>(sql`
+    with named as materialized (
+      select a.id, a.meeting_id, a.seq, m.date, c.name_en, c.name_cy,
+        case when ${words} ~* ${asked} then 'question' when ${words} ~* ${moved} then 'motion' else 'other' end as kind
+      from agenda_items a
+      join meetings m on m.council_id = a.council_id and m.id = a.meeting_id
+      join committees c on c.council_id = m.council_id and c.id = m.committee_id
+      where a.council_id = ${councilId}
+        and (a.title ~* ${pattern} or left(coalesce(a.agenda_text, ''), 4000) ~* ${pattern})
+    ), counts as (
+      select count(*)::int as total, count(*) filter (where kind = 'question')::int as questions,
+        count(*) filter (where kind = 'motion')::int as motions
+      from named
+    )
+    select counts.*, n.meeting_id as "meetingId", n.date::text as date, n.name_en as "committeeEn", n.name_cy as "committeeCy", a.title,
       case when a.title ~* ${pattern} then null
         else left((regexp_match(coalesce(a.agenda_text, ''), ${`([^\n]*(?:${pattern})[^\n]*)`}, 'i'))[1], 300) end as detail,
-      case when (a.title || ' ' || left(coalesce(a.agenda_text, ''), 4000)) ~* ${asked} then 'question'
-        when (a.title || ' ' || left(coalesce(a.agenda_text, ''), 4000)) ~* ${moved} then 'motion'
-        else 'other' end as kind
-    from agenda_items a
-    join meetings m on m.council_id = a.council_id and m.id = a.meeting_id
-    join committees c on c.council_id = m.council_id and c.id = m.committee_id
-    where a.council_id = ${councilId}
-      and (a.title ~* ${pattern} or left(coalesce(a.agenda_text, ''), 4000) ~* ${pattern})
-    order by m.date desc, a.seq
-    limit 40
+      n.kind
+    from (select * from named order by date desc, seq limit 40) n
+    join agenda_items a on a.council_id = ${councilId} and a.id = n.id
+    cross join counts
+    order by n.date desc, n.seq
   `);
+  if (!found.length) return none;
+  const [{ total, questions, motions }] = found;
+  return {
+    total,
+    questions,
+    motions,
+    items: found.map((r) => ({
+      meetingId: r.meetingId,
+      date: r.date,
+      committeeEn: r.committeeEn,
+      committeeCy: r.committeeCy,
+      title: r.title,
+      detail: r.detail,
+      kind: r.kind,
+    })),
+  };
 }
 
 export interface WardDetail {
@@ -580,6 +704,7 @@ export async function getWard(councilId: string, slug: string): Promise<WardDeta
   "use cache";
   cacheLife("pipeline");
   cacheTag("councillors");
+  if (!isWard(slug, councilId)) return null;
   const w = await one<Omit<WardDetail, "councillors">>(sql`
     select w.slug, w.name_en as "nameEn", w.name_cy as "nameCy", w.seats from wards w
     where w.council_id = ${councilId} and w.slug = ${slug} and not ${neighbourWard(councilId)}
@@ -594,16 +719,14 @@ export async function getWard(councilId: string, slug: string): Promise<WardDeta
   return { ...w, councillors };
 }
 
+/** How many councillors hold a seat, and how many wards they were elected in. */
 export async function councilFacts(councilId: string): Promise<{ councillors: number; wards: number }> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("councillors");
-  const r = await one<{ councillors: number; wards: number }>(sql`
-    select (select count(*)::int from councillors where council_id = ${councilId} and current) as councillors,
-      (select count(*)::int from wards w where w.council_id = ${councilId}
-         and exists (select 1 from councillors p where p.council_id = w.council_id and p.ward_slug = w.slug and p.current)) as wards
-  `);
-  return r ?? { councillors: 0, wards: 0 };
+  const seats = await rows<{ ward: string | null; n: number }>(sql`
+    select p.ward_slug as ward, count(*)::int as n from councillors p where p.council_id = ${councilId} and ${HOLDS_SEAT} group by 1`);
+  return { councillors: seats.reduce((n, s) => n + s.n, 0), wards: seats.filter((s) => isWard(s.ward, councilId)).length };
 }
 
 /** Days without a successful read after which a council's page says so. Councils are read every night. */
@@ -681,7 +804,7 @@ export async function siteStats(): Promise<SiteStats> {
       (select count(distinct council_id)::int from meetings) as councils,
       (select count(*)::int from meetings where not cancelled and date <= current_date) as meetings,
       (select count(*)::int from decisions) as decisions,
-      (select count(*)::int from councillors where current) as councillors
+      (select count(*)::int from councillors p where ${HOLDS_SEAT}) as councillors
   `);
   return r ?? { councils: 0, meetings: 0, decisions: 0, councillors: 0 };
 }
@@ -706,7 +829,7 @@ export async function councilActivity(): Promise<CouncilActivity[]> {
   return rows<CouncilActivity>(sql`
     select c.id as "councilId",
       coalesce((select min(m.date) <= current_date - 365 from meetings m where m.council_id = c.id), false) as "fullYear",
-      (select count(*)::int from councillors p where p.council_id = c.id and p.current and p.name !~* '^vacan(cy|t)\\b') as councillors,
+      (select count(*)::int from councillors p where p.council_id = c.id and ${HOLDS_SEAT}) as councillors,
       (select count(*)::int from meetings m where m.council_id = c.id and not m.cancelled
          and m.date > current_date - 365 and m.date <= current_date) as meetings,
       (select count(*)::int from decisions d join meetings m on m.council_id = d.council_id and m.id = d.meeting_id
@@ -734,7 +857,8 @@ export interface BudgetPaper {
 
 /**
  * Budget papers: items about the budget or council tax at full Council and
- * Cabinet meetings, newest first, with how many documents each has.
+ * Cabinet meetings (the main committees' where there is no Cabinet), newest
+ * first, with how many documents each has.
  */
 export async function budgetPapers(councilId: string, limit = 24): Promise<BudgetPaper[]> {
   "use cache";
@@ -747,7 +871,7 @@ export async function budgetPapers(councilId: string, limit = 24): Promise<Budge
     from agenda_items a
     join meetings m on m.council_id = a.council_id and m.id = a.meeting_id
     join committees c on c.council_id = m.council_id and c.id = m.committee_id
-    where a.council_id = ${councilId} and c.kind in ('council', 'cabinet') and not m.cancelled
+    where a.council_id = ${councilId} and ${leadMeeting(sql`c`)} and not m.cancelled
       and (a.title ~* '\\m(budget|council tax|medium[- ]term financial|revenue support|capital programme|treasury management)')
       and a.title !~* '\\m(monitoring|outturn)\\M'
     order by m.date desc, a.seq
@@ -759,7 +883,7 @@ export async function budgetPapers(councilId: string, limit = 24): Promise<Budge
  * The next seven days, today first: for each day, how many meetings of each
  * kind of committee are due, leaving out cancelled meetings.
  */
-export async function weekAhead(councilId: string): Promise<Array<{ date: string; kinds: Array<{ kind: CommitteeKind; n: number }> }>> {
+export async function weekAhead(councilId: string): Promise<Array<{ date: string; kinds: Array<{ kind: ShownKind; n: number }> }>> {
   "use cache";
   cacheLife("hours");
   cacheTag("meetings");
@@ -772,10 +896,13 @@ export async function weekAhead(councilId: string): Promise<Array<{ date: string
     where m.council_id = ${councilId} and not m.cancelled and m.date between ${days[0]} and ${days[6]}`)
   ).filter((m) => !isNotAMeeting(m.committee));
   // In the order the meetings page lists kinds.
-  const order: CommitteeKind[] = ["council", "cabinet", "scrutiny", "planning", "regulatory", "other"];
+  const order = shownKinds(councilId);
   return days.map((date) => {
-    const counts = new Map<CommitteeKind, number>();
-    for (const m of found) if (m.date === date) counts.set(m.kind, (counts.get(m.kind) ?? 0) + 1);
+    const counts = new Map<ShownKind, number>();
+    for (const m of found) {
+      const kind = shownKind(councilId, m.kind, m.committee);
+      if (m.date === date) counts.set(kind, (counts.get(kind) ?? 0) + 1);
+    }
     return { date, kinds: [...counts].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([kind, n]) => ({ kind, n })) };
   });
 }

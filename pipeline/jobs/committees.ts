@@ -61,7 +61,7 @@ export const committeesJob: Job = {
           nameEn: c.title,
           nameCy: nameCy && nameCy !== c.title ? nameCy : null,
           category: c.category,
-          kind: committeeKind(c.title),
+          kind: committeeKind(c.title, council),
           active: !c.expired,
         };
         await ctx.db

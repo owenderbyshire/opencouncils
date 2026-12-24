@@ -2,7 +2,7 @@ import Link from "next/link";
 import { leadOf, listCompositions } from "@/data/outside";
 import { href, type Locale } from "@/i18n/config";
 import { ukMessages } from "@/i18n/messages/uk";
-import { partyColour, partyName } from "@/lib/parties";
+import { partyColour, partySubject } from "@/lib/parties";
 import { councilPath, CURRENT_COUNCILS } from "@/lib/register";
 import layout from "@data/curated/council-dots.json";
 
@@ -30,8 +30,8 @@ export async function ControlDots({ locale }: { locale: Locale }) {
           const comp = c.nation === "Northern Ireland" ? undefined : byId.get(c.id);
           const lead = comp ? leadOf(comp) : null;
           const colour = lead ? (NATIONAL.has(lead.partyId) ? partyColour(lead.partyId) : "var(--party-ind)") : "var(--rule-strong)";
-          const party = lead ? (NATIONAL.has(lead.partyId) ? partyName(locale, lead.partyId, null) : t.otherGroups) : null;
-          const says = !party ? c.short : `${c.short}: ${(lead!.majority ? t.majority : t.largest).replace("{party}", party)}`;
+          const party = lead ? (NATIONAL.has(lead.partyId) ? partySubject(lead.partyId, null) : { name: t.otherGroups, plural: true }) : null;
+          const says = !party ? c.short : `${c.short}: ${(lead!.majority ? t.majority : t.largest)[party.plural ? "many" : "one"].replace("{party}", party.name)}`;
           return (
             <Link key={c.id} href={href(locale, councilPath(c.id))} tabIndex={-1} aria-hidden="true">
               <title>{says}</title>

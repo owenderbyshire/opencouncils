@@ -80,7 +80,7 @@ export function councilMatcher(register: RegisterEntry[], history: OcdHistoryRow
     const key = fold(name);
     const viaHistory = byHistoryName.get(key);
     if (viaHistory) return viaHistory;
-    const hits = current.filter((c) => fold(c.short) === key || fold(c.name) === key);
+    const hits = current.filter((c) => [c.short, c.name, c.also ?? ""].some((n) => fold(n) === key));
     return hits.length === 1 ? hits[0].id : null;
   };
 }

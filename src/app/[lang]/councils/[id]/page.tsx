@@ -19,7 +19,7 @@ import { liveCouncil } from "@/lib/councils";
 import { edauUkArea } from "@/lib/edau-uk";
 import { pageMetadata } from "@/lib/metadata";
 import { atLeastOne } from "@/lib/params";
-import { REGISTER, councilPath, registerEntry, type RegisterEntry } from "@/lib/register";
+import { REGISTER, councilPath, kindLines, registerEntry, type RegisterEntry } from "@/lib/register";
 import platforms from "@data/curated/platforms.json";
 
 const PLATFORMS = platforms.councils as Record<string, { website: string | null; base: string | null } | undefined>;
@@ -27,6 +27,12 @@ const PLATFORMS = platforms.councils as Record<string, { website: string | null;
 /** Register pages for councils without full pages, current and past. */
 function shown(c: RegisterEntry | undefined): c is RegisterEntry {
   return Boolean(c && c.kind !== "combined");
+}
+
+/** "District council in England." */
+function kindOf(locale: Locale, c: RegisterEntry): string {
+  const t = ukMessages[locale];
+  return t.council.registerLede.replace("{type}", t.kindOne[c.kind]).replace("{nation}", c.nation);
 }
 
 export async function generateStaticParams() {
@@ -41,8 +47,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/councils/[
   const { id } = await params;
   const c = registerEntry(id);
   if (!shown(c)) notFound();
-  const t = ukMessages[locale].council;
-  return pageMetadata({ locale, path: `/councils/${id}`, title: c.name, description: t.registerLede.replace("{type}", c.typeName).replace("{nation}", c.nation) });
+  return pageMetadata({ locale, path: `/councils/${id}`, title: c.name, description: kindOf(locale, c) });
 }
 
 export default async function RegisterPage({ params }: PageProps<"/[lang]/councils/[id]">) {
@@ -87,7 +92,8 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ id: 
   ];
   return (
     <>
-      <PageHeader title={c.name} lede={t.registerLede.replace("{type}", c.typeName).replace("{nation}", c.nation)} />
+      <PageHeader title={c.name} lede={kindOf(locale, c)} />
+      <p className="mb-3 measure-62 text-body text-ink-2">{kindLines(ukMessages[locale], c.kind, c.nation)}</p>
       <p className="measure-62 text-body text-ink-2">{t.notYet}</p>
       <ReorgLine locale={locale} councilId={id} />
       <Section title={t.facts}>

@@ -87,7 +87,13 @@ async function Table({ locale, searchParams }: { locale: Locale; searchParams: P
 
   const taxYear = (tax.year ?? "").replace(/^(\d{2})(\d{2})-(\d{2})$/, (_, c, a, b) => `${c}${a} to ${Number(b) < Number(a) ? Number(c) + 1 : c}${b}`);
   const show = (col: Col, v: number | null) => {
-    if (v == null) return <span className="text-ink-3">–</span>;
+    if (v == null)
+      return (
+        <span className="text-ink-3">
+          <span aria-hidden="true">–</span>
+          <span className="sr-only">{t.noFigure}</span>
+        </span>
+      );
     if (col === "attendance") return formatPercent(locale, v);
     if (col === "bandD") return formatMoney(locale, v, 2);
     return formatNumber(locale, Math.round(v));
@@ -118,6 +124,7 @@ async function Table({ locale, searchParams }: { locale: Locale; searchParams: P
           </Link>
         ))}
       </div>
+      <p className="mb-3 measure-62 text-small text-ink-2">{t.dash}</p>
       <div className="overflow-x-auto border-t border-rule">
         <table className="data-table data-table-stack data-table-stack-across w-full">
           <thead>
