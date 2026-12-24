@@ -1,10 +1,6 @@
-# The questions behind four of the new AI reviews, to check their claims
-https://openholyrood.com
-/questions/S7W-03594
-/questions/S7W-05723
-https://openstormont.com
-/questions/written/475757
-/questions/written/480727
-/questions/written/475760
-/questions/written/504091
-/questions/written/508423
+# The AI reviews after the small fixes of 24 December, on Atlas's own address
+https://atlas.edau.uk
+/commitments/uk/3-1
+/commitments/wales/3-10-1
+/commitments/scotland/1-9-12
+/commitments/northern-ireland/4-2
