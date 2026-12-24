@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  joinLines,
   matchValeMinutes,
   matchValeName,
   parseValeCommittee,
@@ -319,6 +320,51 @@ DEFERRED – For a site visit.
     expect(valeDecisions(items, minutes)).toEqual([
       { key: "5", text: "RECOMMENDED –\n\n(1) T H A T Cabinet be asked to look again at the opening hours.\n\n(2) T H A T the report be noted." },
     ]);
+  });
+});
+
+describe("lines the PDF broke at the edge of its page", () => {
+  it("are joined into sentences, and a list keeps a line for each entry", () => {
+    expect(
+      joinLines(`The report sought approval for a new set of opening hours at the four libraries that
+the council runs, and gave the replies of the people who use them.
+
+RESOLVED –
+
+(1)    T H A T the new opening hours be approved for one year from 1st April 2027 and
+be looked at again after that.
+(2)    T H A T the Head of Service be thanked.
+•      Sample Road: £12,500 towards the crossing, with a quarter of it to be paid when
+the works start.
+•      Sample Street: nothing.`),
+    ).toBe(`The report sought approval for a new set of opening hours at the four libraries that the council runs, and gave the replies of the people who use them.
+
+RESOLVED –
+
+(1)    T H A T the new opening hours be approved for one year from 1st April 2027 and be looked at again after that.
+(2)    T H A T the Head of Service be thanked.
+•      Sample Road: £12,500 towards the crossing, with a quarter of it to be paid when the works start.
+•      Sample Street: nothing.`);
+  });
+  it("go on over the page, where the next page starts in the middle of a sentence", () => {
+    const sentence = "The report sought the committee's instructions on the offers that had come in from third";
+    expect(joinLines(`${sentence}\n\n\nparties to buy the land.`)).toBe(`${sentence} parties to buy the land.`);
+    expect(joinLines(`${sentence}\n\nThe officer went on.`)).toBe(`${sentence}\n\nThe officer went on.`);
+  });
+  it("stay apart after a heading in capitals, and in a list of drawings", () => {
+    const heading = "SAMPLE COUNCIL ANNUAL PLAN FOR IMPROVEMENT AND ITS TARGETS 2026-27 (REF)\nThe committee looked at the plan.";
+    expect(joinLines(heading)).toBe(heading);
+    const drawings = "900100-ABC-XX-ZZ-HT1-A-2100 P2 House Type One - Elevations - Brick and Stone\n900100-ABC-XX-ZZ-HT1-A-2101 P2 House Type One - Floor Plans";
+    expect(joinLines(drawings)).toBe(drawings);
+  });
+  it("stay as they are in a table and where they were short", () => {
+    const table = " Councillor                      Agenda Item No.        Nature of the interest\n A. Sample                       Agenda Item 8 –        The councillor has a relative who\n                                 Application No.        works at the school.";
+    expect(joinLines(table)).toBe(table);
+    expect(joinLines("Applicant: A Sample\nAgent: B Sample\nLand at Sample Farm")).toBe("Applicant: A Sample\nAgent: B Sample\nLand at Sample Farm");
+  });
+  it("change nothing but white space", () => {
+    const pdf = "The committee heard that the works at the two schools would end in the autumn of 2027,\n  subject to the weather.\n\n(a)  It asked for an update.\nx";
+    expect(joinLines(pdf).replace(/\s+/g, "")).toBe(pdf.replace(/\s+/g, ""));
   });
 });
 

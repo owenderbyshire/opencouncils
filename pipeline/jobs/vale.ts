@@ -18,6 +18,7 @@ import { pdfText } from "../lib/pdf";
 import { addDays, argNumber, argString, mapLimit, sha1, today } from "../lib/util";
 import { committeeKind, partyIdFor, SUMMARISED_KINDS } from "../sources/moderngov";
 import {
+  joinLines,
   matchValeMinutes,
   matchValeName,
   parseValeCommittee,
@@ -383,7 +384,7 @@ export const valeJob: Job = {
               number: it.number,
               title: it.title,
               agendaText: it.text,
-              minutes: byItem.get(it.key) ?? null,
+              minutes: joinLines(byItem.get(it.key) ?? "") || null,
             })),
           );
 
@@ -430,7 +431,7 @@ export const valeJob: Job = {
         }
 
         await tx.delete(decisions).where(and(eq(decisions.councilId, COUNCIL), eq(decisions.meetingId, row.id)));
-        const decided = valeDecisions(m.items, byItem).map((d) => ({ councilId: COUNCIL, meetingId: row.id, agendaItemId: itemId(d.key), text: d.text }));
+        const decided = valeDecisions(m.items, byItem).map((d) => ({ councilId: COUNCIL, meetingId: row.id, agendaItemId: itemId(d.key), text: joinLines(d.text) }));
         if (decided.length) await tx.insert(decisions).values(decided);
         ctx.count("decisions", decided.length);
 

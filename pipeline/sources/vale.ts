@@ -377,6 +377,42 @@ export function valeDecisions(items: ValeItem[], minutes: ReadonlyMap<string, st
   });
 }
 
+/** The minutes break a line at about 80 letters. A line this long, with the word that came next, was full. */
+const FULL_LINE = 68;
+/** The start of an entry in a list, or of a line that says what was decided: it stays on a line of its own. */
+const OWN_LINE = /^\s*(?:[•·▪*–-]\s|\(?(?:\d{1,3}|[a-z]|[ivx]{1,4})(?:\s?&\s?\d{1,3})?[.)]\s|(?:RESOLVED|RECOMMENDED|AGREED|NOTED|APPROVED|REFUSED|DEFERRED|WITHDRAWN)\b|Reasons? for\b)/;
+/** Two or more columns, set out with spaces. The number or bullet of an entry in a list stands apart from its text too. */
+const inColumns = (line: string) => /[^\s.)]\s{3,}\S/.test(line.replace(/^\s*[•·▪*–-]\s+/, ""));
+
+/**
+ * Sentences that the PDF broke at the edge of its page, joined up again: our pages set their own width, and on a phone
+ * every other line ended after a word or two. Short lines, headings, lists and tables stay as they are, and nothing but
+ * white space changes. A sentence that ran on over the page goes on too, where its next word has a small letter.
+ */
+export function joinLines(text: string): string {
+  const out: string[] = [];
+  let above = "";
+  let blank = false;
+  for (const line of text.split("\n")) {
+    const words = line.trim();
+    if (!words) {
+      blank = true;
+      continue;
+    }
+    const last = above.trim();
+    const full = above.trimEnd().length + 1 + words.split(/\s/, 1)[0].length >= FULL_LINE;
+    const overThePage = /^[a-z]/.test(words) && /[a-z,]$/i.test(last);
+    // A heading in capitals ends with its line. So does each drawing in a list of them, which all start with the same number.
+    const drawings = last.slice(0, 6) === words.slice(0, 6) && /\d/.test(words.slice(0, 14));
+    const apart = drawings || inCapitals(last) !== inCapitals(words);
+    if (last && full && (!blank || overThePage) && !apart && !OWN_LINE.test(line) && !inColumns(above) && !inColumns(line)) out[out.length - 1] += ` ${words}`;
+    else out.push(...(blank && out.length ? ["", line.trimEnd()] : [line.trimEnd()]));
+    above = line;
+    blank = false;
+  }
+  return out.join("\n");
+}
+
 const STOP = new Set(["the", "of", "to", "and", "a", "an", "for", "in", "on", "from", "by", "with", "any", "receive", "approve", "council", "meeting", "held", "report", "reports", "ref", "mo", "hlds", "dcr"]);
 const words = (s: string) =>
   new Set(
