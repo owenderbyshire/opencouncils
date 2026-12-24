@@ -22,7 +22,7 @@ interface Source {
   url: string;
 }
 
-/** One figure for the council and for its nation. Null is a gap: the publisher has none for that place and period. */
+/** One figure for the council and for what it is set beside. Null is a gap: the publisher has none for that place and period. */
 export interface ServiceFigure {
   key: string;
   label: string;
@@ -31,7 +31,10 @@ export interface ServiceFigure {
   /** The period in words: "April 2024 to March 2025". */
   when: string;
   value: number | null;
+  /** The figure it is set beside: its nation's own or, in England, sometimes that of all councils of its kind. */
   nation: number | null;
+  /** Whose figure that is: "Wales", "All district councils". Null where the publisher advises against setting it beside another. */
+  beside: string | null;
   /** The same figure a year earlier. Null where there was none for the nation. */
   before: { when: string; value: number | null; nation: number | null } | null;
   /** A level set in law for the period. */
@@ -41,16 +44,59 @@ export interface ServiceFigure {
   source: Source;
 }
 
+/** What an inspector says about a service, in its own words. England only so far. */
+export interface Judgement {
+  by: string;
+  about: string;
+  /** What the inspector looks at, and the words it can choose from. */
+  explain: string;
+  /** Null where the inspector hasn't published a rating of this council. */
+  words: string | null;
+  /** When it inspected the council, or the day we read its list. */
+  when: string;
+  /** How many councils have each rating, best first, so that one council's isn't read on its own. */
+  councils: { words: string; councils: number }[];
+  url: string;
+}
+
+/** An answer from people who use a service, in a survey that asks the same question everywhere. England only so far. */
+export interface UsersSurvey {
+  key: string;
+  /** "64% of {who} {said}." */
+  who: string;
+  said: string;
+  explain: string;
+  when: string;
+  /** Out of every 100 asked. Null is a gap. */
+  value: number | null;
+  nation: number | null;
+  beside: string | null;
+  before: { when: string; value: number | null; nation: number | null } | null;
+  /** The survey's own margin of error for the council's answer, in points either way. Null where it gives none. */
+  margin: number | null;
+  note: string | null;
+  source: Source;
+}
+
 export interface ServiceRow {
   service: ServiceId;
   name: string;
   about: string;
+  /** The county council, where it runs the service instead. Everything here is then about the whole county. */
+  runBy: { council: string; councilName: string } | null;
+  /** What else a reader needs to know about who does what, or what isn't counted. */
+  remarks: string[];
+  judgements: Judgement[];
+  surveys: UsersSurvey[];
   figures: ServiceFigure[];
-  /** Pounds spent for each person living there, to the penny under £1. `spendingAbout` on the council says what is in it. */
-  spending: Pick<ServiceFigure, "key" | "label" | "when" | "value" | "nation" | "before" | "note">[];
+  /**
+   * Pounds spent for each person living there, to the penny under £1. `spendingAbout` on the council says what is in it.
+   * `beforeIncome` is the council's own spending before fees and other income came off it: null where we don't hold it.
+   */
+  spending: (Pick<ServiceFigure, "key" | "label" | "when" | "value" | "nation" | "beside" | "before" | "note"> & { beforeIncome: number | null })[];
   /** Out of every 100 people who answered the council's own survey. Null where the council published only the other. */
   residents: { about: string; satisfied: number | null; dissatisfied: number | null; who: string | null }[];
-  /** Why there is no official figure. Null where there is one. */
+  /** Why there is nothing official to show. Null where there is a figure, a rating or an answer. */
   gap: { text: string; source: Source | null } | null;
 }
 
@@ -59,6 +105,8 @@ export interface CouncilServices {
   councilName: string;
   nation: string;
   gss: string | null;
+  /** What the Government has done about how the council, or its county council, is run. In force now. England only. */
+  oversight: { council: string; councilName: string; kind: "intervention" | "inspection" | "notice"; text: string; explain: string; updated: string; url: string }[];
   services: ServiceRow[];
   spendingAbout: { text: string; source: Source } | null;
   /** The survey the residents' answers come from. People chose to take part, so it is not a cross-section. */
@@ -73,11 +121,11 @@ export interface CouncilServices {
     /** Out of every 100, about the council as a whole. */
     overall: { question: OverallQuestion; yes: number; no: number | null }[];
   } | null;
-  /** Where there is no survey: what we found when we looked, and when. */
+  /** Where there is no survey: what we found when we looked, and when. Null in England, where we haven't looked yet. */
   noSurvey: { text: string; url: string | null; lookedOn: string } | null;
 }
 
-interface Council {
+export interface Council {
   id: string;
   name: string;
   nation: string;
@@ -86,7 +134,7 @@ interface Council {
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** "2025-09-23" gives "23 September 2025", "2025-09" gives "September 2025" and "2025" stays as it is. */
-const day = (d: string) => {
+export const day = (d: string) => {
   const [y, m, n] = d.split("-");
   return [n && String(Number(n)), m && MONTHS[Number(m) - 1], y].filter(Boolean).join(" ");
 };
@@ -105,22 +153,24 @@ export function periodWords(code: string, kind: ServicePeriod): string {
   return kind === "year" ? `April ${first} to March ${first + 1}` : `31 March ${first + 1}`;
 }
 
-const rounded = (v: number | null | undefined, decimals: number) => (v === null || v === undefined ? null : Number(v.toFixed(decimals)));
+export const rounded = (v: number | null | undefined, decimals: number) => (v === null || v === undefined ? null : Number(v.toFixed(decimals)));
 /** Whole pounds, or pence under £1, so that a small sum never reads as nothing. */
-const pounds = (v: number | null | undefined) => rounded(v, Math.abs(v ?? 0) < 1 ? 2 : 0);
+export const pounds = (v: number | null | undefined) => rounded(v, Math.abs(v ?? 0) < 1 ? 2 : 0);
 
 /** One figure from the job's state, for one council. */
-function held(f: CouncilServicesState["figures"][string], council: string, kind: ServicePeriod, round: (v: number | null | undefined) => number | null): Pick<ServiceFigure, "when" | "value" | "nation" | "before"> {
+function held(f: CouncilServicesState["figures"][string], council: string, kind: ServicePeriod, round: (v: number | null | undefined) => number | null): Pick<ServiceFigure, "when" | "value" | "nation" | "beside" | "before"> {
   const [now, then] = f.councils[council] ?? [null, null];
   return {
     when: periodWords(f.period, kind),
     value: round(now),
     nation: round(f.wales[0]),
+    beside: "Wales",
     before: f.before ? { when: periodWords(f.before, kind), value: round(then), nation: round(f.wales[1]) } : null,
   };
 }
 
-const approved = ([yes, no]: [number, number]) => (yes + no > 0 ? rounded((100 * yes) / (yes + no), 0) : null);
+/** Applications approved, out of every 100 decided. */
+export const approved = ([yes, no]: [number, number]) => (yes + no > 0 ? rounded((100 * yes) / (yes + no), 0) : null);
 
 /** Applications a council approved, from its nation's official figures. A council missing a quarter is a gap. */
 function planning(council: string, figures: NationFigures | undefined): ServiceFigure[] {
@@ -135,6 +185,7 @@ function planning(council: string, figures: NationFigures | undefined): ServiceF
       when: span(figures.from.slice(0, 7), figures.to.slice(0, 7)),
       value: mine ? approved(mine.all) : null,
       nation: approved(figures.total.all),
+      beside: "Wales",
       before: null,
       target: null,
       note: null,
@@ -171,8 +222,12 @@ export function councilServices(councils: readonly Council[], state: CouncilServ
           service: s.id,
           name: s.name,
           about: s.about,
+          runBy: null,
+          remarks: [],
+          judgements: [],
+          surveys: [],
           figures,
-          spending: WELSH_SPENDING_LINES.flatMap((l) => (l.service === s.id && state.spending[l.key] ? [{ key: l.key, label: l.label, ...held(state.spending[l.key], c.id, "year", pounds), note: l.note ?? null }] : [])),
+          spending: WELSH_SPENDING_LINES.flatMap((l) => (l.service === s.id && state.spending[l.key] ? [{ key: l.key, label: l.label, ...held(state.spending[l.key], c.id, "year", pounds), beforeIncome: null, note: l.note ?? null }] : [])),
           residents: answers.filter((a) => a.service === s.id).map((a) => ({ about: a.about, satisfied: rounded(a.satisfied, 0), dissatisfied: rounded(a.dissatisfied, 0), who: a.who ?? null })),
           gap: figures.length ? null : { text: WELSH_GAPS[s.id]?.text ?? "We have no official figure for this service yet.", source: WELSH_GAPS[s.id]?.source ?? null },
         };
@@ -182,6 +237,7 @@ export function councilServices(councils: readonly Council[], state: CouncilServ
         councilName: c.name,
         nation: c.nation,
         gss: c.gss,
+        oversight: [],
         services,
         spendingAbout: { text: "What the council spent on the service for each person living in its area, after income such as fees. It includes what grants paid for. Spending more or less than other councils doesn't show how good a service is.", source: WELSH_SPENDING_SOURCE },
         ...residents(c.id),

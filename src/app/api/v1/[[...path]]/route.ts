@@ -22,7 +22,7 @@
  *   /api/v1/past-results                      ?council=   for each council voting next: the ward map it votes on, the seats and votes each party won at each election held, and each ward's results before its last one
  *   /api/v1/party-balance                     ?council=   who holds each council now: seats by party, majority, elected mayor, Cabinet
  *   /api/v1/council-census                    ?council=   what the census says about each council's area, beside its nation
- *   /api/v1/council-services                  ?council=   each council's services in official figures, beside what residents told the council (Wales so far)
+ *   /api/v1/council-services                  ?council=   each council's services in official figures, beside what people who live there or use them said (England and Wales)
  */
 import type { NextRequest } from "next/server";
 import { apiCouncilCensus, COUNCIL_CENSUS_LICENCE } from "@/data/council-census";

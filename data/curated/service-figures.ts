@@ -1,7 +1,7 @@
 /**
  * What councils do, in the one order used for every council, and the official figures that say something about each
- * service. Shown beside what residents told their own council (residents-surveys.ts) in the campaigns tool on Edau UK,
- * through /api/v1/council-services.
+ * service in Wales (England's are in service-figures-england.ts). Shown beside what residents told their own council
+ * (residents-surveys.ts) in the campaigns tool on Edau UK, through /api/v1/council-services.
  *
  * The same measures for every council in a nation, always beside the nation's own figure. A figure is never called
  * good or bad, councils are never ranked, and a service with no official figure says so. Left out, and why:
@@ -29,8 +29,8 @@ export const SERVICES = [
 
 export type ServiceId = (typeof SERVICES)[number]["id"];
 
-/** How a figure reads: a share out of 100, points, a number for every 10,000 people, kilograms or pounds. */
-export type ServiceUnit = "percent" | "points" | "per-10000" | "kg" | "pounds";
+/** How a figure reads: a share out of 100, points, a number for every 1,000 households or 10,000 people, kilograms or pounds. */
+export type ServiceUnit = "percent" | "points" | "per-1000" | "per-10000" | "kg" | "pounds";
 
 /** What a period in the table is. It decides the words for it, and which one is "the year before". */
 export type ServicePeriod = "school-year" | "year" | "year-end" | "day";
@@ -236,7 +236,7 @@ export const WELSH_GAPS: Partial<Record<ServiceId, { text: string; source?: { ti
     text: "There is no official figure for how good each council's roads are. The Welsh Government says it no longer collects one.",
     source: { title: "Welsh Government, road lengths and conditions, 2025 to 2026", url: "https://www.gov.wales/road-lengths-and-conditions-april-2025-march-2026-html" },
   },
-  leisure: { text: "We know of no official figure for these services that covers every council." },
-  "environmental-health": { text: "We know of no official figure for this service that covers every council." },
+  leisure: { text: "We have no official figure for these services yet." },
+  "environmental-health": { text: "We have no official figure for this service yet." },
   economy: { text: "We know of no official figure for this service. How many people are in work depends on far more than the council." },
 };
