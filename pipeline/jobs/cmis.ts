@@ -13,6 +13,7 @@ import { committeeMembers, committees, councillors, meetings, wards } from "../.
 import { CMIS_COUNCILS } from "../../data/curated/councils";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
+import { permission } from "../lib/robots";
 import { slugify } from "../lib/text";
 import { argString, mapLimit, today } from "../lib/util";
 import { wardKey } from "../lib/ward-codes";
@@ -60,10 +61,16 @@ export function setUpAgain(list: Array<{ id: number; name: string; first: string
   return new Set(list.filter((a) => list.some((b) => name(b.name) === name(a.name) && b.first > a.last)).map((a) => a.id));
 }
 
-/** Everyone on a committee, from every page of the table on its own page. Null when the page has no table or part of it can't be read, so that a full list held is never replaced by part of one. */
-async function readMembers(page: { text: string; url: string }): Promise<CmisMember[] | null> {
+/**
+ * Everyone on a committee, from every page of the table on its own page. Null when the page has no table or part of it
+ * can't be read, so that a full list held is never replaced by part of one. Six of these sites have a robots file that
+ * closes every page (found on 24 December 2026). They are asked for nothing they weren't asked for before that, so a
+ * table that runs to a second page is left out there until the council agrees.
+ */
+export async function readMembers(page: { text: string; url: string }): Promise<CmisMember[] | null> {
   const first = parseCmisMembers(page.text, page.url, today());
   if (!first?.whole) return null;
+  if (first.more.length && (await permission(first.more[0].url)) !== "allowed") return null;
   const all = new Map(first.members.map((m) => [m.id, m]));
   const rest = new Map(first.more.map((m) => [m.page, m.url]));
   // Going through the map while it grows: a long table links to its later pages only from the ones before them.

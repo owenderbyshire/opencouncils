@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { listedTwice, setUpAgain, wrongWards } from "./cmis";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const permission = vi.fn();
+const fetchText = vi.fn();
+vi.mock("../lib/robots", () => ({ permission: (url: string) => permission(url) }));
+vi.mock("../lib/http", () => ({ fetchText: (url: string) => fetchText(url) }));
+
+const { listedTwice, readMembers, setUpAgain, wrongWards } = await import("./cmis");
 
 // The places and addresses below are made up: this repository is public.
 const LISTED = ["example-quay", "example-quay-north", "bishop-s-example", "ward-1-example"];
@@ -52,5 +58,35 @@ describe("setUpAgain", () => {
   it("leaves two of one name that meet side by side", () => {
     expect(setUpAgain([committee(1, "Appeals Panel", "2026-01-10", "2026-09-01"), committee(2, "Appeals Panel", "2026-05-01", "2027-01-10")]).size).toBe(0);
     expect(setUpAgain([committee(1, "Appeals Panel", "2026-01-10", "2026-05-01"), committee(2, "Appeals Panel", "2026-05-01", "2027-01-10")]).size).toBe(0);
+  });
+});
+
+describe("readMembers", () => {
+  const url = "https://council.example/cmis/Committees/tabid/62/ctl/ViewCMIS_CommitteeDetails/mid/381/id/1/Default.aspx";
+  /** A committee's page with its table of members, and links to the other pages of that table. */
+  const page = (ids: number[], others: number[] = []) => {
+    const rows = ids.map((id) => `<tr class="rgRow"><td><a href="/cmis/Councillors/tabid/63/ctl/ViewCMIS_Person/mid/383/id/${id}/ScreenMode/Alphabetical/Default.aspx">Ann Example</a></td><td class="RoleColumn">Member</td><td class="DatesColumn">20/05/2026 - current</td></tr>`);
+    const links = others.map((n) => `<a href="Default.aspx?gridMembersElectedChangePage=${n}">${n}</a>`);
+    return { ok: true, url, text: `<table id="dnn_ctr381_gridMembersElected_ctl00">${rows.join("")}<tr class="rgPager"><td>${links.join("")}</td></tr></table>` };
+  };
+  beforeEach(() => {
+    permission.mockReset().mockResolvedValue("allowed");
+    fetchText.mockReset().mockResolvedValue(page([3, 4], [1, 2]));
+  });
+
+  it("goes through every page of a long table", async () => {
+    expect((await readMembers(page([1, 2], [2])))?.map((m) => m.id)).toEqual([1, 2, 3, 4]);
+    expect(fetchText).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks a site whose robots file closes it for no second page, and keeps no part of the list", async () => {
+    permission.mockResolvedValue("closed");
+    expect(await readMembers(page([1, 2], [2]))).toBeNull();
+    expect(fetchText).not.toHaveBeenCalled();
+  });
+
+  it("still reads a table that fits on the page already read", async () => {
+    permission.mockResolvedValue("closed");
+    expect((await readMembers(page([1, 2])))?.map((m) => m.id)).toEqual([1, 2]);
   });
 });
