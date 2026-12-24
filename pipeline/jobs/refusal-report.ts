@@ -2,21 +2,24 @@
  * Read-only report on how council sites answer us: a clear no, a fault, or no answer (pipeline/lib/refusal.ts). It
  * asks directly, under our own name: robots.txt first, then one small records request if
  * robots.txt allows it. Where nothing comes back it waits and tries twice more, and says how far the connection got.
+ * It also says which of the addresses we read there a robots.txt closes (READ_THERE), as some close the documents alone.
  * Nothing is stored; the report is in the run log.
  *
  *   pnpm pipeline refusal-report                               # every council whose records we read, or know the address of
  *   pnpm pipeline refusal-report --council blackpool,torbay    # those councils only
+ *   pnpm pipeline refusal-report --robots                      # asks each site for its robots.txt and nothing else, councils we read only
  */
 import { lookup } from "node:dns/promises";
 import net from "node:net";
 import tls from "node:tls";
+import { sql } from "drizzle-orm";
 import platforms from "../../data/curated/platforms.json";
-import { ACTIVE_COUNCILS } from "../../data/curated/councils";
+import { ACTIVE_COUNCILS, RECORD_COUNCILS } from "../../data/curated/councils";
 import { webServiceUrl } from "../../src/lib/official-urls";
 import { USER_AGENT } from "../lib/http";
-import type { Job } from "../lib/job";
+import type { Job, JobContext } from "../lib/job";
 import { readAnswer, type SiteAnswer } from "../lib/refusal";
-import { rulesFromReply } from "../lib/robots";
+import { robotsFor, rulesFromReply } from "../lib/robots";
 import { argString, mapLimit } from "../lib/util";
 
 const TRIES = 3;
@@ -78,6 +81,31 @@ function issuer(s: tls.TLSSocket): string {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * What each council's robots.txt says of the addresses we read there: its records (the data service, or the page a CMIS
+ * site or the Vale starts from), and its documents, by the newest one held. Asks for the robots.txt alone.
+ */
+async function whatRobotsClose(ctx: JobContext, only: string[]): Promise<void> {
+  const councils = RECORD_COUNCILS.filter((c) => !only.length || only.includes(c.id));
+  const newest = new Map(
+    (await ctx.db.execute<{ id: string; url: string }>(sql`
+      select c.id, d.url from unnest(${sql.param(councils.map((c) => c.id))}::text[]) as c(id)
+      cross join lateral (select url from documents where council_id = c.id order by meeting_id desc limit 1) d`)).map((r) => [r.id, r.url]),
+  );
+  const tally = new Map<string, string[]>();
+  await mapLimit(councils, 16, async (c) => {
+    const records = c.moderngovBase ? webServiceUrl(c.moderngovBase, "GetMeeting", { lMeetingId: 1 }) : c.system === "cmis" ? `${c.recordsUrl}/Committees.aspx` : c.recordsUrl;
+    for (const [kind, address] of Object.entries({ records, documents: newest.get(c.id) })) {
+      if (!address) continue;
+      const u = new URL(address);
+      const rules = await robotsFor(u.origin);
+      const says = `${kind}: ${rules.unknown ? "robots.txt could not be read" : rules.allows(`${u.pathname}${u.search}`) ? "open" : "closed"}`;
+      tally.set(says, [...(tally.get(says) ?? []), c.id]);
+    }
+  });
+  for (const [says, ids] of [...tally].sort()) ctx.log(`TOTAL ${says}: ${ids.length}${says.endsWith("open") ? "" : ` (${ids.sort().join(", ")})`}`);
+}
+
 export const refusalReportJob: Job = {
   name: "refusal-report",
   description: "Read-only: whether each council site says no to us, is faulty, or sends no answer, with the evidence",
@@ -87,6 +115,7 @@ export const refusalReportJob: Job = {
     for (const [id, p] of Object.entries(known)) if (p?.base && (p.platform === "moderngov" || p.platform === "other")) bases.set(id, p.base);
     for (const c of ACTIVE_COUNCILS) if (c.moderngovBase) bases.set(c.id, c.moderngovBase);
     const only = (argString(ctx.args, "council") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+    if (ctx.args.robots === true) return whatRobotsClose(ctx, only);
     const asked = [...bases].filter(([id]) => !only.length || only.includes(id));
     const tally = new Map<SiteAnswer, string[]>();
     await mapLimit(asked, 16, async ([id, base]) => {
