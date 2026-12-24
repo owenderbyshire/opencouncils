@@ -17,10 +17,12 @@ export type GuidePlace = {
   nation: NationKey;
   /** The part of the country it is listed under, or its kind where it isn't a council. */
   group: string;
-  /** What the guide holds for it: official figures, decisions since June 2026, and the reasons for refusals. */
+  /** What the guide holds for it: official figures, decisions since June 2026, and the reasons for any refusal. */
   official: boolean;
   decisions: boolean;
   reasons: boolean;
+  /** We read the council's own register. Other places' decisions come from UK PlanIt. */
+  register: boolean;
   /** The day what is shown was last read. */
   read: string;
   /** Latitude and longitude of its middle, to find what is near it. */
@@ -76,26 +78,29 @@ export const bodyName = (p: GuidePlace): string | null => (p.group === CORPORATI
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.replace(/^The /, "").localeCompare(b.name.replace(/^The /, ""));
 
-/** Every place with a page, by name. `readOn` is the day each council whose register we read was last read. */
-export function guidePlaces(figures: PlanningFigures, more: GuideMore, readOn: Record<string, string>): GuidePlace[] {
+/** The councils whose own register we read: the day it was last read, and whether it has given the reasons for any refusal. */
+export type OwnRegisters = Record<string, { day: string; reasons: boolean }>;
+
+/** Every place with a page, by name. */
+export function guidePlaces(figures: PlanningFigures, more: GuideMore, own: OwnRegisters): GuidePlace[] {
   const places = new Map<string, GuidePlace>();
   const add = (id: string, name: string, nation: NationKey, official: boolean, day: string) => {
     const council = registerEntry(id);
-    const reasons = !!readOn[id];
     places.set(id, {
       id,
       name: saidName(name),
       nation,
       group: council ? (council.region ?? council.nation) : /Development Corporation$/.test(name) ? CORPORATIONS : PARKS,
       official,
-      decisions: reasons || !!more[id],
-      reasons,
-      read: [day, readOn[id], more[id]?.read].filter(Boolean).sort().at(-1)!,
+      decisions: !!own[id] || !!more[id],
+      reasons: !!own[id]?.reasons,
+      register: !!own[id],
+      read: [day, own[id]?.day, more[id]?.read].filter(Boolean).sort().at(-1)!,
       middle: council?.lat != null && council.lng != null ? [council.lat, council.lng] : (MIDDLES[id] ?? null),
     });
   };
   for (const nation of ["england", "wales", "ni"] as const) for (const x of figures[nation]?.authorities ?? []) if (x.id) add(x.id, x.name, nation, true, figures[nation]!.readAt.slice(0, 10));
-  for (const id of [...GUIDE_COUNCILS.filter((c) => readOn[c]), ...Object.keys(more)]) {
+  for (const id of [...GUIDE_COUNCILS.filter((c) => own[c]), ...Object.keys(more)]) {
     if (places.has(id)) continue;
     const council = registerEntry(id);
     const name = council?.short ?? PLANNING_AUTHORITIES.find((p) => p.id === id)?.nameEn;
