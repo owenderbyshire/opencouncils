@@ -16,11 +16,11 @@ export async function PartyBalance({ locale, councilId, name }: { locale: Locale
   const leadName = lead ? (lead.partyId === "other" ? t.otherGroups : partyName(locale, lead.partyId, null)) : null;
   return (
     <Section title={t.balanceTitle} icon="councillors">
-      {leadName && <p className="mb-4 max-w-[62ch]">{(lead!.majority ? t.majority : t.largest).replace("{party}", leadName)}</p>}
+      {leadName && <p className="mb-4 measure-62">{(lead!.majority ? t.majority : t.largest).replace("{party}", leadName)}</p>}
       <div className="max-w-[40rem]">
         <SeatsBar locale={locale} parts={parts} label={t.balanceLabel.replace("{council}", name).replace("{n}", String(c.seats))} />
       </div>
-      <p className="mt-3 max-w-[62ch] text-meta text-ink-2">
+      <p className="mt-3 measure-62 text-meta text-ink-2">
         {t.balanceSource.replace("{year}", String(c.year))}{" "}
         <a href="https://opencouncildata.co.uk" rel="noopener">
           opencouncildata.co.uk
@@ -40,7 +40,7 @@ export async function ClimateAndFoi({ locale, councilId, name }: { locale: Local
     <div className="grid gap-x-14 lg:grid-cols-2">
       {climate && (
         <Section title={t.climateTitle} icon="plans">
-          <div className="max-w-[62ch] space-y-2">
+          <div className="measure-62 space-y-2">
             {(climate.declaredEmergency || year) && (
               <p>
                 {climate.declaredEmergency ? `${t.emergency.replace("{date}", formatDate(locale, climate.declaredEmergency))} ` : ""}
@@ -67,7 +67,7 @@ export async function ClimateAndFoi({ locale, councilId, name }: { locale: Local
       )}
       {wdtk && (
         <Section title={t.foiTitle} icon="search">
-          <p className="max-w-[62ch]">{t.foi}</p>
+          <p className="measure-62">{t.foi}</p>
           <p className="mt-2">
             <a href={wdtk} rel="noopener" className="font-semibold">
               {t.foiLink.replace("{council}", name)}

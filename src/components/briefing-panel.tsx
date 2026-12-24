@@ -53,12 +53,12 @@ export function BriefingPanel({
       <h2 id="briefings-title" className="text-h3">
         {m.title}
       </h2>
-      <p className="mt-1 max-w-[62ch] text-ink-2">{m.lede}</p>
-      <p className="mt-2 max-w-[62ch] text-ink-2">
+      <p className="mt-1 measure-62 text-ink-2">{m.lede}</p>
+      <p className="mt-2 measure-62 text-ink-2">
         {m.price} {soon ? m.soon : m.later} {m.how}
       </p>
       {note ? (
-        <p role="status" className="mt-6 max-w-[62ch] rounded border border-rule bg-surface p-4 font-semibold">
+        <p role="status" className="mt-6 measure-62 rounded border border-rule bg-surface p-4 font-semibold">
           {note}
         </p>
       ) : null}
@@ -79,7 +79,7 @@ export function BriefingPanel({
                 <input type="radio" name="kind" value="topic" /> {m.kindTopic}
               </label>
             </div>
-            <p className="mt-2 max-w-[62ch] text-small text-ink-2">{m.pickHint}</p>
+            <p className="mt-2 measure-62 text-small text-ink-2">{m.pickHint}</p>
           </fieldset>
           <div className="flex flex-wrap gap-6">
             <div>
@@ -113,8 +113,8 @@ export function BriefingPanel({
             <label htmlFor="briefing-question" className="block font-semibold">
               {m.questionLabel}
             </label>
-            <p className="max-w-[62ch] text-small text-ink-2">{m.questionHint}</p>
-            <textarea id="briefing-question" name="question" maxLength={QUESTION_MAX} rows={3} className="mt-2 w-full max-w-[62ch] rounded border border-rule-strong bg-bg px-3 py-2" />
+            <p className="measure-62 text-small text-ink-2">{m.questionHint}</p>
+            <textarea id="briefing-question" name="question" maxLength={QUESTION_MAX} rows={3} className="mt-2 w-full measure-62 rounded border border-rule-strong bg-bg px-3 py-2" />
           </div>
           <button type="submit" className="button">
             {m.order}
@@ -139,7 +139,7 @@ export function BriefingPanel({
           </fieldset>
           <div>
             <h4 className="font-semibold">{m.termsTitle}</h4>
-            <ul className="mt-2 max-w-[62ch] list-disc space-y-1 pl-5 text-small text-ink-2">
+            <ul className="mt-2 measure-62 list-disc space-y-1 pl-5 text-small text-ink-2">
               {m.terms.map((x) => (
                 <li key={x}>{x}</li>
               ))}
@@ -154,7 +154,7 @@ export function BriefingPanel({
           </button>
         </form>
       ) : (
-        <p className="mt-4 max-w-[62ch] text-ink-2">{m.status.paused}</p>
+        <p className="mt-4 measure-62 text-ink-2">{m.status.paused}</p>
       )}
 
       {account.orders.length ? (

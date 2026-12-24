@@ -212,7 +212,7 @@ async function Issue({ locale, params, searchParams }: { locale: Locale; params:
       </Section>
 
       <Section id="notes" title={m.figuresTitle} className="border-t border-rule">
-        <div className="max-w-[62ch] space-y-3 text-small text-ink-2">
+        <div className="measure-62 space-y-3 text-small text-ink-2">
           <p>{t.figureNote}</p>
           {isTax ? (
             <p>
@@ -247,7 +247,7 @@ function Decision({ locale, row }: { locale: Locale; row: Row }) {
     </span>
   );
   return (
-    <div className="max-w-[48ch]">
+    <div className="measure-48">
       {row.state === "summary" ? (
         <Summary text={summary ?? ""} lang={locale === "cy" && !item.summaryCy ? "en" : undefined} more={m.moreSummary} />
       ) : (
@@ -323,7 +323,7 @@ function TaxHeadline({ locale, tax }: { locale: Locale; tax: NonNullable<ReturnT
         ]}
       />
       {tax.low && tax.high && tax.wales != null ? (
-        <p className="max-w-[62ch] text-read">
+        <p className="measure-62 text-read">
           {t.lead
             .replace("{low}", pct(tax.low.value))
             .replace("{lowNames}", names(tax.low.ids))
@@ -361,7 +361,7 @@ function LevyHeadline({ locale, issue }: { locale: Locale; issue: IssueDef }) {
           [formatNumber(locale, n.none), t.stats.none],
         ]}
       />
-      <p className="max-w-[62ch] text-read">
+      <p className="measure-62 text-read">
         {t.lead.replace("{sentences}", sentences).replace("{none}", formatNumber(locale, n.none))}
       </p>
     </div>

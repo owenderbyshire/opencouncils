@@ -79,7 +79,7 @@ async function Area({ locale, params }: { locale: Locale; params: Params }) {
         ) : null}
       </PageHeader>
       <Section id="why" title={t.whyTitle} className="border-t border-rule">
-        <p className="max-w-[66ch] text-ink-2">{t.why}</p>
+        <p className="measure-66 text-ink-2">{t.why}</p>
       </Section>
       {place && index ? (
         <>
@@ -320,7 +320,7 @@ const SOURCES: Array<{ key: "src_lsoa" | "src_wimd" | "src_welsh" | "src_ruc" | 
 function About({ t, locale, updatedAt }: { t: T; locale: Locale; updatedAt: string | null }) {
   return (
     <Section id="about" title={t.aboutTitle} className="border-t border-rule">
-      <div className="max-w-[66ch] space-y-3 text-small text-ink-2">
+      <div className="measure-66 space-y-3 text-small text-ink-2">
         <p>{t.about1}</p>
         <p>
           {t.about2} {updatedAt ? fill(t.updated, { date: formatDate(locale, updatedAt.slice(0, 10)) }) : null}

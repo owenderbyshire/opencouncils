@@ -90,7 +90,7 @@ function MeasureRow({ locale, t, m, councilId, councilShortName }: { locale: Loc
   const trend = history.length > 2 ? history : null;
   return (
     <li className="grid gap-x-10 gap-y-3 py-5 md:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="max-w-[62ch]">
+      <div className="measure-62">
         <h4 className="font-sans text-body font-semibold">{text.name}</h4>
         <p className="mt-1 text-small text-ink-2">{text.note}</p>
         <p className="mt-2 text-meta text-ink-2">
@@ -185,7 +185,7 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ coun
         <p className="border-t border-rule pt-6 text-ink-2">{t.waiting}</p>
       ) : (
         <Section id="themes" title={t.figuresTitle} className="border-t border-rule">
-          <p className="-mt-1 mb-4 max-w-[62ch] text-small text-ink-2">
+          <p className="-mt-1 mb-4 measure-62 text-small text-ink-2">
             {t.figuresLede}{" "}
             <Link href={href(locale, "/performance")}>{t.allCouncilsLink}</Link>
           </p>
@@ -205,7 +205,7 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ coun
       )}
       <WatchdogsSection locale={locale} council={c} />
       <Section id="inspections" title={watchdogs ? t.inspectorsTitle : t.inspectionsTitle} className="border-t border-rule">
-        <p className="max-w-[62ch] text-small text-ink-2">{t.inspectionsLede}</p>
+        <p className="measure-62 text-small text-ink-2">{t.inspectionsLede}</p>
         <ul className="rows mt-4 max-w-[48rem]">
           {inspections.map(([k, url]) => (
             <li key={k} className="grid gap-x-6 py-3 sm:grid-cols-[16rem_1fr]">
@@ -218,7 +218,7 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ coun
         </ul>
       </Section>
       <Section id="sources" title={t.sourcesTitle} className="border-t border-rule">
-        <p className="max-w-[62ch] text-small text-ink-2">{t.sources}</p>
+        <p className="measure-62 text-small text-ink-2">{t.sources}</p>
       </Section>
     </>
   );

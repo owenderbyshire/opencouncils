@@ -86,7 +86,7 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
               : t.councillor.formerNote
         }
       >
-        <dl className="grid max-w-[60ch] grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-small">
+        <dl className="grid measure-60 grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-small">
           {neighbour ? (
             <>
               <dt className="text-ink-2">{t.councillor.councilLabel}</dt>
@@ -146,7 +146,7 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
       </PageHeader>
 
       <Section id="record" title={t.councillor.recordTitle} className="border-t border-rule">
-        <p className="-mt-1 mb-4 max-w-[62ch] text-small text-ink-2">{t.councillor.recordLede}</p>
+        <p className="-mt-1 mb-4 measure-62 text-small text-ink-2">{t.councillor.recordLede}</p>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
           {[
             [
@@ -178,11 +178,11 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
           <OfficialAttendance locale={locale} councilId={c.id} own={own} held={ownHeld} attended={ownAttended} source={p.sourceUrl} />
         ) : (
           <>
-        <p className="-mt-1 mb-3 max-w-[62ch] text-small text-ink-2">
+        <p className="-mt-1 mb-3 measure-62 text-small text-ink-2">
           {p.attendanceFrom ? t.councillor.attendanceLede.replace("{from}", formatDate(locale, p.attendanceFrom)) : null}
           {p.attendanceFrom && !p.attendanceFull ? ` ${t.councillor.attendanceShort.replace("{from}", formatDate(locale, p.attendanceFrom))}` : ""}
         </p>
-        {!p.attendanceComparable ? <p className="mb-3 max-w-[62ch] text-small text-ink-2">{t.councillor.attendanceNotComparable}</p> : null}
+        {!p.attendanceComparable ? <p className="mb-3 measure-62 text-small text-ink-2">{t.councillor.attendanceNotComparable}</p> : null}
         {p.attendance.expected ? (
           <p className="text-read">
             <Rich
@@ -198,7 +198,7 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
           <p className="text-ink-2">{t.councillor.attendanceNone}</p>
         )}
         {p.attendanceRank && p.attendanceRank.of > 1 ? (
-          <p className="mt-2 max-w-[62ch]">
+          <p className="mt-2 measure-62">
             <Rich
               text={t.councillor.medianSentence}
               values={{ of: formatNumber(locale, p.attendanceRank.of), median: formatPercent(locale, p.attendanceRank.median) }}
@@ -210,11 +210,11 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
       </Section>
 
       <Section id="mentions" title={t.councillor.mentionsTitle} className="border-t border-rule">
-        <p className="-mt-1 mb-3 max-w-[62ch] text-small text-ink-2">{t.councillor.mentionsLede}</p>
+        <p className="-mt-1 mb-3 measure-62 text-small text-ink-2">{t.councillor.mentionsLede}</p>
         {p.mentionsAmbiguous ? (
           <p className="text-ink-2">{t.councillor.mentionsAmbiguous}</p>
         ) : p.mentions.length ? (
-          <ul className="rows max-w-[72ch]">
+          <ul className="rows measure-72">
             {p.mentions.map((m, i) => {
               const committee = committeeName(locale, m.committeeEn, m.committeeCy);
               return (
@@ -261,12 +261,12 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
       </Section>
 
       <Section id="declarations" title={t.councillor.declarationsTitle} className="border-t border-rule">
-        <p className="-mt-1 mb-3 max-w-[62ch] text-small text-ink-2">
+        <p className="-mt-1 mb-3 measure-62 text-small text-ink-2">
           {t.councillor.declarationsScope}
           {p.declarationsCapped ? ` ${t.councillor.declarationsCapped}` : ""}
         </p>
         {p.declarations.length ? (
-          <ul className="rows max-w-[72ch]">
+          <ul className="rows measure-72">
             {p.declarations.map((d, i) => {
               const committee = committeeName(locale, d.committeeEn, d.committeeCy);
               const nature = pickText(locale, d.natureEn, d.natureCy);
@@ -326,7 +326,7 @@ function OfficialAttendance({
   const cell = (n: number | null) => (n === null ? <span className="text-ink-3">–</span> : formatNumber(locale, n));
   return (
     <>
-      <p className="-mt-1 mb-3 max-w-[62ch] text-small text-ink-2">
+      <p className="-mt-1 mb-3 measure-62 text-small text-ink-2">
         {own.period ? t.officialLede.replace("{period}", own.period) : t.officialLedeNoPeriod}{" "}
         {source ? <a href={source}>{t.officialPage}</a> : null}
       </p>
@@ -372,7 +372,7 @@ function OfficialAttendance({
           </table>
         </div>
       ) : null}
-      <p className="mt-3 max-w-[62ch] text-small text-ink-2">{t.officialNote}</p>
+      <p className="mt-3 measure-62 text-small text-ink-2">{t.officialNote}</p>
     </>
   );
 }

@@ -65,12 +65,12 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
   return (
     <div className="border-t border-rule pt-6">
       {status ? (
-        <p role="status" className="mb-6 max-w-[62ch] rounded border border-rule bg-surface p-4 font-semibold">
+        <p role="status" className="mb-6 measure-62 rounded border border-rule bg-surface p-4 font-semibold">
           {t[status]}
         </p>
       ) : null}
       {errorText ? (
-        <p role="alert" className="mb-6 max-w-[62ch] rounded border border-rule bg-surface p-4">
+        <p role="alert" className="mb-6 measure-62 rounded border border-rule bg-surface p-4">
           {errorText}
         </p>
       ) : null}
@@ -138,7 +138,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
             <label htmlFor="keywords" className="block font-semibold">
               {t.keywords}
             </label>
-            <p className="max-w-[62ch] text-small text-ink-2">{t.keywordsHint}</p>
+            <p className="measure-62 text-small text-ink-2">{t.keywordsHint}</p>
             <textarea
               id="keywords"
               name="keywords"
@@ -152,13 +152,13 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
               <input type="checkbox" name="instant" defaultChecked={current?.instant ?? false} className="mt-1.5" />
               {t.instant}
             </label>
-            <p className="ml-6 max-w-[62ch] text-small text-ink-2">{MONITORS_PAID ? monitorMessages[locale].instantHint : t.instantHint}</p>
+            <p className="ml-6 measure-62 text-small text-ink-2">{MONITORS_PAID ? monitorMessages[locale].instantHint : t.instantHint}</p>
           </div>
           <div>
             <button type="submit" className="button">
               {current ? t.save : t.submit}
             </button>
-            <p className="mt-4 max-w-[62ch] text-small text-ink-2">{t.privacy}</p>
+            <p className="mt-4 measure-62 text-small text-ink-2">{t.privacy}</p>
             {stop ? (
               <p className="mt-2 text-small">
                 <a href={stop}>{t.stopLink}</a>

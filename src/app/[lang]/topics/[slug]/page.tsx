@@ -10,10 +10,10 @@ import { FollowLinks } from "@/components/follow-links";
 import { ItemRowView } from "@/components/item-row";
 import { PageHeader, Section } from "@/components/page-header";
 import { TopicPrimer } from "@/components/topic-primer";
-import { Pagination, queryString } from "@/components/pagination";
+import { Pagination } from "@/components/pagination";
 import { ListSkeleton } from "@/components/skeleton";
 import { PAGE_SIZE } from "@/data/db";
-import { latestItems, topicByCouncil } from "@/data/search";
+import { latestItems, SEARCH_CAP } from "@/data/search";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber } from "@/i18n/format";
 import { Brief as BriefBlock, type BriefLine } from "@/components/brief";
@@ -29,6 +29,9 @@ import { pageParam, param, type SearchParams } from "@/lib/params";
 import { TOPIC_BY_SLUG, TOPICS, topicName, topicNote, type TopicDef } from "@/lib/topics";
 
 type Params = Promise<{ slug: string }>;
+
+/** The id of the part of the page with the list of business. */
+const LIST = "latest";
 
 export function generateStaticParams() {
   return TOPICS.map((t) => ({ slug: t.slug }));
@@ -58,16 +61,17 @@ export default async function TopicPage({ params, searchParams }: PageProps<"/[l
         <Primer locale={locale} params={params} />
       </Suspense>
       <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <aside className="min-w-0 lg:col-start-2 lg:row-start-1 lg:border-l lg:border-rule lg:pl-10">
-          <Suspense fallback={<ListSkeleton rows={4} label={loading} />}>
-            <ByCouncil locale={locale} params={params} />
-          </Suspense>
-        </aside>
-        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+        {/* Next, Previous and the council picker open the page here: the list starts well below the overview. */}
+        <div id={LIST} className="min-w-0">
           <Suspense fallback={<ListSkeleton label={loading} />}>
             <Latest locale={locale} params={params} searchParams={searchParams as Promise<SearchParams>} />
           </Suspense>
         </div>
+        <aside className="min-w-0 lg:border-l lg:border-rule lg:pl-10">
+          <Suspense fallback={<ListSkeleton rows={4} label={loading} />}>
+            <Aside locale={locale} params={params} />
+          </Suspense>
+        </aside>
       </div>
     </div>
   );
@@ -134,48 +138,10 @@ async function Primer({ locale, params }: { locale: Locale; params: Params }) {
   return <TopicPrimer locale={locale} slug={topic.slug} />;
 }
 
-async function ByCouncil({ locale, params }: { locale: Locale; params: Params }) {
+async function Aside({ locale, params }: { locale: Locale; params: Params }) {
   const topic = await topicFor(params);
-  const t = walesMessages[locale].topics;
-  const rows = await topicByCouncil(topic.slug);
   return (
     <>
-      <Section id="by-council" title={t.byCouncil} className="border-t border-rule">
-        <p className="-mt-1 mb-3 text-meta text-ink-2">{t.byCouncilNote}</p>
-        {rows.length ? (
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th scope="col">{t.council}</th>
-                <th scope="col" className="text-right">
-                  {t.itemsCol}
-                </th>
-                <th scope="col" className="text-right">
-                  {t.decidedCol}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => {
-                const c = councilConfig(r.councilId);
-                return (
-                  <tr key={r.councilId}>
-                    <td>
-                      <Link href={href(locale, `/topics/${topic.slug}`) + queryString({ council: r.councilId })} scroll={false}>
-                        {c ? councilShort(locale, c) : r.councilId}
-                      </Link>
-                    </td>
-                    <td className="text-right num">{formatNumber(locale, r.items)}</td>
-                    <td className="text-right num">{formatNumber(locale, r.decided)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        ) : (
-          <p className="text-small text-ink-2">{t.none}</p>
-        )}
-      </Section>
       <TopicLeadsBlock locale={locale} topic={topic.slug} />
       <TopicPlannedBlock locale={locale} topic={topic.slug} />
       <Section id="follow" title={walesMessages[locale].feeds.title} className="border-t border-rule">
@@ -192,23 +158,24 @@ async function Latest({ locale, params, searchParams }: { locale: Locale; params
   const councilRaw = param(sp, "council");
   const council = councilRaw && liveCouncil(councilRaw) ? councilRaw : undefined;
   const page = pageParam(sp);
-  const { rows, total } = await latestItems({ topic: topic.slug, council, page });
+  const { rows, more, total } = await latestItems({ topic: topic.slug, council, page });
+  const ends = !council && page * PAGE_SIZE >= SEARCH_CAP;
   const c = council ? councilConfig(council) : undefined;
   return (
     <Section
-      id="latest"
+      id="business"
       title={c ? `${t.latestTitle}: ${councilShort(locale, c)}` : t.latestTitle}
       className="border-t border-rule"
       aside={
         c ? (
           <Link href={href(locale, `/topics/${topic.slug}`)} scroll={false}>
-            {walesMessages[locale].search.allCouncils}
+            {walesMessages[locale].filter.allCouncils}
           </Link>
         ) : undefined
       }
     >
       <div className="mb-4">
-        <FilterForm locale={locale} path={`/topics/${topic.slug}`} council={council} showTopic={false} />
+        <FilterForm locale={locale} path={`/topics/${topic.slug}`} council={council} showTopic={false} anchor={LIST} />
       </div>
       {council ? <TopicTimeline locale={locale} topic={topic.slug} council={council} topicName={topicName(locale, topic.slug)} /> : null}
       {rows.length ? (
@@ -217,10 +184,11 @@ async function Latest({ locale, params, searchParams }: { locale: Locale; params
             <ItemRowView key={`${r.councilId}-${r.agendaItemId}`} locale={locale} row={r} showTopics={false} showCouncil={!council} />
           ))}
         </div>
-      ) : (
+      ) : ends ? null : (
         <p className="text-ink-2">{t.none}</p>
       )}
-      <Pagination locale={locale} path={`/topics/${topic.slug}`} page={page} total={total} pageSize={PAGE_SIZE} params={{ council }} />
+      {ends ? <p className="mt-6 text-small text-ink-2">{walesMessages[locale].filter.listEnds.replace("{n}", formatNumber(locale, SEARCH_CAP))}</p> : null}
+      <Pagination locale={locale} path={`/topics/${topic.slug}`} page={page} total={rows.length ? total : 0} more={more} pageSize={PAGE_SIZE} params={{ council }} anchor={LIST} />
     </Section>
   );
 }

@@ -1,4 +1,4 @@
-import { absUrl, type Locale } from "@/i18n/config";
+import { absUrl, EN_ORIGIN, type Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
 import { SITE } from "./site";
 
@@ -14,7 +14,7 @@ export function siteStructuredData(locale: Locale): Record<string, unknown> {
     "@graph": [
       {
         "@type": "WebSite",
-        "@id": `${SITE.url}/#website`,
+        "@id": `${EN_ORIGIN}/#website`,
         name: t.siteName,
         url: absUrl(locale, "/"),
         description: t.description,

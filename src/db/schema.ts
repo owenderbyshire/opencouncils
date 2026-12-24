@@ -385,6 +385,10 @@ export const searchItems = pgTable(
   (t) => [
     primaryKey({ columns: [t.councilId, t.agendaItemId] }),
     index("search_items_tsv_idx").using("gin", t.tsv),
+    // Titles and plain headlines alone, by the stems of their words and by the words themselves: a search looks there first
+    // (src/data/search.ts, which has to write these the same way).
+    index("search_items_title_idx").using("gin", sql`to_tsvector('english', title || ' ' || coalesce(headline_en, ''))`),
+    index("search_items_words_idx").using("gin", sql`to_tsvector('simple', title || ' ' || coalesce(headline_en, ''))`),
     index("search_items_topics_idx").using("gin", t.topics),
     index("search_items_date_idx").on(t.date),
   ],

@@ -60,7 +60,7 @@ export function MonitorPanel({
       <label htmlFor="monitor-topic" className="block font-semibold">
         {label}
       </label>
-      <p className="max-w-[62ch] text-small text-ink-2">{m.topicHint}</p>
+      <p className="measure-62 text-small text-ink-2">{m.topicHint}</p>
       <select id="monitor-topic" name="topic" defaultValue={chosen ?? ""} className="mt-2 rounded border border-rule-strong bg-bg px-3 py-2">
         <option value="" disabled>
           {m.chooseTopic}
@@ -79,21 +79,21 @@ export function MonitorPanel({
       <h2 id="monitor-title" className="text-h3">
         {m.title}
       </h2>
-      <p className="mt-1 max-w-[62ch] text-ink-2">{m.lede}</p>
-      <ul className="mt-3 max-w-[62ch] list-disc space-y-1 pl-5">
+      <p className="mt-1 measure-62 text-ink-2">{m.lede}</p>
+      <ul className="mt-3 measure-62 list-disc space-y-1 pl-5">
         {m.gets.map((g) => (
           <li key={g}>{g}</li>
         ))}
       </ul>
       {note ? (
-        <p role="status" className="mt-6 max-w-[62ch] rounded border border-rule bg-surface p-4 font-semibold">
+        <p role="status" className="mt-6 measure-62 rounded border border-rule bg-surface p-4 font-semibold">
           {note}
         </p>
       ) : null}
 
       {live && monitorPlan(live.plan)?.topics ? (
         <div className="mt-6 space-y-6">
-          <p className="max-w-[62ch]">
+          <p className="measure-62">
             {m.topicLine.replace("{topic}", watchedTopics(live, now).map((x) => topicName(locale, x)).join(", "))}{" "}
             {live.status === "cancelled"
               ? m.topicEnds.replace("{date}", formatDate(locale, live.paidUntil))
@@ -121,7 +121,7 @@ export function MonitorPanel({
         </div>
       ) : live ? (
         <div className="mt-6 space-y-6">
-          <p className="max-w-[62ch]">
+          <p className="measure-62">
             {(live.status === "granted"
               ? live.source === "edau"
                 ? m.edauLine
@@ -179,13 +179,13 @@ export function MonitorPanel({
                 {councilBoxes(choosable.slice(0, monitorPlan("one")!.councils))}
               </>
             ) : (
-              <p className="max-w-[62ch] text-small text-ink-2">{m.noCouncils}</p>
+              <p className="measure-62 text-small text-ink-2">{m.noCouncils}</p>
             )}
           </fieldset>
           {topicSelect(m.topicLegend)}
           <div>
             <h3 className="font-semibold">{m.termsTitle}</h3>
-            <ul className="mt-2 max-w-[62ch] list-disc space-y-1 pl-5 text-small text-ink-2">
+            <ul className="mt-2 measure-62 list-disc space-y-1 pl-5 text-small text-ink-2">
               {m.terms.map((x) => (
                 <li key={x}>{x}</li>
               ))}

@@ -83,7 +83,7 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
         kicker={<time dateTime={m.date}>{formatDate(locale, m.date, "weekday")}</time>}
         title={<span lang={name.lang}>{name.text}</span>}
       >
-        <dl className="grid max-w-[60ch] grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-small">
+        <dl className="grid measure-60 grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-small">
           {m.startTime ? (
             <>
               <dt className="text-ink-2">{t.meeting.time}</dt>
@@ -137,7 +137,7 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
         ) : m.items.some((i) => i.decision) ? (
           <Recorded locale={locale} m={m} />
         ) : (
-          <p className="max-w-[62ch] text-ink-2">
+          <p className="measure-62 text-ink-2">
             {m.status === "minuted" ? t.meetings.minutedNoSummary : summarised ? t.meeting.noSummaryYet : t.meeting.notSummarised}
           </p>
         )}
@@ -168,13 +168,13 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
       )}
 
       <Section id="declarations" title={t.meeting.declarationsTitle} className="border-t border-rule">
-        <p className="-mt-1 mb-4 max-w-[62ch] text-small text-ink-2">{t.meeting.declarationsLede}</p>
+        <p className="-mt-1 mb-4 measure-62 text-small text-ink-2">{t.meeting.declarationsLede}</p>
         <Declarations locale={locale} c={c} m={m} />
       </Section>
 
       <Section id="attendance" title={t.meeting.attendanceTitle} className="border-t border-rule">
         <Attendance locale={locale} c={c} m={m} />
-        <p className="mt-3 max-w-[62ch] text-small text-ink-2">{t.meeting.attendanceScope}</p>
+        <p className="mt-3 measure-62 text-small text-ink-2">{t.meeting.attendanceScope}</p>
       </Section>
 
       <Section id="follow" title={engageMessages[locale].followTitle} className="border-t border-rule">
@@ -189,8 +189,8 @@ function Recorded({ locale, m }: { locale: Locale; m: MeetingDetail }) {
   const t = councilMessages[locale].meeting;
   return (
     <>
-      <p className="max-w-[62ch] text-small text-ink-2">{t.recordedNote}</p>
-      <ol className="rows mt-4 max-w-[72ch]">
+      <p className="measure-62 text-small text-ink-2">{t.recordedNote}</p>
+      <ol className="rows mt-4 measure-72">
         {m.items
           .filter((i) => i.decision)
           .map((i) => (
@@ -224,12 +224,12 @@ function Summary({ locale, m }: { locale: Locale; m: MeetingDetail }) {
         {overview.text}
       </p>
       {shorter ? (
-        <p className="mt-3 max-w-[62ch] border-l-2 border-rule-strong pl-3 text-small">
+        <p className="mt-3 measure-62 border-l-2 border-rule-strong pl-3 text-small">
           <Rich text={t.partLost} links={{ other: absUrl(locale === "cy" ? "en" : "cy", `/${m.councilId}/meetings/${m.id}`) }} />
         </p>
       ) : null}
 
-      <ol className="mt-6 rows max-w-[72ch]">
+      <ol className="mt-6 rows measure-72">
         {s.items.map((it) => {
           // The grounding check can remove a whole headline; the agenda title stands in, so no heading is left empty.
           const title = m.items.find((i) => i.id === it.agendaItemId)?.title;
@@ -281,7 +281,7 @@ function Summary({ locale, m }: { locale: Locale; m: MeetingDetail }) {
           );
         })}
       </ol>
-      <p className="mt-4 max-w-[62ch] text-meta text-ink-2">{preview ? t.previewNote : t.summaryNote}</p>
+      <p className="mt-4 measure-62 text-meta text-ink-2">{preview ? t.previewNote : t.summaryNote}</p>
     </>
   );
 }
@@ -295,7 +295,7 @@ function Agenda({ locale, m, issues }: { locale: Locale; m: MeetingDetail; issue
       {m.items.map((i) => (
         <li key={i.id} id={`item-${i.id}`} className="grid gap-x-6 py-4 sm:grid-cols-[3rem_1fr]">
           <span className="text-small text-ink-2 num">{i.number}</span>
-          <div className="min-w-0 max-w-[72ch]">
+          <div className="min-w-0 measure-72">
             {/* Agenda titles and minutes are published in English only by most councils. */}
             <h3 className="font-sans text-body font-semibold" lang={locale === "cy" ? "en" : undefined}>
               {tidyTitle(i.title)}
@@ -348,7 +348,7 @@ function Declarations({ locale, c, m }: { locale: Locale; c: CouncilConfig; m: M
   if (!m.declarations.length)
     return <p className="text-ink-2">{m.summary && m.hasDeclarationsMinute ? t.meeting.declarationsNone : t.meeting.declarationsUnread}</p>;
   return (
-    <ul className="rows max-w-[72ch]">
+    <ul className="rows measure-72">
       {m.declarations.map((d, i) => {
         const nature = pickText(locale, d.natureEn, d.natureCy);
         return (

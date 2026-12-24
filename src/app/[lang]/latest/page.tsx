@@ -9,7 +9,7 @@ import { PageHeader, Section } from "@/components/page-header";
 import { Pagination, queryString } from "@/components/pagination";
 import { BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { PAGE_SIZE } from "@/data/db";
-import { latestItems, MAIN_KINDS, mainMeetingsAhead, type MainKind } from "@/data/search";
+import { latestItems, MAIN_KINDS, mainMeetingsAhead, SEARCH_CAP, type MainKind } from "@/data/search";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
@@ -135,7 +135,10 @@ async function Business({
   link: (o: Record<string, string | undefined>) => string;
 }) {
   const t = walesMessages[locale].latest;
-  const { rows, total } = await latestItems({ council, topic, decidedOnly: decided, plainOnly: !all, noRoutine: true, page });
+  const { rows, more, total } = await latestItems({ council, topic, decidedOnly: decided, plainOnly: !all, noRoutine: true, page });
+  const ends = !council && page * PAGE_SIZE >= SEARCH_CAP;
+  const count = total === null ? null : total === 1 ? t.countOne : t.count.replace("{n}", formatNumber(locale, total));
+  const note = [count, all ? null : ukMessages[locale].home.recentAi].filter(Boolean).join(". ");
   return (
     <>
       {!council && !topic && !all && page === 1 ? (
@@ -162,24 +165,23 @@ async function Business({
         </span>
       }
     >
-      <p className="-mt-2 mb-2 text-small text-ink-2 num">
-        {total === 1 ? t.countOne : t.count.replace("{n}", formatNumber(locale, total))}
-        {all ? "" : `. ${ukMessages[locale].home.recentAi}`}
-      </p>
+      {note ? <p className="-mt-2 mb-2 text-small text-ink-2 num">{note}</p> : null}
       {rows.length ? (
         <div className="rows">
           {rows.map((r) => (
             <ItemRowView key={`${r.councilId}-${r.agendaItemId}`} locale={locale} row={r} showCouncil={!council} brief={!all} />
           ))}
         </div>
-      ) : (
+      ) : ends ? null : (
         <p className="text-ink-2">{t.none}</p>
       )}
+      {ends ? <p className="mt-6 text-small text-ink-2">{walesMessages[locale].filter.listEnds.replace("{n}", formatNumber(locale, SEARCH_CAP))}</p> : null}
       <Pagination
         locale={locale}
         path="/latest"
         page={page}
-        total={total}
+        total={rows.length ? total : 0}
+        more={more}
         pageSize={PAGE_SIZE}
         params={{ council, topic, decided: decided ? "1" : undefined, all: all ? "1" : undefined }}
       />
@@ -208,7 +210,7 @@ async function Coming({
   const rows = await mainMeetingsAhead(PERIODS[period], council, kind);
   return (
     <Section id="coming" title={t.coming} className="mt-6 border-t border-rule">
-      <p className="-mt-2 mb-3 max-w-[62ch] text-small text-ink-2">
+      <p className="-mt-2 mb-3 measure-62 text-small text-ink-2">
         {t.comingNote} <Rich text={forwardPlanMessages[locale].latestLink} links={{ p: href(locale, "/forward-plans") + queryString({ council }) }} />
       </p>
       <nav aria-label={t.comingFilters} className="mb-4 flex flex-wrap gap-x-6 gap-y-2 text-small">

@@ -9,7 +9,7 @@ import { isSoon, PlannedRow } from "@/components/planned";
 import { ListSkeleton } from "@/components/skeleton";
 import { forwardPlanCoverage, plannedDecisions, type ForwardPlanCoverage, type PlannedDecision } from "@/data/forward-plans";
 import { FORWARD_PLAN_PAGES } from "@data/curated/forward-plan-pages";
-import { href, type Locale } from "@/i18n/config";
+import { EN_ORIGIN, href, type Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { forwardPlanMessages } from "@/i18n/messages/forward-plans";
@@ -93,7 +93,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
         <summary className="cursor-pointer py-4 font-serif text-h4">
           {title} <span className="font-sans text-small text-ink-2 num">({list.length === 1 ? t.countOne : fill(t.count, { n: formatNumber(locale, list.length) })})</span>
         </summary>
-        {note ? <p className="mb-2 max-w-[62ch] text-small text-ink-2">{note}</p> : null}
+        {note ? <p className="mb-2 measure-62 text-small text-ink-2">{note}</p> : null}
         {rows(list)}
       </details>
     ) : null;
@@ -105,7 +105,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
   if (!covered.length)
     return (
       <>
-        <p className="max-w-[62ch] pb-8 text-read">{t.leadNone}</p>
+        <p className="measure-62 pb-8 text-read">{t.leadNone}</p>
         <Missing locale={locale} missing={missing} />
       </>
     );
@@ -139,7 +139,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
                 ) : null}
               </>
             ) : (
-              <p className="max-w-[62ch] text-ink-2">{ahead.length || undated.length || overdue.length ? t.soonNone : t.none}</p>
+              <p className="measure-62 text-ink-2">{ahead.length || undated.length || overdue.length ? t.soonNone : t.none}</p>
             )}
           </Section>
           {fold("later", t.sections.later, later)}
@@ -185,7 +185,7 @@ function Summary({ locale, lists, coverage }: { locale: Locale; lists: Awaited<R
           { value: formatNumber(locale, listed.filter((d) => d.isKey === true).length), label: t.figures.key },
         ]}
       />
-      <p className="mt-6 max-w-[62ch] text-read">
+      <p className="mt-6 measure-62 text-read">
         {next ? `${fill(t.leadNext, { date: inSentence(locale, formatDate(locale, next.when, "weekday")), list: formatList(locale, parts) })} ` : ""}
         {fill(covered.length === 1 ? t.leadCoverageOne : t.leadCoverage, {
           councils: formatList(locale, names, { places: true }),
@@ -212,7 +212,7 @@ function Missing({ locale, missing, open = false }: { locale: Locale; missing: F
       <summary className="cursor-pointer py-4 font-serif text-h4">
         {t.sections.missing} <span className="font-sans text-small text-ink-2 num">({formatNumber(locale, sorted.length)})</span>
       </summary>
-      <p className="mb-2 max-w-[62ch] text-small text-ink-2">{t.missingLede}</p>
+      <p className="mb-2 measure-62 text-small text-ink-2">{t.missingLede}</p>
       <ul className="rows max-w-[52rem] text-small">
         {sorted.map((c) => {
           const own = FORWARD_PLAN_PAGES[c.councilId];
@@ -257,21 +257,21 @@ function Foot({ locale, filters }: { locale: Locale; filters: { council?: string
     <section className="mt-2 border-t border-rule py-8">
       <div className="space-y-3 text-small">
         <div>
-          <a href={`${SITE.url.replace(/^https?:/, "webcal:")}${feed}`} className="font-semibold">
+          <a href={`${EN_ORIGIN.replace(/^https?:/, "webcal:")}${feed}`} className="font-semibold">
             {t.calendar}
           </a>
-          <p className="max-w-[62ch] text-meta text-ink-2">{t.calendarNote}</p>
+          <p className="measure-62 text-meta text-ink-2">{t.calendarNote}</p>
         </div>
         <div>
           <a href={csv} className="font-semibold">
             {t.download}
           </a>
-          <p className="max-w-[62ch] text-meta text-ink-2">
+          <p className="measure-62 text-meta text-ink-2">
             <Rich text={t.downloadNote} links={{ api: href(locale, "/data") }} />
           </p>
         </div>
       </div>
-      <details className="mt-5 max-w-[68ch]">
+      <details className="mt-5 measure-68">
         <summary className="cursor-pointer text-small font-semibold">{t.methodTitle}</summary>
         <div className="mt-3 space-y-3 text-small">
           {t.method.map((p, i) => (

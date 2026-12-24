@@ -165,7 +165,7 @@ async function Table({ locale, searchParams }: { locale: Locale; searchParams: P
       <p className="mt-4 text-small text-ink-2">
         <Rich text={t.others} values={{ n: formatNumber(locale, rows.length) }} links={{ all: href(locale, "/councils") }} />
       </p>
-      <section aria-labelledby="notes" className="mt-10 max-w-[62ch]">
+      <section aria-labelledby="notes" className="mt-10 measure-62">
         <h2 id="notes" className="text-h3">
           {t.notesTitle}
         </h2>

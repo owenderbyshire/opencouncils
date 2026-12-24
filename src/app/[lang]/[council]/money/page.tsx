@@ -82,8 +82,8 @@ async function Money({ locale, params }: { locale: Locale; params: Params }) {
           {mine.outturn?.length ? <Outturn locale={locale} t={t} mine={mine} /> : null}
           <Papers locale={locale} t={t} councilId={c.id} />
           <Section id="sources" title={t.sourcesTitle} className="border-t border-rule">
-            <p className="max-w-[62ch] text-small text-ink-2">{t.sources}</p>
-            {data.meta?.via === "edau" ? <p className="mt-2 max-w-[62ch] text-small text-ink-2">{t.viaEdau}</p> : null}
+            <p className="measure-62 text-small text-ink-2">{t.sources}</p>
+            {data.meta?.via === "edau" ? <p className="mt-2 measure-62 text-small text-ink-2">{t.viaEdau}</p> : null}
             <ul className="mt-3 space-y-1 text-small">
               <li>
                 <a href={statsWales(locale, DATASETS.bandD)} rel="noopener">
@@ -156,10 +156,10 @@ function Tax({ locale, t, area, mine, wales, councilId }: { locale: Locale; t: T
   return (
     <>
       <Section id="tax" title={t.taxTitle} className="border-t border-rule">
-        <p className="max-w-[62ch] text-read">
+        <p className="measure-62 text-read">
           <Rich text={sentences.join(" ")} />
         </p>
-        <p className="mt-3 max-w-[62ch] text-small text-ink-2">
+        <p className="mt-3 measure-62 text-small text-ink-2">
           <Rich text={t.bandDNote} links={{ bandd: href(locale, "/guide#term-band-d") }} />
         </p>
         <div className="mt-6 max-w-[24rem]">
@@ -168,7 +168,7 @@ function Tax({ locale, t, area, mine, wales, councilId }: { locale: Locale; t: T
         {parts.length > 1 ? (
           <div className="mt-8 max-w-[48rem]">
             <h3 className="text-h4">{t.splitTitle}</h3>
-            <p className="mt-1 mb-4 max-w-[62ch] text-small text-ink-2">{t.splitLede}</p>
+            <p className="mt-1 mb-4 measure-62 text-small text-ink-2">{t.splitLede}</p>
             <SplitBar parts={parts.map((p) => ({ ...p, text: formatMoney(locale, p.value, 0) }))} />
           </div>
         ) : null}
@@ -231,9 +231,9 @@ function Spend({ locale, t, mine, wales }: { locale: Locale; t: T; mine: AreaFig
   const money = money0(locale);
   return (
     <Section id="spending" title={t.spendTitle} className="border-t border-rule">
-      <p className="max-w-[62ch] text-small text-ink-2">{fill(t.spendLede, { year: s.year })}</p>
+      <p className="measure-62 text-small text-ink-2">{fill(t.spendLede, { year: s.year })}</p>
       {top && total && total > 0 ? (
-        <p className="mt-4 max-w-[62ch] text-read">
+        <p className="mt-4 measure-62 text-read">
           <Rich
             text={fill(t.spendHeadline, {
               total: money(total),
@@ -248,8 +248,8 @@ function Spend({ locale, t, mine, wales }: { locale: Locale; t: T; mine: AreaFig
       <div className="mt-6 max-w-[56rem]">
         <CompareBars rows={rows} format={money} compareLabel={t.walesAverage} />
       </div>
-      <p className="mt-6 max-w-[62ch] text-small text-ink-2">{t.funding}</p>
-      <p className="mt-2 max-w-[62ch] text-small text-ink-2">{t.perPersonBasis}</p>
+      <p className="mt-6 measure-62 text-small text-ink-2">{t.funding}</p>
+      <p className="mt-2 measure-62 text-small text-ink-2">{t.perPersonBasis}</p>
     </Section>
   );
 }
@@ -260,7 +260,7 @@ function Outturn({ locale, t, mine }: { locale: Locale; t: T; mine: AreaFigures 
   const cell = (v: number | null | undefined) => (v == null ? "–" : formatMoney(locale, v, 0));
   return (
     <Section id="outturn" title={t.historyTitle2} className="border-t border-rule">
-      <p className="max-w-[62ch] text-small text-ink-2">{t.historyLede}</p>
+      <p className="measure-62 text-small text-ink-2">{t.historyLede}</p>
       <div className="mt-4 overflow-x-auto">
         <table className="data-table min-w-[32rem]">
           <thead>
@@ -295,7 +295,7 @@ async function Papers({ locale, t, councilId }: { locale: Locale; t: T; councilI
   const papers = await budgetPapers(councilId);
   return (
     <Section id="papers" title={t.papersTitle} className="border-t border-rule">
-      <p className="max-w-[62ch] text-small text-ink-2">{t.papersLede}</p>
+      <p className="measure-62 text-small text-ink-2">{t.papersLede}</p>
       {papers.length ? (
         <ul className="rows mt-4 max-w-[56rem]">
           {papers.map((p) => {
@@ -368,12 +368,12 @@ function Support({ locale, t, area, mine, wales }: { locale: Locale; t: T; area:
   return (
     <Section id="support" title={t.supportTitle} className="border-t border-rule">
       {now.total.thousands !== null && now.total.perHead !== null ? (
-        <p className="max-w-[62ch] text-read">
+        <p className="measure-62 text-read">
           <Rich text={supportSentence(locale, t, now)} />
         </p>
       ) : null}
       {wNow?.total.thousands ? (
-        <p className="mt-2 max-w-[62ch]">
+        <p className="mt-2 measure-62">
           <Rich text={fill(t.supportWales, { total: bigMoney(locale, t, wNow.total.thousands), year: wNow.year })} />
           {settlement ? (
             <>
@@ -405,7 +405,7 @@ function Support({ locale, t, area, mine, wales }: { locale: Locale; t: T; area:
           </div>
         </div>
       ) : null}
-      <p className="mt-3 max-w-[62ch] text-small text-ink-2">
+      <p className="mt-3 measure-62 text-small text-ink-2">
         <Rich text={t.supportNote} links={{ os: locale === "cy" ? "https://opensenedd.com/cy" : "https://opensenedd.com" }} />
       </p>
     </Section>

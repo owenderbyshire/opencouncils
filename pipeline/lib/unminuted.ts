@@ -1,4 +1,6 @@
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { topicsFor } from "../../data/curated/topics";
+import { searchItems } from "../../src/db/schema";
 import type { JobContext } from "./job";
 
 /** pipeline_state key holding a copy of each summary taken down, with the day and the reason. */
@@ -38,9 +40,13 @@ export async function withdrawUnminuted(ctx: JobContext, dryRun = false): Promis
     if (!gone.length) return [];
     for (const g of gone) {
       await tx.execute(sql`delete from declarations where council_id = ${g.council} and meeting_id = ${g.meeting} and source = 'minutes-ai'`);
-      await tx.execute(sql`
-        update search_items set headline_en = null, headline_cy = null, decided_en = null, decided_cy = null
-        where council_id = ${g.council} and meeting_id = ${g.meeting}`);
+      // Its topics too: some may have come only from the summary's words.
+      const inIndex = and(eq(searchItems.councilId, g.council), eq(searchItems.meetingId, Number(g.meeting)));
+      for (const i of await tx.select({ id: searchItems.agendaItemId, title: searchItems.title, decision: searchItems.decision }).from(searchItems).where(inIndex))
+        await tx
+          .update(searchItems)
+          .set({ headlineEn: null, headlineCy: null, decidedEn: null, decidedCy: null, topics: topicsFor(i.title, i.decision) })
+          .where(and(eq(searchItems.councilId, g.council), eq(searchItems.agendaItemId, i.id)));
     }
     const today = new Date().toISOString().slice(0, 10);
     const copies: Withdrawn[] = gone.map((g) => ({

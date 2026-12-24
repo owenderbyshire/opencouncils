@@ -84,14 +84,14 @@ async function Issue({ locale, params }: { locale: Locale; params: Params }) {
                 {decided.text ? (
                   <div className="mt-1">
                     <p className="text-meta text-ink-2">{t.summary}</p>
-                    <p className="max-w-[62ch]" lang={decided.lang}>
+                    <p className="measure-62" lang={decided.lang}>
                       {decided.text}
                     </p>
                   </div>
                 ) : s.decision ? (
                   <div className="mt-1">
                     <p className="text-meta text-ink-2">{t.recorded}</p>
-                    <p className="max-w-[62ch] text-small" lang={locale === "cy" ? "en" : undefined}>
+                    <p className="measure-62 text-small" lang={locale === "cy" ? "en" : undefined}>
                       {s.decision.length > 600 ? `${s.decision.slice(0, 600)}…` : s.decision}
                     </p>
                   </div>
@@ -107,7 +107,7 @@ async function Issue({ locale, params }: { locale: Locale; params: Params }) {
         </ol>
       </Section>
       <Section id="how" title={t.howTitle} className="border-t border-rule">
-        <p className="max-w-[62ch] text-small text-ink-2">{t.how}</p>
+        <p className="measure-62 text-small text-ink-2">{t.how}</p>
         <p className="mt-3 text-small">
           <Link href={`${href(locale, "/issues")}?council=${c.id}`}>{t.allIssues}</Link>
         </p>

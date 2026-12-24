@@ -90,7 +90,7 @@ async function Table({ locale, searchParams }: { locale: Locale; searchParams: P
       </nav>
 
       <Section id="measure" title={text.name} className="mt-6 border-t border-rule">
-        <div className="max-w-[62ch] space-y-2 text-small text-ink-2">
+        <div className="measure-62 space-y-2 text-small text-ink-2">
           <p>{text.note}</p>
           <p>
             {m.period ? `${t.periodLine.replace("{period}", periodLabel(locale, m.period))} ` : ""}
@@ -140,8 +140,8 @@ async function Table({ locale, searchParams }: { locale: Locale; searchParams: P
             </tbody>
           </table>
         </div>
-        {rows.some((r) => r.value === null) ? <p className="mt-4 max-w-[62ch] text-small text-ink-2">{t.dashNote}</p> : null}
-        <p className="mt-2 max-w-[62ch] text-small text-ink-2">{t.compareCaution}</p>
+        {rows.some((r) => r.value === null) ? <p className="mt-4 measure-62 text-small text-ink-2">{t.dashNote}</p> : null}
+        <p className="mt-2 measure-62 text-small text-ink-2">{t.compareCaution}</p>
       </Section>
     </>
   );

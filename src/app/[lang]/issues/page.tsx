@@ -68,7 +68,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
         <Pagination locale={locale} path="/issues" page={page} total={total} pageSize={PAGE_SIZE} params={{ council, topic }} />
       </Section>
       <Section id="how" title={t.howTitle} className="border-t border-rule">
-        <p className="max-w-[62ch] text-small text-ink-2">{t.how}</p>
+        <p className="measure-62 text-small text-ink-2">{t.how}</p>
       </Section>
     </>
   );

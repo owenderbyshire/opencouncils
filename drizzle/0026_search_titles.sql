@@ -1,0 +1,2 @@
+CREATE INDEX "search_items_title_idx" ON "search_items" USING gin (to_tsvector('english', title || ' ' || coalesce(headline_en, '')));--> statement-breakpoint
+CREATE INDEX "search_items_words_idx" ON "search_items" USING gin (to_tsvector('simple', title || ' ' || coalesce(headline_en, '')));

@@ -54,13 +54,13 @@ export function MeetingItem({
         {row.cancelled ? (
           <p className="text-small text-ink-2">{t.cancelled}</p>
         ) : showOverview && overview.text ? (
-          <p className="mt-1 max-w-[70ch] text-small text-ink-2" lang={overview.lang}>
+          <p className="mt-1 measure-70 text-small text-ink-2" lang={overview.lang}>
             {overview.text}
           </p>
         ) : showOverview && row.status === "awaiting" ? (
-          <p className="mt-1 max-w-[70ch] text-small text-ink-2">{t.awaitingSummary}</p>
+          <p className="mt-1 measure-70 text-small text-ink-2">{t.awaitingSummary}</p>
         ) : showOverview && row.status === "minuted" ? (
-          <p className="mt-1 max-w-[70ch] text-small text-ink-2">{t.minutedNoSummary}</p>
+          <p className="mt-1 measure-70 text-small text-ink-2">{t.minutedNoSummary}</p>
         ) : null}
       </div>
     </article>

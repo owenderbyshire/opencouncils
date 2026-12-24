@@ -61,7 +61,7 @@ async function Groups({ locale, params }: { locale: Locale; params: Params }) {
         if (!list.length) return null;
         return (
           <Section key={kind} id={kind} title={t.kinds[kind]} className="border-t border-rule">
-            <p className="-mt-1 mb-4 max-w-[62ch] text-small text-ink-2">
+            <p className="-mt-1 mb-4 measure-62 text-small text-ink-2">
               {t.kindNotes[kind]} <KindGuideLink locale={locale} kind={kind} />
             </p>
             <ul className="rows">

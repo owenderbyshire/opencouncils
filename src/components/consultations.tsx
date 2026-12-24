@@ -24,7 +24,7 @@ export function ConsultationItem({ locale, c, summary = true }: { locale: Locale
         {lang ? `. ${t.englishOnly}` : ""}
       </p>
       {summary && text ? (
-        <p className="mt-1 max-w-[62ch] text-small" lang={cy && !(c.summaryCy && welsh) ? "en" : undefined}>
+        <p className="mt-1 measure-62 text-small" lang={cy && !(c.summaryCy && welsh) ? "en" : undefined}>
           {text}
         </p>
       ) : null}

@@ -33,7 +33,7 @@ export function YourArea({ names, template }: { names: Record<string, string>; t
 
   if (!name) return null;
   return (
-    <p className="mt-4 max-w-[62ch] rounded-md bg-mark px-3 py-2 text-body">
+    <p className="mt-4 measure-62 rounded-md bg-mark px-3 py-2 text-body">
       <Rich text={template} values={{ name }} />
     </p>
   );

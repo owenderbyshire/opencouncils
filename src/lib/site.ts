@@ -1,9 +1,11 @@
-import { EN_ORIGIN } from "@/i18n/config";
-
 /** Site-wide settings that aren't secrets. Change them here, not in components. */
 export const SITE = {
   name: "OpenCouncils",
-  url: EN_ORIGIN,
+  /**
+   * The address in the open data, the short one. Edau keeps it with each record, and would store every record again if
+   * it changed. Links for readers use EN_ORIGIN or absUrl (src/i18n/config.ts).
+   */
+  url: "https://opencouncils.com",
   contactEmail: "feedback@datblygu.cymru",
   publisher: { name: "DC Group", url: "https://datblygu.cymru" },
   /** opencouncil.wales, the Welsh sister site whose data OpenCouncils reuses for Wales. */

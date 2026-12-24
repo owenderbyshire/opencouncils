@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNotAMeeting, isRoutineItem, tidyMinute, tidyTitle } from "./agenda";
+import { isNotAMeeting, isRoutineItem, opening, tidyMinute, tidyTitle } from "./agenda";
 
 describe("agenda items", () => {
   it("leaves out routine items", () => {
@@ -84,5 +84,24 @@ describe("agenda items", () => {
   it("knows calendar entries that aren't meetings", () => {
     for (const t of ["Weekly Planning Lists", "Delegated Decisions", "Individual Cabinet Member Decisions"]) expect(isNotAMeeting(t), t).toBe(true);
     for (const t of ["Planning Committee", "Council", "Cabinet", "Planning, Taxi Licensing and Rights of Way Committee"]) expect(isNotAMeeting(t), t).toBe(false);
+  });
+});
+
+describe("the opening of a long text", () => {
+  it("leaves a short text alone", () => {
+    expect(opening("The report was noted.")).toBe("The report was noted.");
+    expect(opening("x".repeat(400))).toBe("x".repeat(400));
+  });
+  it("cuts at the end of a word and says there is more", () => {
+    expect(opening("The Cabinet agreed the budget", 15)).toBe("The Cabinet…");
+    expect(opening("The Cabinet agreed the budget", 11)).toBe("The Cabinet…");
+    expect(opening("The Cabinet\n\nagreed the budget", 13)).toBe("The Cabinet…");
+  });
+  it("cuts a text with no spaces at the length asked for", () => {
+    expect(opening("x".repeat(500), 20)).toBe(`${"x".repeat(20)}…`);
+  });
+  it("never gives more than was asked for, and one mark", () => {
+    const long = "word ".repeat(10_000);
+    expect(opening(long).length).toBeLessThanOrEqual(401);
   });
 });

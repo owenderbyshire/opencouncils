@@ -115,6 +115,56 @@
   color-scheme: dark;
 }
 
+/*
+ * What the page is set in until our own fonts arrive: fonts the reader's device holds, sized so that lines break in the
+ * same places. Otherwise a paragraph can gain or lose a line when ours come, and move the page under the reader. Arial
+ * and Georgia are on Apple and Windows devices, Roboto and Noto Serif on Android, Liberation Sans on Linux.
+ */
+@font-face {
+  font-family: "Stand-in Arial";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+  size-adjust: 101%;
+}
+@font-face {
+  font-family: "Stand-in Arial";
+  font-weight: 600 800;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+  size-adjust: 97.1%;
+}
+@font-face {
+  font-family: "Stand-in Roboto";
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 101.1%;
+}
+@font-face {
+  font-family: "Stand-in Roboto";
+  font-weight: 600 800;
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  size-adjust: 103.2%;
+}
+@font-face {
+  font-family: "Stand-in Georgia";
+  src: local("Georgia");
+  size-adjust: 95.3%;
+}
+@font-face {
+  font-family: "Stand-in Georgia";
+  font-weight: 600 800;
+  src: local("Georgia Bold"), local("Georgia-Bold");
+  size-adjust: 87.2%;
+}
+@font-face {
+  font-family: "Stand-in Noto";
+  src: local("Noto Serif"), local("NotoSerif");
+  size-adjust: 88.6%;
+}
+@font-face {
+  font-family: "Stand-in Noto";
+  font-weight: 600 800;
+  src: local("Noto Serif Bold"), local("NotoSerif-Bold");
+  size-adjust: 88.8%;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -132,8 +182,8 @@
   --color-vote-abstain: var(--vote-abstain);
   --color-vote-absent: var(--vote-absent);
 
-  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, sans-serif;
-  --font-serif: "Newsreader Variable", "Newsreader", Georgia, serif;
+  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", "Stand-in Arial", "Stand-in Roboto", Arial, system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", "Newsreader", "Stand-in Georgia", "Stand-in Noto", Georgia, serif;
 
   /* Type scale (after Bringhurst): 13 · 14 · 16 · 17 · 19 · 21 · 24 · 30 · 36 · 48 · 60 */
   --text-meta: 0.8125rem;
@@ -156,6 +206,15 @@
   --text-display--line-height: 1.05;
   --text-display-lg: 3.75rem;
   --text-display-lg--line-height: 1.02;
+}
+
+/*
+ * The longest a line of text may run, in characters of IBM Plex Sans: measure-62. The browser's own unit for this, ch,
+ * goes by whatever font is showing, so lines would break in other places until ours arrives, and move the page when it
+ * does. Headings and other Newsreader text say their width in em: a character is 0.62em in a heading.
+ */
+@utility measure-* {
+  max-width: calc(--value(integer) * 0.6em);
 }
 
 @layer base {
@@ -438,6 +497,20 @@
     }
   }
 
+  /*
+   * A page can arrive in parts. What follows a part still on its way (aria-busy) waits with it, the footer included, and
+   * then appears where it will stay. Shown early, it would be pushed down, or pulled up, in front of the reader. Without
+   * scripts the parts never arrive, so nothing waits for them.
+   */
+  @media (scripting: enabled) {
+    main [aria-busy="true"] ~ * {
+      visibility: hidden;
+    }
+    main:has([aria-busy="true"]) ~ * {
+      visibility: hidden;
+    }
+  }
+
   /* Lists of records separated by rules (sittings, votes, questions). */
   .rows > * + * {
     border-top: 1px solid var(--rule);
@@ -470,7 +543,7 @@
     font-size: var(--text-read);
     line-height: 1.62;
     font-variation-settings: "opsz" 16;
-    max-width: 68ch;
+    max-width: 38.52em; /* 68 characters of Newsreader, whichever font is showing */
   }
   .prose-read p + p {
     margin-top: 0.85em;

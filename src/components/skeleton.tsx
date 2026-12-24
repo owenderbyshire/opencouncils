@@ -58,3 +58,11 @@ export function BlockSkeleton({
     </div>
   );
 }
+
+/**
+ * For a part that has no placeholder to draw, because it may turn out empty. What follows it waits for it (the rule for
+ * parts in globals.css), so that it never pushes the page down when it comes.
+ */
+export function Arriving() {
+  return <div aria-busy="true" />;
+}

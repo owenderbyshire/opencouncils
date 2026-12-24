@@ -131,7 +131,7 @@ export async function CouncilCabinetBlock({ locale, councilId }: { locale: Local
   const noPosts = !c.members.some((m) => m.posts.length);
   return (
     <Section id="cabinet" icon="council" title={t.block.title} className="border-t border-rule" aside={<Link href={href(locale, "/cabinets")}>{t.block.all}</Link>}>
-      <p className="-mt-1 mb-2 max-w-[62ch] text-small text-ink-2">{t.block.lede}</p>
+      <p className="-mt-1 mb-2 measure-62 text-small text-ink-2">{t.block.lede}</p>
       <CabinetRows locale={locale} councilId={councilId} members={first} noPosts={noPosts} />
       {rest.length ? (
         <details className="border-t border-rule">
@@ -149,7 +149,7 @@ export async function CouncilCabinetBlock({ locale, councilId }: { locale: Local
           </div>
         </details>
       ) : null}
-      <p className="mt-3 max-w-[62ch] text-meta text-ink-2">
+      <p className="mt-3 measure-62 text-meta text-ink-2">
         {missing ? `${missing} ` : ""}
         {c.readOn ? fill(t.block.source, { date: formatDate(locale, c.readOn) }) : ""}
       </p>

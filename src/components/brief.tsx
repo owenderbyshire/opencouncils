@@ -50,7 +50,7 @@ export function Brief({
   return (
     <Section id={id} title={title} className="border-t border-rule">
       {lead ? (
-        <p className="max-w-[46ch] border-l-4 border-accent pl-4 font-serif text-[1.375rem] leading-snug sm:text-[1.625rem]">
+        <p className="max-w-[25.6em] border-l-4 border-accent pl-4 font-serif text-[1.375rem] leading-snug sm:text-[1.625rem]">
           {lead.text}
           {cite(lead.cites)}
         </p>
@@ -96,7 +96,7 @@ export function Brief({
         <summary className="cursor-pointer text-ink-2">
           {note} <span className="underline">{sourcesLabel}</span>
         </summary>
-        <ol className="mt-2 max-w-[62ch] space-y-1">
+        <ol className="mt-2 measure-62 space-y-1">
           {sources.map((s) => (
             <li key={s.n} id={`${id}-source-${s.n}`}>
               {s.n}. {s.node}

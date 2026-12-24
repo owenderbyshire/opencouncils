@@ -16,10 +16,10 @@ export async function Fortnight({ locale }: { locale: Locale }) {
   const by = new Map(o.topics.map((x) => [x.topic, x.n]));
   const list = TOPICS.map((topic) => ({ topic, n: by.get(topic.slug) ?? 0 })).sort((a, b) => b.n - a.n);
   const max = Math.max(1, ...list.map((x) => x.n));
-  if (!o.decisions) return <p className="max-w-[52ch] text-ink-2">{t.recentNone}</p>;
+  if (!o.decisions) return <p className="measure-52 text-ink-2">{t.recentNone}</p>;
   return (
     <>
-      <p className="max-w-[40ch] font-serif text-h4">
+      <p className="max-w-[22.1em] font-serif text-h4">
         {t.fortnightLead
           .replace("{n}", formatNumber(locale, o.decisions))
           .replace("{councils}", formatNumber(locale, o.councils))

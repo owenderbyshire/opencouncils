@@ -86,9 +86,9 @@ async function CouncilElection({ locale, params }: { locale: Locale; params: Par
             {e.leader.name}, {e.leader.party === "ind" ? t.independent : partyName(locale, e.leader.party, null)}
           </dd>
         </dl>
-        {note ? <p className="mt-4 max-w-[62ch]">{note}</p> : null}
+        {note ? <p className="mt-4 measure-62">{note}</p> : null}
         {boundary ? (
-          <p className="mt-4 max-w-[62ch]">
+          <p className="mt-4 measure-62">
             {t.newWards.replace("{seats}", boundary.seats ? t.newWardsSeats.replace("{n}", formatNumber(locale, boundary.seats)) : "")}
           </p>
         ) : null}
@@ -131,16 +131,16 @@ async function CouncilElection({ locale, params }: { locale: Locale; params: Par
         {byHere.length ? (
           <>
             <ByElectionsTable locale={locale} rows={byHere} withCouncil={false} />
-            <p className="mt-3 max-w-[62ch] text-meta text-ink-2">{t.byCouncilNote}</p>
+            <p className="mt-3 measure-62 text-meta text-ink-2">{t.byCouncilNote}</p>
           </>
         ) : (
-          <p className="max-w-[62ch] text-ink-2">{by ? t.byNone : t.byNotLoaded}</p>
+          <p className="measure-62 text-ink-2">{by ? t.byNone : t.byNotLoaded}</p>
         )}
       </Section>
 
       {wards.length ? (
         <Section id="wards" title={t.wardsTitle} className="border-t border-rule">
-          <p className="-mt-1 mb-4 max-w-[62ch] text-ink-2">{t.wardsLede}</p>
+          <p className="-mt-1 mb-4 measure-62 text-ink-2">{t.wardsLede}</p>
           <ul className="rows">
             {wards.map((w) => (
               <li key={w.slug} className="grid gap-1 py-3 sm:grid-cols-[16rem_1fr]">

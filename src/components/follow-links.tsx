@@ -1,6 +1,5 @@
-import type { Locale } from "@/i18n/config";
+import { EN_ORIGIN, type Locale } from "@/i18n/config";
 import { walesMessages } from "@/i18n/messages/wales";
-import { SITE } from "@/lib/site";
 
 /** Feed and calendar links for a page. Both are plain public URLs: nothing to sign up for. */
 export function FollowLinks({ locale, rss, ics }: { locale: Locale; rss?: string; ics?: string }) {
@@ -18,7 +17,7 @@ export function FollowLinks({ locale, rss, ics }: { locale: Locale; rss?: string
       ) : null}
       {ics ? (
         <div>
-          <a href={`${SITE.url.replace(/^https?:/, "webcal:")}${ics}`}>{t.ics}</a>
+          <a href={`${EN_ORIGIN.replace(/^https?:/, "webcal:")}${ics}`}>{t.ics}</a>
           <p className="text-meta text-ink-2">{t.icsNote}</p>
         </div>
       ) : null}

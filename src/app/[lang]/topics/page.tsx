@@ -44,7 +44,7 @@ async function List({ locale }: { locale: Locale }) {
               <h2 className="font-sans text-body font-semibold">
                 <Link href={href(locale, `/topics/${topic.slug}`)}>{topic[locale]}</Link>
               </h2>
-              <p className="max-w-[62ch] text-small text-ink-2">{topicNote(locale, topic)}</p>
+              <p className="measure-62 text-small text-ink-2">{topicNote(locale, topic)}</p>
             </div>
             <p className="text-small text-ink-2">
               {s ? (

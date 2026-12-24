@@ -24,7 +24,7 @@ export function ReorgLine({ locale, councilId }: { locale: Locale; councilId: st
         ? [fill(t.proposed, { councils, month }), t.planLink]
         : [fill(t.review, { area: area.area, month }), t.reviewLink];
   return (
-    <p className="mt-2 max-w-[62ch] text-small text-pretty text-ink-2">
+    <p className="mt-2 measure-62 text-small text-pretty text-ink-2">
       {text} <Link href={`${href(locale, "/reorganisation")}#${area.id}`}>{link}</Link>
     </p>
   );

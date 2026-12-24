@@ -16,13 +16,8 @@ const TEXT = {
   },
 };
 
-export default function ErrorPage({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+/** Shown when a page can't be made. `retry` asks the server again; Next's `reset` only redraws the same failure. */
+export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -30,9 +25,10 @@ export default function ErrorPage({
   const t = TEXT[params.lang === "cy" ? "cy" : "en"];
   return (
     <div className="container-page py-16">
+      <title>{`${t.title} | OpenCouncils`}</title>
       <h1 className="text-h1">{t.title}</h1>
-      <p className="mt-4 max-w-[52ch] text-ink-2">{t.body}</p>
-      <button type="button" className="button mt-8" onClick={() => reset()}>
+      <p className="mt-4 measure-52 text-ink-2">{t.body}</p>
+      <button type="button" className="button mt-8" onClick={() => retry()}>
         {t.retry}
       </button>
     </div>

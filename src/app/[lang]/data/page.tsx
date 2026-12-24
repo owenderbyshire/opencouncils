@@ -35,7 +35,7 @@ export default async function DataPage() {
     <div className="container-page">
       <PageHeader title={t.title} lede={t.lede} />
       <Section id="downloads" title={t.downloadsTitle} className="border-t border-rule">
-        <p className="-mt-1 mb-4 max-w-[62ch] text-small text-ink-2">{t.downloadsLede}</p>
+        <p className="-mt-1 mb-4 measure-62 text-small text-ink-2">{t.downloadsLede}</p>
         <ul className="rows max-w-[48rem]">
           {downloads.map(([path, label]) => (
             <li key={path} className="py-3">
@@ -46,7 +46,7 @@ export default async function DataPage() {
           ))}
         </ul>
         <h3 className="mt-8 text-h4">{t.perCouncil}</h3>
-        <p className="mt-1 max-w-[62ch] text-small text-ink-2">{t.perCouncilNote}</p>
+        <p className="mt-1 measure-62 text-small text-ink-2">{t.perCouncilNote}</p>
         <div className="mt-3 overflow-x-auto">
           <table className="data-table">
             <tbody>
@@ -77,7 +77,7 @@ export default async function DataPage() {
         </div>
       </Section>
       <Section id="api" title={t.apiTitle} className="border-t border-rule">
-        <p className="-mt-1 mb-4 max-w-[62ch]">{t.apiLede}</p>
+        <p className="-mt-1 mb-4 measure-62">{t.apiLede}</p>
         <div className="overflow-x-auto">
           <table className="data-table">
             <thead>
@@ -100,17 +100,17 @@ export default async function DataPage() {
         </div>
       </Section>
       <Section id="licence" title={t.licenceTitle} className="border-t border-rule">
-        <p className="max-w-[62ch]">
+        <p className="measure-62">
           <Rich text={t.licence} links={{ ogl, ocd: "https://opencouncildata.co.uk", cape: "https://cape.mysociety.org", wdtk: "https://www.whatdotheyknow.com", pcio: "https://postcodes.io" }} />
         </p>
       </Section>
       <Section id="fair-use" title={t.fairTitle} className="border-t border-rule">
-        <p className="max-w-[62ch]">
+        <p className="measure-62">
           <Rich text={t.fair} links={{ mail: `mailto:${SITE.contactEmail}` }} />
         </p>
       </Section>
       <Section id="accuracy" title={t.accuracyTitle} className="border-t border-rule">
-        <p className="max-w-[62ch]">{t.accuracy}</p>
+        <p className="measure-62">{t.accuracy}</p>
       </Section>
     </div>
   );

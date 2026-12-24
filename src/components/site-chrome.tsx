@@ -140,7 +140,8 @@ function TopSearch({ locale }: { locale: Locale }) {
   const n = navMessages[locale];
   return (
     <>
-      <form action={href(locale, "/search")} method="get" role="search" className="hidden w-full max-w-[26rem] sm:block">
+      {/* Named, because the home page and the search page have a search form of their own. */}
+      <form action={href(locale, "/search")} method="get" role="search" aria-label={t.label} className="hidden w-full max-w-[26rem] sm:block">
         <label htmlFor="site-q" className="visually-hidden">
           {t.label}
         </label>
@@ -236,7 +237,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
     <footer className="mt-16 border-t border-rule bg-surface">
       <EdauUkBand locale={locale} />
       <div className="container-page grid gap-8 py-10 text-small text-ink-2 md:grid-cols-[1fr_auto]">
-        <div className="max-w-[60ch] space-y-3">
+        <div className="measure-60 space-y-3">
           <p className="flex items-center gap-2 font-serif text-h4 font-semibold text-ink">
             <TileLogo size={28} />
             {t.siteName}

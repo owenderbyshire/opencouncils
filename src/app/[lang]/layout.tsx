@@ -2,8 +2,8 @@ import "@fontsource-variable/ibm-plex-sans";
 import "@fontsource-variable/newsreader/opsz.css";
 import "../globals.css";
 import type { Metadata, Viewport } from "next";
-import { Analytics } from "@vercel/analytics/next";
 import { SiteFrame } from "@/components/site-chrome";
+import { VisitCounter } from "@/components/visit-counter";
 import { absUrl, htmlLang, SERVED_LOCALES } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
 import { getLocale } from "@/i18n/server";
@@ -52,7 +52,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
             {children}
           </main>
         </SiteFrame>
-        <Analytics />
+        <VisitCounter />
       </body>
     </html>
   );
