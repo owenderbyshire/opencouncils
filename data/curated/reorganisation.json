@@ -1,33 +1,390 @@
 {
-  "note": "English local government reorganisation not yet in mySociety's register. Each change lists the councils it creates and, for each, the councils it replaces. status: 'confirmed' (legislation made), 'paused' (decision under the government's review of 7 September 2026), 'withdrawn'. Sources in each change.",
-  "changes": [
+ "note": "English local government reorganisation. `changes` holds what is confirmed in law and not yet in mySociety's register: scripts/build-register.mjs adds those new councils to the register. `areas` holds those with no final decision, written by hand from the government's own letters; move one to `changes` when it is confirmed. `lastAnnouncement` is the date on GOV.UK's list of announcements when `areas` was last checked against it: .github/workflows/pipeline-watch.yml opens an issue when the list is newer.",
+ "lastAnnouncement": "2026-12-10",
+ "announcements": "https://www.gov.uk/guidance/local-government-reorganisation-list-of-programme-announcements",
+ "electionsMonth": "2028-05-01",
+ "vestingDate": "2029-04-01",
+ "changes": [
+  {
+   "id": "surrey-2027",
+   "area": "Surrey",
+   "status": "confirmed",
+   "vestingDate": "2027-04-01",
+   "dayBefore": "2027-03-31",
+   "shadowElection": "2026-05-07",
+   "sources": [
+    {"title": "The government's review, which does not affect Surrey, 7 September 2026", "url": "https://www.gov.uk/government/news/review-of-local-government-reorganisation-launched"},
+    {"title": "the Institute for Government", "url": "https://www.instituteforgovernment.org.uk/explainer/local-government-unitarisation"}
+   ],
+   "new": [
     {
-      "id": "surrey-2027",
-      "area": "Surrey",
-      "status": "confirmed",
-      "vestingDate": "2027-04-01",
-      "dayBefore": "2027-03-31",
-      "shadowElection": "2026-05-07",
-      "sources": [
-        "https://www.gov.uk/government/news/review-of-local-government-reorganisation-launched",
-        "https://www.instituteforgovernment.org.uk/explainer/local-government-unitarisation"
-      ],
-      "new": [
-        {
-          "id": "east-surrey",
-          "name": "East Surrey Council",
-          "short": "East Surrey",
-          "region": "South East",
-          "replaces": ["surrey", "elmbridge", "epsom-and-ewell", "mole-valley", "reigate-and-banstead", "tandridge"]
-        },
-        {
-          "id": "west-surrey",
-          "name": "West Surrey Council",
-          "short": "West Surrey",
-          "region": "South East",
-          "replaces": ["surrey", "guildford", "runnymede", "spelthorne", "surrey-heath", "waverley", "woking"]
-        }
-      ]
+     "id": "east-surrey",
+     "name": "East Surrey Council",
+     "short": "East Surrey",
+     "region": "South East",
+     "replaces": ["surrey", "elmbridge", "epsom-and-ewell", "mole-valley", "reigate-and-banstead", "tandridge"]
+    },
+    {
+     "id": "west-surrey",
+     "name": "West Surrey Council",
+     "short": "West Surrey",
+     "region": "South East",
+     "replaces": ["surrey", "guildford", "runnymede", "spelthorne", "surrey-heath", "waverley", "woking"]
     }
-  ]
+   ]
+  }
+ ],
+ "areas": [
+  {
+   "id": "east-sussex",
+   "area": "East Sussex and Brighton and Hove",
+   "status": "proposed",
+   "councils": ["east-sussex", "eastbourne", "hastings", "lewes", "rother", "wealden", "brighton-and-hove"],
+   "announced": "2026-10-29",
+   "views": {"by": "2026-12-14", "url": "https://www.gov.uk/government/calls-for-evidence/local-government-reorganisation-in-east-sussex-and-brighton-and-hove-further-representations"},
+   "new": [
+    {
+     "name": "East Sussex Council",
+     "covers": [{"id": "eastbourne"}, {"id": "hastings"}, {"id": "rother"}, {"id": "wealden"}, {"id": "lewes", "part": "most of"}]
+    },
+    {
+     "name": "Brighton and Hove Council",
+     "covers": [
+      {"id": "brighton-and-hove"},
+      {"id": "lewes", "part": "four wards of", "places": "East Saltdean and Telscombe Cliffs, Peacehaven East, Peacehaven North and Peacehaven West"}
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "title": "The government's letter, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae3581b83b993d8d93eb78a/Local_government_reorganisation_-_minded_to_decision_letter_to_East_Sussex_and_Brighton_and_Hove_council_leaders.pdf"
+    }
+   ]
+  },
+  {
+   "id": "essex",
+   "area": "Essex, Southend-on-Sea and Thurrock",
+   "status": "proposed",
+   "councils": ["essex", "basildon", "braintree", "brentwood", "castle-point", "chelmsford", "colchester", "epping-forest", "harlow", "maldon", "rochford", "tendring", "uttlesford", "southend-on-sea", "thurrock"],
+   "announced": "2026-12-10",
+   "views": {"by": "2027-01-12", "url": "https://www.gov.uk/government/calls-for-evidence/local-government-reorganisation-in-essex-southend-on-sea-and-thurrock-further-representations"},
+   "workingNames": true,
+   "new": [
+    {"name": "West Essex", "covers": [{"id": "epping-forest"}, {"id": "harlow"}, {"id": "uttlesford"}]},
+    {"name": "North East Essex", "covers": [{"id": "braintree"}, {"id": "colchester"}, {"id": "tendring"}]},
+    {"name": "Mid Essex", "covers": [{"id": "brentwood"}, {"id": "chelmsford"}, {"id": "maldon"}]},
+    {"name": "South West Essex", "covers": [{"id": "basildon"}, {"id": "thurrock"}]},
+    {"name": "South East Essex", "covers": [{"id": "castle-point"}, {"id": "rochford"}, {"id": "southend-on-sea"}]}
+   ],
+   "sources": [
+    {
+     "title": "The government's letter, 10 December 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6b1aa326984d0a9fa8f8b386/Local_government_reorganisation_-_minded_to_decision_letter_Essex__Southend-on-Sea_and_Thurrock.pdf"
+    }
+   ]
+  },
+  {
+   "id": "gloucestershire",
+   "area": "Gloucestershire",
+   "status": "proposed",
+   "councils": ["gloucestershire", "cheltenham", "cotswold", "forest-of-dean", "gloucester", "stroud", "tewkesbury"],
+   "announced": "2026-10-29",
+   "views": {"by": "2026-12-14", "url": "https://www.gov.uk/government/calls-for-evidence/local-government-reorganisation-in-gloucestershire-further-representations"},
+   "new": [
+    {
+     "name": "Gloucestershire Council",
+     "covers": [{"id": "cheltenham"}, {"id": "cotswold"}, {"id": "forest-of-dean"}, {"id": "gloucester"}, {"id": "stroud"}, {"id": "tewkesbury"}]
+    }
+   ],
+   "sources": [
+    {
+     "title": "The government's letter, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae34f37c591dbfc31fb684a/Local_government_reorganisation_-_minded_to_decision_letters_to_Gloucestershire_council_leaders.pdf"
+    }
+   ]
+  },
+  {
+   "id": "hampshire",
+   "area": "Hampshire, Isle of Wight, Portsmouth and Southampton",
+   "status": "proposed",
+   "councils": ["hampshire", "basingstoke-and-deane", "east-hampshire", "eastleigh", "fareham", "gosport", "hart", "havant", "new-forest", "rushmoor", "test-valley", "winchester", "isle-of-wight", "portsmouth", "southampton"],
+   "unchanged": ["isle-of-wight"],
+   "announced": "2026-12-10",
+   "views": {"by": "2027-01-12", "url": "https://www.gov.uk/government/calls-for-evidence/local-government-reorganisation-in-hampshire-isle-of-wight-portsmouth-and-southampton-further-representations"},
+   "workingNames": true,
+   "new": [
+    {"name": "North Hampshire", "covers": [{"id": "basingstoke-and-deane"}, {"id": "hart"}, {"id": "rushmoor"}]},
+    {
+     "name": "Mid Hampshire",
+     "covers": [
+      {"id": "new-forest"},
+      {"id": "east-hampshire", "part": "most of"},
+      {"id": "test-valley", "part": "most of"},
+      {"id": "winchester", "part": "most of"}
+     ]
+    },
+    {
+     "name": "South East Hampshire",
+     "covers": [
+      {"id": "fareham"},
+      {"id": "gosport"},
+      {"id": "havant"},
+      {"id": "portsmouth"},
+      {"id": "east-hampshire", "part": "three parishes of", "places": "Clanfield, Horndean and Rowlands Castle"},
+      {"id": "winchester", "part": "one parish of", "places": "Newlands"}
+     ]
+    },
+    {
+     "name": "South West Hampshire",
+     "covers": [
+      {"id": "eastleigh"},
+      {"id": "southampton"},
+      {"id": "test-valley", "part": "three parishes of", "places": "Chilworth, Nursling and Rownhams, and Valley Park"}
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "title": "The government's letter, 10 December 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6b1aa42b984d0a9fa8f8b387/Local_government_reorganisation_-_minded_to_decision_letter_-_Hampshire_Isle_of_Wight_Portsmouth_Southampton.pdf"
+    }
+   ]
+  },
+  {
+   "id": "oxfordshire",
+   "area": "Oxfordshire and West Berkshire",
+   "status": "proposed",
+   "councils": ["oxfordshire", "cherwell", "oxford", "south-oxfordshire", "vale-of-white-horse", "west-oxfordshire", "west-berkshire"],
+   "announced": "2026-10-29",
+   "views": {"by": "2026-12-14", "url": "https://www.gov.uk/government/calls-for-evidence/local-government-reorganisation-in-oxfordshire-further-representations"},
+   "new": [
+    {
+     "name": "Greater Oxford Council",
+     "covers": [
+      {"id": "oxford"},
+      {"id": "cherwell", "part": "15 parishes of"},
+      {"id": "south-oxfordshire", "part": "25 parishes of"},
+      {"id": "vale-of-white-horse", "part": "9 parishes of"}
+     ]
+    },
+    {"name": "Northern Oxfordshire Council", "covers": [{"id": "west-oxfordshire"}, {"id": "cherwell", "part": "the rest of"}]},
+    {
+     "name": "Ridgeway Council",
+     "covers": [{"id": "west-berkshire"}, {"id": "south-oxfordshire", "part": "the rest of"}, {"id": "vale-of-white-horse", "part": "the rest of"}]
+    }
+   ],
+   "sources": [
+    {
+     "title": "The government's letter, 23 November 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6b0444687851d12bf3b2469b/Local_government_reorganisation_-_minded_to_decision_letter_Oxfordshire_council_leaders.pdf"
+    }
+   ]
+  },
+  {
+   "id": "warwickshire",
+   "area": "Warwickshire",
+   "status": "proposed",
+   "councils": ["warwickshire", "north-warwickshire", "nuneaton-and-bedworth", "rugby", "stratford-on-avon", "warwick"],
+   "announced": "2026-10-29",
+   "views": {"by": "2026-12-14", "url": "https://www.gov.uk/government/calls-for-evidence/local-government-reorganisation-in-warwickshire-further-representations"},
+   "new": [
+    {"name": "North Warwickshire Council", "covers": [{"id": "north-warwickshire"}, {"id": "nuneaton-and-bedworth"}, {"id": "rugby"}]},
+    {"name": "South Warwickshire Council", "covers": [{"id": "stratford-on-avon"}, {"id": "warwick"}]}
+   ],
+   "sources": [
+    {
+     "title": "The government's letter, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae34faa976f73ef5cfb6834/Local_government_reorganisation_-_minded_to_decision_letters_to_Warwickshire_council_leaders.pdf"
+    }
+   ]
+  },
+  {
+   "id": "worcestershire",
+   "area": "Worcestershire",
+   "status": "proposed",
+   "councils": ["worcestershire", "bromsgrove", "malvern-hills", "redditch", "worcester", "wychavon", "wyre-forest"],
+   "announced": "2026-10-29",
+   "views": {"by": "2026-12-14", "url": "https://www.gov.uk/government/calls-for-evidence/local-government-reorganisation-in-worcestershire-further-representations"},
+   "new": [
+    {"name": "North Worcestershire Council", "covers": [{"id": "bromsgrove"}, {"id": "redditch"}, {"id": "wyre-forest"}]},
+    {"name": "South Worcestershire Council", "covers": [{"id": "malvern-hills"}, {"id": "worcester"}, {"id": "wychavon"}]}
+   ],
+   "sources": [
+    {
+     "title": "The government's letter, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae34ffba5c2f99e3a7b8330/Local_government_reorganisation_-_minded_to_decision_letter_to_Worcestershire_council_leaders.pdf"
+    }
+   ]
+  },
+  {
+   "id": "cambridgeshire",
+   "area": "Cambridgeshire and Peterborough",
+   "status": "review",
+   "councils": ["cambridgeshire", "cambridge", "east-cambridgeshire", "fenland", "huntingdonshire", "south-cambridgeshire", "peterborough"],
+   "earlier": null,
+   "sources": [
+    {
+     "title": "The government's letter to six areas, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae366b6d22fc5fecb3eb7ee/Local_government_reorganisation_-_review_letter_to_6_areas.pdf"
+    }
+   ]
+  },
+  {
+   "id": "derbyshire",
+   "area": "Derbyshire and Derby",
+   "status": "review",
+   "councils": ["derbyshire", "amber-valley", "bolsover", "chesterfield", "derbyshire-dales", "erewash", "high-peak", "north-east-derbyshire", "south-derbyshire", "derby"],
+   "earlier": {"decided": "2026-07-16", "withdrawn": "2026-10-29"},
+   "sources": [
+    {
+     "title": "The government's letter to nine areas, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae36c6ed22fc5fecb3eb7f9/Local_government_reorganisation_-_withdrawn_letter_to_9_areas.pdf"
+    }
+   ]
+  },
+  {
+   "id": "devon",
+   "area": "Devon, Plymouth and Torbay",
+   "status": "review",
+   "councils": ["devon", "east-devon", "exeter", "mid-devon", "north-devon", "south-hams", "teignbridge", "torridge", "west-devon", "plymouth", "torbay"],
+   "earlier": {"decided": "2026-07-16", "withdrawn": "2026-10-29"},
+   "sources": [
+    {
+     "title": "The government's letter to nine areas, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae36c6ed22fc5fecb3eb7f9/Local_government_reorganisation_-_withdrawn_letter_to_9_areas.pdf"
+    }
+   ]
+  },
+  {
+   "id": "hertfordshire",
+   "area": "Hertfordshire",
+   "status": "review",
+   "councils": ["hertfordshire", "broxbourne", "dacorum", "east-hertfordshire", "hertsmere", "north-hertfordshire", "st-albans", "stevenage", "three-rivers", "watford", "welwyn-hatfield"],
+   "earlier": {"decided": "2026-07-16", "withdrawn": "2026-10-29"},
+   "sources": [
+    {
+     "title": "The government's letter to nine areas, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae36c6ed22fc5fecb3eb7f9/Local_government_reorganisation_-_withdrawn_letter_to_9_areas.pdf"
+    }
+   ]
+  },
+  {
+   "id": "kent",
+   "area": "Kent and Medway",
+   "status": "review",
+   "councils": ["kent", "ashford", "canterbury", "dartford", "dover", "folkestone-and-hythe", "gravesham", "maidstone", "sevenoaks", "swale", "thanet", "tonbridge-and-malling", "tunbridge-wells", "medway"],
+   "earlier": {"decided": "2026-07-16", "withdrawn": "2026-10-29"},
+   "sources": [
+    {
+     "title": "The government's letter to nine areas, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae36c6ed22fc5fecb3eb7f9/Local_government_reorganisation_-_withdrawn_letter_to_9_areas.pdf"
+    }
+   ]
+  },
+  {
+   "id": "lancashire",
+   "area": "Lancashire, Blackburn with Darwen and Blackpool",
+   "status": "review",
+   "councils": ["lancashire", "burnley", "chorley", "fylde", "hyndburn", "lancaster", "pendle", "preston", "ribble-valley", "rossendale", "south-ribble", "west-lancashire", "wyre", "blackburn-with-darwen", "blackpool"],
+   "earlier": {"decided": "2026-07-16", "withdrawn": "2026-10-29"},
+   "sources": [
+    {
+     "title": "The government's letter to nine areas, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae36c6ed22fc5fecb3eb7f9/Local_government_reorganisation_-_withdrawn_letter_to_9_areas.pdf"
+    }
+   ]
+  },
+  {
+   "id": "leicestershire",
+   "area": "Leicestershire, Leicester and Rutland",
+   "status": "review",
+   "councils": ["leicestershire", "blaby", "charnwood", "harborough", "hinckley-and-bosworth", "melton", "north-west-leicestershire", "oadby-and-wigston", "leicester", "rutland"],
+   "earlier": {"decided": "2026-07-16", "withdrawn": "2026-10-29"},
+   "sources": [
+    {
+     "title": "The government's letter to nine areas, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae36c6ed22fc5fecb3eb7f9/Local_government_reorganisation_-_withdrawn_letter_to_9_areas.pdf"
+    }
+   ]
+  },
+  {
+   "id": "lincolnshire",
+   "area": "Lincolnshire, North Lincolnshire and North East Lincolnshire",
+   "status": "review",
+   "councils": ["lincolnshire", "boston", "city-of-lincoln", "east-lindsey", "north-kesteven", "south-holland", "south-kesteven", "west-lindsey", "north-lincolnshire", "north-east-lincolnshire"],
+   "earlier": {"decided": "2026-07-16", "withdrawn": "2026-10-29"},
+   "sources": [
+    {
+     "title": "The government's letter to nine areas, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae36c6ed22fc5fecb3eb7f9/Local_government_reorganisation_-_withdrawn_letter_to_9_areas.pdf"
+    }
+   ]
+  },
+  {
+   "id": "norfolk",
+   "area": "Norfolk",
+   "status": "review",
+   "councils": ["norfolk", "breckland", "broadland", "great-yarmouth", "kings-lynn-and-west-norfolk", "north-norfolk", "norwich", "south-norfolk"],
+   "earlier": {"decided": "2026-03-25", "withdrawn": "2026-09-07"},
+   "sources": [
+    {
+     "title": "The government's letter to six areas, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae366b6d22fc5fecb3eb7ee/Local_government_reorganisation_-_review_letter_to_6_areas.pdf"
+    }
+   ]
+  },
+  {
+   "id": "nottinghamshire",
+   "area": "Nottinghamshire and Nottingham",
+   "status": "review",
+   "councils": ["nottinghamshire", "ashfield", "bassetlaw", "broxtowe", "gedling", "mansfield", "newark-and-sherwood", "rushcliffe", "nottingham"],
+   "earlier": {"decided": "2026-07-16", "withdrawn": "2026-10-29"},
+   "sources": [
+    {
+     "title": "The government's letter to nine areas, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae36c6ed22fc5fecb3eb7f9/Local_government_reorganisation_-_withdrawn_letter_to_9_areas.pdf"
+    }
+   ]
+  },
+  {
+   "id": "staffordshire",
+   "area": "Staffordshire and Stoke-on-Trent",
+   "status": "review",
+   "councils": ["staffordshire", "cannock-chase", "east-staffordshire", "lichfield", "newcastle-under-lyme", "south-staffordshire", "stafford", "staffordshire-moorlands", "tamworth", "stoke-on-trent"],
+   "earlier": {"decided": "2026-07-16", "withdrawn": "2026-10-29"},
+   "sources": [
+    {
+     "title": "The government's letter to nine areas, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae36c6ed22fc5fecb3eb7f9/Local_government_reorganisation_-_withdrawn_letter_to_9_areas.pdf"
+    }
+   ]
+  },
+  {
+   "id": "suffolk",
+   "area": "Suffolk",
+   "status": "review",
+   "councils": ["suffolk", "babergh", "east-suffolk", "ipswich", "mid-suffolk", "west-suffolk"],
+   "earlier": {"decided": "2026-03-25", "withdrawn": "2026-09-07"},
+   "sources": [
+    {
+     "title": "The government's letter to six areas, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae366b6d22fc5fecb3eb7ee/Local_government_reorganisation_-_review_letter_to_6_areas.pdf"
+    }
+   ]
+  },
+  {
+   "id": "west-sussex",
+   "area": "West Sussex",
+   "status": "review",
+   "councils": ["west-sussex", "adur", "arun", "chichester", "crawley", "horsham", "mid-sussex", "worthing"],
+   "earlier": null,
+   "sources": [
+    {
+     "title": "The government's letter to six areas, 29 October 2026",
+     "url": "https://assets.publishing.service.gov.uk/media/6ae366b6d22fc5fecb3eb7ee/Local_government_reorganisation_-_review_letter_to_6_areas.pdf"
+    }
+   ]
+  }
+ ]
 }

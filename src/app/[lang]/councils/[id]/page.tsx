@@ -7,6 +7,7 @@ import { Ombudsman } from "@/components/ombudsman";
 import { Regulators } from "@/components/regulators";
 import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi, PartyBalance } from "@/components/outside";
+import { ReorgLine } from "@/components/reorg-line";
 import { BlockSkeleton } from "@/components/skeleton";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber } from "@/i18n/format";
@@ -75,7 +76,7 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ id: 
     ...(c.population ? [[t.population, formatNumber(locale, c.population)] as [string, React.ReactNode]] : []),
     ...(c.county ? [[t.county, links([c.county])] as [string, React.ReactNode]] : []),
     ...(c.combinedAuthority ? [[t.combined, name(c.combinedAuthority)] as [string, React.ReactNode]] : []),
-    ...(c.startDate ? [[t.since, formatDate(locale, c.startDate)] as [string, React.ReactNode]] : []),
+    ...(c.startDate ? [[c.shadow ? t.starts : t.since, formatDate(locale, c.startDate)] as [string, React.ReactNode]] : []),
     ...(c.endDate ? [[t.ends, formatDate(locale, c.endDate)] as [string, React.ReactNode]] : []),
     ...(c.replacedBy.length ? [[t.replacedBy, links(c.replacedBy)] as [string, React.ReactNode]] : []),
     ...(c.replaces?.length ? [[t.replaces, links(c.replaces)] as [string, React.ReactNode]] : []),
@@ -87,6 +88,7 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ id: 
     <>
       <PageHeader title={c.name} lede={t.registerLede.replace("{type}", c.typeName).replace("{nation}", c.nation)} />
       <p className="max-w-[62ch] text-body text-ink-2">{t.notYet}</p>
+      <ReorgLine locale={locale} councilId={id} />
       <Section title={t.facts}>
         <dl className="grid max-w-[44rem] gap-x-8 gap-y-2 text-small sm:grid-cols-[14rem_1fr]">
           {facts.map(([k, v]) => (

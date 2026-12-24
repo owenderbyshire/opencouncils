@@ -13,7 +13,7 @@ import { SearchForm } from "@/components/search-form";
 import { siteStats } from "@/data/council";
 import { recentDecisionsAcross, weekAheadAcross, weekDayCounts } from "@/data/search";
 import { href, type Locale } from "@/i18n/config";
-import { formatDate, formatNumber } from "@/i18n/format";
+import { formatDate, formatList, formatNumber } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { ukMessages } from "@/i18n/messages/uk";
 import { getLocale } from "@/i18n/server";
@@ -21,6 +21,7 @@ import { committeeName } from "@/lib/committees";
 import { councilConfig, councilShort } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { CURRENT_COUNCILS, KINDS, NATIONS, councilsIn, nationSlug } from "@/lib/register";
+import { areasAt, REORG_AREAS } from "@/lib/reorganisation";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -29,6 +30,17 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/",
     description: common[locale].description,
   });
+}
+
+/** How far reorganisation has got in England, in two sentences. */
+function reorganising(locale: Locale): string {
+  const confirmed = areasAt("confirmed");
+  return ukMessages[locale].home.reorg
+    .replace("{n}", formatNumber(locale, REORG_AREAS.length))
+    .replace("{confirmed}", formatList(locale, confirmed.map((a) => a.area)))
+    .replace("{date}", formatDate(locale, confirmed[0].start))
+    .replace("{proposed}", formatNumber(locale, areasAt("proposed").length))
+    .replace("{review}", formatNumber(locale, areasAt("review").length));
 }
 
 /**
@@ -103,7 +115,7 @@ export default async function HomePage() {
             <Nations locale={locale} />
           </div>
           <Section title={t.home.reorgTitle}>
-            <p className="max-w-[58ch] text-small text-ink-2">{t.home.reorg}</p>
+            <p className="max-w-[58ch] text-small text-ink-2">{reorganising(locale)}</p>
             <p className="mt-3 text-small">
               <Link href={href(locale, "/reorganisation")} className="font-semibold">
                 {t.home.reorgLink}
