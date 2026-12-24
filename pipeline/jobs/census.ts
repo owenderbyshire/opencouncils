@@ -11,7 +11,8 @@
  *   1. finds the council's website from GOV.UK's "Find your local council"
  *      page (its gov-uk-slug in the register);
  *   2. reads the home page and looks for links to a committee system
- *      (ModernGov's mg*.aspx / ie*.aspx pages, CMIS, or a democracy subdomain);
+ *      (ModernGov's mg*.aspx / ie*.aspx pages, CMIS, or a democracy subdomain),
+ *      leaving out any that isn't the council's own (isOwnAddress);
  *   3. failing that, tries the usual ModernGov addresses on the council's domain
  *      and on moderngov.co.uk;
  *   4. checks the ModernGov web service with GetCouncillorsByWard.
@@ -84,8 +85,14 @@ export function moderngovBaseOf(link: string): string | null {
   return m ? m[1].replace(/\/+$/, "") : null;
 }
 
+interface Systems {
+  moderngov: string[];
+  cmis: string[];
+  democracy: string[];
+}
+
 /** Committee-system links on a page. */
-export function findSystems(html: string, pageUrl: string): { moderngov: string[]; cmis: string[]; democracy: string[] } {
+export function findSystems(html: string, pageUrl: string): Systems {
   const links = [...html.matchAll(/href\s*=\s*["']([^"']+)["']/gi)].map((m) => {
     try {
       return new URL(m[1].replace(/&amp;/g, "&"), pageUrl).toString();
@@ -136,9 +143,31 @@ export function guesses(website: string | null, c: RegisterEntry): string[] {
   return [...new Set(out)];
 }
 
+const hostOf = (url: string) => new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+/** The council's own domain, from any of its addresses: "shropshire.gov.uk" from next.shropshire.gov.uk. */
+const domainOf = (url: string) => hostOf(url).split(".").slice(-3).join(".");
+const letters = (s: string) => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+
+/**
+ * Whether an address found on the web is this council's own: on its own domain, or on a supplier's (ModernGov, CMIS)
+ * under the council's name or its domain's. Councils' pages link to other councils' sites too: Rushmoor's leads to its
+ * county's, which was taken for Rushmoor's when its own site missed one check (14 December 2026). Of the 224 addresses
+ * held that month this passes 220 and fails both wrong ones; Rutland's and South Derbyshire's are right but fail it, so
+ * an unusual address is set by hand in platforms.json.
+ */
+export function isOwnAddress(base: string, website: string | null, c: Pick<RegisterEntry, "short">): boolean {
+  const host = hostOf(base);
+  const site = website ? domainOf(website) : null;
+  if (site && (host === site || host.endsWith(`.${site}`))) return true;
+  const supplied = host.match(/^(.+)\.(?:moderngov\.co\.uk|cmis\.uk\.com)$/);
+  if (!supplied) return false;
+  const label = letters(supplied[1]);
+  return label === letters(c.short.replace(/^the /i, "")) || (site !== null && label === letters(site.split(".")[0]));
+}
+
 /** Whether a base's ModernGov web service answers with councillors. */
-async function feedAnswers(base: string): Promise<boolean> {
-  const r = await fetchText(`${base}/mgWebService.asmx/GetCouncillorsByWard`, { accept: "text/xml", retries: 0, timeoutMs: 12_000 });
+async function feedAnswers(base: string, retries = 0): Promise<boolean> {
+  const r = await fetchText(`${base}/mgWebService.asmx/GetCouncillorsByWard`, { accept: "text/xml", retries, timeoutMs: 12_000 });
   return r.ok && /<councillorsbyward|<ward>|<councillor>/i.test(r.text);
 }
 
@@ -157,22 +186,33 @@ export async function censusOne(c: RegisterEntry, known?: CensusEntry, heldBy?: 
   // An address that worked before is tried first and kept while it answers, so a change to the council's home page
   // (Liverpool and Belfast, November 2026) can't lose a working feed.
   // One kept from before while it was not answering is tried again too, and counts as working again once it answers.
-  if (known?.platform === "moderngov" && known.base && (await feedAnswers(known.base))) {
+  if (known?.platform === "moderngov" && known.base && (await feedAnswers(known.base, 1))) {
     return { ...known, feedOk: true, note: null, checked };
   }
   const website = (await websiteFromGovUk(c)) ?? known?.website ?? null;
   const notes: string[] = [];
-  let systems = { moderngov: [] as string[], cmis: [] as string[], democracy: [] as string[] };
+  const passedOver = new Set<string>();
+  /** The addresses on a page that are this council's own: the host already held for it, or one no other council holds that isOwnAddress accepts. */
+  const own = (found: Systems): Systems => {
+    const take = (b: string) => {
+      if (known?.base && hostOf(b) === hostOf(known.base)) return true;
+      if (isOwnAddress(b, website, c) && !heldBy?.has(b)) return true;
+      passedOver.add(b);
+      return false;
+    };
+    return { moderngov: found.moderngov.filter(take), cmis: found.cmis.filter(take), democracy: found.democracy.filter(take) };
+  };
+  let systems: Systems = { moderngov: [], cmis: [], democracy: [] };
   if (website) {
     const home = await fetchText(website, { retries: 1, timeoutMs: 25_000 });
     if (home.ok) {
-      systems = findSystems(home.text, home.url);
+      systems = own(findSystems(home.text, home.url));
       // Nothing named on the home page: read the meetings or democracy pages it links to (census-probe, 29 November 2026).
       if (!systems.moderngov.length && !systems.cmis.length) {
         for (const link of candidateLinks(home.text, home.url)) {
           const page = await fetchText(link, { retries: 0, timeoutMs: 15_000 });
           if (!page.ok) continue;
-          const more = findSystems(page.text, page.url);
+          const more = own(findSystems(page.text, page.url));
           systems = {
             moderngov: [...new Set([...systems.moderngov, ...more.moderngov])],
             cmis: [...new Set([...systems.cmis, ...more.cmis])],
@@ -180,13 +220,9 @@ export async function censusOne(c: RegisterEntry, known?: CensusEntry, heldBy?: 
           };
         }
       }
-      // A base another council already holds is not taken (a county's system linked from a district's page), unless it is this council's county.
-      if (heldBy) {
-        const free = (b: string) => !heldBy.has(b) || heldBy.get(b) === c.county;
-        systems = { moderngov: systems.moderngov.filter(free), cmis: systems.cmis.filter(free), democracy: systems.democracy.filter(free) };
-      }
     } else notes.push(`home page: ${home.error.slice(0, 60)}`);
   } else notes.push("no website from GOV.UK");
+  if (passedOver.size) notes.push(`links to ${[...passedOver].join(", ")}: not clearly this council's own`);
 
   // Democracy subdomains are often ModernGov even when the home page links to a landing page.
   for (const base of [...systems.moderngov, ...systems.democracy]) {
@@ -199,11 +235,11 @@ export async function censusOne(c: RegisterEntry, known?: CensusEntry, heldBy?: 
     if (await feedAnswers(base)) return { platform: "moderngov", base, website, feedOk: true, via: "guess", note: null, checked };
   }
   if (systems.cmis.length) return { platform: "cmis", base: systems.cmis[0], website, feedOk: false, via: "homepage", note: null, checked };
-  // No system found this time, but a ModernGov address worked before: keep it, marked as not answering, rather than
+  // No system found this time, but an address worked before: keep it, marked as not answering, rather than
   // forget it. A council that is switched on keeps its pages and keeps being asked (data/curated/councils.ts). This comes
   // before an unrecognised democracy site: that is usually the same address not answering us (Oldham, Hillingdon,
   // Stratford-on-Avon and Solihull lost their pages that way in December 2026).
-  if (known?.platform === "moderngov" && known.base) {
+  if (known?.base && (known.platform === "moderngov" || known.platform === "cmis")) {
     return { ...known, feedOk: false, note: `not answering on ${checked}; last worked ${known.checked}`, checked: known.checked };
   }
   if (systems.democracy.length) return { platform: "other", base: systems.democracy[0], website, feedOk: false, via: "homepage", note: "democracy site, system not recognised", checked };
@@ -215,11 +251,11 @@ export const censusJob: Job = {
   description: "Finds each UK council's committee system and checks its ModernGov data service",
   async run(ctx) {
     const state = (await ctx.getState<Record<string, CensusEntry>>(STATE_KEY)) ?? {};
-    // A ModernGov address in the committed platforms.json, which the stored state has lost, is taken back as known:
-    // so a fix made by hand to that file survives the next census.
+    // The committed platforms.json wins where its address differs from the stored one. A census writes both, so they
+    // differ only when the file was put right by hand (Rushmoor and Rossendale, December 2026).
     for (const [id, e] of Object.entries(PLATFORM_FILE.councils as unknown as Record<string, CensusEntry>)) {
       const now = state[id];
-      if (e.platform === "moderngov" && e.base && !(now?.platform === "moderngov" && now.base)) state[id] = { ...e, via: e.via ?? "homepage", note: e.note ?? null };
+      if (now?.platform !== e.platform || now.base !== e.base) state[id] = { ...e, via: e.via ?? "homepage", note: e.note ?? null };
     }
     const only = typeof ctx.args.council === "string" ? ctx.args.council : null;
     const limit = Number(ctx.args.limit) || Infinity;

@@ -35,6 +35,22 @@ describe("shared ModernGov sites", () => {
   });
 });
 
+describe("High Peak and Staffordshire Moorlands", () => {
+  const highPeak = sharedFilter("high-peak")!;
+  const moorlands = sharedFilter("staffordshire-moorlands")!;
+
+  it("splits the committees by the category each council's are listed under", () => {
+    const [peak, moors] = ["High Peak Borough Council Committees Audit & Regulatory Committee", "Staffordshire Moorlands District Council Committees Audit & Accounts Committee"];
+    expect([highPeak.committee(peak), highPeak.committee(moors)]).toEqual([true, false]);
+    expect([moorlands.committee(peak), moorlands.committee(moors)]).toEqual([false, true]);
+  });
+
+  it("does not take the county councils for either", () => {
+    expect(moorlands.councillor("Staffordshire County Council, Stafford")).toBe(false);
+    expect(highPeak.councillor("Derbyshire County Council, Matlock")).toBe(false);
+  });
+});
+
 describe("sharedFilter vote", () => {
   it("places a councillor by the committees that name one council", () => {
     const worthing = sharedFilter("worthing")!;
