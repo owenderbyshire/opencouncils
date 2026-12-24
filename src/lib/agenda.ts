@@ -28,6 +28,18 @@ export function isRoutineItem(title: string): boolean {
 const SMALL = new Set("a an and as at by for from in into of on or the to with via under over per vs".split(" "));
 
 /**
+ * A word in capitals given a capital where a word or part of one begins:
+ * "MID-TERM" to "Mid-Term", "'MINDED" to "'Minded". After an apostrophe only
+ * in a name such as O'Brien or D'Arcy, so "COUNCIL'S" becomes "Council's".
+ */
+function titleWord(word: string): string {
+  return word
+    .toLowerCase()
+    .replace(/(^|[-(/])(['‘]?)([a-z])/g, (_, before: string, quote: string, letter: string) => before + quote + letter.toUpperCase())
+    .replace(/(^|[-(/'‘])([DLMO]['’])([a-z])(?=[a-z])/g, (_, before: string, initial: string, letter: string) => before + initial + letter.toUpperCase());
+}
+
+/**
  * A title in capitals given ordinary capitals ("QUESTION FROM COUNCILLOR
  * TYSSUL EVANS" to "Question from Councillor Tyssul Evans"). Each word gets a
  * capital so names stay right; small words don't; two-letter words and short
@@ -51,10 +63,10 @@ export function tidyTitle(title: string): string {
       let out: string;
       // References and codes ("25/02001/FUL", "2026/27") stay as written.
       if (/\d/.test(w)) out = w;
-      else if (bare.length === 2 && !SMALL.has(bare.toLowerCase()) && !/^(IS|IT|BE|WE|HE|NO|SO|UP|US|MY|DO|GO|IF)$/.test(bare)) out = w;
+      else if (bare.length === 2 && !/['’]/.test(w) && !SMALL.has(bare.toLowerCase()) && !/^(IS|IT|BE|WE|HE|NO|SO|UP|US|MY|DO|GO|IF)$/.test(bare)) out = w;
       else if (inBrackets && bare.length <= 5) out = w;
       else if (i > 0 && SMALL.has(bare.toLowerCase())) out = w.toLowerCase();
-      else out = w.toLowerCase().replace(/(^|[-'(/])([a-z])/g, (_, p: string, c: string) => p + c.toUpperCase());
+      else out = titleWord(w);
       if (w.endsWith(")")) inBrackets = false;
       return out;
     })

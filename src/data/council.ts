@@ -45,10 +45,10 @@ export interface MeetingRow {
   /** "preview" when the summary was written from the agenda before the minutes were out. */
   summaryMode: "minutes" | "preview" | null;
   /**
-   * Where a meeting without a summary stands: "upcoming"; "awaiting" (it has
-   * happened, the minutes aren't out, and a summary will be written when they
-   * are); "minuted" (minutes out, no summary yet); "none" (no minutes and no
-   * summary planned: older meetings of minor committees).
+   * Where a meeting without a summary stands: "upcoming"; "awaiting" (held in
+   * the last four months, minutes not out: a summary follows when they are);
+   * "minuted" (minutes out, no summary); "none" (held longer ago than that,
+   * and we hold no minutes, so none is promised).
    */
   status: "upcoming" | "awaiting" | "minuted" | "none";
 }
@@ -56,12 +56,15 @@ export interface MeetingRow {
 /** The meetings most readers follow: full Council, Cabinet, scrutiny and planning. Licensing panels and the like come after them. */
 const MAIN = mainMeeting(sql`c`);
 
+/** Minutes usually come one to six weeks after a meeting. Past four months, a page no longer says they are on their way. */
+const AWAITED_DAYS = 120;
+
 /** Columns for a meeting row; `today` is the UK date, for whether a meeting has happened. */
 const meetingColumns = (today: string) => sql`
   ${MEETING_COLUMNS},
   case when m.date >= ${today}::date then 'upcoming'
     when m.minutes_published or m.decisions_published then 'minuted'
-    when ${MAIN} or m.date > ${today}::date - 365 then 'awaiting'
+    when m.date > ${today}::date - ${AWAITED_DAYS}::int then 'awaiting'
     else 'none' end as status
 `;
 
@@ -180,6 +183,37 @@ export async function listMeetings(
   return { rows: list, total: count?.n ?? 0 };
 }
 
+/** What we can read of a council's papers. */
+export interface PapersHeld {
+  /** We hold agenda items from this council. */
+  agendas: boolean;
+  /** We hold the words of its minutes, which decisions and summaries come from. */
+  minutes: boolean;
+}
+
+/**
+ * What we can read of each council's papers, by council. Some councils' systems give us their meetings and
+ * councillors only, and some publish their minutes as documents. Their pages have to say that we can't read them:
+ * an empty list must never look like a council that has decided nothing, or published nothing.
+ */
+export async function papersHeld(): Promise<Record<string, PapersHeld>> {
+  "use cache";
+  cacheLife("pipeline");
+  cacheTag("meetings");
+  const list = await rows<{ id: string } & PapersHeld>(sql`
+    select c.id,
+      exists (select 1 from agenda_items a where a.council_id = c.id) as agendas,
+      exists (select 1 from agenda_items a where a.council_id = c.id and a.minutes is not null) as minutes
+    from (select distinct council_id as id from meetings) c
+  `);
+  return Object.fromEntries(list.map(({ id, agendas, minutes }) => [id, { agendas, minutes }]));
+}
+
+/** One council's entry in papersHeld. A council with no meetings here has no papers either. */
+export async function papersOf(councilId: string): Promise<PapersHeld> {
+  return (await papersHeld())[councilId] ?? { agendas: false, minutes: false };
+}
+
 export interface MeetingDetail extends MeetingRow {
   location: string | null;
   agendaPublished: boolean;
@@ -203,6 +237,8 @@ export interface MeetingDetail extends MeetingRow {
     councillorId: number;
     name: string;
     status: AttendanceStatus;
+    /** The council's own word for it, shown where it is none of ours. */
+    statusRaw: string | null;
     role: string | null;
     partyId: string | null;
     partyLabel: string | null;
@@ -217,6 +253,10 @@ export interface MeetingDetail extends MeetingRow {
     item: string | null;
   }>;
   hasDeclarationsMinute: boolean;
+  /** Days since the meeting: 0 on the day, below 0 before it. */
+  daysAgo: number;
+  /** Its committee has met again since, and approves the last meeting's minutes when it does. */
+  metSince: boolean;
 }
 
 export async function getMeeting(councilId: string, id: number): Promise<MeetingDetail | null> {
@@ -224,8 +264,13 @@ export async function getMeeting(councilId: string, id: number): Promise<Meeting
   cacheLife("hours");
   cacheTag("meetings", `meeting:${councilId}:${id}`);
   const today = ukToday();
-  const m = await one<MeetingRow & { location: string | null; agendaPublished: boolean; sourceUrl: string | null; recordingUrl: string | null }>(sql`
-    select ${meetingColumns(today)}, m.location, m.agenda_published as "agendaPublished", m.source_url as "sourceUrl", m.recording_url as "recordingUrl"
+  const m = await one<MeetingRow & Pick<MeetingDetail, "location" | "agendaPublished" | "sourceUrl" | "recordingUrl" | "daysAgo" | "metSince">>(sql`
+    select ${meetingColumns(today)}, m.location, m.agenda_published as "agendaPublished", m.source_url as "sourceUrl", m.recording_url as "recordingUrl",
+      (${today}::date - m.date)::int as "daysAgo",
+      exists (
+        select 1 from meetings x
+        where x.council_id = m.council_id and x.committee_id = m.committee_id and x.date > m.date and x.date < ${today}::date and not x.cancelled
+      ) as "metSince"
     from meetings m ${MEETING_JOINS}
     where m.council_id = ${councilId} and m.id = ${id}
   `);
@@ -247,9 +292,11 @@ export async function getMeeting(councilId: string, id: number): Promise<Meeting
       order by a.seq
     `),
     rows<MeetingDetail["attendance"][number]>(sql`
-      select a.councillor_id as "councillorId", p.name, a.status, a.role, p.party_id as "partyId", p.party_label as "partyLabel"
+      select a.councillor_id as "councillorId", p.name, a.status, a.status_raw as "statusRaw", a.role, p.party_id as "partyId", p.party_label as "partyLabel"
       from attendance a join councillors p on p.council_id = a.council_id and p.id = a.councillor_id
       where a.council_id = ${councilId} and a.meeting_id = ${id}
+        -- Licensing panels list every councillor who could have been called, most of them as "Not required".
+        and coalesce(a.status_raw, '') !~* '^not required'
       order by case when a.role ilike '%chair%' then 0 else 1 end, p.name
     `),
     rows<MeetingDetail["declarations"][number]>(sql`

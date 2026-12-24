@@ -525,37 +525,47 @@ export type MainKind = (typeof MAIN_KINDS)[number];
 export interface AheadRow extends Omit<UpcomingRow, "agenda"> {
   /** The meeting's real business, in agenda order, without routine items. */
   items: string[];
-  /** Whether the agenda has been published at all. */
-  agendaPublished: boolean;
+  /** Whether we hold its agenda at all. */
+  agendaHeld: boolean;
 }
 
 /**
  * Full Council, Cabinet, scrutiny and planning meetings in the next `days`
- * days, with every item of business except the routine ones.
+ * days, soonest first, with every item of business except the routine ones.
+ * One page at a time: four weeks can hold more than 400 meetings.
  */
-export async function mainMeetingsAhead(days: number, council?: string, kind?: MainKind): Promise<AheadRow[]> {
+export async function mainMeetingsAhead(days: number, opts: { council?: string; kind?: MainKind; page: number }): Promise<{ rows: AheadRow[]; total: number }> {
   "use cache";
   cacheLife("hours");
   cacheTag("meetings");
   const today = ukToday();
-  const kinds = kind ? [kind] : [...MAIN_KINDS];
-  const list = await rows<UpcomingRow>(sql`
+  const kinds = opts.kind ? [opts.kind] : [...MAIN_KINDS];
+  const list = await rows<Omit<UpcomingRow, "agenda">>(sql`
     select m.council_id as "councilId", m.id as "meetingId", m.date::text as date, m.start_time as "startTime",
-      c.name_en as "committeeEn", c.name_cy as "committeeCy", c.kind, m.location,
-      coalesce((select array_agg(a.title order by a.seq) from agenda_items a
-        where a.council_id = m.council_id and a.meeting_id = m.id), '{}') as agenda
+      c.name_en as "committeeEn", c.name_cy as "committeeCy", c.kind, m.location
     from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
     where m.date >= ${today} and m.date < ${today}::date + ${days}::int and not m.cancelled
       and c.kind in (${sql.join(kinds.map((k) => sql`${k}`), sql`, `)})
-      ${council ? sql`and m.council_id = ${council}` : sql``}
-    order by m.date, m.start_time nulls last, m.council_id, c.name_en
-    limit 400
+      ${opts.council ? sql`and m.council_id = ${opts.council}` : sql``}
+    order by m.date, m.start_time nulls last, m.council_id, c.name_en, m.id
   `);
-  return list.filter((m) => !isNotAMeeting(m.committeeEn)).map(({ agenda, ...m }) => ({
-    ...m,
-    agendaPublished: agenda.length > 0,
-    items: agenda.filter((t) => !isRoutineItem(t)).map(tidyTitle),
-  }));
+  const meetings = list.filter((m) => !isNotAMeeting(m.committeeEn));
+  const page = meetings.slice(offsetFor(opts.page), offsetFor(opts.page) + PAGE_SIZE);
+  if (!page.length) return { rows: [], total: meetings.length };
+  const agendas = await rows<{ councilId: string; meetingId: number; titles: string[] }>(sql`
+    select a.council_id as "councilId", a.meeting_id as "meetingId", array_agg(a.title order by a.seq) as titles
+    from agenda_items a
+    where (a.council_id, a.meeting_id) in (${sql.join(page.map((m) => sql`(${m.councilId}, ${m.meetingId}::int)`), sql`, `)})
+    group by a.council_id, a.meeting_id
+  `);
+  const titles = new Map(agendas.map((a) => [`${a.councilId}-${a.meetingId}`, a.titles]));
+  return {
+    rows: page.map((m) => {
+      const agenda = titles.get(`${m.councilId}-${m.meetingId}`) ?? [];
+      return { ...m, agendaHeld: agenda.length > 0, items: agenda.filter((t) => !isRoutineItem(t)).map(tidyTitle) };
+    }),
+    total: meetings.length,
+  };
 }
 
 export const TIMELINE_KINDS = ["council", "cabinet", "scrutiny", "planning"] as const;

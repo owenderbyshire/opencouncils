@@ -24,7 +24,7 @@ const en = {
     recentNone: "No decisions from the last two weeks are held yet.",
     weekTitle: "This week's meetings",
     weekMore: "All meetings coming up",
-    weekNone: "No agendas for the main meetings of the next seven days are out yet.",
+    weekNone: "We hold no agendas yet for main meetings in the next seven days.",
     fortnightTitle: "The last fortnight",
     fortnightLead: "We explained {n} decisions from {councils} councils. {topic} came up most.",
     fortnightBars: "Decisions explained in the last fortnight, by topic",

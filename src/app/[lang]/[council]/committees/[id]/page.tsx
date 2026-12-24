@@ -8,7 +8,7 @@ import { MeetingItem } from "@/components/meeting-item";
 import { PageHeader, Section } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
 import { BlockSkeleton, ListSkeleton } from "@/components/skeleton";
-import { getCommittee, listMeetings } from "@/data/council";
+import { getCommittee, listMeetings, papersOf } from "@/data/council";
 import { PAGE_SIZE } from "@/data/db";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
@@ -141,9 +141,10 @@ async function Committee({ locale, params, searchParams }: { locale: Locale; par
 async function Meetings({ locale, councilId, committeeId, searchParams }: { locale: Locale; councilId: string; committeeId: number; searchParams: Promise<SearchParams> }) {
   const t = councilMessages[locale];
   const page = pageParam(await searchParams);
-  const [upcoming, past] = await Promise.all([
+  const [upcoming, past, held] = await Promise.all([
     page === 1 ? listMeetings(councilId, { when: "upcoming", page: 1, committeeId }) : null,
     listMeetings(councilId, { when: "past", page, committeeId }),
+    papersOf(councilId),
   ]);
   const rows = [...(upcoming?.rows.slice(0, 3).reverse() ?? []), ...past.rows];
   if (!rows.length && !past.total) return <p className="text-ink-2">{t.meetings.none}</p>;
@@ -151,7 +152,7 @@ async function Meetings({ locale, councilId, committeeId, searchParams }: { loca
     <>
       <div className="rows">
         {rows.map((r) => (
-          <MeetingItem key={r.id} locale={locale} row={r} />
+          <MeetingItem key={r.id} locale={locale} row={r} minutesHeld={held.minutes} />
         ))}
       </div>
       <Pagination locale={locale} path={`/${councilId}/committees/${committeeId}`} page={page} total={past.total} pageSize={PAGE_SIZE} anchor="meetings" />

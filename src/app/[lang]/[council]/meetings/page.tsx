@@ -7,13 +7,13 @@ import { WeekStrip } from "@/components/week-strip";
 import { PageHeader } from "@/components/page-header";
 import { FilterGroup, Pagination } from "@/components/pagination";
 import { Arriving, BlockSkeleton, ListSkeleton } from "@/components/skeleton";
-import { listMeetings, type MeetingWhen } from "@/data/council";
+import { listMeetings, papersOf, type MeetingWhen } from "@/data/council";
 import { PAGE_SIZE } from "@/data/db";
 import type { Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
-import { councilName, liveCouncil } from "@/lib/councils";
+import { councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
 import { runByCommittees, shownKinds } from "@/lib/main-committees";
 import { pageMetadata } from "@/lib/metadata";
 import { oneOf, pageParam, type SearchParams } from "@/lib/params";
@@ -29,13 +29,15 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
   const c = liveCouncil((await params).council);
   if (!c) notFound();
   const t = councilMessages[locale].meetings;
-  return pageMetadata({ locale, path: `/${c.id}/meetings`, title: `${t.title}: ${councilName(locale, c)}`, description: meetingsLede(locale, c) });
+  return pageMetadata({ locale, path: `/${c.id}/meetings`, title: `${t.title}: ${councilName(locale, c)}`, description: await meetingsLede(locale, c) });
 }
 
-/** Which of the council's meetings are explained: its Cabinet's, or its main committees' where it has none. */
-function meetingsLede(locale: Locale, c: Parameters<typeof councilName>[1] & { id: string }): string {
+/** Which of the council's meetings are explained: its Cabinet's, or its main committees' where it has none. Or that we can't read its papers. */
+async function meetingsLede(locale: Locale, c: CouncilConfig): Promise<string> {
   const t = councilMessages[locale].meetings;
-  return (runByCommittees(c.id) ? t.ledeCommittees : t.lede).replace("{name}", councilName(locale, c));
+  const held = await papersOf(c.id);
+  const lede = !held.agendas ? t.ledeUnread.agendas : !held.minutes ? t.ledeUnread.minutes : runByCommittees(c.id) ? t.ledeCommittees : t.lede;
+  return lede.replace("{name}", councilName(locale, c));
 }
 
 export default async function MeetingsPage({ params, searchParams }: PageProps<"/[lang]/[council]/meetings">) {
@@ -59,7 +61,7 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
 async function Header({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
   const t = councilMessages[locale].meetings;
-  return <PageHeader title={t.title} lede={meetingsLede(locale, c)} />;
+  return <PageHeader title={t.title} lede={await meetingsLede(locale, c)} />;
 }
 
 async function Week({ locale, params }: { locale: Locale; params: Params }) {
@@ -76,7 +78,7 @@ async function List({ locale, params, searchParams }: { locale: Locale; params: 
   const when = oneOf(sp, "when", WHEN) ?? "past";
   const page = pageParam(sp);
   const cancelled = oneOf(sp, "cancelled", CANCELLED);
-  const { rows, total } = await listMeetings(c.id, { kind, when, page, hideCancelled: cancelled === "hide" });
+  const [{ rows, total }, held] = await Promise.all([listMeetings(c.id, { kind, when, page, hideCancelled: cancelled === "hide" }), papersOf(c.id)]);
   const path = `/${c.id}/meetings`;
   return (
     <>
@@ -123,7 +125,7 @@ async function List({ locale, params, searchParams }: { locale: Locale; params: 
       {rows.length ? (
         <div className="rows">
           {rows.map((r) => (
-            <MeetingItem key={r.id} locale={locale} row={r} showOverview={when === "past"} />
+            <MeetingItem key={r.id} locale={locale} row={r} showOverview={when === "past"} minutesHeld={held.minutes} heading="h2" />
           ))}
         </div>
       ) : (

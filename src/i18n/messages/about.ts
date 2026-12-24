@@ -8,8 +8,8 @@ export const aboutMessages = defineMessages({
       {
         title: "Where the information comes from",
         body: [
-          "Every council publishes its meetings, agendas, reports and minutes. Many use a committee system such as ModernGov or CMIS, which also offers the same information as open data. We read that data every day.",
-          "Councillors, wards, committees, meeting dates, attendance and the papers for each meeting come straight from the council. Nothing is estimated. If the council hasn't published something, we say so.",
+          "Every council publishes its meetings, agendas, reports and minutes. Many use a committee system called ModernGov, which also offers the same information as open data. We read that data every day. For a few councils on a system called CMIS, we read the lists of meetings, committees and councillors from its pages.",
+          "Councillors, wards, committees, meeting dates, attendance and the papers for each meeting come straight from the council. Nothing is estimated. Where we hold nothing, we say so.",
           "Two things are read from pages on a council's own website instead: the posts its Cabinet members hold, where the open data doesn't give them, and its list of the decisions it plans to take. We read these only where the council's website allows automated readers.",
         ],
       },
@@ -31,7 +31,7 @@ export const aboutMessages = defineMessages({
         title: "Which councils are covered",
         body: [
           "We list every principal council in England, Scotland, Wales and Northern Ireland. Councils whose records we read in full have pages for their councillors, committees, meetings and papers. The rest have a short page from the official register of councils until we connect them.",
-          "Not every part of every council's record is complete yet. Meeting history goes back several years for some councils and only a few weeks for others. Some councils' websites block downloads of their reports, so their summaries rest on the minutes alone. Where a council's councillors or meetings haven't loaded, its pages say so.",
+          "Not every part of every council's record is complete yet. Meeting history goes back several years for some councils and only a few weeks for others. Some councils' websites block downloads of their reports, so their summaries rest on the minutes alone. A few publish agendas or minutes in a form we can't read yet: their pages list the meetings and link to the council's own. Where a council's councillors or meetings haven't loaded, its pages say so.",
         ],
       },
     ],
@@ -58,8 +58,8 @@ export const aboutMessages = defineMessages({
       {
         title: "O ble mae'r wybodaeth yn dod",
         body: [
-          "Mae pob cyngor yng Nghymru yn cyhoeddi ei gyfarfodydd, agendâu, adroddiadau a chofnodion. Mae'r rhan fwyaf yn defnyddio system o'r enw ModernGov, sydd hefyd yn cynnig yr un wybodaeth fel data agored. Mae OpenCouncils yn darllen y data hwnnw bob dydd.",
-          "Mae cynghorwyr, wardiau, pwyllgorau, dyddiadau cyfarfodydd, presenoldeb a phapurau pob cyfarfod yn dod yn syth gan y cyngor. Does dim byd yn cael ei amcangyfrif. Os nad yw'r cyngor wedi cyhoeddi rhywbeth, mae OpenCouncils yn dweud hynny.",
+          "Mae pob cyngor yng Nghymru yn cyhoeddi ei gyfarfodydd, agendâu, adroddiadau a chofnodion. Mae'r rhan fwyaf yn defnyddio system o'r enw ModernGov, sydd hefyd yn cynnig yr un wybodaeth fel data agored. Mae OpenCouncils yn darllen y data hwnnw bob dydd. Ar gyfer ambell gyngor ar system o'r enw CMIS, mae'n darllen y rhestrau o gyfarfodydd, pwyllgorau a chynghorwyr o'i thudalennau.",
+          "Mae cynghorwyr, wardiau, pwyllgorau, dyddiadau cyfarfodydd, presenoldeb a phapurau pob cyfarfod yn dod yn syth gan y cyngor. Does dim byd yn cael ei amcangyfrif. Lle nad oes gennym ni ddim byd, rydyn ni'n dweud hynny.",
           "Mae dau beth yn cael eu darllen o dudalennau ar wefan y cyngor ei hun yn lle hynny: y swyddi sydd gan aelodau ei Gabinet, lle nad yw'r data agored yn eu rhoi, a'i restr o'r penderfyniadau y mae'n bwriadu eu gwneud. Dim ond lle mae gwefan y cyngor yn caniatáu darllenwyr awtomatig y mae OpenCouncils yn darllen y rhain, ac mae'n dweud pa gynghorau sydd wedi'u gadael allan.",
         ],
       },
@@ -81,7 +81,7 @@ export const aboutMessages = defineMessages({
         title: "Pa gynghorau sydd wedi'u cynnwys",
         body: [
           "Rydyn ni'n rhestru pob prif gyngor yng Nghymru, Lloegr, yr Alban a Gogledd Iwerddon. Mae gan y cynghorau rydyn ni'n darllen eu cofnodion yn llawn dudalennau i'w cynghorwyr, eu pwyllgorau, eu cyfarfodydd a'u papurau. Mae gan y gweddill dudalen fer o gofrestr swyddogol y cynghorau nes i ni eu cysylltu.",
-          "Nid yw pob rhan o gofnod pob cyngor yn gyflawn eto. Mae hanes cyfarfodydd yn mynd yn ôl sawl blwyddyn ar gyfer rhai cynghorau a dim ond ychydig wythnosau ar gyfer eraill. Mae gwefannau rhai cynghorau'n rhwystro lawrlwytho eu hadroddiadau, felly mae eu crynodebau'n seiliedig ar y cofnodion yn unig. Lle nad yw cynghorwyr neu gyfarfodydd cyngor wedi'u llwytho, mae ei dudalennau'n dweud hynny.",
+          "Nid yw pob rhan o gofnod pob cyngor yn gyflawn eto. Mae hanes cyfarfodydd yn mynd yn ôl sawl blwyddyn ar gyfer rhai cynghorau a dim ond ychydig wythnosau ar gyfer eraill. Mae gwefannau rhai cynghorau'n rhwystro lawrlwytho eu hadroddiadau, felly mae eu crynodebau'n seiliedig ar y cofnodion yn unig. Mae ambell un yn cyhoeddi agendâu neu gofnodion mewn ffurf na allwn ni ei darllen eto: mae eu tudalennau'n rhestru'r cyfarfodydd ac yn cysylltu â rhai'r cyngor ei hun. Lle nad yw cynghorwyr neu gyfarfodydd cyngor wedi'u llwytho, mae ei dudalennau'n dweud hynny.",
         ],
       },
     ],

@@ -20,11 +20,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { MeetingItem } from "@/components/meeting-item";
+import { NothingFound } from "@/components/nothing-found";
 import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi } from "@/components/outside";
 import { Arriving, BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { councilCabinet, leadersOf } from "@/data/cabinets";
-import { comingUp, councilActivity, councilFacts, hasMeetings, lastReadIfLate, recentlyDecided } from "@/data/council";
+import { comingUp, councilActivity, councilFacts, hasMeetings, lastReadIfLate, papersOf, recentlyDecided } from "@/data/council";
 import { topicStats } from "@/data/search";
 import { Figures } from "@/components/figures";
 import { TOPIC_BY_SLUG, topicName } from "@/lib/topics";
@@ -62,8 +63,15 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]"
     locale,
     path: `/${c.id}`,
     title: name,
-    description: councilMessages[locale].overview.lede.replace("{name}", name),
+    description: await overviewLede(locale, c),
   });
+}
+
+/** What the page holds: it promises decisions only where we can read the council's minutes, and its records only where we hold some. */
+async function overviewLede(locale: Locale, c: CouncilConfig): Promise<string> {
+  const t = councilMessages[locale].overview;
+  const [papers, meetings, facts] = await Promise.all([papersOf(c.id), hasMeetings(c.id), councilFacts(c.id)]);
+  return (papers.minutes ? t.lede : meetings || facts.councillors ? t.ledeUnread : t.ledeOutside).replace("{name}", councilName(locale, c));
 }
 
 export default async function CouncilPage({ params }: PageProps<"/[lang]/[council]">) {
@@ -102,7 +110,7 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
   const facts = await councilFacts(c.id);
   const name = councilName(locale, c);
   return (
-    <PageHeader title={name} lede={t.lede.replace("{name}", name)}>
+    <PageHeader title={name} lede={await overviewLede(locale, c)}>
       {facts.councillors ? (
         <p className="text-small text-ink-2">
           {(facts.wards ? t.facts : t.factsNoWards)
@@ -116,7 +124,7 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
         </p>
       )}
       {registerEntry(c.id)?.nation === "Wales" ? (
-        <p className="text-small">
+        <p className="mt-1.5 text-small">
           <a href={`${SITE.sister.url}/${c.id}`} rel="noopener">
             {t.fullRecord.replace("{name}", councilShort(locale, c))}
           </a>
@@ -311,7 +319,9 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
             ))}
           </div>
         ) : (
-          <p className="measure-62 text-ink-2">{loadedMeetings ? t.recentNone : t.meetingsNotLoaded}</p>
+          <NothingFound locale={locale} council={loadedMeetings ? c.id : undefined} needs="minutes">
+            {loadedMeetings ? t.recentNone : t.meetingsNotLoaded}
+          </NothingFound>
         )}
       </Section>
       <Section
@@ -319,7 +329,7 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
         icon="meetings"
         title={t.upcoming}
         className="border-t border-rule"
-        aside={<Link href={href(locale, `/${c.id}/meetings`)}>{t.allMeetings}</Link>}
+        aside={loadedMeetings ? <Link href={href(locale, `/${c.id}/meetings`)}>{t.allMeetings}</Link> : undefined}
       >
         {upcoming.length ? (
           <div className="rows">
@@ -355,9 +365,11 @@ async function More({ locale, params }: { locale: Locale; params: Params }) {
           <Link href={href(locale, "/guide#have-your-say")}>{e.howCouncilsWork}</Link>
         </li>
       </ul>
-      <div className="mt-6">
-        <FollowLinks locale={locale} ics={`/feeds/${c.id}.ics`} />
-      </div>
+      {(await hasMeetings(c.id)) ? (
+        <div className="mt-6">
+          <FollowLinks locale={locale} ics={`/feeds/${c.id}.ics`} />
+        </div>
+      ) : null}
     </Section>
   );
 }

@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader, Section } from "@/components/page-header";
 import { BlockSkeleton } from "@/components/skeleton";
-import { getMeeting, type MeetingDetail } from "@/data/council";
+import { getMeeting, papersOf, type MeetingDetail } from "@/data/council";
 import { absUrl, href, type Locale } from "@/i18n/config";
 import { Rich } from "@/i18n/rich";
 import { summaryMismatches } from "@/lib/summary";
@@ -15,8 +15,8 @@ import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
 import { councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
-import { shownKind } from "@/lib/main-committees";
 import { excerpt, pageMetadata } from "@/lib/metadata";
+import { decidedGap, declarationsPart, papersUnread } from "@/lib/meeting-record";
 import { meetingUrl } from "@/lib/official-urls";
 import { issuesForMeeting } from "@/data/issues";
 import { SHOW_ISSUES } from "@/lib/features";
@@ -73,11 +73,17 @@ export default async function MeetingPage({ params }: PageProps<"/[lang]/[counci
 
 async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
   const { c, m } = await meetingFor(params);
+  const held = await papersOf(c.id);
   const t = councilMessages[locale];
   const name = committeeName(locale, m.committeeEn, m.committeeCy);
   const official = m.sourceUrl ?? meetingUrl(c, m.id, locale);
-  const summarised = ["council", "cabinet", "policy", "scrutiny", "planning"].includes(shownKind(c.id, m.kind, m.committeeEn));
-  const sh = shareMessages[locale];
+  const links = { official: official ?? "" };
+  const ahead = m.status === "upcoming";
+  const unread = papersUnread(m, held);
+  // Held, and its papers readable: the page says what was decided and who came, or that we don't know.
+  const record = !m.cancelled && !ahead && !unread;
+  const gap = decidedGap(m, held);
+  const declarations = declarationsPart(m);
   return (
     <>
       <PageHeader
@@ -128,55 +134,84 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
         {m.cancelled ? <p className="mt-4 font-semibold">{m.removed ? t.meeting.removedNote : t.meeting.cancelledNote}</p> : null}
       </PageHeader>
 
-      <Section
-        id="summary"
-        title={m.summary?.mode === "preview" ? t.meeting.previewTitle : t.meeting.summaryTitle}
-        className="border-t border-rule"
-      >
-        {m.summary ? (
+      {m.summary ? (
+        <Section id="summary" title={summaryTitle(locale, m)} className="border-t border-rule">
           <Summary locale={locale} m={m} />
-        ) : m.items.some((i) => i.decision) ? (
-          <Recorded locale={locale} m={m} />
-        ) : (
-          <p className="measure-62 text-ink-2">
-            {m.status === "minuted" ? t.meetings.minutedNoSummary : summarised ? t.meeting.noSummaryYet : t.meeting.notSummarised}
-          </p>
-        )}
-        {meetingLines(locale, m) ? (
-          <SharePicture
-            picture={href(locale, `/${c.id}/meetings/${m.id}/picture`)}
-            url={absUrl(locale, `/${c.id}/meetings/${m.id}`)}
-            title={`${name.text}, ${councilName(locale, c)}, ${formatDate(locale, m.date)}`}
-            fileName={`opencouncils-${c.id}-${m.id}.png`}
-            alt={sh.meetingPictureAlt
-              .replace("{committee}", name.text)
-              .replace("{council}", councilName(locale, c))
-              .replace("{date}", formatDate(locale, m.date))}
-            labels={{ heading: sh.meetingPicture, share: sh.sharePicture, download: sh.downloadPicture, copy: sh.copy, copied: sh.copied }}
-            className="mt-8"
-          />
-        ) : null}
-      </Section>
+          {m.summary.mode === "preview" ? (
+            <p className="mt-4 measure-62 text-meta text-ink-2">
+              {t.meeting.previewNote} {gap === "awaited" ? t.meeting.previewNext : <Rich text={t.meeting.gaps[gap]} links={links} />}
+            </p>
+          ) : null}
+          <Picture locale={locale} c={c} m={m} name={name.text} />
+        </Section>
+      ) : record ? (
+        <Section id="summary" title={t.meeting.decidedTitle} className="border-t border-rule">
+          {m.items.some((i) => i.decision) ? (
+            <Recorded locale={locale} m={m} />
+          ) : (
+            <p className="measure-62 text-ink-2">
+              <Rich text={t.meeting.gaps[gap]} links={links} />
+            </p>
+          )}
+          <Picture locale={locale} c={c} m={m} name={name.text} />
+        </Section>
+      ) : null}
 
-      <Section id="agenda" title={t.meeting.agendaTitle} className="border-t border-rule">
-        <Agenda locale={locale} m={m} issues={SHOW_ISSUES ? new Map((await issuesForMeeting(c.id, m.id)).map((x) => [x.agendaItemId, x])) : new Map()} />
-      </Section>
+      {unread && !m.cancelled ? (
+        <Section id="agenda" title={t.meeting.unreadTitle} className="border-t border-rule">
+          <p className="measure-62 text-ink-2">
+            <Rich text={t.meeting.unread} links={links} />
+          </p>
+        </Section>
+      ) : null}
+      {m.items.length || (!unread && !m.cancelled) ? (
+        <Section id="agenda" title={t.meeting.agendaTitle} className="border-t border-rule">
+          {m.items.length ? (
+            <Agenda locale={locale} m={m} issues={SHOW_ISSUES ? new Map((await issuesForMeeting(c.id, m.id)).map((x) => [x.agendaItemId, x])) : new Map()} />
+          ) : (
+            <p className="measure-62 text-ink-2">
+              <Rich text={ahead ? t.meeting.agendaAhead : t.meeting.agendaNone} links={links} />
+            </p>
+          )}
+          {ahead && !m.cancelled && !m.summary && held.minutes ? <p className="mt-4 measure-62 text-small text-ink-2">{t.meeting.summaryAhead}</p> : null}
+        </Section>
+      ) : null}
 
       {m.cancelled ? null : (
         <Section id="take-part" title={engageMessages[locale].title} className="border-t border-rule">
-          <TakePart locale={locale} kind={m.kind} settled={m.minutesPublished} official={official} />
+          <TakePart locale={locale} m={m} official={official} />
         </Section>
       )}
 
-      <Section id="declarations" title={t.meeting.declarationsTitle} className="border-t border-rule">
-        <p className="-mt-1 mb-4 measure-62 text-small text-ink-2">{t.meeting.declarationsLede}</p>
-        <Declarations locale={locale} c={c} m={m} />
-      </Section>
+      {declarations ? (
+        <Section id="declarations" title={t.meeting.declarationsTitle} className="border-t border-rule">
+          <p className="-mt-1 mb-4 measure-62 text-small text-ink-2">{t.meeting.declarationsLede}</p>
+          {declarations === "list" ? (
+            <Declarations locale={locale} c={c} m={m} />
+          ) : (
+            <p className="measure-62 text-ink-2">
+              {
+                {
+                  none: t.meeting.declarationsNone,
+                  noEntry: t.meeting.declarationsNoEntry,
+                  unsummarised: t.meeting.declarationsUnsummarised,
+                }[declarations]
+              }
+            </p>
+          )}
+        </Section>
+      ) : null}
 
-      <Section id="attendance" title={t.meeting.attendanceTitle} className="border-t border-rule">
-        <Attendance locale={locale} c={c} m={m} />
-        <p className="mt-3 measure-62 text-small text-ink-2">{t.meeting.attendanceScope}</p>
-      </Section>
+      {m.attendance.length ? (
+        <Section id="attendance" title={t.meeting.attendanceTitle} className="border-t border-rule">
+          <Attendance locale={locale} c={c} m={m} />
+          <p className="mt-3 measure-62 text-small text-ink-2">{t.meeting.attendanceScope}</p>
+        </Section>
+      ) : record ? (
+        <Section id="attendance" title={t.meeting.attendanceTitle} className="border-t border-rule">
+          <p className="text-ink-2">{t.meeting.attendanceNone}</p>
+        </Section>
+      ) : null}
 
       <Section id="follow" title={engageMessages[locale].followTitle} className="border-t border-rule">
         <FollowLinks locale={locale} ics={`/feeds/${c.id}-committee-${m.committeeId}.ics`} />
@@ -185,7 +220,31 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
   );
 }
 
-/** No summary yet, but the minutes record decisions: show them as written. */
+/** What the AI summary is of: what was decided, or what the reports propose, in the past once the meeting has been held. */
+function summaryTitle(locale: Locale, m: MeetingDetail): string {
+  const t = councilMessages[locale].meeting;
+  if (m.summary?.mode !== "preview") return t.summaryTitle;
+  return m.status === "upcoming" ? t.previewTitle : t.previewTitlePast;
+}
+
+/** The picture of what was decided, to share. Nothing is offered until something has been. */
+function Picture({ locale, c, m, name }: { locale: Locale; c: CouncilConfig; m: MeetingDetail; name: string }) {
+  if (!meetingLines(locale, m)) return null;
+  const sh = shareMessages[locale];
+  return (
+    <SharePicture
+      picture={href(locale, `/${c.id}/meetings/${m.id}/picture`)}
+      url={absUrl(locale, `/${c.id}/meetings/${m.id}`)}
+      title={`${name}, ${councilName(locale, c)}, ${formatDate(locale, m.date)}`}
+      fileName={`opencouncils-${c.id}-${m.id}.png`}
+      alt={sh.meetingPictureAlt.replace("{committee}", name).replace("{council}", councilName(locale, c)).replace("{date}", formatDate(locale, m.date))}
+      labels={{ heading: sh.meetingPicture, share: sh.sharePicture, download: sh.downloadPicture, copy: sh.copy, copied: sh.copied }}
+      className="mt-8"
+    />
+  );
+}
+
+/** No summary, but the minutes record decisions: show them as written. */
 function Recorded({ locale, m }: { locale: Locale; m: MeetingDetail }) {
   const t = councilMessages[locale].meeting;
   return (
@@ -268,7 +327,7 @@ function Summary({ locale, m }: { locale: Locale; m: MeetingDetail }) {
               </dl>
               <p className="mt-2 text-meta text-ink-2">
                 {t.basedOn}{" "}
-                <a href={`#item-${it.agendaItemId}`}>{t.minutesOnly}</a>
+                <a href={`#item-${it.agendaItemId}`}>{preview ? t.agendaOnly : t.minutesOnly}</a>
                 {sources.map((d) => (
                   <span key={d.id}>
                     {", "}
@@ -282,7 +341,7 @@ function Summary({ locale, m }: { locale: Locale; m: MeetingDetail }) {
           );
         })}
       </ol>
-      <p className="mt-4 measure-62 text-meta text-ink-2">{preview ? t.previewNote : t.summaryNote}</p>
+      {preview ? null : <p className="mt-4 measure-62 text-meta text-ink-2">{t.summaryNote}</p>}
     </>
   );
 }
@@ -290,7 +349,6 @@ function Summary({ locale, m }: { locale: Locale; m: MeetingDetail }) {
 function Agenda({ locale, m, issues }: { locale: Locale; m: MeetingDetail; issues: Map<number, { issueId: number; steps: number }> }) {
   const t = councilMessages[locale].meeting;
   const it = issueMessages[locale];
-  if (!m.items.length) return <p className="text-ink-2">{t.agendaNone}</p>;
   return (
     <ol className="rows">
       {m.items.map((i) => (
@@ -346,8 +404,6 @@ function Agenda({ locale, m, issues }: { locale: Locale; m: MeetingDetail; issue
 
 function Declarations({ locale, c, m }: { locale: Locale; c: CouncilConfig; m: MeetingDetail }) {
   const t = councilMessages[locale];
-  if (!m.declarations.length)
-    return <p className="text-ink-2">{m.summary && m.hasDeclarationsMinute ? t.meeting.declarationsNone : t.meeting.declarationsUnread}</p>;
   return (
     <ul className="rows measure-72">
       {m.declarations.map((d, i) => {
@@ -386,7 +442,6 @@ function Declarations({ locale, c, m }: { locale: Locale; c: CouncilConfig; m: M
 
 function Attendance({ locale, c, m }: { locale: Locale; c: CouncilConfig; m: MeetingDetail }) {
   const t = councilMessages[locale];
-  if (!m.attendance.length) return <p className="text-ink-2">{t.meeting.attendanceNone}</p>;
   return (
     <ul className="grid gap-x-10 gap-y-2 text-small sm:grid-cols-2 lg:grid-cols-3">
       {m.attendance.map((a) => (
@@ -400,7 +455,13 @@ function Attendance({ locale, c, m }: { locale: Locale; c: CouncilConfig; m: Mee
             <Link href={href(locale, `/${c.id}/councillors/${a.councillorId}`)}>{a.name}</Link>
             {a.role && !/^member$/i.test(a.role) ? `, ${a.role}` : ""}
             <span className="block text-ink-2">{partyName(locale, a.partyId, a.partyLabel)}</span>
-            <span className="block">{t.attendance[a.status]}</span>
+            {a.status === "other" && a.statusRaw ? (
+              <span className="block" lang={locale === "cy" ? "en" : undefined}>
+                {a.statusRaw}
+              </span>
+            ) : (
+              <span className="block">{t.attendance[a.status]}</span>
+            )}
           </span>
         </li>
       ))}
