@@ -43,6 +43,11 @@ export function isSharedSiteCouncil(id: string): boolean {
   return GROUPS.some((g) => g.includes(id));
 }
 
+/** The other councils on this one's site. Their councillors sit on joint committees with its own. */
+export function sharesSiteWith(id: string): string[] {
+  return (GROUPS.find((g) => g.includes(id)) ?? []).filter((g) => g !== id);
+}
+
 export function sharedFilter(id: string): SharedFilter | null {
   const group = GROUPS.find((g) => g.includes(id));
   if (!group) return null;
