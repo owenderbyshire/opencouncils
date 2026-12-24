@@ -330,6 +330,10 @@ const ROUTINE = [
   /\b(exclusion of|exclude) (the )?(press|public)\b|\bdate( and time)? of (the )?next( \w+)? meeting\b|\bany other (urgent )?business\b|\burgent (a )?nature\b/,
 ];
 
+/** One person's case, often named by their initials: a child's school transport appeal, a driver's licence. Nobody follows a topic for these. */
+const ONE_PERSONS_CASE =
+  /\b(transport|admissions?|exclusions?|placings?) appeal\b(?! (panel|process|procedure|report|arrangement|polic|outcome|update|hearings?\b))|\b(driver|vehicle|operator)('?s|s')?( \([a-z]+\))? licen[cs]e\b(?! (fees?|polic|condition|standard|test|requirement|scheme|charge|holders?\b|type|period|duration))|\bdriver application\b|\bfit and proper person\b/;
+
 /** The staff pension fund has its own accounts, risks and audit, and none of these topics is about it. */
 const PENSION_FUND = /\bpensions?\b|\blgps\b/;
 
@@ -344,7 +348,7 @@ const APPLICATION_NUMBER =
 const SENIOR_POST = /\b(appointment|recruitment|shortlisting|interviews?)\b[^;()]{0,40}\b(directors?|chief (officer|executive)|head of|monitoring officer|section 151)\b/;
 
 /** An application for a licence is about the licence, whatever the place is called: The Old Library, Probus School Filling Station. */
-const LICENCE_APPLICATION = /\b(premises|entertainment|driver'?s?|street trading) licen[cs]es?\b|\bclub premises certificates?\b|\btemporary event notices? (application|-)/;
+const LICENCE_APPLICATION = /\b(premises|entertainment|street trading) licen[cs]es?\b|\bclub premises certificates?\b|\btemporary event notices? (application|-)/;
 
 /** Any other number with a stroke in it, which at a planning committee is an application's: 26/P/00893, 0/53451. Years are not. */
 const NUMBER_WITH_STROKE = /\b(?!20\d\d\/(20)?\d\d\b)[A-Z\d]{1,8}\/[A-Z\d/]*\d{3,}\b/;
@@ -381,7 +385,7 @@ function isAbout(topic: TopicDef, lower: string, asWritten: string): boolean {
 export function topicsFor(title: string, headline?: string | null, committee?: { kind?: string | null; name?: string | null }): string[] {
   const named = tidy(title);
   const first = named.toLowerCase();
-  if (ROUTINE.some((r) => r.test(first)) || PENSION_FUND.test(first)) return [];
+  if (ROUTINE.some((r) => r.test(first)) || PENSION_FUND.test(first) || ONE_PERSONS_CASE.test(first)) return [];
   if (LICENCE_APPLICATION.test(first)) return ["community-safety"];
   if (SENIOR_POST.test(first)) return ["council-running"];
   const written = headline ? `${named}\n${tidy(headline)}` : named;

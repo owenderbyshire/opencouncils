@@ -111,6 +111,27 @@ describe("topicsFor", () => {
     filed([["Pension Fund Annual Accounts and Audit Plan"], ["LGPS Governance Review"]]);
   });
 
+  it("gives one person's case no topic", () => {
+    for (const title of [
+      "School Transport Appeal (Pre-16) – QZ",
+      "Home to School Transport Appeal - QZ & ZQ",
+      "Application for Private Hire Driver’s Licence – A Person",
+      "Review of a Combined Hackney Carriage / Private Hire Drivers Licence",
+      "To consider the renewal of a hackney carriage driver (HCD) licence (QZ)",
+      "Private Hire Vehicle Licence (Renewal) - A Person",
+      "Hearing to consider private hire driver application",
+      "Fit and proper person determination",
+    ])
+      expect(topicsFor(title)).toEqual([]);
+    for (const [title, topic] of [
+      ["Hackney Carriage and Private Hire Driver Licence Fees 2027/28", "community-safety"],
+      ["Taxi and Private Hire Licensing Policy", "community-safety"],
+      ["School Transport Appeals: changes to the process", "transport"],
+      ["School transport appeal process review", "transport"],
+    ])
+      expect(topicsFor(title)).toContain(topic);
+  });
+
   it("takes a planning application for what it is, not for what comes with any building", () => {
     filed([
       ["26/00430/FULMAJ - Erection of 53 homes with parking, landscaping, cycle storage and open space", "planning"],
