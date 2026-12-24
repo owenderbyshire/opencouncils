@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SEARCH_BOTS } from "../next.config";
 
 /**
@@ -55,5 +55,25 @@ describe("missing records answer 404", () => {
       hides.test(readFileSync(f, "utf8")),
     );
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("the site's own address", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("is www for readers and search engines, and the short one in the open data", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.resetModules();
+    const { absUrl } = await import("../src/i18n/config");
+    const { SITE } = await import("../src/lib/site");
+    expect(absUrl("en", "/topics/housing")).toBe("https://www.opencouncils.com/topics/housing");
+    // Edau keeps this address with each record it copies.
+    expect(SITE.url).toBe("https://opencouncils.com");
+  });
+
+  it("is never the reader's one in the open data", () => {
+    for (const f of ["src/data/open-data.ts", "src/data/compare-decisions.ts", "src/data/party-balance.ts", "src/app/api/v1/[[...path]]/route.ts"]) {
+      expect(readFileSync(path.resolve(import.meta.dirname, "..", f), "utf8"), f).not.toMatch(/absUrl|EN_ORIGIN/);
+    }
   });
 });

@@ -15,8 +15,8 @@ export function htmlLang(locale: Locale): string {
 
 const strip = (u: string | undefined) => (u ? u.replace(/\/$/, "") : "");
 
-/** The English site's address. */
-export const EN_ORIGIN = strip(process.env.NEXT_PUBLIC_SITE_URL) || "https://opencouncils.com";
+/** Where the site answers: opencouncils.com sends people on to www. For everything a reader or a search engine sees. */
+export const EN_ORIGIN = strip(process.env.NEXT_PUBLIC_SITE_URL) || "https://www.opencouncils.com";
 /**
  * The Welsh site's own address, when it has one. Without
  * it, Welsh pages live under /cy on the English address.

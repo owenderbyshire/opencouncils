@@ -9,7 +9,7 @@ import { isSoon, PlannedRow } from "@/components/planned";
 import { ListSkeleton } from "@/components/skeleton";
 import { forwardPlanCoverage, plannedDecisions, type ForwardPlanCoverage, type PlannedDecision } from "@/data/forward-plans";
 import { FORWARD_PLAN_PAGES } from "@data/curated/forward-plan-pages";
-import { href, type Locale } from "@/i18n/config";
+import { EN_ORIGIN, href, type Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { forwardPlanMessages } from "@/i18n/messages/forward-plans";
@@ -257,7 +257,7 @@ function Foot({ locale, filters }: { locale: Locale; filters: { council?: string
     <section className="mt-2 border-t border-rule py-8">
       <div className="space-y-3 text-small">
         <div>
-          <a href={`${SITE.url.replace(/^https?:/, "webcal:")}${feed}`} className="font-semibold">
+          <a href={`${EN_ORIGIN.replace(/^https?:/, "webcal:")}${feed}`} className="font-semibold">
             {t.calendar}
           </a>
           <p className="measure-62 text-meta text-ink-2">{t.calendarNote}</p>
