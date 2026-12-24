@@ -156,14 +156,14 @@ const londonMinutes = (at: Date): number => {
  */
 export const mayRead = (at: Date) => londonMinutes(at) >= 18 * 60 && londonMinutes(at) < 22 * 60;
 
-/** The days from one to another, split at the end of every second month, as [first, last]: a few hundred records each. */
-export function stretches(from: string, to: string): [string, string][] {
+/** The days from one to another as [first, last], split at the end of every second month, or of as many as asked. */
+export function stretches(from: string, to: string, months = 2): [string, string][] {
   const out: [string, string][] = [];
   for (let start = from; start <= to; ) {
     const [y, m] = start.split("-").map(Number);
-    const last = new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
+    const last = new Date(Date.UTC(y, m - 1 + months, 0)).toISOString().slice(0, 10);
     out.push([start, last < to ? last : to]);
-    start = new Date(Date.UTC(y, m + 1, 1)).toISOString().slice(0, 10);
+    start = new Date(Date.UTC(y, m - 1 + months, 1)).toISOString().slice(0, 10);
   }
   return out;
 }
