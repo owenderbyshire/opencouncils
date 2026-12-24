@@ -1,12 +1,6 @@
-# The three councils after their copied records went, 24 December 2026
+# Edinburgh's calendar before the change
 https://www.opencouncils.com
-/rushmoor
-/rushmoor/councillors
-/rushmoor/meetings
-/high-peak
-/high-peak/councillors
-/staffordshire-moorlands
-/staffordshire-moorlands/councillors
-/worthing/councillors
-/topics/climate
-/rushmoor/meetings/12354
+/city-of-edinburgh/meetings
+/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
+/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
+/search?q=oldham+park
