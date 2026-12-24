@@ -22,7 +22,7 @@ small,.note{font-size:14px;color:var(--ink2)}
 .rsn{padding:14px 0;border-top:1px solid var(--rule)}.rsn .hb{padding:0 0 4px}.rsn .hb span{font-weight:600}.rsn p{margin:0;font-size:15px;color:var(--ink2)}
 blockquote{margin:8px 0;padding:0;max-width:78ch}blockquote:before{content:"The council’s reason: ";font-weight:600}
 .more{font-family:inherit;font-size:16px;font-weight:500;min-height:44px;padding:8px 18px;border:1.5px solid var(--ink);background:none;color:var(--ink);border-radius:4px;cursor:pointer;margin-top:14px}
-.cost{display:flex;flex-wrap:wrap;gap:16px 40px;margin:14px 0}.cost div b{display:block;font:600 34px/1.1 Newsreader,serif}
+.cost{display:flex;flex-wrap:wrap;gap:16px 40px;margin-block:14px}.cost div b{display:block;font:600 34px/1.1 Newsreader,serif}
 .home .dev,.devel .hm,.land .tool,body:not(.land) .landing,body:not(.det) .det,body:not(.eng) .eng,.eng .abroad,body:not(.why) .ry,.why .nr,body:not(.eng):not(.det) .spd{display:none!important}
 .start{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px clamp(24px,4vw,56px);margin-top:26px}.start>div{border-top:4px solid var(--ink);padding-top:14px;display:flex;flex-direction:column;align-items:flex-start}.start h2{margin-inline:0}.start ul{margin:0 0 18px;padding-left:20px}.start li{padding:3px 0}.start button{margin:auto 0 0}.go{background:var(--red);border-color:var(--red);color:light-dark(#fff,#12181e)}
 .back{background:none;border:0;padding:8px 0;min-height:44px;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px;cursor:pointer}
@@ -36,7 +36,7 @@ fieldset{border:0;padding:0;margin:0 0 14px}legend,.f>span{font-weight:600;paddi
 .big{font:600 clamp(52px,8vw,84px)/1 Newsreader,Georgia,serif;margin:0 0 4px}
 .bar{display:flex;gap:2px;height:26px;margin:12px 0 10px}.bar i{display:block;border-radius:3px;min-width:2px}
 .key{list-style:none;margin:0 0 12px;padding:0}.key li{padding:3px 0 3px 22px;position:relative}.key li:before{content:"";position:absolute;left:0;top:10px;width:13px;height:13px;border-radius:3px;background:var(--c)}
-.rows{list-style:none;padding:0;margin:0}
+.rows{list-style:none;padding:0;margin-block:0}
 .hb{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 3em;gap:10px;align-items:center;padding:5px 0}.hb i{display:block;height:16px;background:var(--yes);border-radius:0 4px 4px 0}.hb b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;align-items:end}
 select,input[type=number],input[type=search]{font-family:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--ink2);border-radius:4px;background:var(--bg);color:var(--ink)}
@@ -46,7 +46,7 @@ svg{display:block;width:100%;height:auto;background:var(--paper)}svg text{font:5
 ol.steps{padding:0;margin:0 auto;list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));column-gap:clamp(24px,4vw,56px)}
 ol.steps>li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:18px 0;border-top:1px solid var(--rule)}
 ol.steps>li:before{content:counter(s);font:600 34px/1 Newsreader,serif;color:var(--red)}
-ol.steps ul,.plain{margin:0;padding-left:20px}li{overflow-wrap:break-word}
+ol.steps ul,.plain{margin-block:0;padding-left:20px}li{overflow-wrap:break-word}
 .dec li{padding:14px 0;border-top:1px solid var(--rule)}.dec b{font-weight:600}.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
 .dot.r{border-radius:0}
 [hidden]{display:none!important}
@@ -84,7 +84,7 @@ ol.steps ul,.plain{margin:0;padding-left:20px}li{overflow-wrap:break-word}
 <label class="f"><span>Type of application</span><select id="ft"></select></label>
 <label class="f ry"><span>Reason</span><select id="fk"></select></label>
 <label class="f"><span id="fl1"></span><input type="search" id="fq"></label></div>
-<p id="fc" aria-live="polite" style="margin-top:16px"></p><ul class="rows dec" id="fl"></ul><button type="button" class="more" id="fm">Show more</button></section>
+<p id="fc" aria-live="polite" style="margin-top:16px"></p><ul class="rows dec" id="fl"></ul><div><button type="button" class="more" id="fm">Show more</button></div></section>
 <section class="band dev eng"><h2>What it will cost to apply</h2><p>For a full application to build new homes. National fees from 8 December 2026. They rise by 3.5% on 1 April 2027.</p>
 <div><label class="f" style="display:block;max-width:240px"><span>Number of new homes</span><input type="number" id="nh" min="1" max="5000" step="1" value="6"></label></div><div class="cost" id="nc" aria-live="polite"></div><p class="note"><span>Outline applications are charged by site area instead. Reports, legal agreements and any community infrastructure levy are extra.</span></p></section>
 <section class="band hm eng" id="check"><h2>Does your home project need permission?</h2>
@@ -116,11 +116,11 @@ ol.steps ul,.plain{margin:0;padding-left:20px}li{overflow-wrap:break-word}
 <section class="band eng"><div class="two"><div><h2 id="lh"></h2><div id="lb"></div></div>
 <div id="apl"><h2>If you appeal a refusal</h2><p class="big" id="xp"></p><p id="xw"></p><div class="bar" id="xb"></div><ul class="key" id="xk"></ul><p id="xe"></p><p class="note" id="xn"></p></div>
 </div></section>
-<section class="band dev det"><div style="max-width:720px;margin-inline:0"><h2 id="th" style="margin-inline:0"></h2><p class="note">Applications received since 15 June 2026, sorted by the words in their description. A few will be in the wrong group.</p><ul class="rows" id="tb"></ul></div></section>
+<section class="band dev det"><div><div style="max-width:720px"><h2 id="th" style="margin-inline:0"></h2><p class="note">Applications received since 15 June 2026, sorted by the words in their description. A few will be in the wrong group.</p><ul class="rows" id="tb"></ul></div></div></section>
 
 <section class="band wash hm det"><h2 id="dh"></h2><p><span>The newest refusals and approvals of this kind. It is not a sample to work out odds from. Follow a link to see the plans<span class="nr"> and the decision notice, which gives the council’s reasons. UK PlanIt, where these come from, doesn’t hold them</span>.</span></p><ul class="rows dec" id="dl"></ul></section>
 
-<section class="band"><h2>What this guide does not know yet</h2><ul class="plain" style="max-width:1180px">
+<section class="band"><h2>What this guide does not know yet</h2><ul class="plain">
 <li class="det ry">The reasons for some refusals. We read them from each council’s decision notice, and could not read one for <span id="miss"></span> of the <span id="tot"></span> refusals here.</li>
 <li id="nodet">Why this council refuses applications. We read refusal reasons for <span id="nread"></span> councils so far.</li>
 <li>How the council’s officer weighed each case. That sits in a longer report we have not read.</li>
@@ -128,7 +128,7 @@ ol.steps ul,.plain{margin:0;padding-left:20px}li{overflow-wrap:break-word}
 <li>Whether your address is in a conservation area or has had its rights removed. The council’s map will say.</li>
 <li>Scotland’s official figures. The permission check, fees and steps are for England only, because each nation has its own rules.</li></ul>
 <h3 style="margin-top:22px">People’s details</h3><p>Councils have to publish planning applications and decision notices. We read them to show what gets refused and why, which we think helps people apply well. We show the address and the council’s own words, as the council published them. We don’t keep the decision notices themselves. If a record here is about you and you want it taken off, write to <a href="mailto:{{contact}}?subject=Planning%20guide">{{contact}}</a>. DC Group publishes this guide and is responsible for the details in it. You can also complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner</a>.</p>
-<h3 style="margin-top:22px">Sources</h3><ul class="plain" id="src" style="max-width:1180px"></ul></section>
+<h3 style="margin-top:22px">Sources</h3><ul class="plain" id="src"></ul></section>
 </main>
 <script>{
 const O=/*DATA*/null,D={};
