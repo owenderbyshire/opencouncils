@@ -15,7 +15,7 @@
  */
 import { fetchBytes, fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
-import { addAreas, AREA_LIST, areaListUrl, AREA_MEASURES, AREA_TABLES, AREAS, areaTableUrl, columnsOf, gapsFrom, NATION_CODES, readAreaPage, sharesOf, tableCsv, tablesOf, putOwnCounts, type AreaList, type Gap, type PlaceCounts } from "../sources/census-areas";
+import { addAreas, AREA_LIST, areaListUrl, AREA_MEASURES, AREA_TABLES, AREAS, areaTableUrl, columnsOf, gapsFrom, NATION_CODES, readAreaPage, sharesOf, tableCsv, tablesOf, putOwnCounts, wardsByCouncil, type AreaList, type Gap, type PlaceCounts } from "../sources/census-areas";
 import { SCOTLAND_INDEX_URL, SCOTLAND_TABLES_URL, scottishCouncils } from "../sources/scotland-census";
 import type { WardProfile, WardProfilesState } from "./ward-profiles";
 
@@ -33,6 +33,8 @@ export interface CensusAreasState {
   /** How the same sums compare with the census's own ward figures. */
   checked: Gap[];
   wards: Record<string, WardProfile>;
+  /** The wards each council uses now: council → ward → name. A map that starts later has no official codes until it does. */
+  wardsNow: Record<string, Record<string, string>>;
   councils: Record<string, WardProfile>;
   nations: Record<string, WardProfile>;
 }
@@ -82,6 +84,7 @@ export const censusAreasJob: Job = {
       tables: Object.fromEntries(AREA_MEASURES.map((m) => [m.key, tablesOf(m)])),
       checked,
       wards: some((code) => /^[EW]05/.test(code) && !census[code]),
+      wardsNow: wardsByCouncil(list),
       councils: { ...some((code) => /^[EW]0[6-9]/.test(code)), ...scottish.councils },
       nations: { [NATION_CODES.E]: { name: "England", figures: shares[NATION_CODES.E] }, [NATION_CODES.W]: { name: "Wales", figures: shares[NATION_CODES.W] }, [NATION_CODES.S]: { name: "Scotland", figures: scottish.nation } },
     };

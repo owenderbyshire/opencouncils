@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { WardResult } from "../sources/dc-results";
 import { ordinaryDays, parseArchive } from "../sources/results-archive";
-import { councilPastResults, countsFrom } from "./past-results";
+import { councilPastResults, countsFrom, partyNames } from "./past-results";
 
 const archive = parseArchive(readFileSync(new URL("../fixtures/results-archive/dcleapil-sample.csv", import.meta.url), "utf8"));
 const next = (start: string | null, wards: string[], newWards: string[] = []) => ({
@@ -36,6 +36,12 @@ describe("results before 2022", () => {
   it("matches a ward that Democracy Club names with its small words", () => {
     const amberValley = ordinaryDays(archive, ["amber-valley"], null);
     expect(councilPastResults(amberValley, next("2003-05-01", ["heage-and-ambergate"]), "t").wards["heage-and-ambergate"]).toHaveLength(2);
+  });
+
+  it("knows each party by the name in the newest results held", () => {
+    const party = (partyId: string, name: string) => ({ partyId, party: name });
+    const held = { wards: [{ candidates: [party("PP1", "New Name")] } as WardResult], earlier: { a: [{ parties: [party("PP1", "Old Name"), party("PP2", "Gone Since")] }] } } as unknown as Parameters<typeof partyNames>[0][number];
+    expect([...partyNames([held, { wards: [] }])]).toEqual([["PP1", "New Name"], ["PP2", "Gone Since"]]);
   });
 
   it("counts a new council's results from the year before it began", () => {

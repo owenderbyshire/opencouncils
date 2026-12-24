@@ -59,6 +59,13 @@ export function readAreaPage(json: unknown, into: AreaList): { rows: number; mor
   return { rows: page.features.length, more: !!page.exceededTransferLimit };
 }
 
+/** The wards of each council on the list: council → ward → name. */
+export function wardsByCouncil(list: AreaList): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  for (const [ward, council] of list.placesOf.values()) (out[council] ??= {})[ward] ??= list.names.get(ward) ?? ward;
+  return out;
+}
+
 /** The bulk files read, and how each one's column headings begin. `only`: the nation whose output areas it covers. */
 export const AREA_TABLES: readonly { file: string; name: string; begins: string; only?: "W" }[] = [
   { file: "ts007a", name: "TS007A Age by five-year age bands", begins: "Age: " },
