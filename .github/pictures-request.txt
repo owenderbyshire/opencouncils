@@ -1,7 +1,10 @@
-# The AI reviews on commitments, at Atlas's own address
-https://atlas.edau.uk
-/
-/commitments/wales/2-1-4
-/commitments/scotland/1-4-2
-/commitments/northern-ireland/1-3
-/commitments/uk/3-1
+# The questions behind four of the new AI reviews, to check their claims
+https://openholyrood.com
+/questions/S7W-03594
+/questions/S7W-05723
+https://openstormont.com
+/questions/written/475757
+/questions/written/480727
+/questions/written/475760
+/questions/written/504091
+/questions/written/508423
