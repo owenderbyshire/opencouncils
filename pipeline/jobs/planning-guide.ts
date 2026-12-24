@@ -10,7 +10,6 @@ import { sql } from "drizzle-orm";
 import { councilGuide, GUIDE_COUNCILS, GUIDE_FROM, outcome, type GuideApp, type GuideMore } from "../../src/lib/planning-guide";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { planningTheme } from "../lib/planning-themes";
-import { planningTheme as before } from "../lib/planning-themes-before";
 import { argNumber, argString, sha1 } from "../lib/util";
 import { arcusJob } from "./arcus";
 import { idoxJob } from "./idox";
@@ -28,16 +27,6 @@ async function words(ctx: JobContext, kinds: string[]) {
   const users = new Map<string, Set<string>>();
   for (const x of all) for (const w of split(x.description)) users.set(w, (users.get(w) ?? new Set()).add(x.authority));
   const safe = (d: string) => split(d).map((w) => (/\d/.test(w) ? "#" : /[a-z]/.test(w) && users.get(w)!.size < 10 ? "_" : w)).join(" ").slice(0, 230);
-  // SCRATCH: what moves between the old rules and the new.
-  if (ctx.args.moves === true) {
-    const moved = Map.groupBy([...all], (x) => `${before(x.description, x.reference, x.type)} > ${planningTheme(x.description, x.reference, x.type)}`);
-    for (const [k, list] of [...moved].sort((a, b) => b[1].length - a[1].length)) {
-      ctx.log(`MOVE ${k} ${list.length}`);
-      const [a, b] = k.split(" > ");
-      if (a !== b) for (const x of list.sort((p, q) => sha1(p.reference).localeCompare(sha1(q.reference))).slice(0, 14)) ctx.log(`${k}: ${safe(x.description)}`);
-    }
-    return;
-  }
   const by = Map.groupBy([...all], (x) => planningTheme(x.description, x.reference, x.type) as string);
   for (const k of kinds) {
     const list = (by.get(k) ?? []).sort((a, b) => sha1(a.reference).localeCompare(sha1(b.reference)));

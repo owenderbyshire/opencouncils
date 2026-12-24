@@ -50,6 +50,7 @@ describe("what an application is for", () => {
       "Erection of a rural enterprise dwelling, detached garage and associated works",
       "Two storey detached dwelling with integrated rear access bridge",
       "Proposed replacement dwelling",
+      "Outline application with all matters reserved except access for a new dwelling with detached garage.",
       "Demolition of the existing dwelling house and the reconstruction of a new dwelling house in its place.",
       "Erection of two storey rear extension containing 3 houses and 4 flats with parking",
       "Internal alterations to form 2 no. 1 bedroom flats.",
@@ -59,7 +60,7 @@ describe("what an application is for", () => {
     expect(planningTheme("Erection of a 60 bed care home")).toBe("other");
   });
   it("keeps farms, shops, schools and flat roofs out of the home projects", () => {
-    sorted("farm", ["Erection of an agricultural storage shed", "Erection of a hay and implement shed", "Access track for agricultural purposes", "Erection of stables"]);
+    sorted("farm", ["Erection of an agricultural storage shed", "Erection of a hay and implement shed", "Access track for agricultural purposes", "Erection of stables", "Erection of agricultural storage building for growing fruit beside new homes"]);
     sorted("other", ["Extension to existing warehouse", "Installation of septic tank and extension to car park", "Two classroom extension to primary school", "Replacement of flat roof with new mono pitched roof"]);
     sorted("extension", ["Single-storey flat roof extension and internal alterations", "Erection of a side extension to ground floor flat", "Single storey extension to School House"]);
     expect(planningTheme("Replacement of rear windows to the ground floor flat")).toBe("windows-doors");
