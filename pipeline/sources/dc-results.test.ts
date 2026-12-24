@@ -40,14 +40,14 @@ describe("Democracy Club results", () => {
     expect(ward.uncontested).toBe(true);
     expect(ward.candidates.map((c) => [c.elected, c.votes])).toEqual([[true, null], [true, null]]);
     // More people than seats: a candidate died, and the ward votes on another day.
-    expect(cancelled(lines, { cancelled_poll: "t", elected: "" })).toMatchObject({ winnersMissing: true });
+    expect(cancelled(lines, { cancelled_poll: "t", elected: "" })).toMatchObject({ winnersMissing: true, calledOff: true });
     expect(electionTotals(read(lines, { cancelled_poll: "t", elected: "" }).get("cardiff"))).toBeNull();
     // No winner named: never a result, and the council's seats that day are not added up without it.
     const unnamed = read(winners, { cancelled_poll: "t", elected: "" });
     expect(unnamed.get("cardiff")!.get("adamsdown")).toMatchObject({ winnersMissing: true });
     expect(resultsByWard([unnamed], new Set(["cardiff"])).get("cardiff")!.size).toBe(0);
     expect(electionTotals(unnamed.get("cardiff"))).toBeNull();
-    expect(daySummary("2022-05-05", unnamed)).toContain("0 with a winner named, 0 won without a vote, 1 cancelled with no winner named");
+    expect(daySummary("2022-05-05", unnamed)).toContain("0 with a winner named, 0 won without a vote, 0 voted on a later day, 0 called off with no later vote here, 1 cancelled with a winner missing");
     expect(cancelled(winners, {})!.uncontested).toBeUndefined();
   });
 
@@ -72,6 +72,46 @@ describe("Democracy Club results", () => {
     const by = { ...vote, putOff: undefined };
     expect(addPutOff(councilDays(), [["adamsdown", by]])).toEqual([]);
     expect(addPutOff(councilDays(w("adamsdown", "2022-05-05", false)), [["adamsdown", by]])).toHaveLength(1);
+  });
+
+  it("reads a cancelled poll and the later vote as two ballots where one file has both, and keeps the vote that was held", () => {
+    const own = sample.trim().split("\n").filter((l, i) => !i || l.includes(",Adamsdown,"));
+    const calledOff = own.slice(1).map((l) => l.replace(/,Adamsdown,f,2,\d+,[tf],/, ",Adamsdown,t,2,,,"));
+    const later = own.slice(1).map((l) => l.replaceAll("adamsdown.2022-05-05,2022-05-05", "adamsdown.2022-06-23,2022-06-23"));
+    const other = own.slice(1).map((l) => l.replaceAll("adamsdown", "splott").replace(",Adamsdown,", ",Splott,"));
+    for (const lines of [[...calledOff, ...later], [...later, ...calledOff]]) {
+      const day = parseResultsCsv([own[0], ...other, ...lines].join("\n"));
+      expect(day.get("cardiff")!.get("adamsdown")).toMatchObject({ date: "2022-06-23", putOff: true, ballot: "local.cardiff.adamsdown.2022-06-23" });
+      expect(day.get("cardiff")!.get("adamsdown")!.candidates).toHaveLength(10);
+      expect(day.get("cardiff")!.get("splott")!.putOff).toBeUndefined();
+      expect(electionTotals(day.get("cardiff"))).toMatchObject({ date: "2022-05-05", wards: 2, seats: 4, votes: { wards: 2 } });
+    }
+    // With the later vote still to be counted, the ward has no result and nobody is named.
+    const uncounted = later.map((l) => l.replace(/,Adamsdown,f,2,\d+,[tf],/, ",Adamsdown,f,2,,,"));
+    const waiting = parseResultsCsv([own[0], ...other, ...calledOff, ...uncounted].join("\n")).get("cardiff")!;
+    expect(waiting.get("adamsdown")).toMatchObject({ calledOff: true, date: "2022-05-05" });
+    expect(electionTotals(waiting)).toBeNull();
+  });
+
+  it("goes by the later vote even if the source marks its winners on the cancelled poll", () => {
+    // One ward's lines, its poll marked as cancelled, with no votes and both of its winners still marked.
+    const ward = sample.trim().split("\n").filter((l, i) => !i || l.includes(",Adamsdown,"));
+    const calledOff = ward.join("\n").replace(/,Adamsdown,f,2,\d+,/g, ",Adamsdown,t,2,,");
+    const day = parseResultsCsv(calledOff);
+    const onTheDay = day.get("cardiff")!.get("adamsdown")!;
+    expect(onTheDay).toMatchObject({ calledOff: true, winnersMissing: true });
+    expect(onTheDay.candidates.filter((c) => c.elected)).toHaveLength(2);
+    expect(daySummary("2022-05-05", day)).toContain("0 with a winner named, 0 won without a vote, 0 voted on a later day, 1 called off with no later vote here (1 with someone marked as elected all the same), 0 cancelled with a winner missing");
+    // Until the later vote is read the council's seats can be added up all the same, without the ward's votes.
+    expect(electionTotals(day.get("cardiff"))).toMatchObject({ seats: 2, votes: null });
+
+    const vote = parsePutOffCsv(sample.replaceAll("2022-05-05", "2022-06-23")).get("cardiff")!.get("adamsdown")!;
+    const days = new Map([["2022-05-05", day.get("cardiff")!]]);
+    expect(addPutOff(days, [["adamsdown", vote]])).toHaveLength(1);
+    expect(days.get("2022-05-05")!.get("adamsdown")).toMatchObject({ date: "2022-06-23", putOff: true });
+    expect(electionTotals(days.get("2022-05-05"))).toMatchObject({ seats: 2, votes: { wards: 1 } });
+    // A vote that was itself called off is never taken for one that was held.
+    expect(parsePutOffCsv(calledOff).size).toBe(0);
   });
 
   it("takes the council's own address from a note of where the result was found", () => {

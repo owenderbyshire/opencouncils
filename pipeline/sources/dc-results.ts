@@ -10,11 +10,11 @@
  * out, so a ward's latest result is the one the whole ward last voted in. The
  * source marks a poll as cancelled when no more people stood than there were
  * seats. Those wards are kept, as won without a vote (`uncontested`). It marks
- * one the same way when a candidate died and the vote was put off: that vote
- * comes some weeks later, under an ordinary ballot id with its own date, and
- * goes with the election day it was put off from (`addPutOff`). Figures are
- * kept as published: a turnout or electorate the source does not give stays
- * null.
+ * one the same way when a candidate died and the vote was put off (`calledOff`):
+ * that vote comes some weeks later, under an ordinary ballot id with its own
+ * date, and goes with the election day it was put off from (`addPutOff`).
+ * Figures are kept as published: a turnout or electorate the source does not
+ * give stays null.
  */
 import { soonAfter } from "../../src/lib/ward-by-elections";
 import { fetchText } from "../lib/http";
@@ -78,6 +78,8 @@ export interface WardResult {
   uncontested?: true;
   /** The source names fewer winners than there were seats for. Never shown: kept so that the council's seats that day are not given short. */
   winnersMissing?: true;
+  /** More people stood than there were seats, and the poll was cancelled: nobody was elected at it, whatever the source marks. */
+  calledOff?: true;
   /**
    * Held in the weeks after the council's election day, under an ordinary ballot id: a vote put off, as when a candidate
    * dies, or one for a seat that nobody stood for on the day.
@@ -115,22 +117,27 @@ export function byElectionParts(ballot: string): { council: string; ward: string
   return m ? { council: m[1], ward: m[2] } : null;
 }
 
-/** Every ordinary council ward contest in one export, by council slug, then ward. With `partsOf`, the contests it names instead. */
+/** Whether anyone is recorded as elected at this very vote. */
+const electedThen = (w: WardResult) => !w.calledOff && w.candidates.some((c) => c.elected);
+
+/**
+ * Every ordinary council ward contest in one export, by council slug, then ward. With `partsOf`, the contests it names
+ * instead. Read ballot by ballot, because a ward can have two in one file: the poll that was cancelled, and the later one
+ * its vote was put off to. The one that elected someone is kept, under its own date.
+ */
 export function parseResults(rows: CsvRecord[], partsOf = ballotParts): Map<string, Map<string, WardResult>> {
-  const out = new Map<string, Map<string, WardResult>>();
-  const cancelled = new Set<WardResult>();
+  const ballots = new Map<string, { council: string; cancelled: boolean; w: WardResult }>();
   for (const r of rows) {
-    const parts = partsOf(r.ballot_paper_id ?? "");
+    const id = r.ballot_paper_id ?? "";
+    const parts = partsOf(id);
     if (!parts) continue;
-    let wards = out.get(parts.council);
-    if (!wards) out.set(parts.council, (wards = new Map()));
-    let w = wards.get(parts.ward);
-    if (!w) {
-      w = {
+    let b = ballots.get(id);
+    if (!b) {
+      const w: WardResult = {
         ward: parts.ward,
         name: r.post_label,
         date: r.election_date,
-        ballot: r.ballot_paper_id,
+        ballot: id,
         seats: num(r.seats_contested) ?? 1,
         turnout: num(r.turnout_percentage),
         electorate: num(r.total_electorate),
@@ -138,33 +145,38 @@ export function parseResults(rows: CsvRecord[], partsOf = ballotParts): Map<stri
         source: resultLink(r.results_source),
         candidates: [],
       };
-      wards.set(parts.ward, w);
-      if (r.cancelled_poll === "t") cancelled.add(w);
+      ballots.set(id, (b = { council: parts.council, cancelled: r.cancelled_poll === "t", w }));
     }
-    w.candidates.push({ id: r.person_id, name: r.person_name, party: r.party_name, partyId: r.party_id, votes: num(r.votes_cast), elected: r.elected === "t" });
+    b.w.candidates.push({ id: r.person_id, name: r.person_name, party: r.party_name, partyId: r.party_id, votes: num(r.votes_cast), elected: r.elected === "t" });
   }
-  for (const wards of out.values()) {
-    for (const w of wards.values()) {
-      w.candidates.sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || a.name.localeCompare(b.name));
-      if (!cancelled.has(w)) continue;
+  const [day] = [...ballots.values()].map(({ w }) => w.date).sort();
+  const out = new Map<string, Map<string, WardResult>>();
+  for (const { council, cancelled, w } of ballots.values()) {
+    w.candidates.sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || a.name.localeCompare(b.name));
+    if (partsOf === ballotParts && w.date > day) w.putOff = true;
+    if (cancelled) {
       for (const c of w.candidates) c.votes = null;
-      // With more people than seats the vote was put off, so nobody is named as elected here.
       if (w.candidates.length <= w.seats && w.candidates.every((c) => c.elected)) w.uncontested = true;
-      else w.winnersMissing = true;
+      else {
+        w.winnersMissing = true;
+        if (w.candidates.length > w.seats) w.calledOff = true;
+      }
     }
+    const wards = out.get(council) ?? new Map<string, WardResult>();
+    out.set(council, wards);
+    const other = wards.get(w.ward);
+    if (!other || (electedThen(w) && !(electedThen(other) && other.date > w.date))) wards.set(w.ward, w);
   }
   return out;
 }
 
 export const parseResultsCsv = (text: string) => parseResults(csvRecords(text));
 
-const winnerNamed = (w: WardResult) => w.candidates.some((c) => c.elected);
-
-/** The contests in one export that have a winner recorded, by council slug, then ward. */
+/** The contests in one export that were held and have a winner recorded, by council slug, then ward. */
 function decided(text: string, partsOf: typeof ballotParts): Map<string, Map<string, WardResult>> {
   const all = parseResults(csvRecords(text), partsOf);
   for (const [council, wards] of all) {
-    for (const [ward, w] of wards) if (!winnerNamed(w)) wards.delete(ward);
+    for (const [ward, w] of wards) if (!electedThen(w)) wards.delete(ward);
     if (!wards.size) all.delete(council);
   }
   return all;
@@ -191,7 +203,7 @@ export function addPutOff(days: Map<string, Map<string, WardResult>>, later: [wa
     const from = [...days.keys()].filter((day) => soonAfter(vote.date, day)).sort().at(-1);
     const wards = from ? days.get(from) : undefined;
     const held = wards?.get(ward);
-    if (!wards || (held ? winnerNamed(held) : !vote.putOff)) return [];
+    if (!wards || (held ? electedThen(held) : !vote.putOff)) return [];
     const w: WardResult = { ...vote, putOff: true };
     wards.set(ward, w);
     return [w];
