@@ -36,3 +36,12 @@ export function measureProblems(
   }
   return out;
 }
+
+/**
+ * Whether the name of a ward or a councillor has picked up what follows it on the council's page: an email address, a
+ * postcode or the next label. Some wards were shown with an address after their name until 24 December 2026. A colon
+ * alone is no sign of it: Gloucestershire's divisions are named "Cheltenham: All Saints and Oakley".
+ */
+export function runsOn(name: string): boolean {
+  return name.length > 90 || /@|\b(?:address|e-?mail|tel(?:ephone)?|phone|mobile|fax|party|biography) ?:|\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b/i.test(name);
+}

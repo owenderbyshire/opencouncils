@@ -13,6 +13,7 @@
  *   but loses its pages and its place in the search index (Oldham and three others, December 2026);
  * - no two councils with the same people serving under the same numbers: one is then showing the other's records (an
  *   address that leads to another council's site, or a shared site missing from data/curated/shared-sites.ts);
+ * - no ward or councillor whose name runs on into an address or a label. Only a count is given: the logs are public;
  * - a summary that reports decisions only where the meeting has minutes;
  * - summaries whose English and Welsh carry the same number of sentences;
  * - every active council has held a meeting in the last 30 days (45 over
@@ -33,7 +34,7 @@ import PLATFORMS from "../../data/curated/platforms.json";
 import { KNOWN_QUIET } from "../../data/curated/known-quiet";
 import { MEASURES } from "../../data/curated/performance";
 import { summaryMismatches, type MeetingSummaryContent } from "../../src/lib/summary";
-import { measureProblems } from "../lib/checks";
+import { measureProblems, runsOn } from "../lib/checks";
 import { PartialFailure, type Job } from "../lib/job";
 import type { PerformanceData } from "./performance";
 
@@ -94,6 +95,13 @@ export const checksJob: Job = {
       from councillors x join councillors y on y.id = x.id and y.council_id > x.council_id and y.name = x.name
       where x.current and y.current group by 1, 2 having count(*) >= 5 order by 1, 2`);
     for (const p of alike) problems.push(`${p.a} and ${p.b} show the same ${p.n} councillors: one holds the other's records (see its address in platforms.json, and shared-sites.ts)`);
+
+    const names = await ctx.db.execute<{ council: string; name: string }>(sql`
+      select council_id as council, name_en as name from wards union all select council_id, name from councillors`);
+    const long = new Map<string, number>();
+    for (const { council, name } of names) if (runsOn(name)) long.set(council, (long.get(council) ?? 0) + 1);
+    ctx.count("namesChecked", names.length);
+    for (const [council, n] of [...long].sort()) problems.push(`${council}: ${n} wards or councillors have a name that runs on into an address or a label`);
 
     const [unminuted] = await ctx.db.execute<{ n: number }>(sql`
       select count(*)::int as n from summaries s

@@ -132,15 +132,66 @@ export function parseCmisPeople(html: string, pageUrl: string): CmisPerson[] {
   return [...out.values()];
 }
 
+/**
+ * The councillors page, as the site's own menu names it, the usual name first. Most sites keep it at Councillors.aspx;
+ * Warwick's is CouncillorsAtoZ.aspx, and Councillors.aspx there is an error.
+ */
+export function cmisPeopleLinks(html: string, pageUrl: string): string[] {
+  const out = new Set<string>();
+  for (const a of anchors(html)) {
+    if (!/\/Councillors?[a-z]*\.aspx$/i.test(a.href.split("?")[0])) continue;
+    const url = absolute(a.href, pageUrl);
+    if (url && new URL(url).host === new URL(pageUrl).host) out.add(url);
+  }
+  const usual = (u: string) => (/\/Councillors\.aspx(?:\?|$)/i.test(u) ? 0 : 1);
+  return [...out].sort((a, b) => usual(a) - usual(b));
+}
+
 export interface CmisProfile {
   party: string | null;
   ward: string | null;
 }
 
-/** A councillor's own page: "Party: Conservative Ward: Edgbaston Email: ..." */
-export function parseCmisProfile(html: string): CmisProfile {
-  const text = plain(html);
-  const m = text.match(/Party:\s*(.*?)\s+Ward:\s*(.*?)\s+(?:Email:|Biography:|Telephone:|Phone:|Contact|Role|General)/i);
-  const clean = (s: string | undefined) => (s && s.trim() && !/^(none|n\/a|-)$/i.test(s.trim()) ? s.trim() : null);
-  return { party: clean(m?.[1]), ward: clean(m?.[2]) };
+/** Words that come before a label and belong to it: "Home Address:". */
+const BEFORE_A_LABEL = "Home|Work|Office|Business|Council|Correspondence|Contact|Postal|Private|First|Political";
+/** The labels on a councillor's page. */
+const LABEL = new RegExp(
+  String.raw`(?:\b(?:${BEFORE_A_LABEL})\s+)?\b(?:Party|Group|Ward|Elected|Address|E-?mail|Tel(?:ephone)?|Phone|Mobile|Fax|Biography|Details|Information|Roles?|Surger(?:y|ies)|Web ?site|Twitter|Facebook)\s*:`,
+  "gi",
+);
+/** Whether some text is only the first word of a label. */
+export const startsALabel = (s: string) => new RegExp(`^(?:${BEFORE_A_LABEL})$`, "i").test(s);
+
+/**
+ * Whether some text can be the name of a ward or a party. An address, an email address or another label can't. The only
+ * number a ward's name has is its own, in front: "Ward 1 - Lomond".
+ */
+export function isPlainName(s: string): boolean {
+  return s.length <= 70 && !/[@:\d]|\bc\/o\b/i.test(s.replace(/^(?:Ward )?\d{1,2}\b/i, ""));
+}
+
+/**
+ * A councillor's own page: "Party:", its value, "Ward:", its value, then whatever the council adds. Each label and each
+ * value is a piece of text of its own there, so the pieces are kept apart and a value is the piece after its label.
+ * Run together, the text after a ward's name was taken for part of the name on some councils' pages, until 24
+ * December 2026. Text that still can't be a name is left out (`unread` says so), never stored.
+ */
+export function parseCmisProfile(html: string): CmisProfile & { unread: boolean } {
+  const pieces = decodeEntities(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, "\n"))
+    .replace(LABEL, "\n$&")
+    .split("\n")
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  const isLabel = (p: string | undefined) => p !== undefined && p.search(LABEL) === 0;
+  const party = pieces.findIndex((p, i) => /^(?:Political )?Party\s*:/i.test(p) && pieces.slice(i + 1, i + 5).some((q) => /^Ward\s*:/i.test(q)));
+  if (party < 0) return { party: null, ward: null, unread: false };
+  const ward = pieces.findIndex((p, i) => i > party && /^Ward\s*:/i.test(p));
+  const value = (at: number) => {
+    const same = pieces[at].replace(/^[^:]*:\s*/, "");
+    const v = same || (isLabel(pieces[at + 1]) ? "" : (pieces[at + 1] ?? ""));
+    return v && !/^(none|n\/a|-)$/i.test(v) ? v : null;
+  };
+  const found = { party: value(party), ward: value(ward) };
+  const plain = (v: string | null) => (v && isPlainName(v) ? v : null);
+  return { party: plain(found.party), ward: plain(found.ward), unread: plain(found.party) !== found.party || plain(found.ward) !== found.ward };
 }

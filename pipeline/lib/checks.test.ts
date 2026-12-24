@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { measureProblems, periodStartYear } from "./checks";
+import { measureProblems, periodStartYear, runsOn } from "./checks";
 
 describe("figure checks", () => {
   it("reads the start year of a period", () => {
@@ -18,5 +18,15 @@ describe("figure checks", () => {
     expect(measureProblems("x", "count", { cardiff: [{ period: "2025-26", value: -1 }] }, "2026-11-02")).toHaveLength(1);
     expect(measureProblems("x", "count", { cardiff: [{ period: "2027-28", value: 5 }] }, "2026-11-02")).toHaveLength(1);
     expect(measureProblems("x", "count", { cardiff: [{ period: "2026-12-01", value: 5 }] }, "2026-11-02")).toHaveLength(1);
+  });
+});
+
+// The places and addresses below are made up: this repository is public.
+describe("names that run on", () => {
+  it("passes real kinds of name", () => {
+    for (const name of ["Ward 1 - Example", "St. Mary's & Example (North)", "Example Quay, Example-by-Sea", "Example Town: Upper and Lower Example", "Siân O'Example-Jones", "Example with Lower Example and Example St John"]) expect(runsOn(name), name).toBe(false);
+  });
+  it("finds an address, an email address or a label after a name", () => {
+    for (const name of ["Example Quay Address: 1 Made Up Street", "Example Quay Home Telephone: 00000", "Example Quay 1 Made Up Street AB1 2CD", "Example Quay AB12 3CD", "Example Quay someone@council.example", "Example Quay ".repeat(8)]) expect(runsOn(name), name).toBe(true);
   });
 });
