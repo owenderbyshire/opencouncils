@@ -5,14 +5,12 @@ import { TopicLeadsBlock } from "@/components/cabinet";
 import { FilterForm } from "@/components/filter-form";
 import { TopicPlannedBlock } from "@/components/planned";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { FollowLinks } from "@/components/follow-links";
 import { ItemRowView } from "@/components/item-row";
 import { NothingFound } from "@/components/nothing-found";
 import { PageHeader, Section } from "@/components/page-header";
 import { TopicPrimer } from "@/components/topic-primer";
 import { Pagination } from "@/components/pagination";
-import { ListSkeleton } from "@/components/skeleton";
 import { PAGE_SIZE } from "@/data/db";
 import { latestItems, SEARCH_CAP } from "@/data/search";
 import { href, type Locale } from "@/i18n/config";
@@ -21,22 +19,18 @@ import { Brief as BriefBlock, type BriefLine } from "@/components/brief";
 import { briefMessages } from "@/i18n/messages/briefs";
 import { topicBrief } from "@/data/briefs";
 import { BRIEF_SECTIONS, type BriefPoint } from "@/lib/topic-brief";
-import { common } from "@/i18n/messages/common";
 import { walesMessages } from "@/i18n/messages/wales";
 import { getLocale } from "@/i18n/server";
 import { councilConfig, councilShort, liveCouncil } from "@/lib/councils";
+import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { pageParam, param, type SearchParams } from "@/lib/params";
-import { TOPIC_BY_SLUG, TOPICS, topicName, topicNote, type TopicDef } from "@/lib/topics";
+import { TOPIC_BY_SLUG, topicName, topicNote, type TopicDef } from "@/lib/topics";
 
 type Params = Promise<{ slug: string }>;
 
 /** The id of the part of the page with the list of business. */
 const LIST = "latest";
-
-export function generateStaticParams() {
-  return TOPICS.map((t) => ({ slug: t.slug }));
-}
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/topics/[slug]">): Promise<Metadata> {
   const locale = await getLocale();
@@ -51,9 +45,11 @@ async function topicFor(params: Params): Promise<TopicDef> {
   return topic;
 }
 
-export default async function TopicPage({ params, searchParams }: PageProps<"/[lang]/topics/[slug]">) {
+// With a filter chosen, made when it is asked for (src/lib/lists.ts).
+export const instant = false;
+
+export default async function TopicPage({ params, searchParams, unfiltered }: PageProps<"/[lang]/topics/[slug]"> & Unfiltered) {
   const locale = await getLocale();
-  const loading = common[locale].words.loading;
   return (
     <div className="container-page">
       <Header locale={locale} params={params} />
@@ -62,9 +58,7 @@ export default async function TopicPage({ params, searchParams }: PageProps<"/[l
       <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_18rem]">
         {/* Next, Previous and the council picker open the page here: the list starts well below the overview. */}
         <div id={LIST} className="min-w-0">
-          <Suspense fallback={<ListSkeleton label={loading} />}>
-            <Latest locale={locale} params={params} searchParams={searchParams as Promise<SearchParams>} />
-          </Suspense>
+          <Latest locale={locale} params={params} filters={unfiltered ? {} : await searchParams} />
         </div>
         <aside className="min-w-0 lg:border-l lg:border-rule lg:pl-10">
           <Aside locale={locale} params={params} />
@@ -148,9 +142,8 @@ async function Aside({ locale, params }: { locale: Locale; params: Params }) {
   );
 }
 
-async function Latest({ locale, params, searchParams }: { locale: Locale; params: Params; searchParams: Promise<SearchParams> }) {
+async function Latest({ locale, params, filters: sp }: { locale: Locale; params: Params; filters: SearchParams }) {
   const topic = await topicFor(params);
-  const sp = await searchParams;
   const t = walesMessages[locale].topics;
   const councilRaw = param(sp, "council");
   const council = councilRaw && liveCouncil(councilRaw) ? councilRaw : undefined;

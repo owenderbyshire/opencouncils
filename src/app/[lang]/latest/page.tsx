@@ -1,20 +1,17 @@
 import type { Metadata } from "next";
 import { committeeName } from "@/lib/committees";
 import Link from "next/link";
-import { Suspense } from "react";
 import { FilterForm } from "@/components/filter-form";
 import { Fortnight } from "@/components/fortnight";
 import { ItemRowView } from "@/components/item-row";
 import { NothingFound } from "@/components/nothing-found";
 import { PageHeader, Section } from "@/components/page-header";
 import { Pagination, queryString } from "@/components/pagination";
-import { ListSkeleton } from "@/components/skeleton";
 import { papersHeld } from "@/data/council";
 import { PAGE_SIZE } from "@/data/db";
 import { latestItems, MAIN_KINDS, mainMeetingsAhead, SEARCH_CAP, type MainKind } from "@/data/search";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber } from "@/i18n/format";
-import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { forwardPlanMessages } from "@/i18n/messages/forward-plans";
 import { Rich } from "@/i18n/rich";
@@ -22,6 +19,7 @@ import { ukMessages } from "@/i18n/messages/uk";
 import { walesMessages } from "@/i18n/messages/wales";
 import { getLocale } from "@/i18n/server";
 import { councilConfig, councilShort, liveCouncil } from "@/lib/councils";
+import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { oneOf, pageParam, param, type SearchParams } from "@/lib/params";
 import { TOPIC_BY_SLUG } from "@/lib/topics";
@@ -39,21 +37,21 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({ locale, path: "/latest", title: t.title, description: t.lede });
 }
 
-export default async function LatestPage({ searchParams }: PageProps<"/[lang]/latest">) {
+// With a filter chosen, made when it is asked for (src/lib/lists.ts).
+export const instant = false;
+
+export default async function LatestPage({ searchParams, unfiltered }: PageProps<"/[lang]/latest"> & Unfiltered) {
   const locale = await getLocale();
   const t = walesMessages[locale].latest;
   return (
     <div className="container-page">
       <PageHeader title={t.title} lede={t.lede} />
-      <Suspense fallback={<ListSkeleton rows={8} label={common[locale].words.loading} />}>
-        <Body locale={locale} searchParams={searchParams as Promise<SearchParams>} />
-      </Suspense>
+      <Body locale={locale} filters={unfiltered ? {} : await searchParams} />
     </div>
   );
 }
 
-async function Body({ locale, searchParams }: { locale: Locale; searchParams: Promise<SearchParams> }) {
-  const sp = await searchParams;
+async function Body({ locale, filters: sp }: { locale: Locale; filters: SearchParams }) {
   const t = walesMessages[locale].latest;
   const view = oneOf(sp, "view", VIEWS) ?? "business";
   const councilRaw = param(sp, "council");

@@ -14,6 +14,7 @@ import { ukMessages } from "@/i18n/messages/uk";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
 import { liveCouncil } from "@/lib/councils";
+import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { param, type SearchParams } from "@/lib/params";
 import { partyColour, partyName } from "@/lib/parties";
@@ -25,22 +26,26 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({ locale, path: "/find", title: t.title, description: t.lede });
 }
 
-export default async function FindPage({ searchParams }: PageProps<"/[lang]/find">) {
+export default async function FindPage({ searchParams, unfiltered }: PageProps<"/[lang]/find"> & Unfiltered) {
   const locale = await getLocale();
   const t = ukMessages[locale].find;
   return (
     <div className="container-page">
       <PageHeader title={t.title} lede={t.lede} kicker={<CouncillorsArt size={48} className="text-ink" />} />
-      <Suspense fallback={<BlockSkeleton lines={6} label={common[locale].words.loading} />}>
-        <Result locale={locale} searchParams={searchParams as Promise<SearchParams>} />
-      </Suspense>
+      {unfiltered ? (
+        <Result locale={locale} />
+      ) : (
+        <Suspense fallback={<BlockSkeleton lines={6} label={common[locale].words.loading} />}>
+          <Result locale={locale} searchParams={searchParams} />
+        </Suspense>
+      )}
     </div>
   );
 }
 
-async function Result({ locale, searchParams }: { locale: Locale; searchParams: Promise<SearchParams> }) {
+async function Result({ locale, searchParams }: { locale: Locale; searchParams?: Promise<SearchParams> }) {
   const t = ukMessages[locale].find;
-  const raw = param(await searchParams, "postcode") ?? "";
+  const raw = searchParams ? (param(await searchParams, "postcode") ?? "") : "";
   const form = (
     <div className="border-t border-rule pt-6">
       <PostcodeForm locale={locale} value={raw} placeholder={t.placeholder} />

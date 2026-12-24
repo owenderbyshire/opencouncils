@@ -1,22 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { AlsoListed, ByCommittees, CabinetRows, ChairRows, Holder, LeaderRows, missingPortfolios, Named, Portfolio, sortName, topicLeads } from "@/components/cabinet";
 import { Figures } from "@/components/figures";
 import { FilterForm } from "@/components/filter-form";
 import { PageHeader, Section } from "@/components/page-header";
 import { queryString } from "@/components/pagination";
 import { partsFrom, SeatsBar } from "@/components/seats";
-import { ListSkeleton } from "@/components/skeleton";
 import { allCabinets, leadersOf, type CouncilCabinet } from "@/data/cabinets";
 import { PORTFOLIO_TOPIC_RULES } from "@data/curated/portfolio-topics";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber } from "@/i18n/format";
 import { cabinetMessages } from "@/i18n/messages/cabinets";
-import { common } from "@/i18n/messages/common";
 import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
 import { councilConfig, councilName, liveCouncil } from "@/lib/councils";
+import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { param, type SearchParams } from "@/lib/params";
 import { isNationalParty } from "@/lib/parties";
@@ -44,21 +42,21 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({ locale, path: "/cabinets", title: t.title, description: t.description });
 }
 
-export default async function CabinetsPage({ searchParams }: PageProps<"/[lang]/cabinets">) {
+// With a filter chosen, made when it is asked for (src/lib/lists.ts).
+export const instant = false;
+
+export default async function CabinetsPage({ searchParams, unfiltered }: PageProps<"/[lang]/cabinets"> & Unfiltered) {
   const locale = await getLocale();
   const t = cabinetMessages[locale];
   return (
     <div className="container-page">
       <PageHeader title={t.title} lede={t.lede} />
-      <Suspense fallback={<ListSkeleton rows={6} label={common[locale].words.loading} />}>
-        <Body locale={locale} searchParams={searchParams as Promise<SearchParams>} />
-      </Suspense>
+      <Body locale={locale} filters={unfiltered ? {} : await searchParams} />
     </div>
   );
 }
 
-async function Body({ locale, searchParams }: { locale: Locale; searchParams: Promise<SearchParams> }) {
-  const sp = await searchParams;
+async function Body({ locale, filters: sp }: { locale: Locale; filters: SearchParams }) {
   const t = cabinetMessages[locale];
   const councilRaw = param(sp, "council");
   const council = councilRaw && liveCouncil(councilRaw) ? councilRaw : undefined;

@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
-import { BlockSkeleton } from "@/components/skeleton";
 import { councilActivity } from "@/data/council";
 import { bandDBills } from "@/data/council-tax";
 import { href, type Locale } from "@/i18n/config";
 import { formatMoney, formatNumber, formatPercent } from "@/i18n/format";
-import { common } from "@/i18n/messages/common";
 import { walesMessages } from "@/i18n/messages/wales";
 import { getLocale } from "@/i18n/server";
 import { Rich } from "@/i18n/rich";
 import { LIVE_COUNCILS, councilShort } from "@/lib/councils";
+import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { oneOf, param, type SearchParams } from "@/lib/params";
 import { NATION_SLUGS, NATIONS, nationSlug } from "@/lib/register";
@@ -28,22 +26,22 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({ locale, path: "/compare", title: t.title, description: t.lede });
 }
 
-export default async function ComparePage({ searchParams }: PageProps<"/[lang]/compare">) {
+// With a filter chosen, made when it is asked for (src/lib/lists.ts).
+export const instant = false;
+
+export default async function ComparePage({ searchParams, unfiltered }: PageProps<"/[lang]/compare"> & Unfiltered) {
   const locale = await getLocale();
   const t = walesMessages[locale].compare;
   return (
     <div className="container-page">
       <PageHeader title={t.title} lede={t.lede} />
-      <Suspense fallback={<BlockSkeleton lines={12} label={common[locale].words.loading} />}>
-        <Table locale={locale} searchParams={searchParams as Promise<SearchParams>} />
-      </Suspense>
+      <Table locale={locale} filters={unfiltered ? {} : await searchParams} />
     </div>
   );
 }
 
-async function Table({ locale, searchParams }: { locale: Locale; searchParams: Promise<SearchParams> }) {
+async function Table({ locale, filters: sp }: { locale: Locale; filters: SearchParams }) {
   const t = walesMessages[locale].compare;
-  const sp = await searchParams;
   const raw = param(sp, "sort");
   const sort: Col | null = COLS.includes(raw as Col) ? (raw as Col) : null;
   const nationKey = oneOf(sp, "nation", Object.keys(NATION_SLUGS));
