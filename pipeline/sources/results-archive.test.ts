@@ -56,6 +56,22 @@ describe("the archive of council results", () => {
     expect(new Set(parties)).toEqual(new Set(["Independent", "Conservative and Unionist Party", "Plaid Cymru - The Party of Wales"]));
   });
 
+  it("puts a ward's vote that was put off with the election day, though the archive may call it a by-election", () => {
+    const may2019 = days("salford").get("2019-05-02")!;
+    expect([...days("salford").keys()]).toEqual(["2019-05-02"]);
+    expect(may2019.get("walkdensouth")).toMatchObject({ date: "2019-06-20", putOff: true, source: "https://www.salford.gov.uk/your-council/elections-and-voting/elections/election-results/" });
+    expect(electionTotals(may2019)).toMatchObject({ date: "2019-05-02", wards: 6, seats: 6 });
+    // Southlands had not voted with the other wards six weeks before. Mash Barn had, so its later vote is a by-election.
+    const moved = parseArchive(sample.replaceAll("adur.southlands.2013-05-02", "adur.southlands.2012-06-14").replaceAll("adur.mash-barn.2017-10-05", "adur.mash-barn.2012-06-14"));
+    const may2012 = ordinaryDays(moved, ["adur"], null).get("2012-05-03")!;
+    expect(may2012.get("southlands")!.date).toBe("2012-06-14");
+    expect(may2012.get("mashbarn")!.date).toBe("2012-05-03");
+  });
+
+  it("knows a ward that has a new name by the one it has now", () => {
+    expect([...days("ashfield").get("2019-05-02")!.keys()]).toEqual([wardKey("westwood-jacksdale"), wardKey("greenwood-summit")]);
+  });
+
   it("stops when a column it needs is gone", () => {
     expect(() => parseArchive(sample.replace("votes_cast", "votes"))).toThrow("votes_cast");
   });

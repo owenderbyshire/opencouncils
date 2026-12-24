@@ -42,6 +42,15 @@ describe("a ward's earlier results", () => {
     expect(earlierRows([held], by, "2024-05-02", null)).toEqual([]);
     expect(earlierRows([held], by, null, "2021-05-06")).toEqual([]);
   });
+
+  it("gives a vote put off from an election day as that day's own, not as a by-election", () => {
+    const vote = ward("a", "2023-06-22", 1, [["Green Party", 12, true]], { putOff: true });
+    const rows = (ordinary: WardResult[]) => earlierRows([pastResults(ordinary)], [vote], "2026-05-07", "2019-05-02").map((r) => [r.date, r.byElection]);
+    expect(rows([vote])).toEqual([["2023-06-22", false]]);
+    // Until ward-results has put it with its day it is not given at all, unless the ward elected someone on the day too.
+    expect(rows([])).toEqual([]);
+    expect(rows([ward("a", "2023-05-04", 1, [["Labour Party", 10, true]])])).toEqual([["2023-06-22", true], ["2023-05-04", false]]);
+  });
 });
 
 describe("a council's election days", () => {
@@ -50,6 +59,11 @@ describe("a council's election days", () => {
   it("counts the seats each party won, uncontested seats included", () => {
     const d = day(ward("a", "2021-05-06", 2, [["Labour Party", 9, true], ["Green Party", 8, true], ["Labour Party", 7]]), ward("b", "2021-05-06", 1, [["Labour Party", null, true]], { uncontested: true }));
     expect(electionTotals(d.get("x"))).toEqual({ date: "2021-05-06", wards: 2, seats: 3, won: [["Labour Party", 2], ["Green Party", 1]] });
+  });
+
+  it("goes by the day itself where a ward's vote was put off from it", () => {
+    const d = day(ward("a", "2021-06-17", 1, [["Green Party", 9, true]], { putOff: true }), ward("b", "2021-05-06", 1, [["Labour Party", 9, true]]));
+    expect(electionTotals(d.get("x"))).toMatchObject({ date: "2021-05-06", wards: 2, seats: 2 });
   });
 
   it("counts an empty seat as empty where too few people stood", () => {

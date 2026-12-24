@@ -3,6 +3,7 @@
  * tested; the pipeline and the website both use it.
  */
 import type { WardResult } from "../../pipeline/sources/dc-results";
+import { heldApart } from "./ward-by-elections";
 
 /** One party's part in an earlier result. */
 export interface PartyVotes {
@@ -69,7 +70,9 @@ export function electionTotals(wards: Map<string, WardResult> | undefined): Elec
     for (const c of winners) won.set(c.party, (won.get(c.party) ?? 0) + 1);
   }
   const by = [...won].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  return { date: list[0].date, wards: list.length, seats: by.reduce((n, [, v]) => n + v, 0), won: by };
+  // A vote put off from the day carries its own, later date.
+  const [date] = list.map((w) => w.date).sort();
+  return { date, wards: list.length, seats: by.reduce((n, [, v]) => n + v, 0), won: by };
 }
 
 const newestFirst = (a: { date: string }, b: { date: string }) => b.date.localeCompare(a.date);
@@ -101,7 +104,8 @@ export function earlierRows(ordinary: (PastResult[] | undefined)[], byElections:
     }
   };
   for (const list of ordinary) add(list ?? [], false);
-  add(pastResults(byElections ?? []), true);
+  const voted = [lastVoted, ...ordinary.flatMap((list) => (list ?? []).map((r) => r.date))];
+  add(pastResults(heldApart(byElections ?? [], voted)), true);
   return [...byDate.values()].sort(newestFirst);
 }
 
