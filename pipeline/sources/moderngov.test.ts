@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { decisionOf } from "../lib/decided";
 import {
   attendanceStatus,
   committeeKind,
@@ -105,6 +106,17 @@ describe("parseMeeting", () => {
   it("keeps documents with their URLs", () => {
     const docs = m.items.flatMap((i) => i.documents);
     for (const d of docs) expect(d.url).toMatch(/^https:\/\//);
+  });
+  it("reads the decisions a council publishes before its minutes", () => {
+    const early = parseMeeting(fixture("mg-meeting-decisions.xml"))!;
+    expect([early.decisionsPublished, early.minutesPublished]).toEqual([true, false]);
+    expect(early.items.map((i) => i.minutes)).toEqual([null, null, null, null]);
+    expect(early.items[1].decision).toBeNull();
+    expect(early.items[2].decision).toBe(
+      "(1) That Cabinet approved the opening hours in Appendix 1 from 1 April 2027; and\n\n(2) That a report on how the libraries are used come back in the autumn.",
+    );
+    // "Minutes" and going into private are no decisions about the area.
+    expect(early.items.map((i) => decisionOf(i) !== null)).toEqual([false, false, true, false]);
   });
 });
 

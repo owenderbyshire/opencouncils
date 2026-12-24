@@ -324,6 +324,8 @@ export interface MeetingItem {
   declarationCount: number;
   agendaText: string | null;
   minutes: string | null;
+  /** The decision as the council published it on its own, days after the meeting and often weeks before the minutes. */
+  decision: string | null;
   documents: MeetingDocument[];
 }
 
@@ -390,6 +392,7 @@ export function parseMeeting(xml: string): MeetingDetail | null {
         declarationCount: int(a.declarationcount) ?? 0,
         agendaText: bool(a.isminutepublished) && !minuteHtml ? null : htmlToText(agendaHtml) || null,
         minutes: minutes || null,
+        decision: htmlToText(str(a.decisionnonemptyhtmlbody).replace(/\r?\n/g, " ")) || null,
         documents: docs(a),
       };
     })

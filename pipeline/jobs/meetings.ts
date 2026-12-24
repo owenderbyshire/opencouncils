@@ -7,7 +7,7 @@
  *           skipped when its record hasn't changed.
  *
  *   pnpm pipeline meetings [--council cardiff] [--from 2022-05-01 --to 2026-10-31]
- *   pnpm pipeline meeting-details [--council cardiff] [--from ...] [--to ...] [--meeting 12345] [--skip-reports] [--force]
+ *   pnpm pipeline meeting-details [--council cardiff] [--from ...] [--to ...] [--meeting 12345,12346] [--skip-reports] [--force]
  *
  * --force reads every meeting in the window again, with settled and unchanged ones.
  *
@@ -20,7 +20,7 @@
  * For a backfill, run `meetings` with a wide window first, then
  * `meeting-details` with the same window.
  */
-import { and, eq, gte, lte, notInArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, notInArray, sql } from "drizzle-orm";
 import {
   agendaItems,
   attendance,
@@ -34,6 +34,7 @@ import { isPolicyCommittee } from "../../src/lib/main-committees";
 import { REMOVED_STATUS } from "../../src/lib/meeting-status";
 import { webServiceUrl } from "../../src/lib/official-urls";
 import { councilsFor } from "../lib/councils";
+import { decisionOf } from "../lib/decided";
 import { fetchBytes, fetchText } from "../lib/http";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { eachCouncil } from "../lib/each-council";
@@ -43,10 +44,8 @@ import {
   attendanceStatus,
   isDeletedMeeting,
   isoToUk,
-  isProceduralItem,
   parseMeeting,
   parseMeetings,
-  resolvedText,
   SUMMARISED_KINDS,
 } from "../sources/moderngov";
 
@@ -162,6 +161,16 @@ async function removeDeleted(ctx: JobContext, council: { id: string; moderngovBa
   }
 }
 
+/** A meeting whose minutes are out is asked for this many days after it, in case the council corrects them, and then no more. */
+export const SETTLED_DAYS = 45;
+
+/**
+ * What a reply is remembered by, to tell whether the meeting has changed since it was read. A reply that holds
+ * decisions published before the minutes is marked, because until the end of 2026 they weren't kept: each such meeting
+ * is saved once more, and every other one is left as it is.
+ */
+export const replyHash = (xml: string) => sha1(/<decisionnonemptyhtmlbody>\s*[^\s<]/.test(xml) ? `decisions ${xml}` : xml);
+
 /** Longest stretch of one document's text kept for summaries. */
 const MAX_DOC_CHARS = 60_000;
 /** Most documents read per meeting, largest reports first in agenda order. */
@@ -173,7 +182,7 @@ export const meetingDetailsJob: Job = {
   async run(ctx) {
     const to = argString(ctx.args, "to") ?? today();
     const from = argString(ctx.args, "from") ?? addDays(to, -90);
-    const only = argNumber(ctx.args, "meeting");
+    const only = argString(ctx.args, "meeting")?.split(",").map(Number).filter(Number.isInteger);
     const skipReports = ctx.args["skip-reports"] === true;
     const force = ctx.args.force === true;
     const stopAt = argNumber(ctx.args, "stop-at");
@@ -199,11 +208,11 @@ export const meetingDetailsJob: Job = {
             eq(meetings.councilId, council.id),
             eq(meetings.cancelled, false),
             only
-              ? eq(meetings.id, only)
+              ? inArray(meetings.id, only)
               : and(
                   gte(meetings.date, from),
                   lte(meetings.date, addDays(to, 21)),
-                  force ? undefined : sql`(${meetings.minutesPublished} = false or ${meetings.detailFetchedAt} is null or ${meetings.date} >= ${addDays(today(), -45)})`,
+                  force ? undefined : sql`(${meetings.minutesPublished} = false or ${meetings.detailFetchedAt} is null or ${meetings.date} >= ${addDays(today(), -SETTLED_DAYS)})`,
                 ),
           ),
         );
@@ -226,7 +235,7 @@ export const meetingDetailsJob: Job = {
           failures++;
           return;
         }
-        const hash = sha1(r.text);
+        const hash = replyHash(r.text);
         if (hash === row.hash && !force) {
           ctx.count("unchanged");
           return;
@@ -374,12 +383,12 @@ export const meetingDetailsJob: Job = {
 
           await tx.delete(decisions).where(and(eq(decisions.councilId, council.id), eq(decisions.meetingId, row.id)));
           const decided = items.flatMap((i) => {
-            if (isProceduralItem(i.title)) return [];
-            const text = resolvedText(i.minutes);
+            const text = decisionOf(i);
             return text ? [{ councilId: council.id, meetingId: row.id, agendaItemId: i.id, text }] : [];
           });
           if (decided.length) await tx.insert(decisions).values(decided);
           ctx.count("decisions", decided.length);
+          ctx.count("decisionsBeforeMinutes", items.filter((i) => i.decision && !i.minutes && decided.some((d) => d.agendaItemId === i.id)).length);
 
           await tx
             .update(meetings)

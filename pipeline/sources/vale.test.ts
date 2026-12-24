@@ -15,6 +15,7 @@ import {
   valeCommitteeName,
   valeDateTime,
   valeDecisions,
+  type ValeItem,
 } from "./vale";
 
 const fixture = (name: string) => readFileSync(join(__dirname, "../fixtures/vale", name), "utf8");
@@ -307,6 +308,17 @@ DEFERRED – For a site visit.
       { key: "10 2026/00333/OUT", text: "DEFERRED – For a site visit." },
     ]);
     expect(minutes.get("10 2026/00222/FUL")).toContain("It shall be built as shown.");
+  });
+  it("reads what a scrutiny committee asks the Cabinet for, and not the approval of the last minutes", () => {
+    const item = (key: string, title: string): ValeItem => ({ key, number: key, title, text: null, documents: [] });
+    const items = [item("2", "Minutes of the Meeting held on 4 March 2026"), item("5", "Sample Strategy 2026 to 2030")];
+    const minutes = new Map([
+      ["2", "RECOMMENDED – T H A T the minutes of the meeting held on 4 March 2026 be approved as a correct record."],
+      ["5", "The Officer presented the report.\n\nRECOMMENDED –\n\n(1) T H A T Cabinet be asked to look again at the opening hours.\n\n(2) T H A T the report be noted."],
+    ]);
+    expect(valeDecisions(items, minutes)).toEqual([
+      { key: "5", text: "RECOMMENDED –\n\n(1) T H A T Cabinet be asked to look again at the opening hours.\n\n(2) T H A T the report be noted." },
+    ]);
   });
 });
 

@@ -5,7 +5,8 @@
  * Fixtures: pipeline/fixtures/vale/.
  */
 import { parse, type HTMLElement } from "node-html-parser";
-import { isProceduralItem, resolvedText } from "./moderngov";
+import { decisionOf } from "../lib/decided";
+import { isProceduralItem } from "./moderngov";
 
 export const VALE_BASE = "https://www.valeofglamorgan.gov.uk";
 export const VALE_AGENDAS = `${VALE_BASE}/en/our_council/Council-Structure/minutes,_agendas_and_reports`;
@@ -371,7 +372,7 @@ export function valeDecisions(items: ValeItem[], minutes: ReadonlyMap<string, st
     const minute = minutes.get(it.key);
     if (!minute || isProceduralItem(it.title)) return [];
     if (!RECEIVED.test(minute) && items.some((i) => i.key.startsWith(`${it.key} `))) return [];
-    const text = it.number === null ? applicationDecision(minute) : resolvedText(minute);
+    const text = it.number === null ? applicationDecision(minute) : decisionOf({ title: it.title, minutes: minute, decision: null });
     return text ? [{ key: it.key, text }] : [];
   });
 }

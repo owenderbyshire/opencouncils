@@ -12,6 +12,8 @@ export const DAILY_SEQUENCE = [
   "meetings",
   "meeting-details",
   "vale",
+  // Finds nothing to do once it has been through every council.
+  "past-decisions",
   "cmis",
   "executive-posts",
   "forward-plans",
