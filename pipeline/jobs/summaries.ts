@@ -43,8 +43,12 @@
  * every run, a repair included. --retry-failed, or --meeting for one
  * meeting, tries anyway.
  *
+ * A reply that used the council's own item numbers in place of ours has its
+ * lines put under the items they are about (pipeline/lib/item-numbers.ts).
+ *
  * Repairing summaries whose English and Welsh don't match (for example,
- * English sentences removed by an older grounding check):
+ * English sentences removed by an older grounding check), or with lines under
+ * the wrong item, written before that check:
  *
  *   pnpm pipeline summaries --repair --dry-run   # counts them and estimates the cost; spends nothing
  *   pnpm pipeline summaries --repair [--council cardiff] [--limit 30]
@@ -65,6 +69,7 @@ import { mainMeeting } from "../../src/lib/main-committees";
 import { recordCouncilsFor } from "../lib/councils";
 import { councilsMonitored } from "../lib/monitors";
 import { historyReadBefore } from "../lib/history-marks";
+import { misplacedLines, placeLines, readings, TEXT_CHARS, type NumberedItem } from "../lib/item-numbers";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { withdrawUnminuted } from "../lib/unminuted";
 import { isSpendLimit, notifyOwner, OUT_OF_CREDIT, SPEND_LIMIT } from "../lib/notify";
@@ -283,7 +288,7 @@ const SCHEMA = {
         additionalProperties: false,
         required: ["item", "headline_en", "headline_cy", "decided_en", "decided_cy", "proposed_en", "proposed_cy", "why_en", "why_cy", "sources"],
         properties: {
-          item: { type: "integer", description: "The item number N from 'Item N:' in the input." },
+          item: { type: "integer", description: "The item number N from 'Item N:' in the input, never the number in the council's papers." },
           headline_en: { type: "string", description: "A plain title for the item in English, under 12 words." },
           headline_cy: { type: "string", description: "The same title in natural Welsh." },
           decided_en: {
@@ -324,7 +329,8 @@ const SCHEMA = {
           name: { type: "string", description: "The councillor's name exactly as the minute gives it, without 'Councillor'." },
           item: {
             type: "integer",
-            description: "The item number N the interest relates to, from 'Item N:' in the input. 0 if the minute doesn't say or it matches no item.",
+            description:
+              "The item number N the interest relates to, from 'Item N:' in the input. A minute gives the number in the council's papers: find the item that has it. 0 if the minute doesn't say or it matches no item.",
           },
           kind: { type: "string", enum: ["personal", "prejudicial", "personal-and-prejudicial", "other"] },
           nature_en: { type: "string", description: "The interest, in plain English, as the minute describes it." },
@@ -415,10 +421,23 @@ export const SCHEMA_EN = englishSchema(SCHEMA) as typeof SCHEMA;
 type ItemRow = { id: number; seq: number; number: string | null; title: string; minutes: string | null; agendaText: string | null };
 type DocRow = { id: number; agendaItemId: number | null; title: string; text: string | null };
 
-function meetingText(meta: { committee: string; council: string; date: string }, items: ItemRow[], docs: DocRow[]): string {
+/**
+ * A meeting's papers as one text. A summary's fingerprint (input_hash) and the
+ * grounding check use the plain form: change a word of it and every meeting
+ * read again is summarised again, which costs money. The model gets the same
+ * papers with the council's number for an item said in words, because "Item 10:
+ * 9 Corporate Plan" is two numbers side by side, and now and then a reply took
+ * the second for the first.
+ */
+export function meetingText(meta: { committee: string; council: string; date: string }, items: ItemRow[], docs: DocRow[], forModel = false): string {
+  const heading = (it: ItemRow) => {
+    if (!forModel) return `${it.number ? `${it.number} ` : ""}${it.title}`;
+    const theirs = it.number?.trim().replace(/\.$/, "");
+    return theirs && theirs !== String(it.seq) ? `${it.title} (number ${theirs} in the council's papers)` : it.title;
+  };
   const out = [`Meeting: ${meta.committee}, ${meta.council}, ${meta.date}`, ""];
   for (const it of items) {
-    out.push("", `Item ${it.seq}: ${it.number ? `${it.number} ` : ""}${it.title}`);
+    out.push("", `Item ${it.seq}: ${heading(it)}`);
     if (it.agendaText) out.push(`Agenda description: ${it.agendaText}`);
     out.push(it.minutes ? `Minute:\n${it.minutes}` : "Minute: none published");
     for (const d of docs.filter((d) => d.agendaItemId === it.id && d.text)) {
@@ -432,6 +451,38 @@ function meetingText(meta: { committee: string; council: string; date: string },
 }
 
 type Parsed = z.infer<typeof Output>;
+
+/** The items as the numbers check reads them: each with its minute, or its report until there is one. */
+export function toNumber(items: readonly ItemRow[], docs: readonly DocRow[]): NumberedItem[] {
+  const report = (id: number) => docs.find((d) => d.agendaItemId === id && d.text)?.text?.slice(0, TEXT_CHARS);
+  return items.map((i) => ({ id: i.id, seq: i.seq, number: i.number, title: i.title, text: i.minutes ?? report(i.id) ?? i.agendaText }));
+}
+
+/**
+ * A reply with every line and declaration under our own item numbers. A line
+ * goes to the item its words fit when its number could mean two
+ * (placeLines). A declaration has too few words to tell by, so in a reply that
+ * has used the council's numbers it keeps an item only when just one is
+ * possible. 0 stands for no item, as in the reply itself.
+ */
+export function withOurNumbers<T extends Parsed>(data: T, items: readonly NumberedItem[]): { data: T; moved: number } {
+  const placed = placeLines(
+    data.items.map((it) => ({ item: it.item, text: `${it.headline_en} ${it.decided_en} ${it.proposed_en} ${it.why_en}` })),
+    items,
+  );
+  return {
+    moved: placed.moved,
+    data: {
+      ...data,
+      items: data.items.map((it, i) => ({ ...it, item: Number(placed.items[i]?.seq ?? 0) })),
+      declarations: data.declarations.map((d) => {
+        const { ours, printed } = readings(d.item, items);
+        const item = placed.slipped && ours && printed ? null : (ours ?? printed);
+        return { ...d, item: Number(item?.seq ?? 0) };
+      }),
+    },
+  };
+}
 
 /**
  * The stored summary from the model's reply: each English and Welsh pair put
@@ -515,6 +566,32 @@ async function heldPence(ctx: JobContext): Promise<number> {
   return Number(r[0]?.pence ?? 0);
 }
 
+/** Of the summaries a council holds, the meetings with lines plainly about another item than the one they sit under. */
+async function withLinesMisplaced(ctx: JobContext, councilId: string, held: readonly { meetingId: number; content: MeetingSummaryContent }[]): Promise<Set<number>> {
+  // Only where the council's numbers and ours differ can a line be under the wrong one.
+  const rows = await ctx.db.execute<{ meetingId: number; id: number; seq: number; number: string | null; title: string; text: string | null }>(sql`
+    select a.meeting_id as "meetingId", a.id, a.seq, a.number, a.title, left(coalesce(a.minutes, a.agenda_text), ${TEXT_CHARS}::int) as text
+    from agenda_items a
+    where a.council_id = ${councilId} and a.meeting_id in (
+      select x.meeting_id from agenda_items x
+      join summaries s on s.council_id = x.council_id and s.meeting_id = x.meeting_id and s.prompt_version = ${SUMMARY_PROMPT_VERSION}
+      where x.council_id = ${councilId} and x.number ~ '^[^0-9]{0,2}[0-9]{1,5}[^0-9]{0,2}$' and substring(x.number from '[0-9]+')::int <> x.seq)`);
+  const itemsOf = new Map<number, NumberedItem[]>();
+  for (const r of rows) itemsOf.set(Number(r.meetingId), [...(itemsOf.get(Number(r.meetingId)) ?? []), r]);
+  return new Set(
+    held
+      .filter((s) => {
+        const items = itemsOf.get(Number(s.meetingId));
+        const lines = (s.content.items ?? []).map((it) => ({
+          itemId: Number(it.agendaItemId),
+          text: [it.headlineEn, it.decidedEn, it.proposedEn, it.whyEn].filter(Boolean).join(" "),
+        }));
+        return !!items && misplacedLines(lines, items) > 0;
+      })
+      .map((s) => Number(s.meetingId)),
+  );
+}
+
 interface Spending {
   ledger: number;
   before: number;
@@ -567,25 +644,32 @@ export const summariesJob: Job = {
     await withdrawUnminuted(ctx, ctx.args["dry-run"] === true);
     if (ctx.args["withdraw-only"] === true) return;
     const repair = ctx.args.repair === true;
-    // Meetings whose stored summary has English and Welsh out of step, by council.
+    // Meetings whose stored summary has English and Welsh out of step, or lines under the wrong item, by council.
     const toRepair = new Map<string, number[]>();
     if (repair) {
       let n = 0;
+      let wrongItem = 0;
       let pence = 0;
       for (const council of recordCouncilsFor(ctx)) {
         const held = await ctx.db.execute<{ meetingId: number; content: MeetingSummaryContent; pence: number }>(sql`
           select meeting_id as "meetingId", content, coalesce(cost_pence, 0)::float8 as pence
           from summaries where council_id = ${council.id} and prompt_version = ${SUMMARY_PROMPT_VERSION}
         `);
-        const ids = held.filter((r) => summaryMismatches(r.content).length > 0);
+        const misplaced = await withLinesMisplaced(ctx, council.id, held);
+        if (misplaced.size) ctx.log(`${council.id}: summaries with lines under the wrong item, by meeting: ${[...misplaced].slice(0, 20).join(", ")}`);
+        const ids = held.filter((r) => misplaced.has(Number(r.meetingId)) || summaryMismatches(r.content).length > 0);
+        wrongItem += misplaced.size;
         if (ids.length) toRepair.set(council.id, ids.map((r) => Number(r.meetingId)));
         n += ids.length;
         pence += ids.reduce((t, r) => t + Number(r.pence), 0);
         if (ids.length) ctx.count(`toRepair:${council.id}`, ids.length);
       }
       ctx.count("toRepair", n);
+      ctx.count("wrongItem", wrongItem);
       ctx.stats.estimatedPence = Math.round(pence);
-      ctx.log(`${n} summaries have English and Welsh out of step; rewriting them would cost about £${(pence / 100).toFixed(2)}, judging by what they cost to write`);
+      ctx.log(
+        `${n} summaries to repair: ${wrongItem} with lines under the wrong item, the rest with English and Welsh out of step. Writing them again would cost about £${(pence / 100).toFixed(2)}, judging by what they cost to write`,
+      );
       if (ctx.args["dry-run"] === true) {
         const month = new Date().toISOString().slice(0, 7);
         const s = await spending(ctx, month);
@@ -728,7 +812,8 @@ export const summariesJob: Job = {
           select id, agenda_item_id as "agendaItemId", title, text
           from documents where council_id = ${council.id} and meeting_id = ${m.id} order by id
         `);
-        const text = meetingText({ committee: m.committee, council: council.nameEn, date: m.date }, [...items], [...docs]);
+        const meta = { committee: m.committee, council: council.nameEn, date: m.date };
+        const text = meetingText(meta, [...items], [...docs]);
         const inputHash = sha1(`${SUMMARY_PROMPT_VERSION}\n${text}`);
         if (m.hash === inputHash && !repair && !only) return;
         if (skipFailed(failed, m.id, inputHash, { only, retryFailed })) {
@@ -743,7 +828,7 @@ export const summariesJob: Job = {
               model: MODEL,
               max_tokens: 32000,
               system: cachedSystem(welsh ? SYSTEM : SYSTEM_EN),
-              messages: [{ role: "user", content: text }],
+              messages: [{ role: "user", content: meetingText(meta, [...items], [...docs], true) }],
               output_config: { format: { type: "json_schema", schema: welsh ? SCHEMA : SCHEMA_EN } },
             })
             .finalMessage();
@@ -791,10 +876,15 @@ export const summariesJob: Job = {
 
         const itemBySeq = new Map(items.map((i) => [Number(i.seq), i]));
         const docIds = new Set(docs.map((d) => Number(d.id)));
+        const reread = withOurNumbers(parsed.data, toNumber(items, docs));
+        if (reread.moved) {
+          ctx.count("linesMoved", reread.moved);
+          ctx.log(`${council.id}: the summary of meeting ${m.id} used the council's own item numbers; ${reread.moved} lines put under the right items`);
+        }
         let dropped = 0;
         const minuted = items.some((i) => i.minutes);
         const content = buildContent(
-          parsed.data,
+          reread.data,
           text,
           itemBySeq,
           docIds,
@@ -810,7 +900,7 @@ export const summariesJob: Job = {
         // Declarations only from meetings whose declarations item has a minute.
         const declItem = items.find((i) => isDeclarationsItem(i.title) && i.minutes);
         const declRows = declItem
-          ? parsed.data.declarations
+          ? reread.data.declarations
               .filter((d) => d.name.trim())
               .map((d) => ({
                 councilId: council.id,

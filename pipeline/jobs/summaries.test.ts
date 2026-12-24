@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { splitSentences, summaryMismatches, type MeetingSummaryContent } from "../../src/lib/summary";
-import { buildContent, failedBefore, openingFor, recentWindow, RECENT_ONLY, skipFailed, startsMidThought, withOpeningIfMidThought, roomLeftPence, summaryBudgetPence, spendingNote, SPENT_BEFORE_LEDGER_PENCE, withWelshOpeningName } from "./summaries";
+import { buildContent, failedBefore, meetingText, openingFor, recentWindow, RECENT_ONLY, skipFailed, startsMidThought, toNumber, withOpeningIfMidThought, roomLeftPence, summaryBudgetPence, spendingNote, SPENT_BEFORE_LEDGER_PENCE, withOurNumbers, withWelshOpeningName } from "./summaries";
 import { groundedPair, prepareSource } from "../lib/grounding";
 
 const papers = `Meeting: Planning Committee, Cardiff Council, 2026-10-07
@@ -73,6 +73,86 @@ describe("summary content", () => {
       ],
     };
     expect(summaryMismatches(stored).map((m) => m.field)).toEqual(["overview", "headline:104", "decided:104"]);
+  });
+});
+
+describe("our count of the items and the council's", () => {
+  // Our item 3 is the council's item 2, because the heading before it has no number.
+  const agenda = [
+    { id: 201, seq: 1, number: "1", title: "Apologies", minutes: "None were received.", agendaText: null },
+    { id: 202, seq: 2, number: null, title: "Leader", minutes: null, agendaText: null },
+    {
+      id: 203,
+      seq: 3,
+      number: "2.",
+      title: "Corporate Plan Performance, Quarter 2",
+      minutes: "RESOLVED - that the performance measures in the Corporate Plan at the end of the second quarter be noted, with the actions for those behind target.",
+      agendaText: null,
+    },
+    { id: 204, seq: 4, number: "3", title: "Winter Maintenance", minutes: "RESOLVED - that the gritting routes be approved.", agendaText: null },
+  ];
+  const meta = { committee: "Executive Board", council: "Blackburn with Darwen Council", date: "2026-12-10" };
+  const line = (item: number, headline: string, decided: string) => ({
+    ...reply.items[0]!,
+    item,
+    headline_en: headline,
+    headline_cy: headline,
+    decided_en: decided,
+    decided_cy: decided,
+    why_en: "",
+    why_cy: "",
+  });
+  const plan = line(2, "Corporate Plan performance, second quarter", "The Executive Board noted the performance measures in the Corporate Plan at the end of the second quarter, and the actions for those behind target.");
+  const declared = (item: number) => ({ name: "A Member", item, kind: "personal" as const, nature_en: "", nature_cy: "" });
+
+  it("keeps the text a summary's fingerprint comes from: a word changed here would have every meeting read again summarised again", () => {
+    expect(meetingText(meta, agenda.slice(0, 3), [])).toBe(`Meeting: Executive Board, Blackburn with Darwen Council, 2026-12-10
+
+
+Item 1: 1 Apologies
+Minute:
+None were received.
+
+Item 2: Leader
+Minute: none published
+
+Item 3: 2. Corporate Plan Performance, Quarter 2
+Minute:
+RESOLVED - that the performance measures in the Corporate Plan at the end of the second quarter be noted, with the actions for those behind target.`);
+  });
+  it("tells the model the council's number in words, and only where it isn't ours", () => {
+    expect(meetingText(meta, agenda, [], true).split("\n").filter((l) => l.startsWith("Item "))).toEqual([
+      "Item 1: Apologies",
+      "Item 2: Leader",
+      "Item 3: Corporate Plan Performance, Quarter 2 (number 2 in the council's papers)",
+      "Item 4: Winter Maintenance (number 3 in the council's papers)",
+    ]);
+  });
+  it("puts a reply that used the council's numbers under the right items, decisions and all", () => {
+    const { data, moved } = withOurNumbers({ ...reply, items: [plan] }, toNumber(agenda, []));
+    expect(moved).toBe(1);
+    const c = buildContent(data, meetingText(meta, agenda, []), new Map(agenda.map((i) => [i.seq, i])), new Set(), true);
+    expect(c.items.map((i) => [i.agendaItemId, i.decidedEn])).toEqual([[203, plan.decided_en]]);
+  });
+  it("gives a declaration no item where such a reply leaves two possible", () => {
+    const items = (data: { declarations: { item: number }[] }) => data.declarations.map((d) => d.item);
+    // Item 4 is on our count alone, so there is nothing to mistake it for.
+    const declarations = [declared(2), declared(4), declared(0)];
+    expect(items(withOurNumbers({ ...reply, items: [plan], declarations }, toNumber(agenda, [])).data)).toEqual([0, 4, 0]);
+    expect(items(withOurNumbers({ ...reply, items: [{ ...plan, item: 3 }], declarations }, toNumber(agenda, [])).data)).toEqual([2, 4, 0]);
+  });
+  it("knows an item by its report until it has a minute", () => {
+    const unminuted = agenda.map((i) => ({ ...i, minutes: null }));
+    const docs = [
+      { id: 1, agendaItemId: 203, title: "Appendix", text: null },
+      { id: 2, agendaItemId: 203, title: "Report", text: agenda[2]!.minutes },
+    ];
+    expect(toNumber(unminuted, docs).map((i) => i.text)).toEqual([null, null, agenda[2]!.minutes, null]);
+    expect(withOurNumbers({ ...reply, items: [plan] }, toNumber(unminuted, docs)).data.items.map((i) => i.item)).toEqual([3]);
+  });
+  it("leaves a reply alone where the two counts agree", () => {
+    const same = [{ id: 104, seq: 4, number: "4", title: "Applications", text: "RESOLVED" }, { id: 107, seq: 7, number: "7", title: "Work Programme", text: "RESOLVED" }];
+    expect(withOurNumbers(reply, same)).toEqual({ data: reply, moved: 0 });
   });
 });
 
