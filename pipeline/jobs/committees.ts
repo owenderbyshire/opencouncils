@@ -5,14 +5,14 @@
  *   pnpm pipeline committees [--council cardiff]
  */
 import { sharedFilter } from "../../data/curated/shared-sites";
-import { sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { committees } from "../../src/db/schema";
 import { webServiceUrl, welshCommitteeListUrl } from "../../src/lib/official-urls";
 import { councilsFor } from "../lib/councils";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
 import { eachCouncil } from "../lib/each-council";
-import { committeeKind, parseCommittees, parseWelshCommitteeNames } from "../sources/moderngov";
+import { committeeKind, parseCommittees, parseWelshCommitteeNames, type CommitteeRow } from "../sources/moderngov";
 
 export const committeesJob: Job = {
   name: "committees",
@@ -33,7 +33,9 @@ export const committeesJob: Job = {
         return;
       }
       const share = sharedFilter(council.id);
-      const rows = parseCommittees(r.text).filter((c) => !c.deleted && (!share || share.committee(`${c.category ?? ""} ${c.title}`)));
+      const listed = parseCommittees(r.text).filter((c) => !c.deleted);
+      const ours = (c: CommitteeRow) => !share || share.committee(`${c.category ?? ""} ${c.title}`);
+      const rows = listed.filter(ours);
       if (share) ctx.log(`${council.id}: ${rows.length} committees on the shared site are this council's or joint`);
       // A council with no committees in the reply means the reply was wrong, not that the council has none.
       if (!rows.length) {
@@ -79,6 +81,10 @@ export const committeesJob: Job = {
         ctx.count("committees");
       }
       ctx.count("welshNames", [...welsh.keys()].length);
+      // The other council's committees, held from before the two were told apart: their meetings are not asked for again.
+      const theirs = listed.filter((c) => !ours(c)).map((c) => c.id);
+      if (theirs.length)
+        await ctx.db.update(committees).set({ active: false }).where(and(eq(committees.councilId, council.id), inArray(committees.id, theirs)));
     });
     if (failed.length) throw new PartialFailure(`committees could not be read: ${failed.join("; ")}`);
   },

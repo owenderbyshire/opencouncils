@@ -9,6 +9,20 @@
 # to anything else (pages, data, migrations, config, lockfile, scripts)
 # builds, on production and on previews alike.
 
+# Pictures of pages (.github/workflows/pictures.yml) go to review-runs/ branches, which hold no website. Vercel's own
+# setting skips them too; this keeps the two in step.
+case "${VERCEL_GIT_COMMIT_REF:-}" in
+  review-runs/*) echo "Pictures branch: skipping the build."; exit 0 ;;
+esac
+
+# A preview of a branch with no pull request is skipped (23 December 2026: branch builds were the second largest cost).
+# Vercel leaves VERCEL_GIT_PULL_REQUEST_ID empty when the branch had no pull request at the push, so a new pull
+# request's preview builds on its next push. Production is never skipped by this rule. To undo: delete this block.
+if [ "${VERCEL_ENV:-}" = "preview" ] && [ -z "${VERCEL_GIT_PULL_REQUEST_ID:-}" ]; then
+  echo "Preview of a branch with no pull request: skipping the build."
+  exit 0
+fi
+
 base="${VERCEL_GIT_PREVIOUS_SHA:-}"
 [ -n "$base" ] || exit 1
 git cat-file -e "$base^{commit}" 2>/dev/null || exit 1
