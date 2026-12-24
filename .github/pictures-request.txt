@@ -1,6 +1,23 @@
-# Edinburgh's calendar before the change
+# The planning guide after PR 65
+https://planning.edau.uk
+/
+/ashford
+/cardiff
+/kirklees
+/new-forest-national-park
+/highland
+/belfast
+/haringey#home/extension
+/peak-district-national-park#check
+/#cardiff/devel/change-of-use
+/bristol
+/nowhere
+/robots.txt
+/sitemap.xml
 https://www.opencouncils.com
-/city-of-edinburgh/meetings
-/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
-/api/v1/councils/city-of-edinburgh/meetings?from=2027-01-10&to=2027-01-20
-/search?q=oldham+park
+/robots.txt
+/planning-guide/council/ashford
+https://planning.edau.uk
+width 1920
+/
+/ashford
