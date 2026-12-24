@@ -57,10 +57,11 @@ function time(v: unknown): string | null {
  * Local groups and anything unrecognised return null and keep their own label.
  */
 export function partyIdFor(label: string | null | undefined): string | null {
-  const t = (label ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+  const t = (label ?? "").toLowerCase().replace(/&/g, " and ").replace(/\s+/g, " ").trim();
   if (!t) return null;
   // "Plaid Werdd" is the Green Party in Welsh: test for the Greens first. Joint Plaid and Green groups keep their own label.
-  const green = /green|werdd|gwyrdd/.test(t);
+  // Whole words, so a local group such as the Guildford Greenbelt Group is not taken for the Greens.
+  const green = /\bgreens?\b|werdd|gwyrdd/.test(t);
   if (green && t.includes("plaid cymru")) return null;
   if (green) return "green";
   if (t.includes("plaid")) return "pc";
@@ -74,10 +75,10 @@ export function partyIdFor(label: string | null | undefined): string | null {
   if (t.startsWith("alliance")) return "alliance";
   if (t.includes("scottish national") || t === "snp") return "snp";
   if (t.startsWith("alba")) return "alba";
-  if (t.includes("reform")) return "reform";
+  // Reform UK by name: Sheffield's New Chartist Reform Group is a local group.
+  if (/\breform[ -]?(uk|party)\b/.test(t) || /^\W*reform( group)?\W*$/.test(t)) return "reform";
   if (t.includes("conservative")) return "con";
   if (t.includes("labour")) return "lab";
-  if (t.includes("green")) return "green";
   if (t.includes("liberal democrat") || t === "lib dem" || t === "libdem") return "ld";
   if (t === "independent" || t === "ind" || t.startsWith("independent ")) return "ind";
   return null;
