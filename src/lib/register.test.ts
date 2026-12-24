@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/root-params", () => ({ lang: async () => "en" }));
 
 import { ukMessages } from "@/i18n/messages/uk";
-import { CURRENT_COUNCILS, councilsIn, kindLines, NATIONS } from "./register";
+import { CURRENT_COUNCILS, councilsIn, kindLines, NATIONS, REGISTER, registerEntry } from "./register";
 
 const t = ukMessages.en;
 
@@ -25,5 +25,17 @@ describe("what kind of council it is", () => {
 
   it("explains the one kind of council in Scotland, Wales and Northern Ireland", () => {
     for (const nation of NATIONS.filter((n) => n !== "England")) expect(new Set(councilsIn(nation).map((c) => c.kind)).size, nation).toBe(1);
+  });
+});
+
+describe("the day a council began", () => {
+  it("leaves out the days in 2005 that the register gives for councils that are much older", () => {
+    expect(REGISTER.filter((c) => c.startDate?.startsWith("2005-")).map((c) => c.id)).toEqual([]);
+    for (const id of ["leeds", "glasgow-city", "birmingham"]) expect(registerEntry(id)?.startDate, id).toBeNull();
+  });
+
+  it("keeps the others", () => {
+    expect(registerEntry("dorset-council")?.startDate).toBe("2019-04-01");
+    expect(registerEntry("belfast")?.startDate).toBe("2015-04-01");
   });
 });

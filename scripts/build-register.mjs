@@ -92,6 +92,12 @@ for (const r of rows) {
   ids.set(r["local-authority-code"], id);
 }
 
+/**
+ * The day a council began. For 77 the register gives a day in May or June 2005, when none did (Leeds dates from 1974, Glasgow
+ * from 1996), and for Birmingham one in 1996 when it too dates from 1974. Those are left out.
+ */
+const began = (r) => (r["start-date"].startsWith("2005-") || r["local-authority-code"] === "BIR" ? null : r["start-date"] || null);
+
 const councils = rows.map((r) => {
   const kind = KIND[r["local-authority-type"]];
   const id = ids.get(r["local-authority-code"]);
@@ -107,7 +113,7 @@ const councils = rows.map((r) => {
     kind,
     typeName: r["local-authority-type-name"],
     gss: r["gss-code"] || null,
-    startDate: r["start-date"] || null,
+    startDate: began(r),
     endDate: r["end-date"] || null,
     replacedBy: (r["replaced-by"] || "").split("|").filter(Boolean).map((c) => ids.get(c) ?? c),
     county: r["county-la"] ? ids.get(r["county-la"]) ?? null : null,

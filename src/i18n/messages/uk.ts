@@ -222,7 +222,7 @@ const en = {
     population: "Population (2020 estimate)",
     county: "County council",
     combined: "Combined authority",
-    since: "Since",
+    since: "In its present form since",
     starts: "Starts",
     ends: "Ends",
     replacedBy: "Replaced by",
