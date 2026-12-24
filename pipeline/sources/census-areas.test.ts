@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { addAreas, areaListUrl, AREA_MEASURES, AREA_TABLES, columnsOf, gapsFrom, NATION_CODES, readAreaPage, sharesOf, tableCsv, tablesOf, putOwnCounts, type AreaList, type PlaceCounts } from "./census-areas";
+import { addAreas, areaListUrl, AREA_MEASURES, AREA_TABLES, columnsOf, gapsFrom, NATION_CODES, readAreaPage, sharesOf, tableCsv, tablesOf, putOwnCounts, wardsByCouncil, type AreaList, type PlaceCounts } from "./census-areas";
 import { CENSUS_MEASURES } from "./nomis-census";
 
 /**
@@ -36,6 +36,10 @@ describe("census figures added up from output areas", () => {
     expect([SOUTH_MARSTON, SWINDON, "W06000001"].map((c) => list.names.get(c))).toEqual(["South Marston", "Swindon", "Isle of Anglesey"]);
     expect(readAreaPage({ features: [], exceededTransferLimit: true }, list)).toEqual({ rows: 0, more: true });
     expect(areaListUrl(32000)).toContain("resultOffset=32000");
+  });
+
+  it("says which wards each council uses now", () => {
+    expect(wardsByCouncil(listed())).toEqual({ [SWINDON]: { [SOUTH_MARSTON]: "South Marston", E05016300: "St Andrews East" }, W06000001: { W05001494: "Bro Aberffraw" } });
   });
 
   it("refuses a reply that is not the list", () => {

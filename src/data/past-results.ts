@@ -14,7 +14,7 @@ import type { ApiList } from "./open-data";
  * the rules).
  */
 export const PAST_RESULTS_LICENCE =
-  "England, Scotland and Wales up to 2021: DCLEAPIL v1.0, Jason Leman (2025), https://doi.org/10.6084/m9.figshare.28920872.v1, CC BY-SA 4.0 (credit it, and share what you make from it on the same terms). It draws on Andrew Teale's Local Elections Archive Project and Democracy Club. Later results, by-elections and Northern Ireland: Democracy Club, CC BY 4.0 (credit Democracy Club).";
+  "England, Scotland and Wales up to 2021: DCLEAPIL v1.0, Jason Leman (2025), https://doi.org/10.6084/m9.figshare.28920872.v1, CC BY-SA 4.0 (credit it, and share what you make from it on the same terms). It draws on Andrew Teale's Local Elections Archive Project and Democracy Club. Later results, by-elections and Northern Ireland: Democracy Club, CC BY 4.0 (credit Democracy Club). Votes in Scotland in 2022: Gerry Mulvenna for IndyLive, CC BY-SA 4.0 (credit him).";
 
 /** The most councils in one page: a council that votes three years in four has many results. */
 const PAGE_MAX = 20;
