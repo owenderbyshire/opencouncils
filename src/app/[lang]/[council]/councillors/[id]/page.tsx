@@ -66,6 +66,15 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
   const ownRows = own?.rows.filter((r) => r.held !== null && r.attended !== null) ?? [];
   const ownHeld = ownRows.reduce((n, r) => n + r.held!, 0);
   const ownAttended = ownRows.reduce((n, r) => n + r.attended!, 0);
+  // Papers name who asked or moved something at some councils and not at others, and declarations come only from minutes
+  // we have summarised. None found isn't none made, so a figure is given only when there is something to count.
+  const counted = [
+    [t.councillor.stats.declarations, p.found.declarations],
+    [t.councillor.stats.questions, p.found.questions],
+    [t.councillor.stats.motions, p.found.motions],
+  ].filter((x): x is [string, number] => Boolean(x[1]));
+  /** Says so when a list stops short of everything found. */
+  const latest = (shown: number, n: number | null) => (n !== null && n > shown ? ` ${t.councillor.latestOf.replace("{shown}", formatNumber(locale, shown)).replace("{n}", formatNumber(locale, n))}` : "");
   const roleLabel: Record<string, string> = {
     chair: t.committees.chair,
     "vice-chair": t.committees.viceChair,
@@ -97,7 +106,7 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
               </dd>
             </>
           ) : null}
-          {p.wardSlug ? (
+          {p.wardSlug && ward.text ? (
             <>
               <dt className="text-ink-2">{t.councillor.wardLabel}</dt>
               <dd>
@@ -146,7 +155,10 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
       </PageHeader>
 
       <Section id="record" title={t.councillor.recordTitle} className="border-t border-rule">
-        <p className="-mt-1 mb-4 measure-62 text-small text-ink-2">{t.councillor.recordLede}</p>
+        <p className="-mt-1 mb-4 measure-62 text-small text-ink-2">
+          {t.councillor.recordLede}
+          {counted.length ? ` ${t.councillor.recordCounted}` : ""}
+        </p>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
           {[
             [
@@ -159,11 +171,9 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
                   ? formatPercent(locale, p.attendance.attended / p.attendance.expected)
                   : "–",
             ],
-            [t.councillor.stats.committees, committeesKnown ? formatNumber(locale, p.committees.length) : "–"],
+            [t.councillor.stats.committees, committeesKnown ? formatNumber(locale, p.committees.filter((x) => x.role !== "substitute" && x.role !== "observer").length) : "–"],
             [t.councillor.stats.chairs, committeesKnown ? formatNumber(locale, p.committees.filter((x) => x.role === "chair").length) : "–"],
-            [t.councillor.stats.declarations, formatNumber(locale, p.declarations.length)],
-            [t.councillor.stats.questions, formatNumber(locale, p.mentions.filter((m) => m.kind === "question").length)],
-            [t.councillor.stats.motions, formatNumber(locale, p.mentions.filter((m) => m.kind === "motion").length)],
+            ...counted.map(([label, n]) => [label, formatNumber(locale, n)]),
           ].map(([label, value]) => (
             <div key={label} className="border-t border-rule pt-2">
               <dt className="text-small text-ink-2">{label}</dt>
@@ -197,11 +207,11 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
         ) : (
           <p className="text-ink-2">{t.councillor.attendanceNone}</p>
         )}
-        {p.attendanceRank && p.attendanceRank.of > 1 ? (
+        {p.attendanceMiddle && p.attendanceMiddle.of > 1 ? (
           <p className="mt-2 measure-62">
             <Rich
               text={t.councillor.medianSentence}
-              values={{ of: formatNumber(locale, p.attendanceRank.of), median: formatPercent(locale, p.attendanceRank.median) }}
+              values={{ of: formatNumber(locale, p.attendanceMiddle.of), median: formatPercent(locale, p.attendanceMiddle.median) }}
             />
           </p>
         ) : null}
@@ -210,7 +220,10 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
       </Section>
 
       <Section id="mentions" title={t.councillor.mentionsTitle} className="border-t border-rule">
-        <p className="-mt-1 mb-3 measure-62 text-small text-ink-2">{t.councillor.mentionsLede}</p>
+        <p className="-mt-1 mb-3 measure-62 text-small text-ink-2">
+          {t.councillor.mentionsLede}
+          {latest(p.mentions.length, p.found.mentions)}
+        </p>
         {p.mentionsAmbiguous ? (
           <p className="text-ink-2">{t.councillor.mentionsAmbiguous}</p>
         ) : p.mentions.length ? (
@@ -268,7 +281,7 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
       <Section id="declarations" title={t.councillor.declarationsTitle} className="border-t border-rule">
         <p className="-mt-1 mb-3 measure-62 text-small text-ink-2">
           {t.councillor.declarationsScope}
-          {p.declarationsCapped ? ` ${t.councillor.declarationsCapped}` : ""}
+          {latest(p.declarations.length, p.found.declarations)}
         </p>
         {p.declarations.length ? (
           <ul className="rows measure-72">

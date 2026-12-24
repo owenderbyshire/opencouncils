@@ -161,7 +161,7 @@ function MainCommitteeRows({ locale, councilId, committees }: { locale: Locale; 
             <Link href={href(locale, `/${councilId}/committees/${c.id}`)} className="font-semibold" lang={name.lang}>
               {name.text}
             </Link>
-            <span className="block text-small text-ink-2">
+            <span className="mt-1 block text-small text-ink-2">
               {c.chairs.length ? `${t.chair} ` : t.noChair}
               {c.chairs.map((p, i) => (
                 <span key={p.councillorId}>
