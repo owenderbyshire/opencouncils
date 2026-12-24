@@ -4,9 +4,12 @@ import type { AttendanceStatus, CommitteeKind } from "@/db/schema";
 import type { MeetingSummaryContent } from "@/lib/summary";
 import { ukToday } from "@/i18n/format";
 import { isNotAMeeting } from "@/lib/agenda";
+import { officeHolderName } from "@/lib/cabinet";
 import { addDays } from "@/lib/forward-plan";
 import { leadMeeting, mainMeeting, policyCommittee, shownKind, shownKinds, type ShownKind } from "@/lib/main-committees";
 import { REMOVED_STATUS } from "@/lib/meeting-status";
+import { HOLDS_SEAT, IS_ELECTED_MAYOR } from "@/lib/seats-query";
+import { isWard } from "@/lib/whole-area";
 import { offsetFor, one, PAGE_SIZE, rows, sql } from "./db";
 import { electedTo, neighbourWard } from "./neighbours";
 
@@ -411,6 +414,8 @@ export interface CouncillorRow {
   wardEn: string | null;
   wardCy: string | null;
   current: boolean;
+  /** Elected by the whole area to run the council, and holding none of its seats. */
+  mayor: boolean;
   keyPosts: string[];
   /** The neighbour that elected them, for someone held here only because the two councils share committees. */
   electedTo: string | null;
@@ -418,19 +423,33 @@ export interface CouncillorRow {
 
 const councillorColumns = (councilId: string) => sql`
   p.id, p.name, p.honorific, p.party_id as "partyId", p.party_label as "partyLabel", p.ward_slug as "wardSlug",
-  w.name_en as "wardEn", w.name_cy as "wardCy", p.current, p.key_posts as "keyPosts", ${electedTo(councilId)} as "electedTo"
+  w.name_en as "wardEn", w.name_cy as "wardCy", p.current, ${IS_ELECTED_MAYOR} as mayor, p.key_posts as "keyPosts", ${electedTo(councilId)} as "electedTo"
 `;
+
+const DIED = /\s*\(deceased\)\s*$/i;
+
+/**
+ * A councillor as the pages show them: no ward where the council's word for it isn't one ("No Ward"), a mayor's name
+ * without the title, which stands beside it, and someone the council marks as having died among those who served.
+ */
+const shown = <T extends CouncillorRow>(councilId: string, p: T): T => ({
+  ...p,
+  ...(isWard(p.wardSlug, councilId) ? {} : { wardSlug: null, wardEn: null, wardCy: null }),
+  name: p.mayor ? officeHolderName(p.name) : p.name.replace(DIED, ""),
+  current: p.current && !DIED.test(p.name),
+});
 
 export async function listCouncillors(councilId: string): Promise<CouncillorRow[]> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("councillors");
-  return rows<CouncillorRow>(sql`
+  const list = await rows<CouncillorRow>(sql`
     select ${councillorColumns(councilId)}
     from councillors p left join wards w on w.council_id = p.council_id and w.slug = p.ward_slug
     where p.council_id = ${councilId}
     order by w.name_en, p.name
   `);
+  return list.map((p) => shown(councilId, p));
 }
 
 export interface CouncillorDetail extends CouncillorRow {
@@ -553,10 +572,10 @@ export async function getCouncillor(councilId: string, id: number): Promise<Coun
       select count(*)::int as of, (percentile_cont(0.5) within group (order by rate))::float8 as median
       from eligible having bool_or(id = ${id})
     `),
-    mentionsOf(councilId, p.name, id),
+    mentionsOf(councilId, officeHolderName(p.name.replace(DIED, "")), id, p.mayor),
   ]);
   return {
-    ...p,
+    ...shown(councilId, p),
     committees,
     attendance: att ?? { expected: 0, attended: 0 },
     attendanceFrom,
@@ -612,6 +631,7 @@ async function mentionsOf(
   councilId: string,
   name: string,
   id: number,
+  mayor: boolean,
 ): Promise<{ total: number; questions: number; motions: number; items: CouncillorDetail["mentions"] } | null> {
   const none = { total: 0, questions: 0, motions: 0, items: [] };
   const parts = nameParts(name);
@@ -623,7 +643,8 @@ async function mentionsOf(
   `);
   const same = others.map((o) => nameParts(o.name)).filter((o) => o && o.surname.toLowerCase() === surname.toLowerCase());
   if (same.some((o) => o!.first[0].toLowerCase() === first[0].toLowerCase())) return null;
-  const title = "(councillor|councillors|cllr\\.?|cynghorydd|y cynghorydd)\\s+(dr\\.?\\s+)?";
+  // Papers call an elected mayor "Mayor Ann Example", never a councillor.
+  const title = `${mayor ? "mayor,?" : "(councillor|councillors|cllr\\.?|cynghorydd|y cynghorydd)"}\\s+(dr\\.?\\s+)?`;
   const pattern = same.length
     ? `${title}(${esc(first)}|${esc(first[0])}\\.?(\\s*[a-z]\\.)*)\\s*${esc(surname)}\\M`
     : `${title}(${esc(first)}\\s+|([a-z]\\.\\s*)+)?${esc(surname)}\\M`;
@@ -683,6 +704,7 @@ export async function getWard(councilId: string, slug: string): Promise<WardDeta
   "use cache";
   cacheLife("pipeline");
   cacheTag("councillors");
+  if (!isWard(slug, councilId)) return null;
   const w = await one<Omit<WardDetail, "councillors">>(sql`
     select w.slug, w.name_en as "nameEn", w.name_cy as "nameCy", w.seats from wards w
     where w.council_id = ${councilId} and w.slug = ${slug} and not ${neighbourWard(councilId)}
@@ -697,16 +719,14 @@ export async function getWard(councilId: string, slug: string): Promise<WardDeta
   return { ...w, councillors };
 }
 
+/** How many councillors hold a seat, and how many wards they were elected in. */
 export async function councilFacts(councilId: string): Promise<{ councillors: number; wards: number }> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("councillors");
-  const r = await one<{ councillors: number; wards: number }>(sql`
-    select (select count(*)::int from councillors where council_id = ${councilId} and current) as councillors,
-      (select count(*)::int from wards w where w.council_id = ${councilId}
-         and exists (select 1 from councillors p where p.council_id = w.council_id and p.ward_slug = w.slug and p.current)) as wards
-  `);
-  return r ?? { councillors: 0, wards: 0 };
+  const seats = await rows<{ ward: string | null; n: number }>(sql`
+    select p.ward_slug as ward, count(*)::int as n from councillors p where p.council_id = ${councilId} and ${HOLDS_SEAT} group by 1`);
+  return { councillors: seats.reduce((n, s) => n + s.n, 0), wards: seats.filter((s) => isWard(s.ward, councilId)).length };
 }
 
 /** Days without a successful read after which a council's page says so. Councils are read every night. */
@@ -784,7 +804,7 @@ export async function siteStats(): Promise<SiteStats> {
       (select count(distinct council_id)::int from meetings) as councils,
       (select count(*)::int from meetings where not cancelled and date <= current_date) as meetings,
       (select count(*)::int from decisions) as decisions,
-      (select count(*)::int from councillors where current) as councillors
+      (select count(*)::int from councillors p where ${HOLDS_SEAT}) as councillors
   `);
   return r ?? { councils: 0, meetings: 0, decisions: 0, councillors: 0 };
 }
@@ -809,7 +829,7 @@ export async function councilActivity(): Promise<CouncilActivity[]> {
   return rows<CouncilActivity>(sql`
     select c.id as "councilId",
       coalesce((select min(m.date) <= current_date - 365 from meetings m where m.council_id = c.id), false) as "fullYear",
-      (select count(*)::int from councillors p where p.council_id = c.id and p.current and p.name !~* '^vacan(cy|t)\\b') as councillors,
+      (select count(*)::int from councillors p where p.council_id = c.id and ${HOLDS_SEAT}) as councillors,
       (select count(*)::int from meetings m where m.council_id = c.id and not m.cancelled
          and m.date > current_date - 365 and m.date <= current_date) as meetings,
       (select count(*)::int from decisions d join meetings m on m.council_id = d.council_id and m.id = d.meeting_id

@@ -210,11 +210,15 @@ const isLetters = (s: string) =>
  * A councillor's name as a directory shows it: without a role written after
  * it ("Anthony Hunt (Leader)"), without a form of address in front ("County
  * Councillor Mary Ann Brocklesby") and first name first ("Berriman, Jake"),
- * with any letters after it still after it ("Ann Example, MBE").
+ * with any letters after it still after it ("Ann Example, MBE"). An elected
+ * mayor's title goes too: the page says beside the name what they are.
  */
 export function officeHolderName(name: string): string {
   let s = roleInName(name) ? name.replace(/\([^)]*\)\s*$/, "") : name;
-  s = clean(s).replace(/^(?:County Borough Councillor|County Councillor|Councillor|Cllr\.?|Y Cynghorydd|Cynghorydd)\s+/i, "");
+  s = clean(s)
+    .replace(/^(?:County Borough Councillor|County Councillor|Councillor|Cllr\.?|Y Cynghorydd|Cynghorydd)\s+/i, "")
+    .replace(/^(?:(?:the|elected|executive|city)\s+)*mayor\s+(?=\p{L})/iu, "")
+    .replace(/\s*(?:[-–—,]\s*|\()(?:the\s+)?(?:directly[\s-]+)?(?:elected|executive|city)\s+mayor\)?$/iu, "");
   // Letters after a name can follow a comma as a first name does: "Ann Example, MBE" beside "Example, Ann". They stay last.
   const parts = s.split(",").map(clean).filter(Boolean);
   const letters: string[] = [];

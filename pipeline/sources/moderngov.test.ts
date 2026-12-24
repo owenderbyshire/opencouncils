@@ -36,6 +36,22 @@ describe("parseCouncillorsByWard", () => {
       expect(r.wardSlug).toMatch(/^[a-z0-9-]+$/);
     }
   });
+  // Made-up people, as the service lists them.
+  const one = (fullusername: string, keyposts = "") =>
+    parseCouncillorsByWard(
+      `<councillorsbyward><wards><ward><wardtitle>Example</wardtitle><councillors><councillor><councillorid>1</councillorid><fullusername>${fullusername}</fullusername><keyposts>${keyposts}</keyposts></councillor></councillors></ward></wards></councillorsbyward>`,
+    );
+  it("leaves out an empty seat, and a councillor marked as having died", () => {
+    for (const name of ["Vacancy", "Vacant", "Councillor Vacancy", "Councillor Ann Example (Deceased)"]) expect(one(name), name).toEqual([]);
+    expect(one("Councillor Ann Example")).toHaveLength(1);
+  });
+  it("splits a councillor's posts, and drops an empty one", () => {
+    // How Oxford's service wrote its leader's posts on 24 December 2026.
+    const posts = (keyposts: string) => one("Councillor Ann Example", keyposts)[0].keyPosts;
+    expect(posts("Leader of the Council, , Cabinet Member for Partnership Working")).toEqual(["Leader of the Council, Cabinet Member for Partnership Working"]);
+    expect(posts("Cabinet Member for Housing, Parks and Leisure; ; Mayor's Deputy")).toEqual(["Cabinet Member for Housing, Parks and Leisure", "Mayor's Deputy"]);
+    expect(posts("")).toEqual([]);
+  });
 });
 
 describe("splitHonorific", () => {

@@ -26,12 +26,13 @@ import { ClimateAndFoi } from "@/components/outside";
 import { Arriving, BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { councilCabinet, leadersOf } from "@/data/cabinets";
 import { comingUp, councilActivity, councilFacts, hasMeetings, lastReadIfLate, papersOf, recentlyDecided } from "@/data/council";
+import { getComposition } from "@/data/outside";
 import { topicStats } from "@/data/search";
 import { Figures } from "@/components/figures";
 import { TOPIC_BY_SLUG, topicName } from "@/lib/topics";
 import { forwardPlanCoverage } from "@/data/forward-plans";
 import { href, type Locale } from "@/i18n/config";
-import { formatDate, formatNumber, formatPercent } from "@/i18n/format";
+import { formatDate, formatList, formatNumber, formatPercent } from "@/i18n/format";
 import { cabinetMessages } from "@/i18n/messages/cabinets";
 import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
@@ -48,8 +49,8 @@ import { electionDay } from "@/data/election-day";
 import { daysToElection } from "@/data/elections";
 import { electionDayMessages } from "@/i18n/messages/election-day";
 import { ReorgLine } from "@/components/reorg-line";
-import { largestGroup } from "@/lib/largest-group";
-import { partyColour, partyName } from "@/lib/parties";
+import { balanceOf, type Balance } from "@/lib/largest-group";
+import { atStart, partyColour, partySubject } from "@/lib/parties";
 import { ukMessages } from "@/i18n/messages/uk";
 
 type Params = Promise<{ council: string }>;
@@ -153,10 +154,16 @@ async function LateLine({ locale, councilId }: { locale: Locale; councilId: stri
   return line ? <p className="mt-3 measure-62 text-small text-ink-2">{line}</p> : null;
 }
 
+/** How many seats the council has, so that an empty one shows as empty. Open Council Data UK counts them each year. */
+async function councilSize(councilId: string): Promise<number | null> {
+  return electionFor(councilId)?.election2022.total ?? (await getComposition(councilId))?.seats ?? null;
+}
+
 /** The council's chamber now: one dot per seat, by party or group, from its own list of current councillors. */
 async function Seats({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
-  const groups = chamberGroups(locale, rowsFor(await seatsNow(), c.id), electionFor(c.id)?.election2022.total ?? null);
+  const [seats, size] = await Promise.all([seatsNow(), councilSize(c.id)]);
+  const groups = chamberGroups(locale, rowsFor(seats, c.id), size);
   if (!groups.length) return null;
   return (
     <Section id="chamber" icon="council" title={graphicsMessages[locale].chamber.title} className="border-t border-rule">
@@ -177,6 +184,18 @@ async function NextElection({ locale, councilId }: { locale: Locale; councilId: 
   );
 }
 
+/** Who has the most seats, in a sentence. */
+function balanceWords(locale: Locale, b: Balance): string {
+  const t = ukMessages[locale].council;
+  const words = () => {
+    if (b.kind === "unrecorded") return t.unrecorded;
+    if (b.kind === "level") return t.groupsLevel.replace("{parties}", atStart(formatList(locale, b.groups.map((g) => partySubject(g.partyId, g.label).name))));
+    const party = partySubject(b.partyId, b.label);
+    return (b.majority ? t.groupMajority : t.groupLargest)[party.plural ? "many" : "one"].replace("{party}", atStart(party.name));
+  };
+  return words().replace("{n}", formatNumber(locale, b.seats)).replace("{total}", formatNumber(locale, b.total));
+}
+
 /**
  * Who runs the council, in a line: the largest group among its current
  * councillors and whether it has a majority, then the leader, then whether it
@@ -185,22 +204,17 @@ async function NextElection({ locale, councilId }: { locale: Locale; councilId: 
  */
 async function RunsLine({ locale, councilId }: { locale: Locale; councilId: string }) {
   const t = ukMessages[locale].council;
-  const [seats, cabinet] = await Promise.all([seatsNow(), councilCabinet(councilId)]);
-  const top = largestGroup(rowsFor(seats, councilId));
+  const [seats, size, cabinet] = await Promise.all([seatsNow(), councilSize(councilId), councilCabinet(councilId)]);
+  const top = balanceOf(rowsFor(seats, councilId), size);
   const leaders = cabinet ? leadersOf(cabinet) : [];
   // Nobody is called leader who isn't in the council's records: whoever chairs its Cabinet is named as that.
   const chair = leaders.length ? null : (cabinet?.chairedBy ?? null);
   const people = chair ? [chair] : leaders;
   const byCommittees = Boolean(cabinet?.byCommittees);
   if (!top && !people.length && !byCommittees) return null;
-  const group = !top
-    ? null
-    : (top.partyId === "ind" ? (top.majority ? t.indMajority : t.indLargest) : top.majority ? t.groupMajority : t.groupLargest)
-        .replace("{party}", partyName(locale, top.partyId, top.label))
-        .replace("{n}", formatNumber(locale, top.seats))
-        .replace("{total}", formatNumber(locale, top.total));
+  const group = top ? balanceWords(locale, top) : null;
   // The party's colour marks the line, as it marks the party's seats in the chart below.
-  const colour = top ? partyColour(top.partyId === "ind" ? null : top.partyId) : "var(--rule-strong)";
+  const colour = top?.kind === "largest" ? partyColour(top.partyId === "ind" ? null : top.partyId) : "var(--rule-strong)";
   return (
     <p className="mt-4 measure-62 border-l-[3px] pl-3 text-body" style={{ borderColor: colour }}>
       {group}

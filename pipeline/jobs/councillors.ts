@@ -14,12 +14,13 @@ import { sharedFilter } from "../../data/curated/shared-sites";
 import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { committeeMembers, committees, councillors, wards } from "../../src/db/schema";
 import { webServiceUrl } from "../../src/lib/official-urls";
+import { isWard } from "../../src/lib/whole-area";
 import { councilsFor } from "../lib/councils";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
 import { eachCouncil } from "../lib/each-council";
 import { mapLimit } from "../lib/util";
-import { committeeRole, parseCommittees, parseCommitteesByUser, parseCouncillorsByWard, type UserCommittee } from "../sources/moderngov";
+import { committeeRole, parseCommittees, parseCommitteesByUser, parseCouncillorsByWard, type CouncillorRow, type UserCommittee } from "../sources/moderngov";
 
 /**
  * Whether a list of councillors is too short to replace the one held: more than a tenth, and more than three people,
@@ -114,9 +115,12 @@ export const councillorsJob: Job = {
         return;
       }
 
-      // Wards, with the number of seats each has now.
+      // Wards, with the number of seats each has now. "No Ward" and the whole area, which is how a list gives an elected
+      // mayor's ward, aren't among them.
+      const wardOf = (c: CouncillorRow) => (isWard(c.wardSlug, council.id) ? c.wardSlug : null);
       const seats = new Map<string, { name: string; seats: number }>();
       for (const c of list) {
+        if (!wardOf(c)) continue;
         const w = seats.get(c.wardSlug) ?? { name: c.ward, seats: 0 };
         w.seats++;
         seats.set(c.wardSlug, w);
@@ -135,7 +139,7 @@ export const councillorsJob: Job = {
           id: c.id,
           name: c.name,
           honorific: c.honorific,
-          wardSlug: c.wardSlug,
+          wardSlug: wardOf(c),
           partyLabel: c.partyLabel || null,
           partyId: c.partyId,
           groupLabel: c.groupLabel || null,

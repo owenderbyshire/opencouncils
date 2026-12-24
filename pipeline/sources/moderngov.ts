@@ -133,8 +133,8 @@ export function parseCouncillorsByWard(xml: string): CouncillorRow[] {
       const id = int(c.councillorid);
       if (!id) continue;
       const { name, honorific } = splitHonorific(str(c.fullusername));
-      // An empty seat is listed as a councillor named "Vacancy": it isn't one.
-      if (/^vacan(cy|t)\b/i.test(name)) continue;
+      // An empty seat is listed as a councillor named "Vacancy", and one whose councillor has died can keep the name for a while.
+      if (/^vacan(cy|t)\b|\(deceased\)/i.test(name)) continue;
       const starts = arr(c?.termsofoffice?.termofoffice)
         .map((t: Record<string, unknown>) => ukDate(t.startdate))
         .filter(Boolean) as string[];
@@ -153,7 +153,8 @@ export function parseCouncillorsByWard(xml: string): CouncillorRow[] {
         workAddress: [1, 2, 3, 4].map((n) => str(c?.workaddress?.[`line${n}`])).filter(Boolean).join(", "),
         keyPosts: str(c.keyposts)
           .split(/\s*[;\n]\s*/)
-          .map((s) => s.trim())
+          // Oxford's leader has an empty post between two commas: "Leader of the Council, , Cabinet Member for…".
+          .map((s) => s.replace(/,(?:\s*,)+/g, ",").trim())
           .filter(Boolean),
         termStart: starts.sort().at(-1) ?? null,
       });

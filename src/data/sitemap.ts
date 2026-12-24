@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { REMOVED_STATUS } from "@/lib/meeting-status";
+import { isWard } from "@/lib/whole-area";
 import { rows, sql } from "./db";
 import { electedTo, neighbourWard } from "./neighbours";
 
@@ -23,5 +24,5 @@ export async function councilSitemapPaths(councilId: string): Promise<CouncilSit
     ids(sql`select p.id from councillors p where p.council_id = ${councilId} and ${electedTo(councilId)} is null order by p.id`),
     rows<{ slug: string }>(sql`select w.slug from wards w where w.council_id = ${councilId} and not ${neighbourWard(councilId)} order by w.slug`).catch(() => []),
   ]);
-  return { meetings, committees, councillors, wards: wards.map((w) => w.slug) };
+  return { meetings, committees, councillors, wards: wards.map((w) => w.slug).filter((slug) => isWard(slug, councilId)) };
 }

@@ -277,6 +277,13 @@ describe("a councillor's name in the directory", () => {
     expect(officeHolderName("Maureen Webber BEM")).toBe("Maureen Webber BEM");
     expect(officeHolderName("Chris Weaver")).toBe("Chris Weaver");
   });
+  it("drops an elected mayor's title, which the page gives beside the name", () => {
+    // How councils wrote theirs in December 2026. The names are made up.
+    for (const n of ["Mayor Ann Example", "The Mayor Ann Example", "Elected Mayor Ann Example", "Ann Example - Elected Mayor", "Ann Example (Elected Mayor)", "Ann Example, Executive Mayor"]) expect(officeHolderName(n), n).toBe("Ann Example");
+    // A civic mayor's title is another thing, and Mayor is a surname too.
+    for (const n of ["Ann Mayor", "Lord Mayor Ann Example", "Deputy Mayor Ann Example"]) expect(officeHolderName(n), n).toBe(n);
+    expect(officeHolderName("Mayor, Ann")).toBe("Ann Mayor");
+  });
   it("keeps letters after a name after it", () => {
     // Kent writes an honour after a comma, where other councils write the first name.
     expect(officeHolderName("Ann Example, MBE")).toBe("Ann Example MBE");

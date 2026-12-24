@@ -85,7 +85,7 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
   return (
     <>
       <PageHeader
-        kicker={p.current ? w.councillor : neighbour ? councilName(locale, neighbour) : w.formerCouncillor}
+        kicker={p.current ? (p.mayor ? t.councillors.mayor : w.councillor) : neighbour ? councilName(locale, neighbour) : w.formerCouncillor}
         title={p.honorific ? `${p.honorific} ${p.name}` : p.name}
         lede={
           p.current

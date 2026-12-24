@@ -29,12 +29,13 @@ import { councilBriefs } from "../../src/db/schema";
 import { AI_MODEL, cachedSystem } from "../../src/lib/ai/config";
 import type { CouncilBriefContent, CouncilBriefSource } from "../../src/lib/council-brief";
 import type { BriefPoint } from "../../src/lib/topic-brief";
-import { largestGroup } from "../../src/lib/largest-group";
+import { balanceOf } from "../../src/lib/largest-group";
 import { mainMeeting } from "../../src/lib/main-committees";
 import { readableContent, readableDigits } from "../../src/lib/readable-digits";
-import { partyName } from "../../src/lib/parties";
+import { atStart, partyName, partySubject } from "../../src/lib/parties";
 import { seatGroups, type PartySeatsRow } from "../../src/lib/seats";
 import { currentSeatsQuery } from "../../src/lib/seats-query";
+import { formatList } from "../../src/i18n/format";
 import { BRIEFS_MONTHLY_BUDGET_GBP, briefRoom, callPence, recordBriefSpend } from "../lib/brief-budget";
 import { PartialFailure, type Job } from "../lib/job";
 import { argNumber, argString } from "../lib/util";
@@ -117,14 +118,16 @@ const KIND_EN: Record<string, string> = { majority: "has a majority, led by", mi
 
 /**
  * Who has the most seats, in the words the council's page uses beside its
- * chart (src/lib/largest-group.ts). Empty when no group leads or no party is recorded.
+ * chart (src/lib/largest-group.ts). Empty when nothing certain can be said.
  */
-export function largestFact(rows: PartySeatsRow[]): string {
-  const top = largestGroup(rows);
+export function largestFact(rows: PartySeatsRow[], size: number | null = null): string {
+  const top = balanceOf(rows, size);
   if (!top) return "";
-  const who = top.partyId === "ind" ? "Independent councillors" : partyName("en", top.partyId, top.label);
-  const verb = top.partyId === "ind" ? (top.majority ? "have a majority" : "are the largest group") : top.majority ? "has a majority" : "is the largest group";
-  return `${who} ${verb}, with ${top.seats} of the ${top.total} councillors listed${top.majority ? "" : " and no majority"}.`;
+  if (top.kind === "unrecorded") return `The council's own list gives no party for ${top.seats} of its ${top.total} councillors.`;
+  if (top.kind === "level") return `${atStart(formatList("en", top.groups.map((g) => partySubject(g.partyId, g.label).name)))} are level as the largest groups, with ${top.seats} of the ${top.total} seats each.`;
+  const who = partySubject(top.partyId, top.label);
+  const verb = top.majority ? (who.plural ? "have a majority" : "has a majority") : who.plural ? "are the largest group" : "is the largest group";
+  return `${atStart(who.name)} ${verb}, with ${top.seats} of the ${top.total} seats${top.majority ? "" : " and no majority"}.`;
 }
 
 /**
@@ -193,9 +196,11 @@ export const councilBriefsJob: Job = {
       // f1: who sits on the council and who runs it, counted as the chamber diagram beside the overview counts them.
       const seats = [...(await ctx.db.execute<PartySeatsRow>(currentSeatsQuery(c.id)))].map((r) => ({ ...r, seats: Number(r.seats) }));
       const e = electionFor(c.id);
+      const [counted] = await ctx.db.execute<{ seats: number }>(sql`select seats from council_compositions where council_id = ${c.id} order by year desc limit 1`);
+      const size = e?.election2022.total ?? (counted ? Number(counted.seats) : null);
       const facts = [
-        seatsFact(c.shortEn, seats, e?.election2022.total ?? null),
-        e ? `Control: ${KIND_EN[e.control.kind] ?? ""} ${e.control.party === "ind" ? "independent councillors" : partyName("en", e.control.party, e.control.party)}.` : largestFact(seats),
+        seatsFact(c.shortEn, seats, size),
+        e ? `Control: ${KIND_EN[e.control.kind] ?? ""} ${e.control.party === "ind" ? "independent councillors" : partyName("en", e.control.party, e.control.party)}.` : largestFact(seats, size),
         e?.noteEn ?? "",
       ]
         .filter(Boolean)

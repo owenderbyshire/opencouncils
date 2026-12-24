@@ -40,6 +40,30 @@ export function isNationalParty(id: string | null | undefined): boolean {
   return Boolean(id && id in NAMES && id !== "ind");
 }
 
+/** English names for the parties whose label ("Conservative", "SNP") can't stand before a verb. */
+const SUBJECTS: Record<string, { name: string; plural?: boolean }> = {
+  con: { name: "the Conservatives", plural: true },
+  ld: { name: "the Liberal Democrats", plural: true },
+  green: { name: "the Green Party" },
+  snp: { name: "the SNP" },
+  alba: { name: "the Alba Party" },
+  dup: { name: "the DUP" },
+  alliance: { name: "the Alliance Party" },
+  uup: { name: "the UUP" },
+  sdlp: { name: "the SDLP" },
+  tuv: { name: "the TUV" },
+  ind: { name: "independent councillors", plural: true },
+};
+
+/** A party as the subject of an English sentence: "the Conservatives have", "Labour has". A local group keeps the council's label. */
+export function partySubject(id: string | null | undefined, label: string | null | undefined): { name: string; plural: boolean } {
+  const s = id ? SUBJECTS[id] : undefined;
+  return { name: s?.name ?? partyName("en", id, label), plural: Boolean(s?.plural) };
+}
+
+/** A phrase at the start of a sentence: "The Conservatives". */
+export const atStart = (phrase: string) => phrase.charAt(0).toUpperCase() + phrase.slice(1);
+
 /** A councillor's party: the national party's name, or the council's own label for local groups. */
 export function partyName(locale: Locale, id: string | null | undefined, label: string | null | undefined): string {
   if (id && NAMES[id]) return NAMES[id][locale];
