@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CouncilTax } from "@/components/council-tax";
 import { Ombudsman } from "@/components/ombudsman";
+import { PlanningPermission } from "@/components/planning-permission";
 import { Regulators } from "@/components/regulators";
 import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi, PartyBalance } from "@/components/outside";
@@ -103,6 +104,7 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ id: 
         <>
           <PartyBalance locale={locale} councilId={id} name={c.name} />
           <CouncilTax locale={locale} councilId={id} name={c.name} short={c.short} />
+          <PlanningPermission locale={locale} councilId={id} />
           <Regulators locale={locale} councilId={id} />
           <Ombudsman locale={locale} councilId={id} name={c.name} />
           <ClimateAndFoi locale={locale} councilId={id} name={c.name} />

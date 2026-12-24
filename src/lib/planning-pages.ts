@@ -13,7 +13,7 @@ import { formatDate, formatNumber } from "@/i18n/format";
 import { GENERAL, GUIDANCE, POLICIES } from "@/planning-guide/guidance";
 import { GUIDE_FROM, type CouncilGuide } from "./planning-guide";
 import { bodyName, byGroup, NATION_NAMES, nearby, PARKS, theName, whereName, type GuidePlace, type NationKey } from "./planning-places";
-import { councilPath, registerEntry } from "./register";
+import { councilPath, registerEntry, type Nation } from "./register";
 import { SITE } from "./site";
 
 export const GUIDE_URL = "https://planning.edau.uk";
@@ -64,6 +64,40 @@ function head({ title, description, path, css, data, indexed = true }: { title: 
     ...(data ? [`<script type="application/ld+json">${json(data)}</script>`] : []),
     `<style>\n${css}</style>`,
   ].join("\n");
+}
+
+/** What a place's page shows, as the page itself puts it and as the council's page on OpenCouncils does. */
+const shows = (place: GuidePlace, total: Pair | null, decisions: boolean) =>
+  list([
+    total ? "what gets approved" : "what has been approved and refused since June 2026",
+    ...(place.nation === "england" || decisions ? ["how long it takes"] : []),
+    ...(decisions && place.reasons ? ["why applications are refused"] : []),
+    ...(place.nation === "england" ? ["what it costs", "what to do first"] : []),
+  ]);
+
+/** What a council's own page on OpenCouncils says of its planning. */
+export type CouncilPlanning = {
+  /** Its page in the guide, and what that shows. */
+  url: string;
+  where: string;
+  shows: string;
+  /** Its decisions in the official year, beside its nation's. Null where no official figures are held. */
+  year: { to: string; approved: number; refused: number; share: string; nation: Nation; nationShare: string; page: string; source: string } | null;
+};
+
+export function councilPlanning(place: GuidePlace, figures: PlanningFigures): CouncilPlanning {
+  const f = place.nation === "scotland" ? undefined : figures[place.nation];
+  const all = f?.authorities.find((x) => x.id === place.id)?.all;
+  const total = all && sum(all) > 0 ? all : null;
+  return {
+    url: `${GUIDE_URL}/${place.id}`,
+    where: whereName(place.name),
+    shows: shows(place, total, place.decisions),
+    year:
+      f && total
+        ? { to: f.to, approved: total[0], refused: total[1], share: approved(total), nation: NATION_NAMES[place.nation], nationShare: approved(f.total.all), page: f.page, source: FIGURES_FROM[place.nation as Exclude<NationKey, "scotland">] }
+        : null,
+  };
 }
 
 type Slice = [count: number, colour: string, label: string];
@@ -243,12 +277,8 @@ export function placePage(page: string, css: string, place: GuidePlace, facts: P
 
   const said = !total ? "" : `approved ${total[1] === 0 ? "all" : total[0] === 0 ? "none" : approved(total)} of ${total[1] === 0 || total[0] === 0 ? "them" : ""}`.trim();
   const decided = total && f ? `${capital(the)} decided ${n(sum(total))} planning ${sum(total) === 1 ? "application" : "applications"} in the year to ${month(f.to)} and ${said}${/them$/.test(said) ? "" : " them"}.` : "";
-  const see = list([
-    total ? "what gets approved" : "what has been approved and refused since June 2026",
-    ...(england || d ? ["how long it takes"] : []),
-    ...(d?.why ? ["why applications are refused"] : []),
-    ...(england ? ["what it costs", "what to do first"] : []),
-  ]);
+  const see = shows(place, total, !!d);
+  const told = !!d && place.reasons;
   const lead = `${decided ? `${decided} ` : ""}See ${see}${where && !decided ? ` ${where}` : ""}, before you pay for drawings or buy a site.`;
 
   const forApproval = () => {
@@ -279,11 +309,15 @@ export function placePage(page: string, css: string, place: GuidePlace, facts: P
 
   const forReasons = () => {
     if (!d?.why) return "";
-    const told = (x: Tally, what: string) =>
+    if (!told) {
+      const refused = d.homes.refused + d.others.refused;
+      return refused ? `<h2>Why applications are refused ${where}</h2><p><span>${capital(the)} has refused ${n(refused)} of the applications it received since ${day(GUIDE_FROM)}, leaving out tree work. We could not find the decision notices on its register, so we can’t say why.</span></p>` : "";
+    }
+    const tell = (x: Tally, what: string) =>
       x.refused === 0 ? `<p>None refused so far.</p>` : `<p>${n(x.refused)} ${what} refused. ${x.read === 0 ? "We could not find the decision notices, so we can’t say why." : `We could read the reasons for ${x.read === x.refused ? (x.refused === 1 ? "it" : "all of them") : n(x.read)}.`}</p>${reasonLines(x)}`;
     return (
       `<h2>Why applications are refused ${where}</h2><p><span>From the council’s own decision notices, for applications received since ${day(GUIDE_FROM)}.</span></p>` +
-      two(`<h3>Home projects</h3>${told(d.homes, d.homes.refused === 1 ? "home project was" : "home projects were")}`, `<h3>Everything else</h3>${told(d.others, d.others.refused === 1 ? "other application was" : "other applications were")}`) +
+      two(`<h3>Home projects</h3>${tell(d.homes, d.homes.refused === 1 ? "home project was" : "home projects were")}`, `<h3>Everything else</h3>${tell(d.others, d.others.refused === 1 ? "other application was" : "other applications were")}`) +
       note(`${SORTED} Tree work is left out.`)
     );
   };
@@ -314,8 +348,8 @@ export function placePage(page: string, css: string, place: GuidePlace, facts: P
 
   const bullets = (x: (string | false)[]) => `<ul>${x.filter(Boolean).map((t) => `<li>${t}</li>`).join("")}</ul>`;
   const start =
-    `<div><h2>My own home</h2>${bullets(["See how often home projects are approved", !!d?.why && "Read why others were refused", !!d && !d.why && "See recent decisions, with a link to each record", england && "Check if you need permission at all", england && "Follow each step, with the current fee"])}<a class="more go" href="#home">Start with my home</a></div>` +
-    `<div><h2>A development</h2>${bullets(["See approval rates for new homes and changes of use", !!d?.why && "Search refusals by reason and by policy", !!d && !d.why && "Search the refusals", england && "Work out the application fee", england && "See the local plan and what is replacing it"])}<a class="more go" href="#devel">Start with a development</a></div>`;
+    `<div><h2>My own home</h2>${bullets(["See how often home projects are approved", told && "Read why others were refused", !!d && !told && "See recent decisions, with a link to each record", england && "Check if you need permission at all", england && "Follow each step, with the current fee"])}<a class="more go" href="#home">Start with my home</a></div>` +
+    `<div><h2>A development</h2>${bullets(["See approval rates for new homes and changes of use", told && "Search refusals by reason and by policy", !!d?.refusals.length && !told && "Search the refusals", england && "Work out the application fee", england && "See the local plan and what is replacing it"])}<a class="more go" href="#devel">Start with a development</a></div>`;
 
   const title = `Planning permission ${whereName(place.name)}: ${!total ? "recent decisions and how long they take" : england || d ? "approval rates and decision times" : "approval rates"}`;
   const description = `${decided ? `${capital(theName(place.name))} ${said} ${/them$/.test(said) ? "its" : ""} planning applications in the year to ${month(f!.to)}.`.replace(/of them\s+its/, "of its").replace(/ {2,}/g, " ") : ""} See ${see}.`.trim();
@@ -370,8 +404,8 @@ function sources(place: GuidePlace, { figures: f, appeals, plans }: PlaceFacts):
           link("https://www.legislation.gov.uk/uksi/2026/854", "Who decides applications, in force 31 October 2026"),
         ]
       : []),
-    place.reasons && "The council’s public planning register, and the decision notices on it",
-    place.decisions && !place.reasons && `${link("https://www.planit.org.uk", "UK PlanIt")}, for recent decisions`,
+    place.register && `The council’s public planning register${place.reasons ? ", and the decision notices on it" : ", for recent decisions"}`,
+    place.decisions && !place.register && `${link("https://www.planit.org.uk", "UK PlanIt")}, for recent decisions`,
     GUIDANCE[place.id] && "The council’s own planning pages, linked where we use them",
   ];
   return items.filter(Boolean).map((x) => `<li>${x}</li>`).join("");

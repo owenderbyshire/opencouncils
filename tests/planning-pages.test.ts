@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 import { councilGuide, type GuideApp } from "@/lib/planning-guide";
-import { fill, frontPage, missingPage, placePage, planHtml, REASONS, ROBOTS, sitemap, type PlaceFacts } from "@/lib/planning-pages";
+import { councilPlanning, fill, frontPage, missingPage, placePage, planHtml, REASONS, ROBOTS, sitemap, type PlaceFacts } from "@/lib/planning-pages";
 import { byGroup, guidePlaces, nearby, placeSaid, saidName, theName, whereName } from "@/lib/planning-places";
 import { GENERAL, GUIDANCE } from "@/planning-guide/guidance";
 import { proxy } from "@/proxy";
@@ -21,10 +21,10 @@ const some = (id: string, name: string, more: Partial<AuthorityFigures> = {}): A
 const nation = (authorities: AuthorityFigures[]) => ({ readAt: "2026-12-23T08:00:00Z", from: "2025-10-01", to: "2026-09-30", page: "https://example.org/figures", total: some("", ""), authorities, gaps: [] });
 const figures = {
   england: nation([some("ashford", "Ashford"), some("dover", "Dover", { all: [5, 0], mj: [0, 0] }), some("city-of-bristol", "City of Bristol"), some("isle-of-wight", "Isle of Wight"), some("peak-district-national-park", "Peak District National Park"), some("ebbsfleet-development-corporation", "Ebbsfleet Development Corporation")]),
-  wales: nation([some("cardiff", "Cardiff", { cu: undefined, time: undefined })]),
+  wales: nation([some("cardiff", "Cardiff", { cu: undefined, time: undefined }), some("anglesey", "Isle of Anglesey", { cu: undefined, time: undefined })]),
   ni: nation([some("belfast", "Belfast", { time: undefined })]),
 };
-const places = guidePlaces(figures, { cardiff: { read: "2026-12-24" }, highland: { read: "2026-12-24" } }, { ashford: "2026-12-22" });
+const places = guidePlaces(figures, { cardiff: { read: "2026-12-24" }, highland: { read: "2026-12-24" } }, { ashford: { day: "2026-12-22", reasons: true }, anglesey: { day: "2026-12-22", reasons: false } });
 const place = (id: string) => places.find((p) => p.id === id)!;
 
 const app = (n: number, more: Partial<GuideApp> = {}): GuideApp => ({ reference: `EX/${n}/26`, description: "Two storey rear extension", type: null, state: "Rejected", start: "2026-07-01", decided: "2026-08-20", decision: "Refused", ward: "Example Ward", address: `${n} Example Lane`, url: `https://example.org/${n}`, ...more });
@@ -60,7 +60,7 @@ describe("a council's page in the planning guide", () => {
   });
   it("leaves nothing unfilled, on any kind of page", () => {
     for (const p of places) {
-      const html = page(p.id, p.decisions ? { decisions: { ...decisions, why: p.reasons } } : {});
+      const html = page(p.id, p.decisions ? { decisions: { ...decisions, why: p.register } } : {});
       expect(seen(html), p.id).not.toMatch(/undefined|NaN|null|\{\{/);
       expect(html.match(/<h1/g), p.id).toHaveLength(2); // the page's own, and the one inside the figures
     }
@@ -87,6 +87,14 @@ describe("a council's page in the planning guide", () => {
     expect(page("belfast")).toContain("<title>Planning permission in Belfast: approval rates</title>");
     expect(seen(page("highland", { decisions: { ...decisions, why: false } }))).not.toMatch(/of decisions were approvals|decided \d+ planning/);
     expect(seen(page("dover"))).not.toContain("Why applications are refused");
+  });
+  it("offers no reasons where the council's register lists no decision notices", () => {
+    const html = page("anglesey", { decisions: councilGuide([app(1)], {}, "2026-12-22") });
+    expect(seen(html)).toContain("See what gets approved and how long it takes, before you pay");
+    expect(seen(html)).toContain("Anglesey has refused 1 of the applications it received since 15 June 2026, leaving out tree work. We could not find the decision notices on its register, so we can’t say why.");
+    expect(seen(html)).not.toMatch(/Read why others|Search (the )?refusals|From the council’s own decision notices/);
+    expect(html).toContain("<li>The council’s public planning register, for recent decisions</li>");
+    expect(seen(page("anglesey", { decisions: councilGuide([app(1, { state: "Permitted", decision: "Granted" })], {}, "2026-12-22") }))).not.toContain("Why applications are refused");
   });
   it("calls a park or a corporation what it is, and sends its readers to its own advice page", () => {
     const park = page("peak-district-national-park");
@@ -116,10 +124,41 @@ describe("the guide's front page", () => {
   it("links to every council and park", () => {
     for (const p of places) expect(html).toContain(`<a href="/${p.id}">`);
   });
+  it("counts only the councils whose reasons we have read", () => {
+    expect(seen(html)).toContain("recent decisions for 4. For 1 of those, Ashford, we also read the reasons for refusal.");
+  });
   it("shows the national figures without any script", () => {
     expect(seen(html)).toContain("90% of decisions were approvals: 861 out of 958.");
     expect(seen(html)).toContain("Look and size 1");
     expect(html).not.toMatch(/noindex/);
+  });
+});
+
+describe("what a council's page on OpenCouncils says of its planning", () => {
+  const of = (id: string) => councilPlanning(place(id), figures);
+  it("gives the official year beside its own nation's, and leads to its page in the guide", () => {
+    expect(of("ashford")).toEqual({
+      url: "https://planning.edau.uk/ashford",
+      where: "in Ashford",
+      shows: "what gets approved, how long it takes, why applications are refused, what it costs and what to do first",
+      year: { to: "2026-09-30", approved: 861, refused: 97, share: "90%", nation: "England", nationShare: "90%", page: "https://example.org/figures", source: "the Government’s planning statistics" },
+    });
+    expect(of("cardiff").year).toMatchObject({ nation: "Wales", source: "the Welsh Government’s survey" });
+  });
+  it("promises only what the page there shows", () => {
+    for (const p of places) expect(seen(page(p.id, p.decisions ? { decisions: { ...decisions, why: p.register } } : {})), p.id).toContain(`See ${of(p.id).shows}`);
+    expect(["dover", "cardiff", "anglesey", "belfast", "highland"].map((id) => of(id).shows)).toEqual([
+      "what gets approved, how long it takes, what it costs and what to do first",
+      "what gets approved and how long it takes",
+      "what gets approved and how long it takes",
+      "what gets approved",
+      "what has been approved and refused since June 2026 and how long it takes",
+    ]);
+  });
+  it("gives no official year where none is held, or where nothing was decided", () => {
+    expect(of("highland").year).toBeNull();
+    const none = { england: nation([some("dover", "Dover", { all: [0, 0] })]) };
+    expect(councilPlanning(place("dover"), none).year).toBeNull();
   });
 });
 
@@ -132,11 +171,12 @@ describe("places in the guide", () => {
   });
   it("say what is held for each, and the day it was read", () => {
     expect(place("ashford")).toMatchObject({ official: true, decisions: true, reasons: true, group: "South East", read: "2026-12-23" });
-    expect(place("cardiff")).toMatchObject({ official: true, decisions: true, reasons: false, read: "2026-12-24" });
+    expect(place("cardiff")).toMatchObject({ official: true, decisions: true, reasons: false, register: false, read: "2026-12-24" });
+    expect(place("anglesey")).toMatchObject({ decisions: true, reasons: false, register: true });
     expect(place("highland")).toMatchObject({ nation: "scotland", official: false, decisions: true });
   });
   it("are listed by name within their part of the country", () => {
-    expect(byGroup(places).map(([g, l]) => [g, l.map((p) => p.name)])).toEqual([["South East", ["Ashford", "Dover", "Isle of Wight"]], ["South West", ["Bristol"]], ["Northern Ireland", ["Belfast"]], ["Scotland", ["Highland"]], ["Wales", ["Cardiff"]], ["National parks", ["Peak District National Park"]], ["Development corporations", ["Ebbsfleet Development Corporation"]]]);
+    expect(byGroup(places).map(([g, l]) => [g, l.map((p) => p.name)])).toEqual([["South East", ["Ashford", "Dover", "Isle of Wight"]], ["South West", ["Bristol"]], ["Northern Ireland", ["Belfast"]], ["Scotland", ["Highland"]], ["Wales", ["Anglesey", "Cardiff"]], ["National parks", ["Peak District National Park"]], ["Development corporations", ["Ebbsfleet Development Corporation"]]]);
   });
   it("link to what is near, and not across the sea", () => {
     expect(nearby(place("ashford"), places).map((p) => p.id)).toEqual(["dover", "ebbsfleet-development-corporation"]);
