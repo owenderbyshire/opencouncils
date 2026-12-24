@@ -1,4 +1,5 @@
-# Opens an issue when the daily data run has failed on two nights in a row, so a silent failure reaches a person.
+# Opens an issue when something needs a person: the daily data run has failed on two nights in a row, or the government
+# has announced more on council reorganisation than our page (/reorganisation) says.
 # Only the daily scheduled run counts (the six-hourly history run succeeds quickly and would hide it).
 # One open issue at a time: a later check adds a comment instead. Closing the issue re-arms it.
 name: Watch the data pipeline
@@ -39,3 +40,30 @@ jobs:
             gh api "repos/$REPO/labels" -f name=pipeline-failing -f color=b60205 >/dev/null 2>&1 || true
             gh api "repos/$REPO/issues" -f title="Daily data run has failed two nights in a row" -f body="$body" -f "labels[]=pipeline-failing"
           fi
+
+  # The page on councils being reorganised is written by hand from the government's letters. GOV.UK keeps one list of its
+  # announcements: when that is newer than the one our page was checked against, an issue says so. One open issue at a time.
+  reorganisation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare our reorganisation page with the government's list of announcements
+        run: |
+          set -euo pipefail
+          file=data/curated/reorganisation.json
+          ours=$(jq -er .lastAnnouncement "$file")
+          list=$(jq -er .announcements "$file")
+          theirs=$(curl -fsS --retry 3 --max-time 60 -A "OpenCouncilBot/1.0 (+https://www.opencouncils.com; feedback@datblygu.cymru)" "${list/www.gov.uk/www.gov.uk/api/content}" | jq -er '.public_updated_at | .[0:10]')
+          echo "Our page was checked against the list of $ours. The government's list is now dated $theirs."
+          if [[ ! "$theirs" > "$ours" ]]; then echo "Fine: nothing new."; exit 0; fi
+          if [ -n "$(gh api "repos/$REPO/issues?state=open&labels=reorganisation-news&per_page=1" --jq '.[0].number // empty')" ]; then echo "An issue is already open."; exit 0; fi
+          body=$(printf 'The government changed its list of announcements on council reorganisation on %s. Our page, /reorganisation, was last checked against the list of %s.\n\n%s\n\nRead what is new, bring `%s` up to date from the government'"'"'s own letters, set `lastAnnouncement` to the new date, then close this issue.\n' "$theirs" "$ours" "$list" "$file")
+          gh api "repos/$REPO/labels" -f name=reorganisation-news -f color=e8b708 >/dev/null 2>&1 || true
+          gh api "repos/$REPO/issues" -f title="The government has announced more on council reorganisation" -f body="$body" -f "labels[]=reorganisation-news"

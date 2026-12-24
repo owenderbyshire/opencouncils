@@ -1,4 +1,3 @@
-import reorganisation from "@data/curated/reorganisation.json";
 import { CURRENT_COUNCILS, REGISTER, SHADOW_COUNCILS, registerEntry, type CouncilKind, type Nation, type RegisterEntry } from "@data/curated/councils";
 import { liveCouncil } from "./councils";
 
@@ -19,15 +18,3 @@ export function councilPath(id: string): string {
 export function councilsIn(nation?: Nation, kind?: CouncilKind): RegisterEntry[] {
   return CURRENT_COUNCILS.filter((c) => (!nation || c.nation === nation) && (!kind || c.kind === kind));
 }
-
-export interface ReorgChange {
-  id: string;
-  area: string;
-  status: "confirmed" | "paused" | "withdrawn";
-  vestingDate: string;
-  shadowElection: string | null;
-  sources: string[];
-  new: Array<{ id: string; name: string; short: string; replaces: string[] }>;
-}
-
-export const REORG_CHANGES = reorganisation.changes as ReorgChange[];

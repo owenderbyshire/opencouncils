@@ -44,6 +44,7 @@ import { electionFor } from "@data/curated/elections";
 import { electionDay } from "@/data/election-day";
 import { daysToElection } from "@/data/elections";
 import { electionDayMessages } from "@/i18n/messages/election-day";
+import { ReorgLine } from "@/components/reorg-line";
 import { largestGroup } from "@/lib/largest-group";
 import { partyColour, partyName } from "@/lib/parties";
 import { ukMessages } from "@/i18n/messages/uk";
@@ -128,6 +129,7 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
       <Suspense fallback={null}>
         <NextElection locale={locale} councilId={c.id} />
       </Suspense>
+      <ReorgLine locale={locale} councilId={c.id} />
     </PageHeader>
   );
 }
