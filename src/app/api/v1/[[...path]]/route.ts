@@ -21,8 +21,10 @@
  *   /api/v1/wards                             ?council=   every ward voting on the next election day: last result, boundaries, census figures
  *   /api/v1/past-results                      ?council=   for each council voting next: the ward map it votes on, the seats each party won at each election held, and each ward's results before its last one
  *   /api/v1/party-balance                     ?council=   who holds each council now: seats by party, majority, elected mayor, Cabinet
+ *   /api/v1/council-census                    ?council=   what the census says about each council's area, beside its nation
  */
 import type { NextRequest } from "next/server";
+import { apiCouncilCensus, COUNCIL_CENSUS_LICENCE } from "@/data/council-census";
 import { apiPartyBalance, PARTY_BALANCE_LICENCE } from "@/data/party-balance";
 import { apiPastResults, PAST_RESULTS_LICENCE } from "@/data/past-results";
 import { apiWards, WARDS_LICENCE } from "@/data/wards";
@@ -58,6 +60,7 @@ const ELECTION_LISTS = {
   wards: { read: apiWards, licence: WARDS_LICENCE },
   "past-results": { read: apiPastResults, licence: PAST_RESULTS_LICENCE },
   "party-balance": { read: apiPartyBalance, licence: PARTY_BALANCE_LICENCE },
+  "council-census": { read: apiCouncilCensus, licence: COUNCIL_CENSUS_LICENCE },
 };
 
 const LICENCE = "Open Government Licence v3.0 (council records); summaries by OpenCouncils, free to reuse with attribution; planning applications (collected by UK PlanIt): All rights reserved, as no licence is stated";
@@ -142,6 +145,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
         "/api/v1/wards?council={id}&page=1",
         "/api/v1/past-results?council={id}&page=1",
         "/api/v1/party-balance?council={id}&page=1",
+        "/api/v1/council-census?council={id}&page=1",
         "/api/v1/compare/council-tax-2026-27",
         "/api/v1/compare/visitor-levy",
       ],

@@ -1,4 +1,4 @@
-/** Census figures by a ward's official code, as the ward-profiles and ward-profiles-newer jobs keep them. */
+/** Census figures by a ward's official code, as the ward-profiles and census-areas jobs keep them. */
 export type CensusByWard = Record<string, { figures: Record<string, number> }>;
 
 /**

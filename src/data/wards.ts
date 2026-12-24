@@ -4,7 +4,7 @@ import { REGISTER } from "../../data/curated/councils";
 import type { CouncilWardResults } from "../../pipeline/jobs/ward-results";
 import type { WardByElectionsState } from "../../pipeline/sources/dc-results";
 import type { WardProfilesState } from "../../pipeline/jobs/ward-profiles";
-import type { NewerWardsState } from "../../pipeline/jobs/ward-profiles-newer";
+import type { CensusAreasState } from "../../pipeline/jobs/census-areas";
 import { byElectionRows, byElectionsByWard, type WardByElection } from "@/lib/ward-by-elections";
 import { checkedTurnout, usualVoters } from "@/lib/turnout";
 import { censusOf } from "@/lib/ward-census";
@@ -15,8 +15,8 @@ import { one, rows, sql } from "./db";
  * Every ward voting on the next election day: its last result (Democracy
  * Club, CC BY), its boundaries and its census figures (ONS and National
  * Records of Scotland, Open Government Licence). Read from what the
- * ward-results, ward-profiles and ward-profiles-newer jobs keep. Area
- * figures only.
+ * ward-results, ward-profiles and census-areas jobs keep. Area figures
+ * only.
  */
 export const WARDS_LICENCE =
   "Results: Democracy Club, CC BY 4.0 (credit Democracy Club and link each council's result). Votes in Scotland (votesFrom \"indylive\"): Gerry Mulvenna for IndyLive, CC BY-SA 4.0. Census figures: Office for National Statistics and, for Scotland, National Records of Scotland, Open Government Licence v3.0. Where censusBestFit is true they are added up from the census's output areas, because the ward's map is newer than the census's ward tables. Boundaries: Democracy Club's Every Election.";
@@ -67,13 +67,13 @@ export async function wardRows(council: string | null): Promise<WardRow[]> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("reference");
-  const [states, byElectionState, profiles, newerProfiles] = await Promise.all([
+  const [states, byElectionState, profiles, areas] = await Promise.all([
     councilState(),
     one<{ value: WardByElectionsState }>(sql`select value from pipeline_state where key = 'ward-by-elections'`).catch(() => null),
     one<{ value: WardProfilesState }>(sql`select value from pipeline_state where key = 'ward-profiles'`).catch(() => null),
-    one<{ value: NewerWardsState }>(sql`select value from pipeline_state where key = 'ward-profiles-newer'`).catch(() => null),
+    one<Pick<CensusAreasState, "wards">>(sql`select value->'wards' as wards from pipeline_state where key = 'census-areas'`).catch(() => null),
   ]);
-  const census = (gss: string | null) => censusOf(gss, profiles?.value?.wards ?? {}, newerProfiles?.value?.wards ?? {});
+  const census = (gss: string | null) => censusOf(gss, profiles?.value?.wards ?? {}, areas?.wards ?? {});
   const names = new Map(REGISTER.map((c) => [c.id, c.name]));
   const stv = new Set(REGISTER.filter((c) => c.nation === "Scotland" || c.nation === "Northern Ireland").map((c) => c.id));
   const since = byElectionsByWard(byElectionState?.value ?? null);
