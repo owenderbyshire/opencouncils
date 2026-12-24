@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head>{{head}}</head><body>
+<div id="place"><header class="band"><nav class="crumb" aria-label="You are here"><a href="/">Planning guide</a> / <span aria-current="page">{{name}}</span></nav>
+<h1>Planning permission {{where}}</h1>
+<p><span>{{lead}}</span></p>
+<div class="start">{{start}}</div></header>
+<main>
+{{sections}}
+</main>
+<footer class="band wash"><h2>Before you rely on it</h2><p>This is general information, not legal or professional advice, and the council’s own answer always comes first.</p><p>DC Group publishes this guide. To report a mistake, write to <a href="mailto:{{contact}}?subject=Planning%20guide">{{contact}}</a>.</p></footer></div>
+
+<!-- The figures for one kind of project. The script puts this on the page once a reader asks for it. -->
+<template id="figures"><div id="tool"><header class="band"><nav class="crumb" aria-label="You are here"><a href="/">Planning guide</a> / <a href="/{{id}}" id="up">{{name}}</a> / <span aria-current="page" id="hc"></span></nav>
+<div class="who"><button type="button" id="who-home"><b>My own home</b>An extension, a loft, a garden building</button><button type="button" id="who-devel"><b>A development</b>New homes, flats, a change of use</button></div>
+<h1 id="h1"></h1>
+<p><span id="intro"></span></p>
+<div class="two">
+<label class="f"><span>Council or national park</span><select id="cs">{{options}}</select></label>
+<div><fieldset><legend>Project</legend><div class="pick" id="ps"></div></fieldset></div>
+</div><p class="note" id="cov"></p></header>
+<main>
+<section class="band wash" aria-live="polite"><div class="two">
+<div><h2 id="oh"></h2><p class="big" id="op"></p><p id="ow"></p><div class="bar" id="ob"></div><ul class="key" id="ok"></ul><p id="oe"></p></div>
+<div class="spd"><h2 id="sh"></h2><p class="big" id="sp"></p><p id="sw"></p><div class="bar" id="sb"></div><ul class="key" id="sk"></ul><p id="se"></p></div>
+</div><p class="note"><span><span id="fs"></span><span class="det"> Recent decisions come from <span id="rs"></span>, for applications received from 15 June 2026 and last read on <span id="rd"></span>. We sort them by the words in their description, so a few will be in the wrong group.</span></span></p></section>
+
+<section class="band hm det ry"><h2 id="yh"></h2><p id="yi"></p><div id="yb"></div></section>
+<section class="band dev det ry"><h2>Why schemes are refused</h2><p id="vi"></p><div class="two why-dev"><div><h3>What the reasons are about</h3><div id="vb"></div></div><div><h3>Local plan policies cited most</h3><div id="vp"></div></div></div><p class="note why-dev" id="vn"></p></section>
+<section class="band wash dev det" id="srch"><h2>Search the refusals</h2><p class="nr">UK PlanIt doesn’t hold the council’s reasons. Each link leads to the council’s own record, where the decision notice gives them.</p><div class="form">
+<label class="f"><span>Type of application</span><select id="ft"></select></label>
+<label class="f ry"><span>Reason</span><select id="fk"></select></label>
+<label class="f"><span id="fl1"></span><input type="search" id="fq"></label></div>
+<p id="fc" aria-live="polite" style="margin-top:16px"></p><ul class="rows dec" id="fl"></ul><div><button type="button" class="more" id="fm">Show more</button></div></section>
+<section class="band dev eng"><h2>What it will cost to apply</h2><p>For a full application to build new homes. National fees from 8 December 2026. They rise by 3.5% on 1 April 2027.</p>
+<div><label class="f" style="display:block;max-width:240px"><span>Number of new homes</span><input type="number" id="nh" min="1" max="5000" step="1" value="6"></label></div><div class="cost" id="nc" aria-live="polite"></div><p class="note"><span>Outline applications are charged by site area instead. Reports, legal agreements and any community infrastructure levy are extra.</span></p></section>
+<section class="band hm eng" id="check"><h2>Does your home project need permission?</h2>
+<p><span>Many small home projects are allowed without an application. These are called permitted development rights. Answer a few questions for a first idea. The rules are the same across England unless local limits apply.</span></p>
+<div class="two"><div>
+<div class="form">
+<label class="f"><span>Your home</span><select id="house"><option value="d">Detached house</option><option value="s" selected>Semi-detached house</option><option value="t">Terraced house</option><option value="f">Flat or maisonette</option></select></label>
+<label class="f"><span>What you want to build</span><select id="what"><option value="r1">Rear extension, one storey</option><option value="r2">Rear extension, two storeys</option><option value="sd">Side extension, one storey</option><option value="lo">Loft extension or dormer</option><option value="ou">Garden building or garage</option></select></label>
+<label class="f" id="fdepth"><span>How far back it goes, in metres</span><input type="number" id="depth" min="0.5" max="15" step="0.1" value="4.5"></label>
+<label class="f" id="fback"><span>Gap left to the back boundary, in metres</span><input type="number" id="back" min="0" max="50" step="0.5" value="9"></label>
+<label class="f" id="fwidth"><span>Its width as a share of the original house (%)</span><input type="number" id="width" min="5" max="150" step="5" value="45"></label>
+<label class="f" id="fvol"><span>Roof space added, in cubic metres</span><input type="number" id="vol" min="1" max="200" step="1" value="35"></label>
+<label class="f" id="fheight"><span>Highest point, in metres</span><input type="number" id="height" min="1" max="12" step="0.1" value="3.5"></label>
+</div>
+<label class="ck" id="fnear"><input type="checkbox" id="near"><span>Part of it is within 2 metres of a boundary</span></label>
+<label class="ck" id="ffront"><input type="checkbox" id="front"><span>It is at the front, or faces a road at the front</span></label>
+<label class="ck"><input type="checkbox" id="cons"><span>In a conservation area, national park or national landscape</span></label>
+<label class="ck"><input type="checkbox" id="list"><span>A listed building, or in its grounds</span></label>
+<label class="ck"><input type="checkbox" id="art"><span>The council has removed these rights, or I am not sure</span></label>
+<div class="ans" aria-live="polite"><h3 id="ah"></h3><p id="at"></p><ul class="plain" id="al"></ul></div>
+</div><div><svg id="dr" viewBox="0 0 520 380" role="img" aria-labelledby="drt"><title id="drt">Plan of the plot</title><g id="dg"></g></svg>
+<small>An example plot, seen from above. Rear and side extensions are drawn at the size you enter. The red line is the edge of the plot.</small>
+</div></div>
+<p class="note" style="margin-top:20px"><span>From the Government’s <a href="https://www.gov.uk/government/publications/permitted-development-rights-for-householders-technical-guidance/permitted-development-rights-for-householders-technical-guidance">technical guidance on home extensions</a> and the <a href="https://planningportal.co.uk/permission/common-projects/extensions">Planning Portal</a>. “Original house” means as first built, or as it stood on 1 July 1948, so earlier extensions count. This is a first check of the main limits. There are others.</span></p></section>
+
+<section class="band abroad"><h2>What to do next</h2><p id="ab"></p></section>
+<section class="band wash eng" id="guide"><h2 id="gh"></h2><p id="gi"></p><ol class="steps" id="gs"></ol></section>
+
+<section class="band eng"><div class="two"><div><h2 id="lh"></h2><div id="lb"></div></div>
+<div id="apl"><h2>If you appeal a refusal</h2><p class="big" id="xp"></p><p id="xw"></p><div class="bar" id="xb"></div><ul class="key" id="xk"></ul><p id="xe"></p><p class="note" id="xn"></p></div>
+</div></section>
+<section class="band dev det"><div><div style="max-width:720px"><h2 id="th" style="margin-inline:0"></h2><p class="note">Applications received since 15 June 2026. Each is counted once.</p><ul class="rows" id="tb"></ul></div></div></section>
+
+<section class="band wash hm det"><h2 id="dh"></h2><p><span>The newest refusals and approvals of this kind. It is not a sample to work out odds from. Follow a link to see the plans<span class="nr"> and the decision notice, which gives the council’s reasons. UK PlanIt, where these come from, doesn’t hold them</span>.</span></p><ul class="rows dec" id="dl"></ul></section>
+
+<section class="band"><h2>What this guide does not know yet</h2><ul class="plain">
+<li class="det ry">The reasons for some refusals. We read them from each council’s decision notice, and could not read one for <span id="miss"></span> of the <span id="tot"></span> refusals here.</li>
+<li id="nodet">Why this council refuses applications. We read refusal reasons for <span id="nread"></span> councils so far.</li>
+<li>How the council’s officer weighed each case. That sits in a longer report we have not read.</li>
+<li>Which of the refusals shown here were later overturned on appeal.</li>
+<li>Whether your address is in a conservation area or has had its rights removed. The council’s map will say.</li>
+<li>Scotland’s official figures. The permission check, fees and steps are for England only, because each nation has its own rules.</li></ul>
+<h3 style="margin-top:22px">People’s details</h3><p>Councils have to publish planning applications and decision notices. We read them to show what gets refused and why, which we think helps people apply well. We show the address and the council’s own words, as the council published them. Search engines can read this guide’s pages, but not the single applications in them. We don’t keep the decision notices themselves. If a record here is about you and you want it taken off, write to <a href="mailto:{{contact}}?subject=Planning%20guide">{{contact}}</a>. DC Group publishes this guide and is responsible for the details in it. You can also complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner</a>.</p>
+<h3 style="margin-top:22px">Sources</h3><ul class="plain">{{sources}}</ul></section>
+</main></div></template>
+<script>{
+const O={{data}};
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),L=(u,t)=>`<a href="${esc(u)}">${t}</a>`;
+// O holds one place: its nation's official figures and its own, appeals, and what we typed in from the council's pages.
+// hh home projects, nh one to nine homes, mj ten or more, cu change of use, time in the limit, agreed later, late.
+const F=O.figures,own=F?.own,AP=O.appeals,g=O.guidance,NAT={england:'England',scotland:'Scotland',wales:'Wales',ni:'Northern Ireland'}[O.nation];
+const THE=O.the,WHERE=O.where,The=THE[0].toUpperCase()+THE.slice(1);
+const P={extension:['Extension','hh','home extensions and alterations'],loft:['Loft or dormer','hh','home extensions and alterations'],outbuilding:['Garden building or garage','hh','home extensions and alterations'],'new-homes':['One to nine homes','nh','schemes of one to nine homes'],major:['Ten homes or more','mj','schemes of ten homes or more'],'change-of-use':['Change of use','cu','changes of use']};
+const NM={extension:'extensions',loft:'loft and dormer projects',outbuilding:'garden building and garage projects','new-homes':'new home projects','change-of-use':'changes of use and conversions'};
+const TN={extension:'Home extensions',conditions:'Sign-off of conditions',trees:'Work to protected trees',certificate:'Proof that work is lawful',amendment:'Changes to an approval',outbuilding:'Garden buildings and garages','new-homes':'New homes',loft:'Lofts and dormers',listed:'Listed buildings','change-of-use':'Changes of use and conversions',adverts:'Signs and adverts',access:'Drives, fences and gates','windows-doors':'Windows, doors and cladding',energy:'Solar, heat pumps, charging','shared-house':'Shared houses (HMOs)',farm:'Farm buildings, stables and tracks','phone-mast':'Phone masts',other:'Everything else'};
+const TITLE=document.title,PT=O.policies,FEES='https://assets.publishing.service.gov.uk/media/6af1a985bdaa07fdf9470e18/Planning_fees_national_increases_from_8_December_2026.pdf';
+let D=null,p='extension',a='home',shown=6,asked=false;
+const NIP={'new-homes':['New homes','nh','new home schemes, leaving out major ones'],major:['Major housing schemes','mj','major housing schemes']};
+const HOME=['extension','loft','outbuilding'],DEV=['new-homes','major','change-of-use'];
+const TIP={character:'Keep it smaller than the house, set it back from the front and match the materials.',neighbours:'Check light and privacy from next door’s windows before you settle on a size, and show it on the plans.',greenBelt:'An extension must stay in proportion to the original house. Everything added since 1948 counts, so add it all up first.',heritage:'Ask the council for advice before you pay for drawings. You will need a statement that says how the work affects the building or area.',information:'Send every report the council’s checklist asks for with the application.',nature:'If there are trees near the work, get a tree survey first.',traffic:'Show the parking spaces and turning room that will be left.',water:'Check the flood map, and say where rainwater will go.',living:'Leave enough garden and light for whoever lives there.',location:'The council did not accept building of this kind in this place.',rules:'It did not fit the rules for building without full permission. A side extension can be no more than half the width of the original house.',change:'A change this large needs a new application.',contributions:'The council wanted a signed agreement, for example to pay towards affordable homes.'};
+const tally=(l,f)=>{const m={};for(const x of l)for(const k of new Set(f(x)))m[k]=(m[k]||0)+1;return Object.entries(m).sort((x,y)=>y[1]-x[1]||(x[0]<y[0]?-1:1))};
+const hb=(t,v,mx)=>`<div class="hb"><span>${esc(t)}</span><i style="width:${v/mx*100}%"></i><b>${v}</b></div>`;
+const loc=q=>q.a?'<br><small>'+esc(q.a)+'</small>':'',when=q=>(q.on?' on '+day(q.on):'')+(q.w?', '+esc(q.w):'');
+const rec=q=>`<li><b><span class="dot r" style="background:var(--no)"></span>Refused</b>${when(q)}<br>${esc(q.d)}${loc(q)}${q.r.map(x=>`<blockquote>${esc(x)}</blockquote>`).join('')}${q.r.length?'':'<br>'}${q.u?L(q.u,'Council record '+esc(q.ref)):''}</li>`;
+const pct=([a,b])=>a/(a+b)*100,r0=x=>Math.round(x),n=x=>x.toLocaleString('en-GB'),day=s=>new Date(s+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+const seg=a=>{const t=a.reduce((s,x)=>s+x[0],0);return a.filter(x=>x[0]).map(x=>`<i style="flex:${x[0]/t} 1 0;background:var(${x[1]})" title="${esc(x[2])}: ${n(x[0])}"></i>`).join('')};
+const key=a=>a.map(x=>`<li style="--c:var(${x[1]})">${esc(x[2])}: ${n(x[0])}</li>`).join('');
+const pick=(id,o,cur,fn)=>{$(id).innerHTML=Object.entries(o).map(([k,v])=>`<button type="button" id="${id}-${k}" aria-pressed="${k===cur}">${esc(Array.isArray(v)?v[0]:v)}</button>`).join('');for(const b of $(id).children)b.onclick=()=>{fn(b.id.slice(id.length+1));show();$(b.id)?.focus()}};
+const span=f=>`${day(f.from)} to ${day(f.to)}`;
+const tot=x=>x[0]+x[1];
+/** Draws the figures for the project chosen, fetching this council's decisions the first time. */
+async function show(){
+ if(O.held&&!D&&!asked){asked=true;$('cov').textContent=`Loading ${THE}’s decisions.`;D=await fetch('/planning-guide/'+O.id).then(q=>q.ok?q.json():null).catch(()=>null);asked=!!D}
+ if($('tool').hidden)return;
+ if(location.hash!=='#check')history.replaceState(null,'',`#${a}/${p}`);
+ draw();
+}
+/** The page's own address shows the council; #home/loft, say, shows its figures for one kind of project. */
+async function route(){
+ const [x,y,z]=location.hash.slice(1).split('/'),on=['home','devel','check'].includes(x);
+ if(on&&!$('tool')){document.body.append($('figures').content.cloneNode(true));set()}
+ const turn=on!==$('place').hidden;
+ $('place').hidden=on;if($('tool'))$('tool').hidden=!on;
+ if(turn)scrollTo(0,0);
+ if(!on){document.body.className='';document.title=TITLE;return}
+ if(x!=='check'||turn)a=x==='devel'?x:'home';
+ const l=a==='home'?HOME:DEV;p=l.includes(y)?y:l.includes(p)?p:l[0];
+ await show();
+ if(turn)$('who-'+a).focus({preventScroll:true});
+ if(x==='check'||z)$(z||x)?.scrollIntoView();
+}
+function draw(){
+ const det=!!D,why=det&&D.why,nat=O.nation,eng=nat==='england',off=!!own;document.body.className=[a,det&&'det',why&&'why',eng&&'eng'].filter(Boolean).join(' ');document.title=`${O.name}: planning guide`;for(const k of['home','devel'])$('who-'+k).setAttribute('aria-pressed',k===a);
+ const H=a==='home';$('hc').textContent=H?'My own home':'A development';$('h1').textContent=H?'Can I build it, and will the council say yes?':'What gets built here, and what gets refused';
+ $('intro').textContent=H?'Pick your project to see what usually happens and what to do first.':'Pick a type of scheme to see approval rates and what to do first.';
+ $('cs').value=O.id;$('cov').textContent=why?'':det?`We hold ${off?'official figures and ':''}recent decisions for ${THE}, but not the reasons for its refusals.`:O.held?`We couldn’t load ${THE}’s decisions just now.${off?' Its official figures are below.':''}`:`We hold official figures only for ${THE}. We have not read its decisions or refusal reasons.`;
+ pick('ps',Object.fromEntries((H?HOME:DEV).map(k=>[k,nat==='ni'&&NIP[k]||P[k]])),p,k=>p=k);
+ const [pn,kind,words]=nat==='ni'&&NIP[p]||P[p],t=p==='change-of-use'?D?.uses:D?.themes[p],sh=p==='change-of-use'&&D?.themes['shared-house'],ours=!off||!own[kind]&&!!t,o=ours?[t?.approved||0,t?.refused||0]:own[kind],e=F?.total[kind],home=kind==='hh';
+ $('fs').innerHTML=ours?'':`Decisions from ${span(F)}, from ${L(F.page,{england:'the Government’s planning statistics',wales:'the Welsh Government’s survey',ni:'the Department for Infrastructure’s data'}[nat])}. They leave out applications that were withdrawn.`;
+ const any=o&&tot(o)>0;$('oh').textContent='What gets approved';$('op').textContent=!any?'No figure':ours&&tot(o)>1&&!o[1]?`All ${n(tot(o))}`:ours&&tot(o)>1&&!o[0]?'None':r0(pct(o))+'%';
+ $('ow').textContent=!off&&!t?(p==='major'?'We can’t pick out schemes of ten homes or more from these records.':`We hold no ${NM[p]} for ${THE} yet.`):!o?`${NAT}’s figures don’t count changes of use on their own.`:!any?(ours?`We hold no decisions on ${NM[p]} for ${THE} yet.`:`${The} decided no ${words} in the year.`):(!ours?`of ${THE}’s decisions on ${words} were approvals.`:`of ${THE}’s decisions so far on ${NM[p]} were approvals. This counts applications received since 15 June 2026.`)+(tot(o)<30?` That is only ${tot(o)===1?'one decision':tot(o)+' decisions'}, so treat it with care.`:'');
+ const os=!any?[]:[[o[0],'--yes','Approved'],[o[1],'--no','Refused'],...(ours&&t.waiting?[[t.waiting,'--wait','Still waiting']]:[])];$('ob').innerHTML=seg(os);$('ok').innerHTML=key(os);
+ const shared=sh&&sh.approved+sh.refused?`The count includes shared houses (HMOs): ${sh.approved} approved and ${sh.refused} refused. `:'';
+ $('oe').textContent=ours?(t?.withdrawn?`${t.withdrawn===1?'One other was':`Another ${t.withdrawn} were`} withdrawn before a decision. `:'')+shared+(off?`${NAT}’s official figures don’t count changes of use on their own.`:nat==='scotland'?'We don’t hold Scotland’s official figures.':`${The} is missing from the official figures.`):!any?'':`Across ${NAT} it was ${r0(pct(e))}%.`+(home?' The official count puts all home projects together.':'')+(t&&t.approved+t.refused>=10?` Among ${NM[p]} received since June, ${THE} has approved ${t.approved} and refused ${t.refused}. ${shared}`:'');
+ if(!eng)$('ab').innerHTML=`<span>${NAT} has its own planning rules, so the permission check, fees and steps in this guide don’t apply here. ${{wales:`The Welsh Government explains ${home?`${L('https://gov.wales/planning-permission-extensions','when an extension needs permission')} and `:'when '}${L('https://gov.wales/planning-permission-common-projects',home?'other common projects':'common projects need permission')}.`,scotland:`The Scottish Government’s advice site explains ${home?`${L('https://www.mygov.scot/add-extension-house','when an extension needs permission')} and `:''}${L('https://www.mygov.scot/planning-permission/how-to-apply','how to apply for planning permission')}.`,ni:`The Northern Ireland government website explains ${L('https://www.nidirect.gov.uk/articles/planning-permission-when-to-apply','when you need permission')}.`}[nat]} Then ask the council before you pay for drawings.</span>`;
+ $('sh').textContent='How long it takes';
+ const big=t&&t.speedBase>=10;
+ if(big&&t.median!==null){$('sp').textContent=t.median+' days';$('sw').textContent=`Half of recent ${NM[p]} ${WHERE} were decided within this time. It counts from the day the council logged them, and rests on ${t.speedBase} applications.`}
+ else if(big){$('sp').textContent='Over 13 weeks';$('sw').textContent=`More than half of recent ${NM[p]} ${WHERE} were still undecided when we last looked. This rests on ${t.speedBase} applications.`}
+ else if(!eng){$('sp').textContent='No figure';$('sw').textContent=`We hold too few recent decisions of this kind ${WHERE} with a date to give a typical time.`}
+ else{$('sp').textContent=kind==='mj'?'13 weeks':'8 weeks';$('sw').textContent=`is the normal limit set in law. ${det?`We hold too few recent decisions of this kind ${WHERE} with a date to give a typical time.`:`We have not read ${THE}’s decisions, so we can’t give a typical time.`}`}
+ for(const i of['sb','sk','se'])$(i).innerHTML='';
+ if(eng){if(own?.time){const s=own.time,all3=s[0]+s[1]+s[2];
+ const ss=[[s[0],'--yes','Within the normal limit'],[s[1],'--yes2','Within a longer deadline agreed with the applicant'],[s[2],'--no','Late']];$('sb').innerHTML=seg(ss);$('sk').innerHTML=key(ss);
+ $('se').textContent=`The bar covers all ${n(all3)} of ${THE}’s decisions in the year. ${r0(s[1]/all3*100)}% met a longer deadline that was agreed along the way, so be ready to be asked for more time.`}
+ $('gh').textContent=home?`Step by step: a home project ${WHERE}`:`Step by step: ${pn.toLowerCase()} ${WHERE}`;
+ $('gi').textContent=home?'For a homeowner. Most people use an agent or architect for the drawings, but you can apply yourself.':'For a developer, builder or landowner.';
+ const fee={hh:p==='outbuilding'?'£285 for a building in your garden, or £575 if you are also changing the house':`£575 for changes to one house. A larger rear extension that only needs a neighbour check is £310`,nh:`£752 for each home`,mj:`£818 for each home up to 49, then £236 for each one after that`,cu:`£700 for each home where a building becomes one to nine homes. Other changes of use are charged differently`}[kind];
+ const st=[];
+ st.push(home?['Check if you need permission',`Use the ${L('#check','permission check')} above. If you don’t need permission, a lawful development certificate proves it, which helps when you sell. It costs half the normal fee.`]:['Test the idea against the local plan',`The local plan decides what can go where. National policy changed on 17 August 2026: a local policy that clearly conflicts with it now counts for very little, so check both. ${L('https://www.gov.uk/guidance/national-planning-policy-framework-annex-a-implementation','How the two fit together')}.`]);
+ st.push(['See what the council looks for',home?g.design:g.sites]);
+ st.push(['Ask before you apply',`${g.advice[home?'home':kind==='mj'?'major':'small']} The advice does not bind the council. ${L(g.advice.url,g.advice.link)}.`+(home?' Talk to your neighbours early too. The council will ask for their views.':'')]);
+ st.push(['Pay the right fee',`From 8 December 2026 the national fee is ${fee}. ${L(FEES,'Government fee table')}.`]);
+ st.push(['Send everything at once',g.checks+(g.changes?' '+g.changes:'')+' If you made your application on or after 1 April 2026, most appeals will not take new evidence later, so include all of it now.'+(home?'':` Sites up to 0.2 hectares with no priority habitat do not have to show a 10% gain for nature. ${L('https://www.legislation.gov.uk/uksi/2026/790','The rule')}.`)]);
+ st.push(['Wait for the decision',(kind==='mj'?`The normal limit is 13 weeks. ${g.large||'Councillors may decide a large scheme at a public meeting, if it raises significant issues.'}`:`The normal limit is 8 weeks. Since 31 October 2026 a planning officer decides ${home?'home applications, unless the work is already done':kind==='nh'?'small housing schemes':'many smaller applications'}, not councillors at a meeting. Comments still count, but they need to be about planning. ${L('https://www.legislation.gov.uk/uksi/2026/854','The rule')}.`)]);
+ st.push(['If the answer is no',`Read the reasons and ask the officer what would change the answer. A new, better application is often the simplest route. ${home?`You can appeal within 12 weeks. For home appeals decided in September 2026, half took 12 weeks or less. ${L('https://www.gov.uk/appeal-householder-planning-decision/how-long-you-have-to-appeal','How to appeal')}.`:`You usually have six months to appeal. For written appeals decided in September 2026, half took 18 weeks or less. ${L('https://www.gov.uk/guidance/appeals-average-timescales-for-arranging-inquiries-and-hearings','Appeal times')}.`}`]);
+ $('gs').innerHTML=st.map(([h,b])=>`<li><div><h3>${h}</h3><p>${b}</p></div></li>`).join('');
+ $('lh').textContent=`${The}’s local plan`;$('lb').innerHTML='<p>A local plan says where building can go and what it should be like. Decisions start from it.</p>'+$('plan').innerHTML+(g.limits&&home?`<p>${g.limits}</p>`:'');
+ const ax=AP?.own?.[home?'homes':'others'],ae=AP?.england[home?'homes':'others'];$('apl').hidden=!AP;
+ if(AP){const some=ax&&tot(ax)>0;$('xp').textContent=some?`${n(ax[0])} of ${n(tot(ax))}`:'None decided';$('xw').textContent=some?`appeals about ${home?'home projects':'other planning applications'} ${WHERE} were allowed. That means a planning inspector overturned the council’s decision.`:`We found no decided appeals about ${home?'home projects':'other planning applications'} ${WHERE} in the year.`;
+  const xs=some?[[ax[0],'--yes','Allowed'],[ax[1],'--no','Dismissed']]:[];$('xb').innerHTML=seg(xs);$('xk').innerHTML=key(xs);
+  $('xe').textContent=`Across England inspectors allowed ${r0(pct(ae))}%.`+(some&&tot(ax)<30?' This council’s number is small, so treat it with care.':'')+' Only some people who are refused appeal, so this is not the chance that yours would succeed.';
+  $('xn').innerHTML=`Appeals decided from ${day(AP.from)} to ${day(AP.to)}, from ${L(AP.page,'the Planning Inspectorate’s records')}. Split decisions are left out.`}
+ }
+ $('nodet').hidden=why;$('nread').textContent=O.reading;if(!det)return;
+ const hs=D.homes,os2=D.others,all=x=>x.read===x.refused?'all of them':x.read;for(const e of document.querySelectorAll('.why-dev'))e.hidden=!os2.read;$('srch').hidden=!D.refusals.length;
+ $('rs').innerHTML=why?'the council’s own register':`${L('https://www.planit.org.uk','UK PlanIt')}, which collects them from councils’ registers`;$('rd').textContent=day(D.read);
+ $('fl1').textContent=why?'Policy or word':'Word';$('fq').placeholder=why?'For example DM9 or noise':'For example a street or a kind of building';
+ $('yh').textContent=`Why home projects are refused ${WHERE}`;$('yi').innerHTML=`<span>${hs.refused} home project${hs.refused===1?'':'s'} received since 15 June ${hs.refused===1?'has':'have'} been refused. ${!hs.refused?'':!hs.read?`We could not find ${hs.refused===1?'its':'their'} decision notice${hs.refused===1?'':'s'} on the council’s register, so we can’t say why.`:`We could read the reasons for ${hs.refused===1&&hs.read?'it':all(hs)}. A project is often refused for more than one reason, so these can add up to more than ${hs.read}.${hs.read<20?' That is a small number, so treat it as a guide.':''}`}</span>`;
+ $('yb').innerHTML=hs.kinds.slice(0,5).map(([k,v])=>`<div class="rsn">${hb(O.reasons[k],v,hs.read)}<p>${TIP[k]}</p></div>`).join('');
+ $('vi').innerHTML=`<span>${os2.refused} applications other than home projects and tree work have been refused, of those received since 15 June. ${os2.read?`We could read the reasons for ${all(os2)}. One refusal can give several.`:'We could not find their decision notices on the council’s register, so we can’t say why.'}</span>`;
+ $('vb').innerHTML=os2.kinds.slice(0,8).map(([k,v])=>hb(O.reasons[k],v,os2.read)).join('');$('vp').innerHTML=os2.policies.filter(([k])=>!PT||PT[k]).slice(0,8).map(([k,v])=>hb(PT?`${k} ${PT[k]}`:`Policy ${k}`,v,os2.read)).join('')||'<p>We could not pick out the policies in this council’s reasons.</p>';
+ $('vn').textContent=`Bars are out of ${os2.read} refusals. We sort reasons by the words the council used, so a few will be in the wrong group. These bars cover every type of application, including listed building work, adverts and sign-off of conditions.`;
+ $('miss').textContent=hs.refused-hs.read+os2.refused-os2.read;$('tot').textContent=hs.refused+os2.refused;
+ const rf=D.refusals,sel=(i,o,l)=>{const was=$(i).value;$(i).innerHTML=`<option value="">${l}</option>`+o.map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join('');$(i).value=o.some(([k])=>k===was)?was:''};
+ sel('ft',tally(rf,q=>[q.t]).map(([k,v])=>[k,`${TN[k]} (${v})`]),'All types');sel('fk',tally(rf,q=>q.k).map(([k,v])=>[k,`${O.reasons[k]} (${v})`]),'Any reason');lib();
+ $('th').textContent=`What people apply for ${WHERE}`;
+ const ts=Object.entries(D.themes).filter(([k])=>k!=='other').map(([k,v])=>[k,v.received]).sort((a,b)=>b[1]-a[1]).slice(0,10),mx=ts[0][1];
+ $('tb').innerHTML=ts.map(([k,v])=>`<li class="hb"><span>${TN[k]}</span><i style="width:${v/mx*100}%" title="${TN[k]}: ${v}"></i><b>${v}</b></li>`).join('')+`<li class="note" style="padding-top:8px">The ten largest groups, out of ${n(D.total)} applications.</li>`;
+ const x=D.approvals.filter(q=>q.t===p),bad=D.homeRefusals.filter(q=>q.t===p);$('dh').textContent=`Recent decisions ${WHERE}: ${NM[p]||'large housing schemes'}`;
+ $('dl').innerHTML=bad.map(rec).join('')+x.map(q=>`<li><b><span class="dot" style="background:var(--yes)"></span>Approved</b> on ${day(q.on)}, after ${q.days} days${q.w?', '+esc(q.w):''}<br>${esc(q.d)}${loc(q)}<br>${q.u?L(q.u,'Council record '+esc(q.ref)):''}</li>`).join('')+(bad.length+x.length?'':'<li>We hold no recent decisions of this kind yet.</li>');
+}
+function lib(){if(!D)return;const t=$('ft').value,k=$('fk').value,w=$('fq').value.trim().toLowerCase(),l=D.refusals.filter(q=>(!t||q.t===t)&&(!k||q.k.includes(k))&&(!w||[q.d,q.a,q.ref,q.w,...q.r].join(' ').toLowerCase().includes(w)));
+ $('fc').textContent=`${l.length} of ${D.refusals.length} refusals ${WHERE}, newest first.`;$('fl').innerHTML=l.slice(0,shown).map(rec).join('');$('fm').hidden=l.length<=shown}
+function cost(){const h=Math.floor(+$('nh').value);if(!(h>=1)){$('nc').textContent='Enter a number of homes.';return}
+ const f=h<10?h*752:h<50?h*818:Math.min(49*818+(h-49)*236,513512),m=h>=10;$('nc').innerHTML=`<div><b>£${n(f)}</b>application fee</div><div><b>${m?13:8} weeks</b>normal limit for a decision</div><div><b>${m?'Major':'Minor'}</b>how the application is classed</div>`}
+const ids=['house','what','depth','back','width','vol','height','near','front','cons','list','art'];
+function check(){
+ const v=i=>$(i).value,k=i=>$(i).checked,num=i=>parseFloat(v(i)),w=v('what'),h=v('house'),det=h==='d',show={depth:'r1r2',back:'r2',width:'sd',vol:'lo',height:'r1sdou',near:'r1sdou',front:'r1r2sdloou'};
+ for(const i in show)$('f'+i).hidden=!show[i].includes(w);
+ const need=[],tip=[];let notice=false,lim=0;const cons=k('cons');
+ if(h==='f')need.push('These rights are for houses. Flats and maisonettes need permission.');
+ if(k('art'))need.push('Where the council has removed these rights, you need permission. Ask it to confirm.');
+ if(k('front')&&w!=='sd')need.push(w==='lo'?'A roof extension facing the road at the front needs permission.':'Building in front of the house needs permission.');
+ if(k('front')&&w==='sd')need.push('A side extension that comes forward of the house, or faces a road, needs permission.');
+ const bad=[['depth','r1r2'],['back','r2'],['width','sd'],['vol','lo'],['height','r1sdou']].some(([i,s])=>s.includes(w)&&!(num(i)>=0));
+ if(w==='r1'){lim=det?4:3;const m=det?8:6;
+  if(num('depth')>m)need.push(`It goes back more than ${m} metres.`);
+  else if(num('depth')>lim){if(cons)need.push(`In a protected area the limit is ${lim} metres.`);else notice=true}
+  if(num('height')>4)need.push('It is higher than 4 metres.');
+  if(k('near'))tip.push('Within 2 metres of a boundary, the eaves can be no higher than 3 metres.')}
+ if(w==='r2'){lim=3;if(num('depth')>3)need.push('It goes back more than 3 metres.');if(num('back')<7)need.push('It leaves less than 7 metres to the back boundary.');if(cons)need.push('In a protected area a two-storey extension needs permission.');tip.push('Upper side windows must be obscured glass and fixed shut below 1.7 metres.','The roof slope should match the house as far as possible.')}
+ if(w==='sd'){if(num('width')>50)need.push('It is wider than half the original house.');if(num('height')>4)need.push('It is higher than 4 metres.');if(cons)need.push('In a protected area a side extension needs permission.');if(k('near'))tip.push('Within 2 metres of a boundary, the eaves can be no higher than 3 metres.')}
+ if(w==='lo'){lim=h==='t'?40:50;if(num('vol')>lim)need.push(`It adds more than ${lim} cubic metres.`);if(cons)need.push('In a protected area a roof extension needs permission.');tip.push('Earlier roof extensions count towards the limit.','Keep it at least 20 centimetres back from the eaves where you can.','Side windows must be obscured glass and fixed shut below 1.7 metres.','It can’t be higher than the existing roof, and can’t have a balcony.')}
+ if(w==='ou'){if(k('near')&&num('height')>2.5)need.push('Within 2 metres of a boundary it can be no higher than 2.5 metres.');else if(num('height')>4)need.push('It is higher than 4 metres.');else if(num('height')>3)tip.push('Over 3 metres high is only allowed with a roof that slopes two ways. That can go up to 4 metres.');if(k('list'))need.push('In the grounds of a listed building it needs permission.');if(cons)tip.push('In a protected area, a building at the side of the house needs permission.','In a national landscape or national park, buildings more than 20 metres from the house can cover only 10 square metres in all.');tip.push('The eaves can be no higher than 2.5 metres, and it must have one storey.','It can’t be a separate home.')}
+ if(w!=='lo')tip.push('All extensions and garden buildings together can cover no more than half the land around the original house.');
+ if(k('list')&&w!=='ou')tip.unshift('A listed building usually needs listed building consent as well. Speak to the council before any work.');
+ if(w!=='ou')tip.push('Materials should look similar to the house.');
+ tip.push('Building regulations and any shared wall rules are separate. You may need them even when you don’t need permission.');
+ const [t,b,l]=bad?['Fill in the sizes','Enter a number in each box to see an answer.',[]]:need.length?['You will probably need permission','You would make a householder application, or a full application for a flat.',need]:notice?['You need a neighbour check first',`It is over ${lim} metres, so you must tell the council before you start. It asks your neighbours and answers within 42 days. The fee is £310.`,tip]:k('list')?['Speak to the council first','The size is within the main limits, but the building is protected.',tip]:['You probably don’t need permission','It is within the main limits. A lawful development certificate from the council would confirm it.',tip];
+ $('ah').textContent=t;$('at').textContent=b;$('al').innerHTML=l.map(x=>`<li>${esc(x)}</li>`).join('');
+ // plan: 14 px to a metre, garden at the top
+ const m=14,hx=200,hy=235,hw=112,hd=98,col=bad?'--ink2':need.length?'--no':'--yes',R=(x,y,a,b2,f,s='')=>`<rect x="${x}" y="${y}" width="${a}" height="${b2}" fill="${f}" ${s}/>`;
+ const px=det||h==='f'?160:h==='s'?200:200,pw=det||h==='f'?192:h==='s'?160:112;let o='';
+ const nb='fill-opacity=".35" stroke="var(--ink2)"';
+ if(h==='s'||h==='t')o+=R(hx-hw,hy,hw,hd,'var(--ink2)',nb);if(h==='t')o+=R(hx+hw,hy,hw,hd,'var(--ink2)',nb);
+ o+=R(px,28,pw,330,'var(--bg)','stroke="var(--red)" stroke-width="3"');
+ o+=R(hx,hy,hw,hd,'var(--ink2)')+`<text x="${hx+hw/2}" y="${hy+hd/2+5}" text-anchor="middle" style="fill:var(--bg)">Your home</text>`;
+ const lx=px+pw+12,lab=(y,s)=>`<text x="${lx}" y="${y}">${s}</text>`;
+ if(w==='r1'||w==='r2'){const d=Math.min(num('depth')||0,13.5)*m;o+=R(hx+4,hy-d,hw-8,d,`var(${col})`)+`<path d="M${px-10} ${hy-lim*m}H${px+pw+8}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-width="1.5"/>`+lab(hy-lim*m+4,`${lim} m limit`)+(d>24?`<text x="${hx+hw/2}" y="${hy-d/2+5}" text-anchor="middle" style="fill:#fff;font-weight:600">${num('depth')||0} m</text>`:'')}
+ if(w==='sd'){const a=Math.min((num('width')||0)/100*hw,150);o+=R(hx+hw,hy+8,a,hd-8,`var(${col})`)+`<path d="M${hx+hw*1.5} ${hy-14}V${hy+hd+14}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${hx+hw*1.5}" y="${hy-20}" text-anchor="middle">Half the width</text>`}
+ if(w==='lo'){const a=Math.sqrt(Math.min(num('vol')||0,90)/90)*(hw-10);o+=`<path d="M${hx} ${hy+hd/2}H${hx+hw}" stroke="var(--bg)" stroke-width="2"/>`+R(hx+(hw-a)/2,hy+6,a,hd/2-10,`var(${col})`)+`<text x="${hx+hw/2}" y="${hy-10}" text-anchor="middle">Roof seen from above</text>`}
+ if(w==='ou'){const y=k('front')?328:k('near')?36:78,b=k('front')?24:44;o+=R(k('near')?px+8:px+pw/2-31,y,62,b,`var(${col})`)+lab(y+18,'Garden building')}
+ o+=`<text x="${px+8}" y="${w==='ou'&&!k('front')?160:48}">Back garden</text><text x="${px+pw/2}" y="374" text-anchor="middle">Road</text>`;
+ $('dg').innerHTML=o;$('drt').textContent=`Plan of an example plot with the project drawn on it. ${t}.`;
+}
+/** Once, when the figures are put on the page. */
+function set(){
+ $('cs').onchange=()=>{location.href=`/${$('cs').value}#${a}/${p}`};
+ for(const k of['home','devel'])$('who-'+k).onclick=()=>{if(a!==k){a=k;p=(k==='home'?HOME:DEV)[0];shown=6;show()}};
+ for(const i of['ft','fk','fq'])$(i).addEventListener('input',()=>{shown=6;lib()});$('fm').onclick=()=>{shown+=10;lib()};
+ $('up').onclick=e=>{e.preventDefault();history.pushState(null,'',location.pathname);route()};
+ $('nh').addEventListener('input',cost);for(const i of ids)$(i).addEventListener('input',check);
+ // everywhere in a national park has the tighter limits
+ $('cons').checked=O.park;check();cost();
+}
+addEventListener('hashchange',route);
+// coming back to a page the browser kept, the list would still show the council chosen on the way out
+addEventListener('pageshow',()=>{if($('cs'))$('cs').value=O.id});
+route();
+}</script>
+</body></html>

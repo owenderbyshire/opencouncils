@@ -1,67 +1,71 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { councilGuide, GUIDE_COUNCILS, GUIDE_FROM, type CouncilGuide, type GuideApp, type GuideCouncil, type GuideMore, type Reasons } from "@/lib/planning-guide";
-import { registerEntry, type Nation } from "@/lib/register";
-import { PLANNING_AUTHORITIES } from "../../data/curated/planning-authorities";
+import { councilGuide, GUIDE_COUNCILS, GUIDE_FROM, type CouncilGuide, type GuideApp, type GuideMore, type Reasons } from "@/lib/planning-guide";
+import type { FrontFacts, PlaceFacts } from "@/lib/planning-pages";
+import { guidePlaces, type GuidePlace } from "@/lib/planning-places";
 import type { PlanningFigures } from "../../pipeline/jobs/planning-figures";
 import type { PlanningAppeals } from "../../pipeline/jobs/planning-appeals";
 import type { PlanningPlans } from "../../pipeline/jobs/planning-plans";
 import { one, rows, sql } from "./db";
 
-/** The councils and parks read from UK PlanIt whose records are fit to show (pipeline/lib/planning-ready.ts). */
-const readFromPlanit = async (): Promise<GuideMore> => (await one<{ value: GuideMore }>(sql`select value from pipeline_state where key = 'planning-guide-more'`))?.value ?? {};
+const state = async <T>(key: string): Promise<T | null> => (await one<{ value: T }>(sql`select value from pipeline_state where key = ${key}`))?.value ?? null;
+
+/** What the guide holds about every authority. `more` is the councils and parks read from UK PlanIt whose records are fit to show (pipeline/lib/planning-ready.ts). */
+async function held() {
+  "use cache";
+  cacheLife("pipeline");
+  cacheTag("planning");
+  const [figures, appeals, plans, more, read] = await Promise.all([
+    state<PlanningFigures>("planning-figures"),
+    state<PlanningAppeals>("planning-appeals"),
+    state<PlanningPlans>("planning-plans"),
+    state<GuideMore>("planning-guide-more"),
+    rows<{ id: string; day: string }>(sql`select authority as id, max(updated_at)::date::text as day from planning_applications where start_date >= ${GUIDE_FROM}::date group by authority`),
+  ]);
+  const own: Record<string, string> = {};
+  for (const r of read) if ((GUIDE_COUNCILS as readonly string[]).includes(r.id)) own[r.id] = r.day;
+  return { figures: figures ?? {}, appeals, plans, more: more ?? {}, own };
+}
 
 /** The planning guide's figures and examples for one council. Null where the guide has no decisions of its. */
 export async function planningCouncil(id: string): Promise<CouncilGuide | null> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("planning");
-  const own = (GUIDE_COUNCILS as readonly string[]).includes(id);
-  if (!own && !(await readFromPlanit())[id]) return null;
-  const [apps, held] = await Promise.all([
+  const { own, more } = await held();
+  if (!own[id] && !more[id]) return null;
+  const [apps, reasons] = await Promise.all([
     rows<GuideApp & { read: string }>(sql`
       select reference, description, app_type as type, app_state as state, start_date::text as start, decided_date::text as decided, decision, ward, address, url,
         (max(updated_at) over ())::date::text as read
       from planning_applications where authority = ${id} and reference is not null and start_date >= ${GUIDE_FROM}::date`),
-    own ? one<{ value: Reasons }>(sql`select value from pipeline_state where key = ${`planning-reasons:${id}`}`) : null,
+    own[id] ? state<Reasons>(`planning-reasons:${id}`) : null,
   ]);
-  return apps.length ? councilGuide(apps, own ? (held?.value ?? {}) : null, apps[0].read) : null;
+  return apps.length ? councilGuide(apps, own[id] ? (reasons ?? {}) : null, apps[0].read) : null;
 }
 
-type NationKey = "england" | "scotland" | "wales" | "ni";
-const NATION: Record<Nation, NationKey> = { England: "england", Scotland: "scotland", Wales: "wales", "Northern Ireland": "ni" };
+/** Every council and park with a page in the guide, by name. */
+export async function planningPlaces(): Promise<GuidePlace[]> {
+  const { figures, more, own } = await held();
+  return guidePlaces(figures, more, own);
+}
 
-/** What the guide opens with: official figures, why the councils it reads refuse, and which others it has decisions for. */
-export type GuideOverview = {
-  figures: PlanningFigures;
-  appeals: PlanningAppeals | null;
-  plans: PlanningPlans | null;
-  read: { id: GuideCouncil; homes: CouncilGuide["homes"]; others: CouncilGuide["others"] }[];
-  more: { id: string; name: string; nation: NationKey }[];
-};
+/** What the guide's front page shows: official figures, and why the councils it reads refuse. Null when it holds none. */
+export async function planningFront(): Promise<FrontFacts | null> {
+  const { figures, appeals, own } = await held();
+  if (!figures.england) return null;
+  const read = await Promise.all(Object.keys(own).map((id) => planningCouncil(id)));
+  return { figures, appeals, reasons: read.flatMap((c) => (c ? [{ homes: c.homes, others: c.others }] : [])) };
+}
 
-export async function planningOverview(): Promise<GuideOverview | null> {
-  "use cache";
-  cacheLife("pipeline");
-  cacheTag("planning");
-  const [figures, appeals, plans, councils, planit] = await Promise.all([
-    one<{ value: PlanningFigures }>(sql`select value from pipeline_state where key = 'planning-figures'`),
-    one<{ value: PlanningAppeals }>(sql`select value from pipeline_state where key = 'planning-appeals'`),
-    one<{ value: PlanningPlans }>(sql`select value from pipeline_state where key = 'planning-plans'`),
-    Promise.all(GUIDE_COUNCILS.map(async (id) => [id, await planningCouncil(id)] as const)),
-    readFromPlanit(),
-  ]);
-  if (!figures?.value.england) return null;
+/** What the guide holds about one place, for its page. */
+export async function planningPlace(place: GuidePlace): Promise<PlaceFacts> {
+  const [{ figures, appeals, plans }, decisions] = await Promise.all([held(), place.decisions ? planningCouncil(place.id) : null]);
+  const f = place.nation === "scotland" ? undefined : figures[place.nation];
   return {
-    figures: figures.value,
-    appeals: appeals?.value ?? null,
-    plans: plans?.value ?? null,
-    read: councils.flatMap(([id, c]) => (c ? [{ id, homes: c.homes, others: c.others }] : [])),
-    more: Object.keys(planit).flatMap((id) => {
-      const council = registerEntry(id);
-      if (council) return [{ id, name: council.short, nation: NATION[council.nation] }];
-      const park = PLANNING_AUTHORITIES.find((a) => a.id === id);
-      return park ? [{ id, name: park.nameEn, nation: "wales" as const }] : [];
-    }),
+    figures: f ? { from: f.from, to: f.to, page: f.page, total: f.total, own: f.authorities.find((x) => x.id === place.id) ?? null } : null,
+    appeals: appeals && { from: appeals.from, to: appeals.to, page: appeals.page, england: appeals.england, own: appeals.councils[place.id] ?? null },
+    plans: plans && { page: plans.page, readAt: plans.readAt, own: plans.councils[place.id] ?? null },
+    decisions,
   };
 }

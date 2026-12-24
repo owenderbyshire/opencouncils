@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head>{{head}}</head><body>
+<header class="band"><div><h1>What gets planning permission near you, and what gets turned down</h1>
+<p>Before you build, extend or convert, you usually need the council’s permission. This guide shows what councils decide, how long they take and the reasons they give when they say no. Use it before you pay for drawings or buy a site.</p>
+<label class="f" style="display:block;max-width:420px;margin-top:24px"><span>Your council or national park</span><select id="lc" aria-describedby="le"><option value="">Choose from the list</option>{{options}}</select><span id="le" role="alert" style="font-weight:500;color:var(--red);margin-top:6px"></span></label>
+<div class="start"><div><h2>My own home</h2><ul><li>See how often home projects are approved</li><li>Read why others were refused, in {{reading}} councils so far</li><li>Check if you need permission at all</li><li>Follow each step, with the current fee</li></ul><button type="button" class="more go" data-to="home">Start with my home</button></div>
+<div><h2>A development</h2><ul><li>See approval rates for new homes and changes of use</li><li>Search refusals by reason and by policy, in {{reading}} councils so far</li><li>Work out the application fee</li><li>See the local plan and what is replacing it</li></ul><button type="button" class="more go" data-to="devel">Start with a development</button></div></div>
+<p class="note" style="margin-top:18px">{{coverage}}</p></div></header>
+<main>
+{{sections}}
+</main>
+<footer class="band wash"><h2>Before you rely on it</h2><p>This is general information, not legal or professional advice, and the council’s own answer always comes first.</p><p>DC Group publishes this guide. To report a mistake, write to <a href="mailto:{{contact}}?subject=Planning%20guide">{{contact}}</a>.</p></footer>
+<script>{
+const $=i=>document.getElementById(i),lc=$('lc');
+// before each council had a page of its own, its figures were at /#ashford/home/extension
+const [id,...rest]=location.hash.slice(1).split('/');
+if(rest.length&&[...lc.options].some(o=>o.value===id))location.replace(`/${id}#${rest.join('/')}`);
+lc.onchange=()=>{$('le').textContent=''};
+for(const b of document.querySelectorAll('[data-to]'))b.onclick=()=>{if(!lc.value){$('le').textContent='Choose a council first.';lc.focus();return}location.href=`/${lc.value}#${b.dataset.to}`};
+}</script>
+</body></html>

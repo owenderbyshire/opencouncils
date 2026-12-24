@@ -5,7 +5,7 @@
  *
  *   pnpm pipeline planning-appeals [--look]
  */
-import { REGISTER } from "../../data/curated/councils";
+import { REGISTER, type RegisterEntry } from "../../data/curated/councils";
 import { councilMatcher } from "../lib/council-names";
 import { fetchBytes } from "../lib/http";
 import type { Job } from "../lib/job";
@@ -16,6 +16,42 @@ const DATABASE = "https://assets.publishing.service.gov.uk/media/6afc62401ac98ad
 const FROM = "2025-11-01";
 const TO = "2026-10-31";
 const PAGE = "https://www.gov.uk/government/statistics/planning-inspectorate-appeals-database";
+
+/**
+ * The national parks by the file's own code for each. By name they can't be told apart: "New Forest" there is the park,
+ * and the council is "New Forest District Council".
+ */
+const PARKS: Record<string, string> = {
+  E26000001: "dartmoor-national-park",
+  E26000002: "exmoor-national-park",
+  E26000004: "northumberland-national-park",
+  E26000005: "north-york-moors-national-park",
+  E26000006: "peak-district-national-park",
+  E26000007: "the-broads-authority",
+  E26000009: "new-forest-national-park",
+  E26000010: "south-downs-national-park",
+  E26000011: "lake-district-national-park",
+  E26000012: "yorkshire-dales-national-park",
+};
+
+const planners = (c: RegisterEntry) => c.nation === "England" && c.kind !== "combined" && c.kind !== "county";
+const byName = councilMatcher(REGISTER.filter((c) => c.current && planners(c)));
+const byCode = new Map(REGISTER.filter((c) => c.gss && planners(c)).map((c) => [c.gss!, c]));
+
+/**
+ * The guide's id for an authority in the file, by its official code, and by its name where the code is blank or unknown.
+ * Appeals from before a merger count for the council that took over, as long as there is only one. Null where nobody in
+ * the guide fits, or where the code and the name say different councils.
+ */
+export function appealAuthority({ name, code }: { name: string; code: string }): string | null {
+  if (PARKS[code]) return PARKS[code];
+  const coded = byCode.get(code);
+  const id = !coded ? null : coded.current ? coded.id : coded.replacedBy.length === 1 ? coded.replacedBy[0] : null;
+  const named = byName(name)?.id ?? null;
+  if (id && named && id !== named) return null;
+  if (id ?? named) return id ?? named;
+  return /development corporation$/i.test(name) ? name.toLowerCase().replace("middlesborough", "middlesbrough").replace(/[^a-z]+/g, "-") : null;
+}
 
 export type PlanningAppeals = { readAt: string; from: string; to: string; page: string; england: { homes: AppealPair; others: AppealPair }; councils: Record<string, { homes: AppealPair; others: AppealPair }> };
 
@@ -41,7 +77,6 @@ export const planningAppealsJob: Job = {
       return;
     }
     const counted = countAppeals(sheets, FROM, TO);
-    const find = councilMatcher(REGISTER.filter((c) => c.current && c.nation === "England" && c.kind !== "combined" && c.kind !== "county"));
     const next: PlanningAppeals = { readAt: new Date().toISOString(), from: FROM, to: TO, page: PAGE, england: { homes: [0, 0], others: [0, 0] }, councils: {} };
     const add = (to: AppealPair, n: AppealPair) => {
       to[0] += n[0];
@@ -50,9 +85,9 @@ export const planningAppealsJob: Job = {
     for (const a of counted) {
       add(next.england.homes, a.homes);
       add(next.england.others, a.others);
-      const id = find(a.name)?.id ?? (/national park|development corporation/i.test(a.name) ? a.name.toLowerCase().replace(/ authority$/, "").replace(/[^a-z]+/g, "-") : null);
+      const id = appealAuthority(a);
       if (!id) {
-        ctx.log(`no current council for "${a.name}": ${a.homes.join("/")} home, ${a.others.join("/")} other`);
+        ctx.log(`nobody in the guide for "${a.name}" (${a.code}): ${a.homes.join("/")} home, ${a.others.join("/")} other`);
         continue;
       }
       const mine = (next.councils[id] ??= { homes: [0, 0], others: [0, 0] });

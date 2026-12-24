@@ -20,8 +20,20 @@ const CY_HOST = CY_ORIGIN ? new URL(CY_ORIGIN).host : null;
 
 const PLANNING_HOST = "planning.edau.uk";
 const PLANNING_GUIDE = "/planning-guide";
-/** The guide page's own requests for one council. */
+/** The planning guide's own requests for one council's decisions. */
 const GUIDE_DATA = /^\/planning-guide\/[a-z-]+$/;
+const GUIDE_FILES: Record<string, string> = { "/": "", "/robots.txt": "/robots", "/sitemap.xml": "/sitemap" };
+
+/** planning.edau.uk is the planning guide and nothing else of this site: a front page, and a page for each council at /<id>. */
+function planningGuide(req: NextRequest): NextResponse {
+  const { pathname, search } = req.nextUrl;
+  if (GUIDE_DATA.test(pathname)) return NextResponse.next();
+  if (/^\/[a-zA-Z-]+$/.test(pathname) && pathname !== pathname.toLowerCase()) return NextResponse.redirect(new URL(`${pathname.toLowerCase()}${search}`, `https://${PLANNING_HOST}`), 308);
+  const url = req.nextUrl.clone();
+  // "-" is nobody's id, so any other address gets the guide's "We can't find that page".
+  url.pathname = PLANNING_GUIDE + (GUIDE_FILES[pathname] ?? `/council/${/^\/[a-z-]+$/.test(pathname) ? pathname.slice(1) : "-"}`);
+  return NextResponse.rewrite(url);
+}
 
 export function proxy(req: NextRequest): NextResponse {
   const res = route(req);
@@ -32,16 +44,10 @@ export function proxy(req: NextRequest): NextResponse {
 function route(req: NextRequest): NextResponse {
   const { pathname, search } = req.nextUrl;
   const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase();
-  // planning.edau.uk is the planning guide and nothing else of this site.
-  if (host === PLANNING_HOST) {
-    const url = req.nextUrl.clone();
-    if (GUIDE_DATA.test(pathname)) return NextResponse.next();
-    if (pathname !== "/") return NextResponse.redirect(new URL(`https://${PLANNING_HOST}/`), 307);
-    url.pathname = PLANNING_GUIDE;
-    return NextResponse.rewrite(url);
-  }
-  // Test builds and local runs show the guide at its own path. On the live site that path is not found.
-  if ((pathname === PLANNING_GUIDE || GUIDE_DATA.test(pathname)) && process.env.VERCEL_ENV !== "production") return NextResponse.next();
+  // The port is there only when the guide is tried out on a machine of our own.
+  if (host.replace(/:\d+$/, "") === PLANNING_HOST) return planningGuide(req);
+  // Test builds show the guide at its own path. On the live site that path is not found.
+  if (pathname.startsWith(PLANNING_GUIDE) && process.env.VERCEL_ENV !== "production") return NextResponse.next();
   if (pathname.startsWith("/api/")) return NextResponse.next();
   // OpenCouncils is English only: any Welsh address goes to its English page.
   if (pathname === "/cy" || pathname.startsWith("/cy/")) {
@@ -81,5 +87,8 @@ export const config = {
   matcher: [
     // Pages: everything except Next internals and files with an extension.
     "/((?!_next/|.*\\.[a-zA-Z0-9]+$).*)",
+    // The planning guide has its own files for search engines. At any other address these are this site's.
+    { source: "/robots.txt", has: [{ type: "host", value: "planning.edau.uk" }] },
+    { source: "/sitemap.xml", has: [{ type: "host", value: "planning.edau.uk" }] },
   ],
 };
