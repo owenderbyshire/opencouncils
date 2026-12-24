@@ -1,6 +1,6 @@
 /**
- * How a ward and a council voted at earlier elections, party by party, from Democracy Club's results. Candidates' names
- * are not kept. Pure, so it can be tested; the pipeline and the website both use it.
+ * How a ward and a council voted at earlier elections, party by party. Candidates' names are not kept. Pure, so it can be
+ * tested; the pipeline and the website both use it.
  */
 import type { WardResult } from "../../pipeline/sources/dc-results";
 
@@ -43,9 +43,9 @@ function pastResult(w: WardResult): PastResult {
   return { date: w.date, seats: w.seats, turnout: w.turnout, ...(w.uncontested ? { uncontested: true } : {}), source: w.source, parties };
 }
 
-/** The results to keep from a ward's contests: those that say who won, or how many votes every candidate had. */
+/** The results to keep from a ward's contests: those that say who won, or how many votes every candidate had. Never one that names only some of its winners. */
 export const pastResults = (contests: WardResult[]): PastResult[] =>
-  contests.filter((w) => w.candidates.some((c) => c.elected) || w.candidates.every((c) => c.votes !== null)).map(pastResult);
+  contests.filter((w) => !w.winnersMissing && (w.candidates.some((c) => c.elected) || w.candidates.every((c) => c.votes !== null))).map(pastResult);
 
 /** What one council's voters elected on one ordinary election day, across every ward that voted. */
 export interface ElectionTotals {
@@ -74,9 +74,9 @@ export function electionTotals(wards: Map<string, WardResult> | undefined): Elec
 
 const newestFirst = (a: { date: string }, b: { date: string }) => b.date.localeCompare(a.date);
 
-/** One council's totals for each election day read, newest first. Days with a winner missing are left out. */
-export const councilElections = (days: Map<string, Map<string, WardResult>>[], council: string): ElectionTotals[] =>
-  days.map((d) => electionTotals(d.get(council))).filter((t): t is ElectionTotals => !!t).sort(newestFirst);
+/** One council's totals from its wards on each election day read, newest first. Days with a winner missing are left out. */
+export const councilElections = (days: (Map<string, WardResult> | undefined)[]): ElectionTotals[] =>
+  days.map(electionTotals).filter((t): t is ElectionTotals => !!t).sort(newestFirst);
 
 export interface EarlierResult extends Omit<PastResult, "uncontested" | "source"> {
   /** True for a by-election, held when a seat fell empty between ordinary elections. */

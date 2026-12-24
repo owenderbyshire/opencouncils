@@ -72,8 +72,8 @@ export interface WardResult {
   candidates: Candidate[];
   /** No more people stood than there were seats, so all of them were elected without a vote. */
   uncontested?: true;
-  /** Cancelled with no more people than seats, but the source does not say they were elected. Never shown: kept so that the council's seats that day are not given short. */
-  cancelled?: true;
+  /** The source names fewer winners than there were seats for. Never shown: kept so that the council's seats that day are not given short. */
+  winnersMissing?: true;
   /** Single transferable vote (Scotland and Northern Ireland): each candidate's votes are first preferences. */
   stv?: true;
   /** Where the votes came from, when not Democracy Club ("indylive"). */
@@ -139,7 +139,7 @@ export function parseResults(rows: CsvRecord[], partsOf = ballotParts): Map<stri
       }
       for (const c of w.candidates) c.votes = null;
       if (w.candidates.every((c) => c.elected)) w.uncontested = true;
-      else w.cancelled = true;
+      else w.winnersMissing = true;
     }
     if (!wards.size) out.delete(council);
   }
@@ -184,7 +184,7 @@ export function resultsByWard(days: Map<string, Map<string, WardResult>>[], coun
       if (!councils.has(council)) continue;
       let held = out.get(council);
       if (!held) out.set(council, (held = new Map()));
-      for (const [ward, w] of wards) if (!w.cancelled) held.set(ward, [...(held.get(ward) ?? []), w]);
+      for (const [ward, w] of wards) if (!w.winnersMissing) held.set(ward, [...(held.get(ward) ?? []), w]);
     }
   }
   for (const wards of out.values()) for (const list of wards.values()) list.sort((a, b) => b.date.localeCompare(a.date));

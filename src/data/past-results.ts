@@ -9,11 +9,12 @@ import { one, rows, sql } from "./db";
 import type { ApiList } from "./open-data";
 
 /**
- * How each council voting on the next election day has voted before, back to 2016: the seats each party won at each
+ * How each council voting on the next election day has voted before, back to 2006: the seats each party won at each
  * ordinary election, and each ward's results before the last one that /api/v1/wards gives (src/lib/past-results.ts has
  * the rules).
  */
-export const PAST_RESULTS_LICENCE = "Democracy Club, CC BY 4.0 (credit Democracy Club).";
+export const PAST_RESULTS_LICENCE =
+  "England, Scotland and Wales up to 2021: DCLEAPIL v1.0, Jason Leman (2025), https://doi.org/10.6084/m9.figshare.28920872.v1, CC BY-SA 4.0 (credit it, and share what you make from it on the same terms). It draws on Andrew Teale's Local Elections Archive Project and Democracy Club. Later results, by-elections and Northern Ireland: Democracy Club, CC BY 4.0 (credit Democracy Club).";
 
 /** The most councils in one page: a council that votes three years in four has many results. */
 const PAGE_MAX = 20;
@@ -23,7 +24,7 @@ export interface PastResultsRow {
   councilName: string | null;
   /** The ward map the council votes on next: the day it began, and the order that made it where the source names one. Null where it could not be read. */
   boundaries: { from: string; title: string | null; order: string | null } | null;
-  /** Every ward that voted each day, whatever its boundaries since. Councils that elect by thirds fill about a third of their seats at a time. A day is left out where the source has not named every winner. */
+  /** Every ward that voted each day, whatever its boundaries since. A ward whose vote was put off, as when a candidate died, is not in its council's day. Councils that elect by thirds fill about a third of their seats at a time. A day is left out where the source has not named every winner. */
   elections: ElectionRow[];
   /** Only the wards with a result to give: held on the boundaries they vote on next. */
   wards: { ward: string; name: string; results: EarlierResult[] }[];

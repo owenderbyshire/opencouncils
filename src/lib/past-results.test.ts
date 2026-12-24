@@ -59,7 +59,7 @@ describe("a council's election days", () => {
   it("leaves out a day with a winner missing, so a total is never short", () => {
     const whole = day(ward("a", "2021-05-06", 1, [["Labour Party", 9, true], ["Green Party", 8]]));
     const short = day(ward("a", "2022-05-05", 1, [["Labour Party", 9, true], ["Green Party", 8]]), ward("b", "2022-05-05", 1, [["Labour Party", null], ["Green Party", null]]));
-    expect(councilElections([whole, short, new Map()], "x").map((e) => e.date)).toEqual(["2021-05-06"]);
+    expect(councilElections([whole, short, new Map<string, Map<string, WardResult>>()].map((d) => d.get("x"))).map((e) => e.date)).toEqual(["2021-05-06"]);
   });
 
   it("puts every list together, newest first, each day once", () => {

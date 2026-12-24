@@ -206,7 +206,7 @@ export const wardResultsJob: Job = {
           set = { ...set, codes: { ...found, ...set.codes } };
         }
       }
-      const elections = councilElections(days, slugOf(e.id));
+      const elections = councilElections(days.map((d) => d.get(slugOf(e.id))));
       const c: CouncilWardResults = { ...councilResults(e.id, e.ballots, results.get(slugOf(e.id)), readAt, set), elections };
       const nation = nations.get(id);
       if (nation === "Scotland" || nation === "Northern Ireland") {

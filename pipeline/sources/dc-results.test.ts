@@ -42,7 +42,7 @@ describe("Democracy Club results", () => {
     expect(cancelled(lines, { cancelled_poll: "t" })).toBeUndefined();
     // No winner named: never a result, and the council's seats that day are not added up without it.
     const unnamed = read(winners, { cancelled_poll: "t", elected: "" });
-    expect(unnamed.get("cardiff")!.get("adamsdown")).toMatchObject({ cancelled: true });
+    expect(unnamed.get("cardiff")!.get("adamsdown")).toMatchObject({ winnersMissing: true });
     expect(resultsByWard([unnamed], new Set(["cardiff"])).get("cardiff")!.size).toBe(0);
     expect(electionTotals(unnamed.get("cardiff"))).toBeNull();
     expect(daySummary("2022-05-05", unnamed)).toContain("0 with a winner named, 0 won without a vote, 1 cancelled with no winner named");
