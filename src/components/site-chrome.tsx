@@ -9,6 +9,7 @@ import { Rich } from "@/i18n/rich";
 import { SITE } from "@/lib/site";
 import { BetaBanner } from "./beta-banner";
 import { NavLink } from "./nav-link";
+import { NearLink } from "./near-link";
 import { SidebarShell } from "./sidebar-shell";
 import { ThemeSwitch } from "./theme-switch";
 import { Icon, type IconName } from "./icons";
@@ -19,7 +20,7 @@ import { EdauUkBand } from "./edau-uk-band";
 function Wordmark({ locale, large = false }: { locale: Locale; large?: boolean }) {
   const t = common[locale];
   return (
-    <Link
+    <NearLink
       href={href(locale, "/")}
       className={`inline-flex items-center text-ink no-underline ${large ? "gap-[10px]" : "gap-2"}`}
       aria-label={`${t.siteName}, ${t.nav.home}`}
@@ -28,7 +29,7 @@ function Wordmark({ locale, large = false }: { locale: Locale; large?: boolean }
       <span className={`font-serif leading-none font-semibold tracking-[-0.01em] ${large ? "text-[24px]" : "text-[18px]"}`}>
         {t.siteName}
       </span>
-    </Link>
+    </NearLink>
   );
 }
 
@@ -98,9 +99,9 @@ function SidebarNav({ locale, plain = false }: { locale: Locale; plain?: boolean
             {s.items.map((i) => (
               <li key={i.path}>
                 {plain ? (
-                  <Link href={i.href} className={linkClass}>
+                  <NearLink href={i.href} className={linkClass}>
                     <ItemLabel path={i.path} label={i.label} />
-                  </Link>
+                  </NearLink>
                 ) : (
                   <NavLink href={i.href} path={i.path} deeper={i.deeper} className={linkClass}>
                     <ItemLabel path={i.path} label={i.label} />
@@ -158,13 +159,13 @@ function TopSearch({ locale }: { locale: Locale }) {
           />
         </div>
       </form>
-      <Link
+      <NearLink
         href={href(locale, "/search")}
         aria-label={n.search}
         className="inline-flex size-10 shrink-0 items-center justify-center rounded text-ink no-underline hover:bg-surface sm:hidden"
       >
         <SearchIcon />
-      </Link>
+      </NearLink>
     </>
   );
 }

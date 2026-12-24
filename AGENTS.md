@@ -74,7 +74,7 @@ The code was copied from opencouncil.wales (repo owenderbyshire/localrecord) on 
 - `cachedNavigations` stays off in `next.config.ts`: it put a second copy of the data, about a third of the weight, in every page made on request (`tests/build-cache.test.ts`).
 - Strings: never hard-code user-facing text in a page; add it to the area's messages module with `defineMessages({ en: {...}, cy: {...} })`. Use `<Rich>` for sentences with emphasis or links, and `pickText` / `<Bi>` for bilingual database fields. Council agenda titles and minutes are usually English only: mark them `lang="en"` on Welsh pages.
 - Formatting: `formatDate`, `formatNumber`, `formatPercent`, `formatList` from `src/i18n/format.ts`. Never format calendar dates with `new Date()` directly.
-- Links: internal links go through `href(locale, path)`. Links to council sites come from `src/lib/official-urls.ts`.
+- Links: internal links go through `href(locale, path)`. A plain `<Link>` has its page fetched as soon as it is in view, so use `NearLink` where a link is on every page or shows among a hundred others (the side menu, the maps): it waits for the pointer or the keyboard. Links to council sites come from `src/lib/official-urls.ts`.
 - Parties: `partyColour(id)` and `partyName(locale, id, label)` from `src/lib/parties.ts`. Local groups keep the council's own label. Party colours are for data marks only.
 
 ## Writing and design

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
+import { NearLink } from "@/components/near-link";
 import { PageHeader, Section } from "@/components/page-header";
 import { today } from "@/data/today";
 import { href, type Locale } from "@/i18n/config";
@@ -96,13 +97,11 @@ function Listed({ items }: { items: Array<{ key: string; node: React.ReactNode }
   ));
 }
 
-/** Not fetched ahead of a tap: the page has some 200 of these. */
+/** The page has some 200 of these, so each council's page is fetched only once a reader is on its link. */
 function CouncilLink({ locale, id, full }: { locale: Locale; id: string; full?: boolean }) {
   const c = registerEntry(id);
   return (
-    <Link href={href(locale, councilPath(id))} prefetch={false}>
-      {(full ? c?.name : c?.short) ?? id}
-    </Link>
+    <NearLink href={href(locale, councilPath(id))}>{(full ? c?.name : c?.short) ?? id}</NearLink>
   );
 }
 
