@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { countOf, SCOTTISH_MEASURES, scottishWards, sumByWard, wardOfArea } from "./scotland-census";
+import { councilOfArea, countOf, SCOTTISH_MEASURES, scottishCouncils, scottishWards, sumByWard, wardOfArea } from "./scotland-census";
 
 const INDEX = "OA2022,CA2019,EW2022\nS00135307,S12000033,S13002835\nS00135308,S12000033,S13002835\nS00135309,S12000033,S13002836\n";
 // The first rows of UV404 as published.
@@ -44,5 +44,17 @@ describe("Scotland's census by ward", () => {
     expect(wards.S13002835.figures).toMatchObject({ owned: 71.6, privateRented: 20, socialRented: 2.1, aged16to24: 30, retired: 10 });
     expect(Object.keys(wards.S13002835.figures)).not.toContain("deprived");
     expect(SCOTTISH_MEASURES.map((m) => m.table).join()).not.toMatch(/ethnic|religion|birth|passport|national identity/i);
+  });
+
+  it("adds the same areas up for each council and for Scotland", () => {
+    const index = `${INDEX}S00135310,S12000034,S13002843\n`;
+    expect(councilOfArea(index).get("S00135309")).toBe("S12000033");
+    const tables = Object.fromEntries([...new Set(SCOTTISH_MEASURES.map((m) => m.table))].map((t) => [`${t}.csv`, strToU8(t.startsWith("UV404") ? `${TENURE}"S00135310",10,-,-,-,-,-,10,-,-,-,-\n` : plain(t))]));
+    const { councils, nation } = scottishCouncils(zipSync(tables), zipSync({ "i/OA_TO_HIGHER_AREAS.csv": strToU8(index) }));
+    // 47 and 54 of its 95 and 71 homes are owned: 122 of 166, and Scotland here has ten more.
+    expect(councils.S12000033.figures).toMatchObject({ owned: 73.5, socialRented: 3.6 });
+    expect(councils.S12000034.figures).toEqual({ owned: 0, socialRented: 100, privateRented: 0 });
+    expect(nation).toMatchObject({ owned: 69.3, socialRented: 9.1 });
+    expect(Object.keys(councils)).toHaveLength(2);
   });
 });

@@ -61,14 +61,19 @@ export function countOf(cell: string | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** Which ward each output area is in: "S00135307" → "S13002835". */
-export function wardOfArea(csv: string): Map<string, string> {
+/** Which place each output area is in, by one column of the census index, for the places whose codes begin as given. */
+function placeOfArea(csv: string, column: string, begins: string): Map<string, string> {
   const [header, ...rows] = parseCsv(csv);
   const area = header?.indexOf("OA2022") ?? -1;
-  const ward = header?.indexOf("EW2022") ?? -1;
-  if (area < 0 || ward < 0) throw new Error("the census index no longer has the columns OA2022 and EW2022");
-  return new Map(rows.filter((r) => /^S13\d{6}$/.test(r[ward] ?? "")).map((r) => [r[area], r[ward]]));
+  const place = header?.indexOf(column) ?? -1;
+  if (area < 0 || place < 0) throw new Error(`the census index no longer has the columns OA2022 and ${column}`);
+  return new Map(rows.filter((r) => r[place]?.startsWith(begins) && /^S\d{8}$/.test(r[place])).map((r) => [r[area], r[place]]));
 }
+
+/** Which ward each output area is in: "S00135307" → "S13002835". */
+export const wardOfArea = (csv: string) => placeOfArea(csv, "EW2022", "S13");
+/** Which council each output area is in: "S00135307" → "S12000033". */
+export const councilOfArea = (csv: string) => placeOfArea(csv, "CA2019", "S12");
 
 /**
  * One table's columns added up by ward: ward → column heading → count. The heading row is the last before the
@@ -104,25 +109,24 @@ export interface ScottishWard {
   figures: Record<string, number>;
 }
 
-/** Every ward's shares from the two zips, by GSS code. Throws when a file or column is missing. */
-export function scottishWards(tablesZip: Uint8Array, indexZip: Uint8Array): Record<string, ScottishWard> {
-  const index = unzipSync(indexZip, { filter: (f) => /(OA_TO_HIGHER_AREAS|Electoral Ward 2022 Lookup)\.csv$/.test(f.name) });
-  const file = (end: string) => {
-    const name = Object.keys(index).find((n) => n.endsWith(end));
-    if (!name) throw new Error(`no ${end} in the census index`);
-    return strFromU8(index[name]).replace(/^\uFEFF/, "");
-  };
-  const wards = wardOfArea(file("OA_TO_HIGHER_AREAS.csv"));
-  const names = new Map(parseCsv(file("Electoral Ward 2022 Lookup.csv")).slice(1).map((r) => [r[0], r[1]?.trim() ?? r[0]]));
+/** A file in the census index, by the end of its name. */
+function indexFile(indexZip: Uint8Array, end: string): string {
+  const bytes = Object.values(unzipSync(indexZip, { filter: (f) => f.name.endsWith(end) }))[0];
+  if (!bytes) throw new Error(`no ${end} in the census index`);
+  return strFromU8(bytes).replace(/^\uFEFF/, "");
+}
+
+/** Shares for every place that `places` puts an output area in, from the tables' zip. Throws when a table or column is missing. */
+function sharesBy(tablesZip: Uint8Array, places: Map<string, string>, names: Map<string, string>): Record<string, ScottishWard> {
   const out: Record<string, ScottishWard> = {};
   for (const table of new Set(SCOTTISH_MEASURES.map((m) => m.table))) {
     const measures = SCOTTISH_MEASURES.filter((m) => m.table === table);
     const files = unzipSync(tablesZip, { filter: (f) => f.name.endsWith(`${table}.csv`) });
     const bytes = Object.values(files)[0];
     if (!bytes) throw new Error(`no table "${table}" in the census file`);
-    const sums = sumByWard(strFromU8(bytes).replace(/^\uFEFF/, ""), wards, [...new Set(measures.flatMap((m) => [m.total, ...m.columns]))]);
-    for (const [ward, counts] of sums) {
-      const w = (out[ward] ??= { name: names.get(ward) ?? ward, figures: {} });
+    const sums = sumByWard(strFromU8(bytes).replace(/^\uFEFF/, ""), places, [...new Set(measures.flatMap((m) => [m.total, ...m.columns]))]);
+    for (const [place, counts] of sums) {
+      const w = (out[place] ??= { name: names.get(place) ?? place, figures: {} });
       for (const m of measures) {
         const total = counts.get(m.total) ?? 0;
         if (!total) continue;
@@ -132,4 +136,17 @@ export function scottishWards(tablesZip: Uint8Array, indexZip: Uint8Array): Reco
     }
   }
   return out;
+}
+
+const namesFrom = (indexZip: Uint8Array, end: string) => new Map(parseCsv(indexFile(indexZip, end)).slice(1).map((r) => [r[0], r[1]?.trim() ?? r[0]]));
+
+/** Every ward's shares from the two zips, by GSS code. */
+export const scottishWards = (tablesZip: Uint8Array, indexZip: Uint8Array): Record<string, ScottishWard> =>
+  sharesBy(tablesZip, wardOfArea(indexFile(indexZip, "OA_TO_HIGHER_AREAS.csv")), namesFrom(indexZip, "Electoral Ward 2022 Lookup.csv"));
+
+/** Every council's shares, by GSS code, and Scotland's as a whole. An output area is never in two councils, so these are exact sums. */
+export function scottishCouncils(tablesZip: Uint8Array, indexZip: Uint8Array): { councils: Record<string, ScottishWard>; nation: Record<string, number> } {
+  const councils = councilOfArea(indexFile(indexZip, "OA_TO_HIGHER_AREAS.csv"));
+  const nation = sharesBy(tablesZip, new Map([...councils.keys()].map((area) => [area, "S"])), new Map());
+  return { councils: sharesBy(tablesZip, councils, new Map()), nation: nation.S?.figures ?? {} };
 }

@@ -1,0 +1,64 @@
+{
+ "objectIdFieldName": "ObjectId",
+ "uniqueIdField": {
+  "name": "ObjectId",
+  "isSystemMaintained": true
+ },
+ "globalIdFieldName": "",
+ "features": [
+  {
+   "attributes": {
+    "OA21CD": "E00078231",
+    "WD26CD": "E05016300",
+    "WD26NM": "St Andrews East",
+    "LAD26CD": "E06000030",
+    "LAD26NM": "Swindon"
+   }
+  },
+  {
+   "attributes": {
+    "OA21CD": "E00078252",
+    "WD26CD": "E05016299",
+    "WD26NM": "South Marston",
+    "LAD26CD": "E06000030",
+    "LAD26NM": "Swindon"
+   }
+  },
+  {
+   "attributes": {
+    "OA21CD": "E00078253",
+    "WD26CD": "E05016299",
+    "WD26NM": "South Marston",
+    "LAD26CD": "E06000030",
+    "LAD26NM": "Swindon"
+   }
+  },
+  {
+   "attributes": {
+    "OA21CD": "E00078254",
+    "WD26CD": "E05016299",
+    "WD26NM": "South Marston",
+    "LAD26CD": "E06000030",
+    "LAD26NM": "Swindon"
+   }
+  },
+  {
+   "attributes": {
+    "OA21CD": "W00000001",
+    "WD26CD": "W05001494",
+    "WD26NM": "Bro Aberffraw",
+    "LAD26CD": "W06000001",
+    "LAD26NM": "Isle of Anglesey"
+   }
+  },
+  {
+   "attributes": {
+    "OA21CD": "W00000002",
+    "WD26CD": "W05001494",
+    "WD26NM": "Bro Aberffraw",
+    "LAD26CD": "W06000001",
+    "LAD26NM": "Isle of Anglesey"
+   }
+  }
+ ]
+}

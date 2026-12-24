@@ -3,6 +3,7 @@
  * tested; the pipeline and the website both use it.
  */
 import type { WardResult } from "../../pipeline/sources/dc-results";
+import { checkedTurnout } from "./turnout";
 import { heldApart } from "./ward-by-elections";
 
 /** One party's part in an earlier result. */
@@ -41,7 +42,7 @@ function pastResult(w: WardResult): PastResult {
     by.set(c.party, p);
   }
   const parties = [...by.values()].sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || b.elected - a.elected || a.party.localeCompare(b.party));
-  return { date: w.date, seats: w.seats, turnout: w.turnout, ...(w.uncontested ? { uncontested: true } : {}), source: w.source, parties };
+  return { date: w.date, seats: w.seats, turnout: checkedTurnout(w).turnout, ...(w.uncontested ? { uncontested: true } : {}), source: w.source, parties };
 }
 
 /** The results to keep from a ward's contests: those that say who won, or how many votes every candidate had. Never one that names only some of its winners. */
