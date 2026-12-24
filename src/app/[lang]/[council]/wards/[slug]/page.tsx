@@ -12,7 +12,7 @@ import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
 import { softMutate } from "@/i18n/welsh";
-import { councilName, liveCouncil } from "@/lib/councils";
+import { councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { partyColour, partyName } from "@/lib/parties";
 import { councilFrom } from "@/lib/route";
@@ -38,7 +38,15 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
     locale,
     path: `/${c.id}/wards/${w.slug}`,
     title: `${wardTitle(locale, ward)}, ${councilName(locale, c)}`,
+    description: wardLede(locale, c, ward),
   });
+}
+
+/** "The councillors who represent Hill on Made-up Council." */
+function wardLede(locale: Locale, c: CouncilConfig, ward: string): string {
+  // "ar Gyngor Caerdydd": the council's name takes a soft mutation after "ar".
+  const council = locale === "cy" ? softMutate(councilName(locale, c)) : councilName(locale, c);
+  return councilMessages[locale].ward.lede.replace("{ward}", ward).replace("{name}", council);
 }
 
 export default async function WardPage({ params }: PageProps<"/[lang]/[council]/wards/[slug]">) {
@@ -60,13 +68,11 @@ async function Ward({ locale, params }: { locale: Locale; params: Params }) {
   if (!w) notFound();
   const t = councilMessages[locale].ward;
   const ward = pickText(locale, w.nameEn, w.nameCy);
-  // "ar Gyngor Caerdydd": the council's name takes a soft mutation after "ar".
-  const council = locale === "cy" ? softMutate(councilName(locale, c)) : councilName(locale, c);
   return (
     <>
       <PageHeader
         title={<span lang={ward.lang}>{wardTitle(locale, ward.text)}</span>}
-        lede={t.lede.replace("{ward}", ward.text).replace("{name}", council)}
+        lede={wardLede(locale, c, ward.text)}
       >
         {w.seats ? <p className="text-small text-ink-2">{w.seats === 1 ? t.oneSeat : t.seats.replace("{n}", formatNumber(locale, w.seats))}</p> : null}
         {w.councillors.length ? null : <p className="text-small text-ink-2">{t.empty}</p>}

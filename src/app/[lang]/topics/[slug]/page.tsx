@@ -36,7 +36,13 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/topics/[sl
   const locale = await getLocale();
   const topic = TOPIC_BY_SLUG.get((await params).slug);
   if (!topic) notFound();
-  return pageMetadata({ locale, path: `/topics/${topic.slug}`, title: topic[locale], description: topicNote(locale, topic) });
+  const t = walesMessages[locale].topics;
+  return pageMetadata({
+    locale,
+    path: `/topics/${topic.slug}`,
+    title: t.metaTitle.replace("{topic}", topic[locale]),
+    description: `${topicNote(locale, topic)} ${t.metaNote}`,
+  });
 }
 
 async function topicFor(params: Params): Promise<TopicDef> {

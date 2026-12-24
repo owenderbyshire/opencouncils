@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/councils/[
   const { id } = await params;
   const c = registerEntry(id);
   if (!shown(c)) notFound();
-  return pageMetadata({ locale, path: `/councils/${id}`, title: c.name, description: kindOf(locale, c) });
+  return pageMetadata({ locale, path: `/councils/${id}`, title: c.name, description: `${kindOf(locale, c)} ${ukMessages[locale].council.registerAbout}` });
 }
 
 export default async function RegisterPage({ params }: PageProps<"/[lang]/councils/[id]">) {

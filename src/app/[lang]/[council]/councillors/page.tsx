@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
   if (!c) notFound();
   const t = councilMessages[locale].councillors;
   const name = councilName(locale, c);
-  return pageMetadata({ locale, path: `/${c.id}/councillors`, title: `${t.title}: ${name}` });
+  return pageMetadata({ locale, path: `/${c.id}/councillors`, title: `${t.title}: ${name}`, description: t.about.replace("{name}", name) });
 }
 
 export default async function CouncillorsPage({ params }: PageProps<"/[lang]/[council]/councillors">) {

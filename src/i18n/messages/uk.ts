@@ -214,6 +214,7 @@ const en = {
   council: {
     registerTitle: "{name}",
     registerLede: "{type} in {nation}.",
+    registerAbout: "What it does, and the main facts about it from official sources.",
     notYet: "We have not connected this council's records yet. When we do, its meetings, councillors and decisions will appear here.",
     lastRead: "We last read this council's own records on {date}. We have not been able to read them since, so newer changes are missing here.",
     neverRead: "We have not been able to read this council's own records, so its meetings and councillors are missing here.",

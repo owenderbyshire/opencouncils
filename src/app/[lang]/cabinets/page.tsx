@@ -39,7 +39,7 @@ const ROLES_CSV = "/api/v1/cabinets?format=csv";
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
   const t = cabinetMessages[locale];
-  return pageMetadata({ locale, path: "/cabinets", title: t.title, description: t.description });
+  return pageMetadata({ locale, path: "/cabinets", title: t.metaTitle, description: t.description });
 }
 
 // With a filter chosen, made when it is asked for (src/lib/lists.ts).

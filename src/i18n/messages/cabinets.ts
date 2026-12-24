@@ -9,6 +9,7 @@ import { defineMessages } from "../server";
 export const cabinetMessages = defineMessages({
   en: {
     title: "Who holds what",
+    metaTitle: "Leaders and Cabinets of the UK's councils",
     lede: "Who leads each council, and which senior councillor in its Cabinet is in charge of each subject (a portfolio), in the council's own words.",
     description: "The leader, Cabinet members and their portfolios, and the chairs of scrutiny and planning committees, for councils across the UK, from the councils' own records.",
     figures: {
@@ -135,6 +136,7 @@ export const cabinetMessages = defineMessages({
   },
   cy: {
     title: "Pwy sy'n gyfrifol am beth",
+    metaTitle: "Arweinwyr a Chabinetau cynghorau'r DU",
     lede: "Pwy sy'n arwain pob un o 22 cyngor Cymru, a pha uwch gynghorydd yn ei Gabinet sy'n gyfrifol am bob maes (portffolio), yng ngeiriau'r cyngor ei hun.",
     description: "Yr arweinydd, aelodau'r Cabinet a'u portffolios, a chadeiryddion pwyllgorau craffu a chynllunio, ar gyfer pob un o 22 cyngor Cymru, o gofnodion y cynghorau eu hunain.",
     figures: {
