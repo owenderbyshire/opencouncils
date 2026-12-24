@@ -13,6 +13,7 @@ describe("what an application is for", () => {
     expect(planningTheme("Certificate of lawful development for a proposed rear extension")).toBe("certificate");
     expect(planningTheme("Discharge of conditions 4 and 5")).toBe("conditions");
     expect(planningTheme("Removal of condition 2 of planning permission 24/1/2 (change of use to a 6 bed HMO)")).toBe("amendment");
+    expect(planningTheme("Application under section 42 to develop land without compliance with conditions 1a and 1b to create 2 no. dwelling houses")).toBe("amendment");
     expect(planningTheme("T1 Oak - crown reduce by 2m", "OTH/2026/1", "Trees")).toBe("trees");
     expect(planningTheme("Installation of air source heat pump")).toBe("energy");
   });
@@ -30,6 +31,9 @@ describe("what an application is for", () => {
       "Change of use of outbuilding to independent dwelling",
       "Amalgamation of 2 no. flats",
       "Splitting a house into two flats",
+      "Change  of use\nfrom garage to commercial unit",
+      "Conversion of redundant agricultural barn to a single family dwelling.",
+      "Conversion of outbuilding for use as a hair salon (retrospective).",
     ]);
     sorted("shared-house", ["Change of use from a dwelling (C3) to a 6 person House in Multiple Occupation", "Rear dormer and change of use to a 7 bed HMO", "Use of property as a house in multiple occupation (use class C4)."]);
   });
@@ -46,11 +50,12 @@ describe("what an application is for", () => {
       "Erection of a rural enterprise dwelling, detached garage and associated works",
       "Two storey detached dwelling with integrated rear access bridge",
       "Proposed replacement dwelling",
+      "Demolition of the existing dwelling house and the reconstruction of a new dwelling house in its place.",
       "Erection of two storey rear extension containing 3 houses and 4 flats with parking",
       "Internal alterations to form 2 no. 1 bedroom flats.",
     ]);
-    sorted("outbuilding", ["Erection of garage and alterations to house and driveway", "Erection of rear outbuilding ancillary to main dwelling house.", "Erection of a new outbuilding for use as a home gym / workshop"]);
-    expect(planningTheme("Formation of driveway to front of dwelling")).toBe("access");
+    sorted("outbuilding", ["Erection of garage and alterations to house and driveway", "Erection of rear outbuilding ancillary to main dwelling house.", "Erection of a new outbuilding for use as a home gym / workshop", "Erection of domestic garage to side of dwellinghouse and formation of roof connecting to house"]);
+    sorted("access", ["Formation of driveway to front of dwelling", "Retention of boundary wall and gates to Mill House"]);
     expect(planningTheme("Erection of a 60 bed care home")).toBe("other");
   });
   it("keeps farms, shops, schools and flat roofs out of the home projects", () => {

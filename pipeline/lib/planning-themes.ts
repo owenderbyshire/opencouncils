@@ -6,15 +6,15 @@ export type PlanningTheme =
 /** A home of any kind that isn't there yet. "The house", "public house", "care home", "home office" and "flat roof" are not. */
 const HOME = String.raw`(?<!\b(?:the|existing|main|host|parent|public|guest|green|glass|summer|play|tree|pool|boat|club|coach|pump|gate|boiler|hen|poultry|care|nursing|children['’]?s|funeral|mobile|park|holiday|motor)[- ])(?:dwellings?|dwelling[- ]?houses?|houses?|bungalows?|homes?(?![- ](?:office|gym|work|cinema|studio))|residential units?|flats?(?![- ]roof)|apartments?|maisonettes?)\b`;
 /** Words that lead up to one: "two new detached". */
-const SOME = String.raw`(?:(?:\d+(?!\d)|(?:proposed|new|replacement|a|an|one|two|three|four|five|six|seven|eight|nine|ten|single|additional|further|pair of|nos?\.?|bed(?:room)?s?|person|storey|story|and a half|detached|semi|terraced|self[- ]build|self[- ]contained|affordable|separate|independent|private|residential|studio)\b\.?|[-,x()])\s*)`;
+const SOME = String.raw`(?:(?:\d+(?!\d)|(?:proposed|new|replacement|a|an|one|two|three|four|five|six|seven|eight|nine|ten|single|additional|further|pair of|nos?\.?|bed(?:room)?s?|person|storey|story|and a half|detached|semi|terraced|self[- ]build|self[- ]contained|affordable|separate|independent|private|residential|family|studio)\b\.?|[-,x()])\s*)`;
 /** What may stand between "erection of" and the homes: up to 90 letters that name no other kind of building work. */
-const BETWEEN = String.raw`(?:(?!\b(?:garages?|sheds?|outbuildings?|annexe?s?|extensions?|garden (?:room|building|studio|office)|gym|workshops?|car ?ports?|stables?|kennels?|stores?|fenc\w+|walls?|gates?|decking|balcon\w+|canopy|pergola|porch|conservatory|windows?|dormers?|swimming|driveway|parking|entrance|ramp|steps|hardstanding|drainage|sewage|septic|solar|ancillary|incidental|curtilage|to (?:the )?(?:front|rear|side))\b)(?:nos?\.|[^.;])){0,90}?`;
+const BETWEEN = String.raw`(?:(?!\b(?:garages?|sheds?|outbuildings?|annexe?s?|extensions?|garden (?:room|building|studio|office)|gym|workshops?|car ?ports?|stables?|kennels?|stores?|fenc\w+|walls?|gates?|decking|balcon\w+|canopy|pergola|porch|conservatory|windows?|dormers?|swimming|driveway|parking|entrance|ramp|steps|hardstanding|boundary|roofs?|drainage|sewage|septic|solar|ancillary|incidental|curtilage|to (?:the )?(?:front|rear|side))\b)(?:nos?\.|[^.;])){0,90}?`;
 /** Parts of a home that are converted without changing what it is used for. */
 const PART = String.raw`(?:loft|attic|garage|roof ?space|roof|conservatory|basement|cellar)`;
 const OLD_USE = String.raw`(?:barns?|steadings?|byres?|mills?|chapel|church|agricultural buildings?|farm buildings?|warehouse|offices?|shop|school|public house|pub|hotel|bank)`;
 
 const RULES: Array<[PlanningTheme, RegExp]> = [
-  ["amendment", /\bnon[- ]?material|\b(variation|removal|relaxation) of (planning )?conditions?\b|\b(vary|remove) (planning )?conditions?\b|minor material amendment|section 73\b|\bs73\b/i],
+  ["amendment", /\bnon[- ]?material|\b(variation|removal|relaxation) of (the |planning )*conditions?\b|\b(vary|remove) (the |planning )*conditions?\b|without compl(ying|iance) with (the )?conditions?|minor material amendment|\bs(ection)? ?(42|73)\b/i],
   ["conditions", /discharge of|details (pursuant|reserved|submitted)|approval of details|\bpursuant to condition/i],
   ["trees", /\btpo\b|\btrees?\b.*(fell|crown|prun|reduc|remov|pollard)|(fell|crown|prun|reduc|pollard)\w*\b.*\b(trees?|oak|ash|sycamore|lime|beech|willow|conifer|cypress|birch|maple|pine|cedar)s?\b/i],
   ["phone-mast", /telecommunication|\bmast\b|monopole|antenna|\b5g\b/i],
@@ -22,16 +22,16 @@ const RULES: Array<[PlanningTheme, RegExp]> = [
   ["certificate", /lawful (development|use|existing|proposed)|certificate of lawful|lawfulness/i],
   // Using a building or land for something else comes before anything built to go with it.
   ["shared-house", /\bhmos?\b|multiple occupation|multi[- ]occupa/i],
-  ["change-of-use", /\bchang(e|ing) (of|the) use\b|newid defnydd|^\W*((proposed|retrospective|continued|temporary|part|the|full|planning|application|permission|for) )*use (of|as) (?!(\w+ ){0,3}(garage|loft|attic|outbuilding))/i],
-  ["change-of-use", new RegExp(String.raw`\b${OLD_USE} conversion|(?<!\b${PART}\s)\bconver(?:t|ted|ting|sion)\b(?! (?:of )?(?:(?:the|a|an|existing|integral|attached|detached|remaining|domestic|double|single|part) )*${PART})(?: (?:of )?(?:(?:the|a|an|existing|former|redundant|traditional|stone|vacant|two|three) )*${OLD_USE}\b|[^;]{0,120}?\b(?:in)?to (?:(?:form|provide|create) )?${SOME}*(?:${HOME}|residential (?:use|accommodation)|holiday (?:let|accommodation|unit|cottage)))|\binto ${SOME}+${HOME}`, "i")],
+  ["change-of-use", /\bchang(e|ing) (of|the) use\b|newid defnydd|\bconver\w+ .{0,60}\b(salon|shop|(?<!home )office|caf[eé]|restaurant|nursery|clinic|retail|commercial)\b|^\W*((proposed|retrospective|continued|temporary|part|the|full|planning|application|permission|for) )*use (of|as) (?!(\w+ ){0,3}(garage|loft|attic|outbuilding))/i],
+  ["change-of-use", new RegExp(String.raw`\b${OLD_USE} conversion|(?<!\b${PART}\s)\bconver(?:t|ted|ting|sion)\b(?! (?:of )?(?:(?:the|a|an|existing|integral|attached|detached|remaining|domestic|double|single|part) )*${PART})(?: (?:of )?(?:(?:the|a|an|existing|former|redundant|traditional|agricultural|stone|vacant|two|three) )*${OLD_USE}\b|[^;]{0,120}?\b(?:in)?to (?:(?:form|provide|create) )?${SOME}*(?:${HOME}|residential (?:use|accommodation)|holiday (?:let|accommodation|unit|cottage)))|\binto ${SOME}+${HOME}`, "i")],
   // An extension or a new roof that holds new homes is not a home extension.
   ["new-homes", new RegExp(String.raw`\b(?:to (?:provide|create|form)|comprising|containing|consisting of)(?: up to)? ${SOME}+(?:dwellings|dwelling[- ]?houses|houses|bungalows|homes|residential units|flats|apartments|maisonettes)\b`, "i")],
   ["loft", /\bloft\b|\battic\b|dormer|hip[- ]to[- ]gable|(?<!\b(flat|pitched|sloping|hipped)[- ])roof (extension|enlargement)/i],
   // Nor is a bigger shop, school or hotel.
   ["other", /^(?=.*\b(hotel|warehouse|factory|industrial|school|classrooms?|church|chapel|supermarket|restaurant|public house|care home|nursing home|surgery|hospital|village hall|community (centre|hall)|car park|clubhouse|retail|commercial|salon|mot)\b)(?!.*\b(dwelling\w*|(?<!public |guest )house|bungalow|cottage|annexe?|domestic|flats?(?![- ]roof))\b)(?=.*\b(extension|extend|garages?|shed|outbuildings?)\b)/i],
   ["extension", /\bextension|\bextend(ing)?\b|conservatory|orangery|\bporch\b|infill to (side|rear)/i],
-  ["new-homes", new RegExp(String.raw`\b(?:erect(?:ion|ing)?|construct(?:ion|ing)?|(?:re)?development|provision|build(?:ing of)?|creat(?:e|ion|ing)|form(?:ation)?|retention)\b${BETWEEN}\b${HOME}|^\W*${SOME}+${HOME}|residential development|\bself[- ]build|replacement dwelling`, "i")],
-  ["farm", /agricultur|livestock|cattle|\bhay\b|slurry|silage|forestry|polytunnel|\bfarm (building|shed|track|store)|\bbarn\b|\bstables?\b/i],
+  ["new-homes", new RegExp(String.raw`\b(?:erect(?:ion|ing)?|(?:re)?construct(?:ion|ing)?|(?:re)?development|provision|(?:re)?build(?:ing of)?|creat(?:e|ion|ing)|form(?:ation)?|retention)\b${BETWEEN}\b(?<!\b(?:to|at|adjoining|serving) )${HOME}|^\W*${SOME}+${HOME}|residential development|\bself[- ]build|replacement dwelling`, "i")],
+  ["farm", /^(?!.*\b(conver(t|sion)|solar|photovoltaic)\b).*(agricultur|livestock|cattle|\bhay\b|slurry|silage|forestry|polytunnel|\bfarm (building|shed|track|store)|\bbarn\b|\bstables?\b)/i],
   ["outbuilding", /outbuilding|\bgarage\b|\bshed\b|garden (room|studio|office)|summer ?house|annexe?\b|swimming pool|\bcar ?port\b|greenhouse/i],
   ["energy", /solar|photovoltaic|\bpv\b|heat pump|battery storage|ev charg|electric vehicle/i],
   ["access", /dropped kerb|vehicular access|vehicle access|crossover|hardstanding|driveway|\bfenc(e|ing)|boundary wall|\bgates?\b/i],
@@ -46,6 +46,6 @@ export function planningTheme(description: string | null, reference = "", type: 
   if (type === "Advertising") return "adverts";
   if (type === "Conditions") return "conditions";
   if (type === "Amendment") return "amendment";
-  const d = description ?? "";
+  const d = (description ?? "").replace(/\s+/g, " ");
   return RULES.find(([, r]) => r.test(d))?.[0] ?? "other";
 }
