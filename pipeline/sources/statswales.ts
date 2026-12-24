@@ -26,9 +26,10 @@ export function statsWalesBody(filters: Record<string, string[]>): string {
   });
 }
 
-/** Parses RFC 4180 CSV (quoted fields, doubled quotes, newlines inside quotes). */
-export function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
+const blank = (r: string[]) => r.length === 1 && r[0] === "";
+
+/** Reads RFC 4180 CSV (quoted fields, doubled quotes, newlines inside quotes) a row at a time, so a large file need not be held twice. */
+export function* csvRows(text: string): Generator<string[]> {
   let row: string[] = [];
   let field = "";
   let quoted = false;
@@ -51,17 +52,19 @@ export function parseCsv(text: string): string[][] {
     } else if (ch === "\n" || ch === "\r") {
       if (ch === "\r" && s[i + 1] === "\n") i++;
       row.push(field);
-      rows.push(row);
+      if (!blank(row)) yield row;
       row = [];
       field = "";
     } else field += ch;
   }
   if (field.length || row.length) {
     row.push(field);
-    rows.push(row);
+    if (!blank(row)) yield row;
   }
-  return rows.filter((r) => r.length > 1 || r[0] !== "");
 }
+
+/** Every row of a CSV file. */
+export const parseCsv = (text: string): string[][] => [...csvRows(text)];
 
 /** One row as column name → value. */
 export type CsvRecord = Record<string, string>;
