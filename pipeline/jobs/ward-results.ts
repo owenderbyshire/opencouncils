@@ -35,7 +35,7 @@ import { parseResultsCsv, readExport, RESULT_DAYS, resultsByWard, withScottishVo
 import { parseScottishVotes, SCOTTISH_VOTES_DAY, SCOTTISH_VOTES_URL, type ScottishWardVotes } from "../sources/scottish-votes";
 import { REGISTER } from "../../data/curated/councils";
 import { ELECTION_DAY } from "../../data/curated/elections";
-import { readDivisionSet, type DivisionSet } from "../sources/every-election";
+import { firstUsed, readDivisionSet, type DivisionSet } from "../sources/every-election";
 import type { ElectionDayState } from "./election-day";
 import type { WardProfilesState } from "./ward-profiles";
 
@@ -194,7 +194,7 @@ export const wardResultsJob: Job = {
       if (e.organisation && !dir) {
         if (asked++) await wait(COUNCIL_WAIT_MS);
         const r = await readDivisionSet(e.organisation, ELECTION_DAY);
-        if (r.ok) set = r.data;
+        if (r.ok) set = { ...r.data, start: firstUsed(id, r.data.start) };
         else {
           ctx.warn(`${id}: ward boundaries could not be read (${r.error}); keeping those held`);
           if (r.refused) return refused();
