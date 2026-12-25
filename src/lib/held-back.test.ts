@@ -142,7 +142,7 @@ describe("a ward in the open list", () => {
 });
 
 describe("a ward's earlier results", () => {
-  const earlier = (date: string, resultSource: string | null = null): EarlierResult => ({ date, byElection: false, seats: 1, turnout: 30, uncontested: false, parties: [{ party: "Labour Party", partyId: "PP53", stood: 1, elected: 1, votes: 900, topVotes: 900 }], resultSource });
+  const earlier = (date: string, resultSource: string | null = null): EarlierResult => ({ date, byElection: false, seats: 1, turnout: 30, turnoutWithheld: null, uncontested: false, parties: [{ party: "Labour Party", partyId: "PP53", stood: 1, elected: 1, votes: 900, topVotes: 900 }], resultSource });
   const results = [earlier("2024-05-02", "https://news.example/fay-fisher-wins"), earlier("2023-05-04"), earlier("2022-05-05")];
   const shown = (setting: string) => earlierShown(results, readHeldBack(setting), "testshire", "mill-hill");
 
