@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { REGISTER } from "@data/curated/councils";
 import type { WardByElectionsState } from "../../pipeline/sources/dc-results";
 import { byElectionCoverage, byElectionList, type CouncilHeld } from "@/lib/by-elections";
-import { byElectionsShown } from "@/lib/held-back";
+import { byElectionsShown, byElectionsUnavailable } from "@/lib/held-back";
 import { HELD_BACK } from "./held-back";
 import { one, rows, sql } from "./db";
 import type { ApiList } from "./open-data";
@@ -28,5 +28,5 @@ export async function apiByElections(council: string | null, page: number, pageS
   const value = state?.value ?? null;
   const every = byElectionList(value, new Map(held.map((h) => [h.id, h])), new Map(REGISTER.map((c) => [c.id, { name: c.name, nation: c.nation }]))).filter((b) => !council || b.council === council);
   const all = byElectionsShown(every, HELD_BACK);
-  return { total: all.length, page, pageSize, coverage: { ...byElectionCoverage(value), unavailable: every.length - all.length }, rows: all.slice((page - 1) * pageSize, page * pageSize) as unknown as ApiList["rows"] };
+  return { total: all.length, page, pageSize, coverage: { ...byElectionCoverage(value), unavailable: byElectionsUnavailable(every, HELD_BACK) }, rows: all.slice((page - 1) * pageSize, page * pageSize) as unknown as ApiList["rows"] };
 }

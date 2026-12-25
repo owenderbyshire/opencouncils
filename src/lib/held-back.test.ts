@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { WardRow } from "@/data/wards";
 import type { WardResult } from "../../pipeline/sources/dc-results";
 import type { ByElection } from "./by-elections";
-import { byElectionsShown, holdBack, isHeldBack, linkShown, NAME_WITHHELD, readHeldBack, toStore, UNAVAILABLE } from "./held-back";
+import { byElectionsShown, byElectionsUnavailable, holdBack, isHeldBack, linkShown, NAME_WITHHELD, readHeldBack, toStore, UNAVAILABLE } from "./held-back";
 
 const stood = (people: [string, string, number | null, boolean?][]) => people.map(([name, party, votes, elected = false]) => ({ name, party, partyId: "PP1", votes, elected }));
 const row = (more: Partial<WardRow> = {}): WardRow => ({
@@ -116,6 +116,12 @@ describe("the list of by-elections", () => {
     expect(left("testshire")).toEqual(["elsewhere/mill-hill"]);
     const [first, second] = byElectionsShown(rows, readHeldBack("testshire/mill-hill: Fay Fisher"));
     expect([first.resultSource, first.before?.resultSource, second.resultSource]).toEqual([null, null, "https://testshire.example/harbour"]);
+  });
+
+  it("says how many are left out, by polling day", () => {
+    const held = [{ ...rows[0], date: "2026-10-01" }, { ...rows[1], date: "2026-10-01" }, { ...rows[2], date: "2026-09-17" }, { ...rows[0], date: "2023-10-05" }];
+    expect(byElectionsUnavailable(held, readHeldBack("testshire"))).toEqual([{ date: "2026-10-01", byElections: 2 }, { date: "2023-10-05", byElections: 1 }]);
+    expect(byElectionsUnavailable(held, readHeldBack("testshire/mill-hill: Fay Fisher"))).toEqual([]);
   });
 
   it("tells a whole council from one ward", () => {

@@ -101,6 +101,13 @@ export const byElectionsShown = (rows: ByElection[], list: HeldBack[]): ByElecti
     return [{ ...b, resultSource: link(b.resultSource), before: b.before && { ...b.before, resultSource: link(b.before.resultSource) } }];
   });
 
+/** The by-elections left out because their results are taken down, by polling day in the order given: how many on each. */
+export function byElectionsUnavailable(rows: ByElection[], list: HeldBack[]): { date: string; byElections: number }[] {
+  const days = new Map<string, number>();
+  for (const b of rows) if (isHeldBack(list, b.council, b.ward)) days.set(b.date, (days.get(b.date) ?? 0) + 1);
+  return [...days].map(([date, byElections]) => ({ date, byElections }));
+}
+
 /** A result as the pipeline stores it, with the names withheld taken out, and Democracy Club's id for each of those people. */
 export function toStore<W extends WardResult>(w: W, council: string, list: HeldBack[]): W {
   const candidates = withoutNames(w.candidates, namesIn(list, council, w.ward));
