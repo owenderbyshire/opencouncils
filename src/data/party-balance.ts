@@ -71,7 +71,8 @@ export async function partyBalanceRows(): Promise<PartyBalanceRow[]> {
       gss: c.gss,
       ...balance,
       cabinet: parties,
-      leader: leader ? { name: leader.name, party: partyName("en", leader.partyId, leader.partyLabel), partyId: leader.partyId } : null,
+      // A local group in the council's own words, as in `parties`.
+      leader: leader ? { name: leader.name, party: leader.partyId || !leader.partyLabel ? partyName("en", leader.partyId, null) : leader.partyLabel, partyId: leader.partyId } : null,
       sourceUrl: balance.source === "council" ? (council ? councillorsUrl(council) : null) : "https://opencouncildata.co.uk",
       cabinetUrl: parties || leader ? (cabinet?.officialUrl ?? null) : null,
       page: `${SITE.url}/${council?.active ? c.id : `councils/${c.id}`}`,

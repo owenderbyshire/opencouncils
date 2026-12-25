@@ -13,6 +13,7 @@ const en = {
   cqcBy: "Care Quality Commission",
   cqcHelp: "The Care Quality Commission checks how the council meets its duties to adults who need care and support, and gives one overall rating.",
   cqcLink: "The Commission's reports on this council",
+  cqcPublished: "Latest assessment published {date}.",
   cqcAsOf: "Rating as the Commission listed it on {date}.",
   ofstedName: "Children's services",
   ofstedBy: "Ofsted",
@@ -57,7 +58,7 @@ const en = {
     ofstedLede: "Ofsted gives each English council with children's services one overall judgement. These are its latest as at {date}.",
     councils: "{n} councils",
     showCouncils: "Show the {n} councils",
-    scope: "England only. The lists are the Government's, the Care Quality Commission's and Ofsted's own, read on {date}. Scotland, Wales and Northern Ireland have their own inspectors, which are not shown here yet.",
+    scope: "England only. This comes from the Government's, the Care Quality Commission's and Ofsted's own pages, last checked on {date}. Scotland, Wales and Northern Ireland have their own inspectors, which are not shown here yet.",
   },
   interventionLink: "The Government's page on this, with every direction and report",
 };

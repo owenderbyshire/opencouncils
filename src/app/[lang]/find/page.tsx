@@ -13,7 +13,7 @@ import { common } from "@/i18n/messages/common";
 import { ukMessages } from "@/i18n/messages/uk";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
-import { liveCouncil } from "@/lib/councils";
+import { inText, liveCouncil } from "@/lib/councils";
 import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { param, type SearchParams } from "@/lib/params";
@@ -92,11 +92,11 @@ async function CouncilBlock({ locale, postcode, c }: { locale: Locale; postcode:
       <p className="text-read">
         {wardName
           ? t.inWard.replace("{postcode}", postcode).replace("{ward}", wardName).replace("{council}", council)
-          : t.inCouncil.replace("{postcode}", postcode).replace("{council}", council)}
+          : t.inCouncil.replace("{postcode}", postcode).replace("{council}", inText(council))}
       </p>
       {ward && ward.councillors.length > 0 ? (
         <>
-          <h2 className="mt-5 text-h4">{t.yourCouncillors.replace("{council}", council)}</h2>
+          <h2 className="mt-5 text-h4">{t.yourCouncillors.replace("{council}", inText(council))}</h2>
           <ul className="rows mt-2">
             {ward.councillors.map((p) => (
               <li key={p.id} className="flex items-start gap-3 py-3">
@@ -114,14 +114,14 @@ async function CouncilBlock({ locale, postcode, c }: { locale: Locale; postcode:
       ) : live ? (
         <p className="mt-3 text-ink-2">
           {c.onsWard ? `${t.wardUnmatched.replace("{ward}", c.onsWard)} ` : ""}
-          <Link href={href(locale, `/${c.councilId}/councillors`)}>{t.yourCouncillors.replace("{council}", council)}</Link>
+          <Link href={href(locale, `/${c.councilId}/councillors`)}>{t.yourCouncillors.replace("{council}", inText(council))}</Link>
         </p>
       ) : (
-        <p className="mt-3 text-ink-2">{t.notLive.replace("{council}", council)}</p>
+        <p className="mt-3 text-ink-2">{t.notLive.replace("{council}", inText(council))}</p>
       )}
       <p className="mt-3">
         <Link href={href(locale, councilPath(c.councilId))} className="font-semibold">
-          {t.councilPage.replace("{council}", council)}
+          {t.councilPage.replace("{council}", inText(council))}
         </Link>
       </p>
     </section>

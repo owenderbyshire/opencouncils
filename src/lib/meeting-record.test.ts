@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { councilMessages } from "@/i18n/messages/council";
 import { engageMessages } from "@/i18n/messages/engage";
-import { adviceAfter, adviceBefore, AWAITED_DAYS, decidedGap, decidedOn, declarationsPart, papersUnread } from "./meeting-record";
+import { adviceAfter, adviceBefore, AWAITED_DAYS, decidedGap, decidedOn, decidedSomething, declarationsPart, lineOutcome, papersUnread } from "./meeting-record";
 
 // The messages modules import defineMessages from src/i18n/server, which reads the root route parameter.
 vi.mock("next/root-params", () => ({ lang: async () => "en" }));
@@ -33,6 +33,36 @@ describe("what was decided", () => {
   });
 });
 
+describe("a line of a summary that gives no decision", () => {
+  const budget = { title: "Budget 2027/28", decision: null as string | null, minutes: null as string | null };
+  it("says that none was found only where we hold the item's minute", () => {
+    expect(lineOutcome("", { ...budget, minutes: "The Leader introduced the report. Members discussed it." })).toBe("notFound");
+    expect(lineOutcome("", budget)).toBe("noMinute");
+    expect(lineOutcome("", undefined)).toBe("noMinute");
+    // The council's form, with nothing filled in.
+    expect(lineOutcome("", { ...budget, minutes: "RESOLVED that XXXX be approved." })).toBe("noMinute");
+  });
+  it("gives the council's own decision where we hold that", () => {
+    expect(lineOutcome("", { ...budget, decision: "RESOLVED that the budget be approved." })).toBe("recorded");
+    expect(lineOutcome("", { title: "Minutes", decision: "RESOLVED that the minutes be approved.", minutes: "RESOLVED that the minutes be approved." })).toBe("notFound");
+  });
+  it("keeps the summary's own words where it has them", () => {
+    expect(lineOutcome("Cabinet approved the budget.", budget)).toBe("written");
+  });
+});
+
+describe("whether a meeting decided something", () => {
+  it("goes by what its summary says was decided, and by the council's own decisions", () => {
+    expect(decidedSomething(["", "Cabinet approved the budget."], [])).toBe(true);
+    expect(decidedSomething(["", null], ["Budget 2027/28"])).toBe(true);
+  });
+  it("isn't so for a meeting that agreed its last minutes and went into private", () => {
+    expect(decidedSomething([], ["Minutes", "Exclusion of the press and public"])).toBe(false);
+    expect(decidedSomething(["No decision was recorded.", "The minute does not record a decision."], [])).toBe(false);
+    expect(decidedSomething([], [])).toBe(false);
+  });
+});
+
 describe("why a meeting has no summary", () => {
   it("says so when we hold the minutes and none was written", () => {
     expect(decidedGap({ items: [item(), item("The report was noted.")], status: "minuted", daysAgo: 30 }, READS)).toBe("unsummarised");
@@ -42,6 +72,11 @@ describe("why a meeting has no summary", () => {
       expect(decidedGap({ items: [item()], status, daysAgo: 30 }, NO_MINUTES)).toBe("unread");
       expect(decidedGap({ items: [], status, daysAgo: 30 }, NOTHING)).toBe("unread");
     }
+  });
+  it("doesn't take the minutes of a meeting's routine items for the minutes of its business", () => {
+    const routine = [item("None were received.", "Apologies"), item()];
+    expect(decidedGap({ items: routine, status: "minuted", daysAgo: 30 }, READS)).toBe("asDocument");
+    expect(decidedGap({ items: [item("RESOLVED that XXXX be approved.")], status: "awaiting", daysAgo: 30 }, READS)).toBe("awaited");
   });
   it("tells minutes published as a document from minutes still to come", () => {
     expect(decidedGap({ items: [item()], status: "minuted", daysAgo: 30 }, READS)).toBe("asDocument");
@@ -65,6 +100,9 @@ describe("declarations of interest", () => {
     expect(declarationsPart({ items: [item("Noted.")], summary: summary(), declarations: [], hasDeclarationsMinute: false })).toBe("noEntry");
     expect(declarationsPart({ items: minuted, summary: null, declarations: [], hasDeclarationsMinute: true })).toBe("unsummarised");
     expect(declarationsPart({ items: minuted, summary: summary("preview"), declarations: [], hasDeclarationsMinute: true })).toBe("unsummarised");
+  });
+  it("doesn't say that there were none where the business has no minutes", () => {
+    expect(declarationsPart({ items: [...minuted, item()], summary: summary("preview"), declarations: [], hasDeclarationsMinute: true })).toBeNull();
   });
   it("is left out without the minutes", () => {
     expect(declarationsPart({ items: [item()], summary: null, declarations: [], hasDeclarationsMinute: false })).toBeNull();

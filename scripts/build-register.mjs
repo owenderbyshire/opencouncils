@@ -8,7 +8,8 @@
  *
  * Keeps current principal councils (counties, districts, unitaries, London
  * boroughs, the City of London, Scottish, Welsh and Northern Irish councils)
- * and combined authorities (phase two, stored but not shown). Councils that
+ * and combined authorities (phase two, stored but not shown: which councils are
+ * in one today is in data/curated/combined-authorities.json). Councils that
  * have been abolished stay in the file with their end date and successor, so
  * pages can show lineage. Reorganisation not yet in mySociety's register
  * (Surrey, April 2027) is added from data/curated/reorganisation.json.
@@ -115,9 +116,8 @@ const councils = rows.map((r) => {
     gss: r["gss-code"] || null,
     startDate: began(r),
     endDate: r["end-date"] || null,
-    replacedBy: (r["replaced-by"] || "").split("|").filter(Boolean).map((c) => ids.get(c) ?? c),
+    replacedBy: (r["replaced-by"] || "").split(/[|,]/).filter(Boolean).map((c) => ids.get(c) ?? c),
     county: r["county-la"] ? ids.get(r["county-la"]) ?? null : null,
-    combinedAuthority: r["combined-authority"] ? ids.get(r["combined-authority"]) ?? null : null,
     population: r["pop-2020"] ? Math.round(Number(r["pop-2020"])) : null,
     lat: r.lat ? Number(Number(r.lat).toFixed(4)) : null,
     lng: r.long ? Number(Number(r.long).toFixed(4)) : null,
@@ -135,7 +135,7 @@ for (const change of reorg.changes) {
     councils.push({
       id: n.id, code: null, name: n.name, short: n.short, nation: "England", region: n.region ?? null, kind: "unitary",
       typeName: "Unitary authority", gss: n.gss ?? null, startDate: change.vestingDate, endDate: null, replacedBy: [],
-      county: null, combinedAuthority: null, population: null, lat: n.lat ?? null, lng: n.lng ?? null, govUkSlug: null, wdtkId: null, ocdId: null,
+      county: null, population: null, lat: n.lat ?? null, lng: n.lng ?? null, govUkSlug: null, wdtkId: null, ocdId: null,
       current: false, shadow: true, status: change.status, reorganisation: change.id, replaces: n.replaces,
     });
   }

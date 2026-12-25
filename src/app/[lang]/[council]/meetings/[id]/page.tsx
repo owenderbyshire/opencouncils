@@ -16,7 +16,8 @@ import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
 import { councilName, councilShort, liveCouncil, type CouncilConfig } from "@/lib/councils";
 import { excerpt, pageMetadata } from "@/lib/metadata";
-import { decidedGap, decidedOn, declarationsPart, papersUnread, type DecidedGap } from "@/lib/meeting-record";
+import { shownKind } from "@/lib/main-committees";
+import { decidedGap, decidedOn, decidedSomething, declarationsPart, lineOutcome, papersUnread, type DecidedGap } from "@/lib/meeting-record";
 import { meetingTitle, onTheAgenda } from "@/lib/page-titles";
 import { meetingUrl } from "@/lib/official-urls";
 import { issuesForMeeting } from "@/data/issues";
@@ -48,7 +49,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
   // Decisions the council has published come before what the reports proposed, and that before the agenda.
   const decided = meetingLines(locale, m);
   const recorded = decided?.from === "recorded" ? councilMessages[locale].meeting.decidedOn.replace("{items}", decided.lines.map((l) => l.text).join("; ")) : null;
-  const business = m.cancelled ? null : onTheAgenda(locale, m.items.map((i) => i.title));
+  const business = m.cancelled || shownKind(c.id, m.kind, m.committeeEn) === "papers" ? null : onTheAgenda(locale, m.items.map((i) => i.title));
   return pageMetadata({
     locale,
     path: `/${c.id}/meetings/${m.id}`,
@@ -83,36 +84,43 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
   const name = committeeName(locale, m.committeeEn, m.committeeCy);
   const official = m.sourceUrl ?? meetingUrl(c, m.id, locale);
   const links = { official: official ?? "" };
+  // A notice, a list, the constitution or one person's decision: filed among the meetings, though no committee meets for it.
+  const outside = shownKind(c.id, m.kind, m.committeeEn) === "papers";
   // No summary of what was decided, or not yet, but the decisions themselves.
   const decided = !m.cancelled && m.items.some(decidedOn) && (!m.summary || m.summary.mode === "preview");
   // A council can publish a morning meeting's decisions the same day.
   const ahead = m.status === "upcoming" && !decided;
   const unread = papersUnread(m, held);
   // Held, and its papers readable: the page says what was decided and who came, or that we don't know.
-  const record = !m.cancelled && !ahead && !unread;
+  const record = !m.cancelled && !ahead && !unread && !outside;
   const gap = decidedGap(m, held);
   const declarations = declarationsPart(m);
+  const written = m.summary && m.summary.mode !== "preview" ? m.summary.items.map((i) => i.decidedEn) : [];
+  const anyDecided = decidedSomething(written, m.items.filter((i) => i.decision).map((i) => i.title));
+  // What can be done about a decision, once there is one. Nothing can be attended before it.
+  const actOn = !outside || (!ahead && anyDecided);
   return (
     <>
       <PageHeader
         kicker={<time dateTime={m.date}>{formatDate(locale, m.date, "weekday")}</time>}
         title={<span lang={name.lang}>{name.text}</span>}
+        lede={outside ? t.meeting.outside.lede : undefined}
       >
         <dl className="grid measure-60 grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-small">
-          {m.startTime ? (
+          {m.startTime && !outside ? (
             <>
               <dt className="text-ink-2">{t.meeting.time}</dt>
               <dd className="num">{m.startTime}</dd>
             </>
           ) : null}
-          {m.location ? (
+          {m.location && !outside ? (
             <>
               <dt className="text-ink-2">{t.meeting.location}</dt>
               <dd>{m.location}</dd>
             </>
           ) : null}
           <dt className="text-ink-2">{common[locale].words.source}</dt>
-          <dd>{official ? <a href={official}>{t.meeting.officialPage}</a> : null}</dd>
+          <dd>{official ? <a href={official}>{outside ? t.meeting.outside.officialPage : t.meeting.officialPage}</a> : null}</dd>
           {m.papers.length ? (
             <>
               <dt className="text-ink-2">{t.meeting.papers}</dt>
@@ -144,7 +152,7 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
 
       {decided ? (
         <Section id="decided" title={t.meeting.decidedTitle} className="border-t border-rule">
-          <Recorded locale={locale} m={m} gap={gap} links={links} />
+          <Recorded locale={locale} m={m} gap={outside ? null : gap} links={links} />
           <Picture locale={locale} c={c} m={m} name={name.text} />
         </Section>
       ) : record && !m.summary ? (
@@ -155,13 +163,19 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
         </Section>
       ) : null}
       {m.summary ? (
-        <Section id="summary" title={summaryTitle(locale, m, ahead)} className="border-t border-rule">
+        <Section id="summary" title={summaryTitle(locale, m, { ahead, anyDecided, outside })} className="border-t border-rule">
           {/* Many previews say that no decisions are recorded, so with some just above, what it was written from comes first. */}
           {decided ? <p className="mb-4 measure-62 text-small text-ink-2">{t.meeting.previewBeside}</p> : null}
-          <Summary locale={locale} m={m} />
+          <Summary locale={locale} m={m} outside={outside} />
           {decided ? null : m.summary.mode === "preview" ? (
             <p className="mt-4 measure-62 text-meta text-ink-2">
-              {t.meeting.previewNote} {gap === "awaited" ? t.meeting.previewNext : <Rich text={t.meeting.gaps[gap]} links={links} />}
+              {outside ? (
+                t.meeting.outside.previewNote
+              ) : (
+                <>
+                  {t.meeting.previewNote} {gap === "awaited" ? t.meeting.previewNext : <Rich text={t.meeting.gaps[gap]} links={links} />}
+                </>
+              )}
             </p>
           ) : (
             <Picture locale={locale} c={c} m={m} name={name.text} />
@@ -177,25 +191,25 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
         </Section>
       ) : null}
       {m.items.length || (!unread && !m.cancelled) ? (
-        <Section id="agenda" title={t.meeting.agendaTitle} className="border-t border-rule">
+        <Section id="agenda" title={outside ? t.meeting.outside.contents : t.meeting.agendaTitle} className="border-t border-rule">
           {m.items.length ? (
             <Agenda locale={locale} m={m} listed={decided} issues={SHOW_ISSUES ? new Map((await issuesForMeeting(c.id, m.id)).map((x) => [x.agendaItemId, x])) : new Map()} />
           ) : (
             <p className="measure-62 text-ink-2">
-              <Rich text={ahead ? t.meeting.agendaAhead : t.meeting.agendaNone} links={links} />
+              <Rich text={outside ? t.meeting.outside.none : ahead ? t.meeting.agendaAhead : t.meeting.agendaNone} links={links} />
             </p>
           )}
-          {ahead && !m.cancelled && !m.summary && held.minutes ? <p className="mt-4 measure-62 text-small text-ink-2">{t.meeting.summaryAhead}</p> : null}
+          {ahead && !outside && !m.cancelled && !m.summary && held.minutes ? <p className="mt-4 measure-62 text-small text-ink-2">{t.meeting.summaryAhead}</p> : null}
         </Section>
       ) : null}
 
-      {m.cancelled ? null : (
+      {m.cancelled || !actOn ? null : (
         <Section id="take-part" title={engageMessages[locale].title} className="border-t border-rule">
-          <TakePart locale={locale} m={m} official={official} />
+          <TakePart locale={locale} m={m} official={official} outside={outside} />
         </Section>
       )}
 
-      {declarations ? (
+      {declarations && (!outside || declarations === "list") ? (
         <Section id="declarations" title={t.meeting.declarationsTitle} className="border-t border-rule">
           <p className="-mt-1 mb-4 measure-62 text-small text-ink-2">{t.meeting.declarationsLede}</p>
           {declarations === "list" ? (
@@ -214,7 +228,7 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
         </Section>
       ) : null}
 
-      {m.attendance.length ? (
+      {m.attendance.length && (!outside || m.attendance.some((a) => a.status === "present")) ? (
         <Section id="attendance" title={t.meeting.attendanceTitle} className="border-t border-rule">
           <Attendance locale={locale} c={c} m={m} />
           <p className="mt-3 measure-62 text-small text-ink-2">{t.meeting.attendanceScope}</p>
@@ -225,18 +239,24 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
         </Section>
       ) : null}
 
-      <Section id="follow" title={engageMessages[locale].followTitle} className="border-t border-rule">
-        <FollowLinks locale={locale} ics={`/feeds/${c.id}-committee-${m.committeeId}.ics`} />
-      </Section>
+      {outside ? null : (
+        <Section id="follow" title={engageMessages[locale].followTitle} className="border-t border-rule">
+          <FollowLinks locale={locale} ics={`/feeds/${c.id}-committee-${m.committeeId}.ics`} />
+        </Section>
+      )}
     </>
   );
 }
 
-/** What the AI summary is of: what was decided, or what the reports propose, in the past once the meeting has been held. */
-function summaryTitle(locale: Locale, m: MeetingDetail, ahead: boolean): string {
+/**
+ * What the AI summary is of: what was decided, or what was discussed where nothing was. Before the minutes it is what
+ * the reports propose, in the past once the meeting has been held.
+ */
+function summaryTitle(locale: Locale, m: MeetingDetail, is: { ahead: boolean; anyDecided: boolean; outside: boolean }): string {
   const t = councilMessages[locale].meeting;
-  if (m.summary?.mode !== "preview") return t.summaryTitle;
-  return ahead ? t.previewTitle : t.previewTitlePast;
+  if (m.summary?.mode === "preview") return is.ahead ? t.previewTitle : t.previewTitlePast;
+  if (is.anyDecided) return t.summaryTitle;
+  return is.outside ? t.outside.summaryTitle : t.discussedTitle;
 }
 
 /** The picture of what was decided, to share. Nothing is offered until something has been. */
@@ -277,13 +297,18 @@ function Words({ locale, text }: { locale: Locale; text: string }) {
   );
 }
 
-/** Decisions with no summary of them, as the council wrote them: in its minutes, or published on their own before those. */
-function Recorded({ locale, m, gap, links }: { locale: Locale; m: MeetingDetail; gap: DecidedGap; links: { official: string } }) {
+/**
+ * Decisions with no summary of them, as the council wrote them: in its minutes, or published on their own before those.
+ * `gap` is why there is no summary, or null for one person's decision, which has no minutes to wait for.
+ */
+function Recorded({ locale, m, gap, links }: { locale: Locale; m: MeetingDetail; gap: DecidedGap | null; links: { official: string } }) {
   const t = councilMessages[locale].meeting;
   return (
     <>
       <p className="measure-62 text-small text-ink-2">
-        {gap === "unsummarised" ? (
+        {gap === null ? (
+          t.publishedNote
+        ) : gap === "unsummarised" ? (
           t.recordedNote
         ) : (
           <>
@@ -309,7 +334,24 @@ function Recorded({ locale, m, gap, links }: { locale: Locale; m: MeetingDetail;
   );
 }
 
-function Summary({ locale, m }: { locale: Locale; m: MeetingDetail }) {
+/** The council's decision where the summary has no words of its own for it: how it starts, and the rest under the agenda. */
+function BriefDecision({ locale, id, text }: { locale: Locale; id: number; text: string }) {
+  const t = councilMessages[locale].meeting;
+  const words = tidyMinute(text);
+  const start = opening(words);
+  return (
+    <>
+      <span className="whitespace-pre-line" lang={locale === "cy" ? "en" : undefined}>
+        {start}
+      </span>
+      <span className="mt-1 block text-small text-ink-2">
+        {t.ownWords} {start === words ? null : <a href={`#item-${id}`}>{t.decisionBelow}</a>}
+      </span>
+    </>
+  );
+}
+
+function Summary({ locale, m, outside }: { locale: Locale; m: MeetingDetail; outside: boolean }) {
   const t = councilMessages[locale].meeting;
   const s = m.summary!;
   const preview = s.mode === "preview";
@@ -330,43 +372,62 @@ function Summary({ locale, m }: { locale: Locale; m: MeetingDetail }) {
 
       <ol className="mt-6 rows measure-72">
         {s.items.map((it) => {
+          const item = m.items.find((i) => i.id === it.agendaItemId);
           // The grounding check can remove a whole headline; the agenda title stands in, so no heading is left empty.
-          const title = m.items.find((i) => i.id === it.agendaItemId)?.title;
           const written = pickText(locale, it.headlineEn, it.headlineCy);
-          const headline = written.text || !title ? written : { text: tidyTitle(title), lang: locale === "cy" ? ("en" as const) : undefined };
+          const headline = written.text || !item ? written : { text: tidyTitle(item.title), lang: locale === "cy" ? ("en" as const) : undefined };
           const decided = pickText(locale, it.decidedEn, it.decidedCy);
           const proposed = pickText(locale, it.proposedEn, it.proposedCy);
           const why = pickText(locale, it.whyEn, it.whyCy);
           const sources = it.sources.map((id) => docs.get(id)).filter((d) => d !== undefined);
+          const outcome = lineOutcome(decided.text, item);
+          // With no word of what was decided, what the reports asked for.
+          const asked = (preview || outcome === "notFound" || outcome === "noMinute") && proposed.text;
+          // With no decision and nothing asked for, the rest is what was said. A written answer has no decision to look for.
+          const said = !preview && outcome === "notFound" && !asked;
+          const plain = said && outside && why.text;
           return (
             <li key={it.agendaItemId} className="py-5">
               <h3 className="text-h4" lang={headline.lang}>
                 {headline.text}
               </h3>
-              <dl className="mt-2 space-y-2">
-                {preview ? (
-                  proposed.text ? (
+              {plain ? (
+                <p className="mt-2" lang={why.lang}>
+                  {why.text}
+                </p>
+              ) : (
+                <dl className="mt-2 space-y-2">
+                  {preview ? null : (
+                    <div>
+                      <dt className="text-small font-semibold">{t.decided}</dt>
+                      {outcome === "written" ? (
+                        <dd lang={decided.lang}>{decided.text}</dd>
+                      ) : outcome === "recorded" ? (
+                        <dd>
+                          <BriefDecision locale={locale} id={it.agendaItemId} text={item!.decision!} />
+                        </dd>
+                      ) : (
+                        <dd className="text-ink-2">{outcome === "noMinute" ? t.noMinute : t.noDecision}</dd>
+                      )}
+                    </div>
+                  )}
+                  {asked ? (
                     <div>
                       <dt className="text-small font-semibold">{t.proposed}</dt>
                       <dd lang={proposed.lang}>{proposed.text}</dd>
                     </div>
-                  ) : null
-                ) : (
-                  <div>
-                    <dt className="text-small font-semibold">{t.decided}</dt>
-                    <dd lang={decided.lang}>{decided.text || <span className="text-ink-2">{t.noDecision}</span>}</dd>
-                  </div>
-                )}
-                {why.text ? (
-                  <div>
-                    <dt className="text-small font-semibold">{t.why}</dt>
-                    <dd lang={why.lang}>{why.text}</dd>
-                  </div>
-                ) : null}
-              </dl>
+                  ) : null}
+                  {why.text ? (
+                    <div>
+                      <dt className="text-small font-semibold">{said ? t.discussed : t.why}</dt>
+                      <dd lang={why.lang}>{why.text}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+              )}
               <p className="mt-2 text-meta text-ink-2">
                 {t.basedOn}{" "}
-                <a href={`#item-${it.agendaItemId}`}>{preview ? t.agendaOnly : t.minutesOnly}</a>
+                <a href={`#item-${it.agendaItemId}`}>{preview || !item?.minutes ? t.agendaOnly : t.minutesOnly}</a>
                 {sources.map((d) => (
                   <span key={d.id}>
                     {", "}

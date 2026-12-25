@@ -4,6 +4,7 @@ import { AlsoListed, ByCommittees, CabinetRows, ChairRows, Holder, LeaderRows, m
 import { Figures } from "@/components/figures";
 import { FilterForm } from "@/components/filter-form";
 import { PageHeader, Section } from "@/components/page-header";
+import { NoRecords, noRecordsLede } from "@/components/no-records";
 import { queryString } from "@/components/pagination";
 import { partsFrom, SeatsBar } from "@/components/seats";
 import { allCabinets, leadersOf, type CouncilCabinet } from "@/data/cabinets";
@@ -13,7 +14,7 @@ import { formatDate, formatList, formatNumber } from "@/i18n/format";
 import { cabinetMessages } from "@/i18n/messages/cabinets";
 import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
-import { councilConfig, councilName, liveCouncil } from "@/lib/councils";
+import { councilConfig, councilInText, councilName, liveCouncil } from "@/lib/councils";
 import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { param, type SearchParams } from "@/lib/params";
@@ -22,7 +23,7 @@ import { SITE } from "@/lib/site";
 import { TOPIC_BY_SLUG, topicName } from "@/lib/topics";
 
 /*
- * Who holds what, across all 22 councils. With no choice made the page shows
+ * Who holds what, across every council we read. With no choice made the page shows
  * its figures, the leaders by party and the first few leaders. Choosing a
  * council shows that council's Cabinet in full; choosing a topic shows who
  * leads on it in every council. Every view has its own address.
@@ -80,7 +81,7 @@ async function Body({ locale, filters: sp }: { locale: Locale; filters: SearchPa
 /**
  * The page's figures and its lead. The lead counts the people who lead a council by party, in the order the site's
  * charts use: national parties by name, independents and local groups together. A second sentence names the councils
- * whose records name nobody.
+ * whose records name nobody, and a third counts those whose records we haven't been able to read.
  */
 function Summary({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
   const t = cabinetMessages[locale];
@@ -102,14 +103,16 @@ function Summary({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
     ...(local ? [part(local, t.leadLocalOne, t.leadLocal)] : []),
     ...(unrecorded ? [part(unrecorded, t.leadNoPartyOne, t.leadNoParty)] : []),
   ];
-  const unnamed = all.filter((c) => !leadersOf(c).length).map((c) => sortName(locale, c.councilId)).sort((x, y) => x.localeCompare(y, locale));
+  const readable = all.filter((c) => c.readOn);
+  const unread = all.length - readable.length;
+  const unnamed = readable.filter((c) => !leadersOf(c).length).map((c) => sortName(locale, c.councilId)).sort((x, y) => x.localeCompare(y, locale));
   const byCommittees = all.filter((c) => c.byCommittees).length;
   return (
     <div className="pb-8">
       <Figures
         items={[
           { value: formatNumber(locale, members.length), label: t.figures.members },
-          { value: fill(t.figures.leadersValue, { n: formatNumber(locale, all.length - unnamed.length), total: formatNumber(locale, all.length) }), label: t.figures.leaders },
+          { value: fill(t.figures.leadersValue, { n: formatNumber(locale, readable.length - unnamed.length), total: formatNumber(locale, readable.length) }), label: t.figures.leaders },
           { value: formatNumber(locale, members.filter((m) => m.portfolio).length), label: t.figures.portfolios },
           { value: formatNumber(locale, chairs), label: t.figures.chairs },
         ]}
@@ -117,6 +120,7 @@ function Summary({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
       <p className="mt-6 measure-62 text-read">
         {leaders.length ? fill(t.lead, { n: formatNumber(locale, leaders.length), list: formatList(locale, parts) }) : t.leadNone}
         {leaders.length && unnamed.length ? ` ${unnamed.length <= 5 ? fill(t.leadMissing, { councils: formatList(locale, unnamed, { places: true }) }) : fill(t.leadMissingMany, { n: formatNumber(locale, unnamed.length) })}` : ""}
+        {unread ? ` ${unread === 1 ? t.leadUnreadOne : fill(t.leadUnread, { n: formatNumber(locale, unread) })}` : ""}
       </p>
       {byCommittees > 1 ? (
         <p className="mt-3 measure-62 text-small text-ink-2">
@@ -187,7 +191,7 @@ function Leaders({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
                 </>
               ) : (
                 <td colSpan={2} className="text-ink-2">
-                  {t.leaderUnknown}
+                  {c.readOn ? t.leaderUnknown : t.leaderUnread}
                   {c.byCommittees ? `. ${t.committees.none}` : ""}
                   {c.chairedBy ? (
                     <>
@@ -220,6 +224,18 @@ function CouncilView({ locale, c, topic }: { locale: Locale; c: CouncilCabinet; 
   const t = cabinetMessages[locale];
   const council = councilConfig(c.councilId)!;
   const name = councilName(locale, council);
+  const back = (
+    <Link href={href(locale, "/cabinets") + queryString({ topic })} scroll={false}>
+      {t.allCouncils}
+    </Link>
+  );
+  if (!c.readOn)
+    return (
+      <Section id="cabinet" title={fill(t.councilTitle, { name })} className="mt-8 border-t border-rule" aside={back}>
+        <p className="mb-4 measure-62 text-ink-2">{noRecordsLede(locale, council, "cabinet")}</p>
+        <NoRecords locale={locale} council={council} page="cabinet" />
+      </Section>
+    );
   const members = topic ? c.members.filter((m) => m.topics.includes(topic)) : c.members;
   const missing = missingPortfolios(locale, c);
   // Why nobody is listed, when nobody is.
@@ -237,11 +253,7 @@ function CouncilView({ locale, c, topic }: { locale: Locale; c: CouncilCabinet; 
         id="cabinet"
         title={c.byCommittees ? fill(t.committees.title, { name }) : topic ? `${fill(t.councilTitle, { name })}: ${topicName(locale, topic)}` : fill(t.councilTitle, { name })}
         className="mt-8 border-t border-rule"
-        aside={
-          <Link href={href(locale, "/cabinets") + queryString({ topic })} scroll={false}>
-            {t.allCouncils}
-          </Link>
-        }
+        aside={back}
       >
         {c.byCommittees ? (
           <ByCommittees locale={locale} c={c} />
@@ -261,7 +273,7 @@ function CouncilView({ locale, c, topic }: { locale: Locale; c: CouncilCabinet; 
         ) : null}
         <div className="mt-4 measure-68 space-y-1 text-meta text-ink-2">
           {missing && !topic && c.members.length ? <p>{missing}</p> : null}
-          {c.readOn ? <p>{fill(t.sourceLine, { name, date: formatDate(locale, c.readOn) })}</p> : null}
+          {c.readOn ? <p>{fill(t.sourceLine, { name: councilInText(locale, council), date: formatDate(locale, c.readOn) })}</p> : null}
           {c.postsReadOn ? <p>{fill(council.system === "vale" ? t.sourceCabinetPage : t.sourcePosts, { date: formatDate(locale, c.postsReadOn) })}</p> : null}
           <p>
             {c.officialUrl || c.byCommittees ? (
@@ -292,7 +304,8 @@ function TopicView({ locale, all, topic }: { locale: Locale; all: CouncilCabinet
   const byName = (a: CouncilCabinet, b: CouncilCabinet) => sortName(locale, a.councilId).localeCompare(sortName(locale, b.councilId), locale);
   // Councils whose records name portfolios, none of them for this topic; and councils whose records name none at all, which can't be matched.
   const without = all.filter((c) => !withLead.has(c.councilId) && c.members.some((m) => m.portfolio)).sort(byName);
-  const unknown = all.filter((c) => !c.members.some((m) => m.portfolio) && !c.byCommittees).sort(byName);
+  const unknown = all.filter((c) => c.readOn && !c.members.some((m) => m.portfolio) && !c.byCommittees).sort(byName);
+  const unread = all.filter((c) => !c.readOn).sort(byName);
   const byCommittees = all.filter((c) => c.byCommittees).sort(byName);
   const councilList = (list: CouncilCabinet[]) =>
     list.map((c, i) => (
@@ -383,6 +396,12 @@ function TopicView({ locale, all, topic }: { locale: Locale; all: CouncilCabinet
           {councilList(byCommittees)}.
         </p>
       ) : null}
+      {unread.length ? (
+        <p className="mt-2 measure-68 text-small text-ink-2">
+          {t.topicUnread}
+          {councilList(unread)}.
+        </p>
+      ) : null}
     </Section>
   );
 }
@@ -391,6 +410,7 @@ function TopicView({ locale, all, topic }: { locale: Locale; all: CouncilCabinet
 function Method({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
   const t = cabinetMessages[locale];
   const source = (c: CouncilCabinet) => {
+    if (!c.readOn) return t.leaderUnread;
     if (c.byCommittees) return t.committees.none;
     if (!c.members.length) return t.coverageNoCabinet;
     const kinds = new Set(c.members.filter((m) => m.portfolio).map((m) => m.source));

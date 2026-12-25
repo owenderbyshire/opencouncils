@@ -1,29 +1,55 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ofstedFile, parseBestValue, parseCqcList, parseInterventions, parseOfsted } from "./regulators";
+import { cqcSlug, ofstedFile, parseBestValue, parseCqcReport, parseInterventions, parseOfsted, parseSiteMap, usualCqcSlug } from "./regulators";
 
-const cqc = readFileSync(new URL("../fixtures/watchdogs/cqc-list.html", import.meta.url), "utf8");
+const watchdog = (name: string) => readFileSync(new URL(`../fixtures/watchdogs/${name}`, import.meta.url), "utf8");
 
-describe("parseCqcList", () => {
-  const { entries, next } = parseCqcList(cqc);
-  it("reads each council's rating in the regulator's words, with its page", () => {
-    expect(entries).toHaveLength(20);
-    expect(entries[0]).toEqual({
-      name: "Barnsley Metropolitan Borough Council",
-      rating: "requires improvement",
-      url: "https://www.cqc.org.uk/care-services/local-authority-assessment-reports/barnsley-council",
-    });
-    expect(entries.find((e) => e.name.startsWith("Bournemouth"))?.rating).toBe("requires improvement");
-    expect(entries.find((e) => e.name === "Birmingham City Council")?.rating).toBe("good");
+describe("the Care Quality Commission's site map", () => {
+  it("gives its parts, with the day each was drawn up", () => {
+    expect(parseSiteMap(watchdog("cqc-sitemap.xml"))).toEqual([
+      { url: "https://cqc.org.uk/sitemap.xml?page=1", changed: "2026-12-17" },
+      { url: "https://cqc.org.uk/sitemap.xml?page=2", changed: "2026-12-17" },
+    ]);
+    expect(parseSiteMap("<p>not a map</p>")).toEqual([]);
   });
-  it("knows when there is another page", () => {
-    expect(next).toBe(true);
-    expect(parseCqcList("<p>nothing</p>")).toEqual({ entries: [], next: false });
+  it("gives each council's report, with the day it changed, and no other page", () => {
+    const pages = parseSiteMap(watchdog("cqc-sitemap-part.xml"));
+    expect(pages).toHaveLength(6);
+    expect(pages[0]).toEqual({ url: "https://cqc.org.uk/", changed: null });
+    expect(pages.flatMap((p) => (cqcSlug(p.url) ? [[cqcSlug(p.url), p.changed]] : []))).toEqual([
+      ["wirral-council", "2026-11-04"],
+      ["wiltshire-council", "2026-09-10"],
+      ["bath-north-east-somerset", "2026-09-10"],
+    ]);
+    expect(cqcSlug("https://www.cqc.org.uk/care-services/local-authority-assessment-reports/birmingham-pilot")).toBeNull();
+    expect(cqcSlug("https://www.cqc.org.uk/care-services/local-authority-assessment-reports")).toBeNull();
+  });
+  it("knows what the Commission would usually call a council", () => {
+    expect(["Northumberland", "Brighton and Hove", "King's Lynn"].map(usualCqcSlug)).toEqual(["northumberland-council", "brighton-and-hove-council", "kings-lynn-council"]);
+  });
+});
+
+describe("parseCqcReport", () => {
+  const page = watchdog("cqc-report.html");
+  it("reads the rating in the Commission's words, and the day the report came out", () => {
+    expect(parseCqcReport(page)).toEqual({ name: "Barnsley Metropolitan Borough Council", rating: "requires improvement", published: "2026-07-01" });
+  });
+  it("reads the reports kept as another kind of page, which the site map leaves out", () => {
+    const other = '<header  class="book_articles">\n    <h1>Cumberland Council: rated requires improvement </h1>\n  </header><h2>Overview</h2><p>Latest assessment published: 29 January 2026</p>';
+    expect(parseCqcReport(other)).toEqual({ name: "Cumberland Council", rating: "requires improvement", published: "2026-01-29" });
+  });
+  it("gives nothing where the heading gives no rating, or the box below gives another", () => {
+    expect(parseCqcReport(page.replace(": rated requires improvement", ""))).toBeNull();
+    expect(parseCqcReport(page.replace("rated requires improvement", "rated good"))).toBeNull();
+    expect(parseCqcReport("<h1>Page not found</h1>")).toBeNull();
+  });
+  it("does without the day where the page doesn't give one", () => {
+    expect(parseCqcReport("<h1>Kent County Council: rated good</h1>")).toEqual({ name: "Kent County Council", rating: "good", published: null });
   });
 });
 
 describe("parseBestValue", () => {
-  const body = JSON.parse(readFileSync(new URL("../fixtures/watchdogs/best-value-notices.json", import.meta.url), "utf8"));
+  const body = JSON.parse(watchdog("best-value-notices.json"));
   const notices = parseBestValue(body);
   it("reads only the notices in force", () => {
     expect(notices.map((n) => n.name)).toEqual([
@@ -49,7 +75,7 @@ describe("parseBestValue", () => {
 });
 
 describe("parseInterventions", () => {
-  const body = JSON.parse(readFileSync(new URL("../fixtures/watchdogs/statutory-interventions.json", import.meta.url), "utf8"));
+  const body = JSON.parse(watchdog("statutory-interventions.json"));
   const list = parseInterventions(body);
   it("reads only what is in force now, with its kind", () => {
     expect(list).toHaveLength(12);

@@ -2,6 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { COMMITTEE_COUNCILS } from "@data/curated/committee-councils";
 import type { CommitteeKind } from "@/db/schema";
 import { pickCabinet, type CabinetCandidate } from "./cabinet";
+import { isNotAMeeting } from "./not-meetings";
 import type { OwnName } from "./own-name";
 
 /**
@@ -102,13 +103,21 @@ export const mainMeeting = (row: SQL): SQL => sql`(${row}.kind in ('council', 'c
 /** Where the main decisions are taken: full Council, and the Cabinet or the policy committees. */
 export const leadMeeting = (row: SQL): SQL => sql`(${row}.kind in ('council', 'cabinet') or ${policyCommittee(row)})`;
 
-/** The kind a committee is shown under. "policy" is only ever shown: the records and the open data keep the stored kind. */
-export type ShownKind = CommitteeKind | "policy";
-export const shownKind = (councilId: string, kind: CommitteeKind, nameEn: string): ShownKind => (isPolicyCommittee(councilId, kind, nameEn) ? "policy" : kind);
+/**
+ * The kind a committee is shown under. "policy" is a main committee of a council with no Cabinet; "papers" is what a
+ * council files among its meetings that no committee meets for (src/lib/not-meetings.ts). Both are only ever shown: the
+ * records and the open data keep the stored kind.
+ */
+export type ShownKind = CommitteeKind | "policy" | "papers";
+export const shownKind = (councilId: string, kind: CommitteeKind, nameEn: string): ShownKind =>
+  isNotAMeeting(nameEn) ? "papers" : isPolicyCommittee(councilId, kind, nameEn) ? "policy" : kind;
 
-/** The kinds a council's committees are listed under, in order. A council with no Cabinet has its policy committees there. */
-export function shownKinds(councilId: string): ShownKind[] {
-  return ["council", runByCommittees(councilId) ? "policy" : "cabinet", "scrutiny", "planning", "regulatory", "other"];
+/**
+ * The kinds a council's committees are listed under, in order. A council with no Cabinet has its policy committees
+ * there, and what isn't a meeting comes last, where the council has any (`papers`).
+ */
+export function shownKinds(councilId: string, papers = false): ShownKind[] {
+  return ["council", runByCommittees(councilId) ? "policy" : "cabinet", "scrutiny", "planning", "regulatory", "other", ...(papers ? (["papers"] as const) : [])];
 }
 
 /** The committee that sets the council's overall plans comes first ("Policy and Resources", "Strategy and Resources"), then the rest by name. */

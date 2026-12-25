@@ -21,6 +21,7 @@ import { subscribers } from "../../src/db/schema";
 import { canSend, sendEmail } from "../../src/lib/email/send";
 import { emailToken } from "../../src/lib/email/token";
 import { mainMeeting } from "../../src/lib/main-committees";
+import { notAMeeting } from "../../src/lib/not-meetings";
 import { absUrl } from "../../src/i18n/config";
 import { SITE } from "../../src/lib/site";
 import { itemsMatching, plansMatching, type ItemHit, type PlanHit } from "../lib/alerts";
@@ -136,7 +137,7 @@ async function coming(ctx: JobContext, council: string, to: string): Promise<Com
       from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
       where m.council_id = ${council} and not m.cancelled
         and m.date between ${addDays(to, 1)}::date and ${addDays(to, 14)}::date
-        and ${mainMeeting(sql`c`)}
+        and ${mainMeeting(sql`c`)} and not ${notAMeeting(sql`c`)}
       order by m.date, m.start_time nulls last limit 6
     `)),
   ];

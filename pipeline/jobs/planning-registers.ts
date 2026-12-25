@@ -8,9 +8,10 @@
  */
 import { parse } from "node-html-parser";
 import { parseCsv } from "../sources/statswales";
-import { fetchText, USER_AGENT } from "../lib/http";
+import { fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
 import { missingCertificates } from "../lib/missing-certificates";
+import { USER_AGENT } from "../lib/request";
 import { permission } from "../lib/robots";
 import { argString } from "../lib/util";
 import { pagesToRead, registerKind, registerLinks, type RegisterKind } from "../sources/planning-registers";

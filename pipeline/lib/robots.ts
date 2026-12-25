@@ -1,25 +1,18 @@
 /**
- * robots.txt, honoured for the web pages the pipeline reads from council
- * sites (Cabinet membership pages and forward plans). A page a council's
- * robots.txt closes to us is not read: the job says so and moves on.
+ * robots.txt, honoured for everything the pipeline reads: http.ts asks here
+ * before it asks a site for anything. A page a site's robots.txt closes to us
+ * is not read, unless someone agreed to it (data/curated/agreed-reads.ts).
  *
  * Rules follow RFC 9309: the group naming our crawler is used if there is
  * one, otherwise the group for every crawler ("*"); the longest matching
  * path wins, and Allow wins a tie. "*" matches any run of characters and
  * "$" the end of the address.
  */
-import { fetchText, USER_AGENT } from "./http";
+import { agreementFor, type AgreedRead } from "../../data/curated/agreed-reads";
+import { preferHttps, request, USER_AGENT } from "./request";
 
 /** The name councils would use for us in a robots.txt group: the first word of the User-Agent. */
 export const ROBOTS_AGENT = USER_AGENT.split("/")[0].trim() || "OpenCouncilBot";
-
-/**
- * Hosts read whatever their robots.txt says, because the owner has agreed it
- * (November 2026): Merthyr Tydfil's and Conwy's ModernGov sites close every
- * page to every crawler, including the meeting records these councils publish
- * for the public. Nothing else belongs here without the owner's agreement.
- */
-export const ROBOTS_OVERRIDE_HOSTS: ReadonlySet<string> = new Set(["democracy.merthyr.gov.uk", "modgovpub-eng.secure.conwy.gov.uk"]);
 
 interface Rule {
   allow: boolean;
@@ -31,7 +24,7 @@ export interface RobotsRules {
   allows(pathAndQuery: string): boolean;
   /** Seconds the site asks crawlers to leave between requests, if it says. */
   crawlDelay: number | null;
-  /** The site's robots.txt could not be read, so nothing is known about what it allows: its pages are left alone. */
+  /** The site's robots.txt could not be read, so nothing is known about what it allows. */
   unknown?: true;
 }
 
@@ -41,8 +34,10 @@ const NOT_KNOWN: RobotsRules = { allows: () => false, crawlDelay: null, unknown:
 /**
  * The rules a reply to a request for robots.txt gives. No robots.txt (a 4xx
  * answer, or a web page where the file should be) closes nothing. A site that
- * cannot say (no answer, or a server error) is left alone, and marked as not
- * known so that nobody is told its robots.txt closes it.
+ * cannot say (no answer, or a server error) is marked as not known, so that
+ * nobody is told its robots.txt closes it. That is a fault and not a no
+ * (Owen, 22 December 2026): http.ts goes on, and the jobs that read more than
+ * a council's records ask here first and leave it for another day.
  */
 export function rulesFromReply(reply: { ok: true; text: string } | { ok: false; status: number | null }): RobotsRules {
   if (reply.ok) return /^\s*</.test(reply.text) ? ALLOW_ALL : parseRobots(reply.text);
@@ -111,31 +106,62 @@ export function parseRobots(text: string, agent = ROBOTS_AGENT): RobotsRules {
   };
 }
 
+/** Reads a site's robots.txt, trying once more if nothing comes. It is one small file a run, so it doesn't wait its turn as pages do. */
+async function readRules(origin: string): Promise<RobotsRules> {
+  let status: number | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 1000));
+    try {
+      const res = await request(`${origin}/robots.txt`, { accept: "text/plain,*/*;q=0.5" }, AbortSignal.timeout(20_000));
+      if (res.ok) return rulesFromReply({ ok: true, text: await res.text() });
+      await res.body?.cancel();
+      status = res.status;
+      if (status !== 429 && status < 500) break;
+    } catch (err) {
+      status = null;
+      // There is no such site: asking again won't find one.
+      if ((err as { cause?: { code?: string } }).cause?.code === "ENOTFOUND") break;
+    }
+  }
+  return rulesFromReply({ ok: false, status });
+}
+
 const cache = new Map<string, Promise<RobotsRules>>();
 
 /** A site's rules, read once per run. */
 export function robotsFor(origin: string): Promise<RobotsRules> {
   let rules = cache.get(origin);
   if (!rules) {
-    rules = fetchText(`${origin}/robots.txt`, { accept: "text/plain,*/*;q=0.5", retries: 1, timeoutMs: 20_000, fresh: true }).then(rulesFromReply);
+    rules = readRules(origin);
     cache.set(origin, rules);
   }
   return rules;
 }
 
 /**
- * - allowed: the site's robots.txt lets the pipeline read the page, or the owner has agreed the site is read regardless
- * - closed: its robots.txt asks the pipeline to stay out
- * - unknown: its robots.txt could not be read, so the page is left alone too
+ * - allowed: the page may be read
+ * - closed: the site's robots.txt asks the pipeline to stay out
+ * - unknown: its robots.txt could not be read, so nothing is known about what it allows
  */
 export type Permission = "allowed" | "closed" | "unknown";
 
-export async function permission(url: string): Promise<Permission> {
-  const u = new URL(url);
-  if (ROBOTS_OVERRIDE_HOSTS.has(u.host)) return "allowed";
+/** What a site's own robots.txt says of a page, whatever has been agreed. */
+export async function robotsSay(url: string): Promise<Permission> {
+  const u = new URL(preferHttps(url));
   const rules = await robotsFor(u.origin);
   if (rules.unknown) return "unknown";
   return rules.allows(`${u.pathname}${u.search}`) ? "allowed" : "closed";
+}
+
+/** Whether a page may be read, and the agreement it is read under where its site's robots.txt doesn't say yes. */
+export async function verdict(url: string): Promise<{ may: Permission; agreed: AgreedRead | null }> {
+  const says = await robotsSay(url);
+  const agreed = says === "allowed" ? null : agreementFor(url);
+  return { may: agreed ? "allowed" : says, agreed };
+}
+
+export async function permission(url: string): Promise<Permission> {
+  return (await verdict(url)).may;
 }
 
 /** Whether the pipeline may read a page. */

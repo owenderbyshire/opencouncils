@@ -4,7 +4,10 @@
  * other council's, keyed by CMIS's own ids, and link back to the council's pages.
  * Agendas and minutes are not read yet: a meeting links to its CMIS page.
  *
- *   pnpm pipeline cmis [--council norwich] [--from 2022-05-01]
+ * Each night reads the meetings that can have changed: those of the past fortnight and those to come. A committee's
+ * earlier ones are read once a week, a seventh of the committees each night.
+ *
+ *   pnpm pipeline cmis [--council norwich] [--from 2022-05-01] [--all]   # --all reads every committee's earlier meetings too
  *   pnpm pipeline cmis --dry          # reads the councillors and who sits on each committee, says what it found and stores nothing
  *   pnpm pipeline cmis --tidy-wards   # reads the councillors only, and takes out the wards held under a name that can't be one (wrongWards)
  */
@@ -15,11 +18,11 @@ import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
 import { permission } from "../lib/robots";
 import { slugify } from "../lib/text";
-import { argString, mapLimit, today } from "../lib/util";
+import { addDays, argString, mapLimit, today } from "../lib/util";
 import { wardKey } from "../lib/ward-codes";
 import { committeeKind, committeeRole, partyIdFor } from "../sources/moderngov";
 import type { WardProfilesState } from "./ward-profiles";
-import { cmisCategoryLinks, cmisPageLinks, cmisPeopleLinks, isPlainName, parseCmisCommittees, parseCmisMeetings, parseCmisMembers, parseCmisPeople, parseCmisProfile, startsALabel, type CmisCommittee, type CmisMeeting, type CmisMember, type CmisPerson } from "../sources/cmis";
+import { cmisCategoryLinks, cmisMeetingPages, cmisPeopleLinks, isPlainName, parseCmisCommittees, parseCmisMeetings, parseCmisMembers, parseCmisPeople, parseCmisProfile, startsALabel, type CmisCommittee, type CmisMeeting, type CmisMeetingPages, type CmisMember, type CmisPerson } from "../sources/cmis";
 
 /**
  * The wards held under a name that can't be one, each with its right ward: the longest of the council's own that its
@@ -84,6 +87,41 @@ export async function readMembers(page: { text: string; url: string }): Promise<
   return [...all.values()];
 }
 
+/**
+ * A committee's meetings since `from`, given the page its table opens at, which has the next one. The pages after that are
+ * read, and those before it until one starts before the day `back`. Where the table doesn't say which of its pages this
+ * is, all of them are read. A page that can't be read ends it, and what was read is kept.
+ */
+export async function readMeetings(first: { text: string; url: string }, { from, back }: { from: string; back: string }): Promise<{ meetings: CmisMeeting[]; pages: number; error: string | null }> {
+  const { at, others } = cmisMeetingPages(first.text, first.url);
+  const meetings = new Map<number, CmisMeeting>();
+  const turned = new Set<number>();
+  let oldest = "9999";
+  const keep = (page: { text: string; url: string }) => {
+    for (const m of parseCmisMeetings(page.text, page.url)) {
+      if (m.date < oldest) oldest = m.date;
+      if (m.date >= from) meetings.set(m.id, m);
+    }
+  };
+  /** The next page to turn to: the nearest after the first one read, then the nearest before it. Each links to its neighbours. */
+  const next = (): number | undefined => {
+    const left = [...others.keys()].filter((n) => !turned.has(n)).sort((a, b) => a - b);
+    if (at === null) return left[0];
+    return left.find((n) => n > at) ?? (oldest >= back ? left.at(-1) : undefined);
+  };
+  const read = (error: string | null) => ({ meetings: [...meetings.values()], pages: turned.size + 1, error });
+
+  keep(first);
+  for (let n = next(); n !== undefined && turned.size < 60; n = next()) {
+    turned.add(n);
+    const page = await fetchText(others.get(n)!, { fresh: true });
+    if (!page.ok) return read(page.error);
+    keep(page);
+    for (const [m, url] of cmisMeetingPages(page.text, page.url).others) if (m !== at && !others.has(m)) others.set(m, url);
+  }
+  return read(null);
+}
+
 export const cmisJob: Job = {
   name: "cmis",
   watches: [{ tags: ["committees", "councillors", "meetings"], sources: [{ table: "committees" }, { table: "committee_members" }, { table: "councillors" }, { table: "wards" }, { table: "meetings" }] }],
@@ -94,6 +132,9 @@ export const cmisJob: Job = {
     const dry = ctx.args.dry === true;
     const tidy = ctx.args["tidy-wards"] === true;
     const list = CMIS_COUNCILS.filter((c) => !only || c.id === only);
+    const fortnightAgo = addDays(today(), -14);
+    /** Each committee has one night a week when its earlier meetings are read too. */
+    const itsNight = (committeeId: number) => ctx.args.all === true || (committeeId + Date.parse(today()) / 86_400_000) % 7 === 0;
     if (only && !list.length) throw new Error(`No active CMIS council called "${only}"`);
     const problems: string[] = [];
 
@@ -153,31 +194,38 @@ export const cmisJob: Job = {
       }
       const meetingRows: CmisMeeting[] = [];
       const sitting = new Map<number, CmisMember[] | null>();
+      const tables: CmisMeetingPages[] = [];
       if (dry)
         await mapLimit([...found.values()], 2, async (c) => {
           const page = await fetchText(c.url, { fresh: true });
           sitting.set(c.id, page.ok ? await readMembers(page) : null);
+          if (page.ok) tables.push(cmisMeetingPages(page.text, page.url));
         });
+      /** Each committee's first and last meeting among all those held. */
+      const whenMet = async () => [
+        ...(await ctx.db.execute<{ id: number; name: string; first: string; last: string }>(sql`
+          select c.id, c.name_en as name, min(m.date)::text as first, max(m.date)::text as last from committees c
+          join meetings m on m.council_id = c.council_id and m.committee_id = c.id and not m.cancelled where c.council_id = ${id} group by 1, 2`)),
+      ];
+      const heldBefore = await whenMet();
+      const met = new Set(heldBefore.map((c) => c.id));
+      const over = setUpAgain(heldBefore);
       for (const c of dry || tidy ? [] : found.values()) {
         const row = { councilId: id, id: c.id, nameEn: c.name, nameCy: null, category: null, kind: committeeKind(c.name, council), active: true, sourceUrl: c.url };
         await ctx.db.insert(committees).values(row).onConflictDoUpdate({ target: [committees.councilId, committees.id], set: row });
         ctx.count("committees");
-        // The committee page lists its meetings, ten to a page.
-        const seen = new Set<string>();
-        const queue = [c.url];
-        for (let n = 0; queue.length && n < 25; n++) {
-          const url = queue.shift()!;
-          if (seen.has(url)) continue;
-          seen.add(url);
-          const page = await fetchText(url, { fresh: true });
-          if (!page.ok) {
-            problems.push(`${id}: committee ${c.id} page ${page.error}`);
-            break;
-          }
-          if (url === c.url) sitting.set(c.id, await readMembers(page));
-          for (const m of parseCmisMeetings(page.text, page.url)) if (m.date >= from) meetingRows.push({ ...m, committeeId: c.id });
-          queue.push(...cmisPageLinks(page.text, page.url).filter((u) => !seen.has(u)));
+        // One set up again since under the same name has no meetings to come.
+        if (over.has(c.id) && !itsNight(c.id)) continue;
+        const page = await fetchText(c.url, { fresh: true });
+        if (!page.ok) {
+          problems.push(`${id}: committee ${c.id} page ${page.error}`);
+          continue;
         }
+        sitting.set(c.id, await readMembers(page));
+        const read = await readMeetings(page, { from, back: !met.has(c.id) || itsNight(c.id) ? from : fortnightAgo });
+        if (read.error) problems.push(`${id}: committee ${c.id} page ${read.error}`);
+        for (const m of read.meetings) meetingRows.push({ ...m, committeeId: c.id });
+        ctx.count("pages of meetings", read.pages);
       }
       const unique = new Map(meetingRows.map((m) => [m.id, m]));
       for (const m of unique.values()) {
@@ -196,10 +244,7 @@ export const cmisJob: Job = {
         ctx.count("meetings");
       }
       // From every meeting held, not only tonight's, so that a page that could not be read changes nothing.
-      const met = await ctx.db.execute<{ id: number; name: string; first: string; last: string }>(sql`
-        select c.id, c.name_en as name, min(m.date)::text as first, max(m.date)::text as last from committees c
-        join meetings m on m.council_id = c.council_id and m.committee_id = c.id and not m.cancelled where c.council_id = ${id} group by 1, 2`);
-      const earlier = setUpAgain([...met]);
+      const earlier = setUpAgain(await whenMet());
       if (earlier.size) ctx.log(`${id}: ${earlier.size} committees have been set up again since under the same name; they are kept for their meetings only`);
       if (earlier.size && !dry && !tidy) await ctx.db.update(committees).set({ active: false }).where(and(eq(committees.councilId, id), inArray(committees.id, [...earlier])));
 
@@ -246,6 +291,8 @@ export const cmisJob: Job = {
         ctx.log(`${id}: ${found.size} committees, ${lists.length} with a list of members read whole, ${lists.filter((l) => l.length).length} of them with someone on it: ${JSON.stringify([...roles])}; ${lists.flat().filter((m) => !listedPeople.has(m.id)).length} places held by someone not on the list of councillors`);
         // Posts on the Cabinet, which are the council's own words for a job. No names.
         for (const c of found.values()) if (committeeKind(c.name, council) === "cabinet") ctx.log(`${id}: ${c.name}: ${JSON.stringify(sitting.get(c.id)?.map((m) => m.role) ?? "not read")}`);
+        const long = tables.filter((t) => t.others.size);
+        ctx.log(`${id}: the meetings of ${long.length} committees run to more than one page. ${long.filter((t) => t.at === null).length} of them don't say which page they open at. The others have ${long.reduce((n, t) => n + (t.at ? t.at - 1 : 0), 0)} pages before that one and ${long.reduce((n, t) => n + [...t.others.keys()].filter((p) => t.at !== null && p > t.at).length, 0)} after it`);
         if (twice.size) ctx.log(`${id}: ${twice.size} listed twice, counted once`);
         ctx.log(`${id}: ${profiles.length} councillors, of them ${profiles.filter((p) => !p.read).length} with a page that could not be read, ${profiles.filter((p) => p.read && !p.ward).length} with no ward and ${profiles.filter((p) => p.read && !p.party).length} with no party`);
         ctx.log(`${id}: ${seats.size} wards, ${names.length} of them on the census's list: ${names.join(", ")}`);
