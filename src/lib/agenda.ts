@@ -13,13 +13,22 @@ const ROUTINE_ALONE =
 const ROUTINE_ANYWHERE =
   /\b(declarations? of (personal|prejudicial )?(and prejudicial )?interests?|to (approve|confirm|sign)( as a correct record)? the (minutes|decision record)|approval of (the )?minutes|exclusion of (the )?(press and )?public|urgent (items|business|matters)|forward work ?programme)\b/i;
 
-/** Strips "1.", "Item 4 -", "4a)" from the front of a title. */
+/**
+ * The number a council gives its own report, by the committee it goes to:
+ * Norwich's "CAB/26/046 - Budget monitoring". It tells a reader nothing, and
+ * it hid what the item was about. The committees are named here because a
+ * planning application's number can look the same, and people look those up.
+ */
+const REPORT_NUMBER = /^(CAB|COU|AUD|SCR|CEEEP)\/\d{2}\/\d{3}(?!\d)\s*[-–:]?\s+(?=\S)/;
+
+/** Strips "1.", "Item 4 -", "4a)" and a council's own report number from the front of a title. */
 export function stripNumber(title: string): string {
   return title
     .trim()
     // Not the start of a reference such as "25/02001/FUL", a year such as
     // "2026-27 Budget" or an address such as "10-12 High Street".
     .replace(/^(item\s+)?\d{1,3}[a-z]?(\.\d+)?(?![\d/])(?!\s*[-–/]\s*\d)[.):]?\s*[-–:]?\s*/i, "")
+    .replace(REPORT_NUMBER, "")
     .trim();
 }
 

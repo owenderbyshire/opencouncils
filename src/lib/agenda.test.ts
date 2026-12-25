@@ -115,6 +115,18 @@ describe("agenda items", () => {
     expect(tidyTitle("Update from U.K.")).toBe("Update from U.K.");
   });
 
+  it("takes off a council's own report number, and never a planning application's", () => {
+    expect(tidyTitle("CAB/26/046 - Budget Monitoring Report 2026-2027")).toBe("Budget Monitoring Report 2026-2027");
+    expect(tidyTitle("AUD/26/019 Statement of Accounts 2025-26")).toBe("Statement of Accounts 2025-26");
+    expect(tidyTitle("CEEEP/26/005 - Climate Action Update")).toBe("Climate Action Update");
+    expect(tidyTitle("COU/26/025 - POLITICAL PROPORTIONALITY")).toBe("Political Proportionality");
+    for (const t of ["LW/23/0018 - Example Centre", "APP/25/01685 - Example Hall", "WKS/26/123 - Example Farm", "OUT/352888/24 - Example Mill", "CAB/26/0461 - Example Yard"]) {
+      expect(tidyTitle(t)).toBe(t);
+    }
+    expect(tidyTitle("CAB/26/046")).toBe("CAB/26/046");
+    expect(isRoutineItem("SCR/26/011 Minutes")).toBe(true);
+  });
+
   it("gives a letter after an apostrophe a capital only in a name", () => {
     expect(tidyTitle("ANNUAL UPDATES TO THE COUNCIL'S CONSTITUTION")).toBe("Annual Updates to the Council's Constitution");
     expect(tidyTitle("CHILDREN’S SERVICES IMPROVEMENT PLAN")).toBe("Children’s Services Improvement Plan");
