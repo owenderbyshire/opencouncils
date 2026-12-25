@@ -24,7 +24,7 @@ import { topicBriefs } from "../../src/db/schema";
 import { AI_MODEL, cachedSystem } from "../../src/lib/ai/config";
 import { leadMeeting, mainMeeting } from "../../src/lib/main-committees";
 import { readableDigits } from "../../src/lib/readable-digits";
-import type { BriefPoint, BriefSource, TopicBriefContent } from "../../src/lib/topic-brief";
+import { BRIEF_SECTIONS, type BriefPoint, type BriefSource, type TopicBriefContent } from "../../src/lib/topic-brief";
 import { COUNCILS } from "../../data/curated/councils";
 import { BRIEFS_MONTHLY_BUDGET_GBP, briefRoom, callPence, recordBriefSpend } from "../lib/brief-budget";
 import { PartialFailure, type Job } from "../lib/job";
@@ -81,10 +81,10 @@ export const topicBriefsJob: Job = {
   description: "Monthly overviews of each topic: what's happening, pressing issues and policy context",
   async run(ctx) {
     if (ctx.args.show === true) {
-      // Print the latest overviews, for checking by hand.
+      // How much the latest overviews hold. They are read on the site itself: the log is public.
       const rows = await ctx.db.execute<{ topic: string; month: string; content: TopicBriefContent }>(sql`
         select distinct on (topic) topic, month, content from topic_briefs order by topic, month desc`);
-      for (const r of rows) ctx.log(`BRIEF ${r.topic} ${r.month} ${JSON.stringify(r.content)}`);
+      for (const r of rows) ctx.log(`${r.topic} ${r.month}: ${BRIEF_SECTIONS.map((k) => `${r.content[k].length} ${k}`).join(", ")}, ${r.content.sources.length} sources`);
       return;
     }
     const dry = ctx.args.dry === true;

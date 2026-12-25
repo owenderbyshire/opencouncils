@@ -259,7 +259,7 @@ export const valeJob: Job = {
       for (const c of people) {
         const r = await fetchText(c.url, { fresh: true });
         if (!r.ok) {
-          problems.push(`councillor page ${c.url}: ${r.error}`);
+          problems.push(`councillor ${c.id}'s page: ${r.error}`);
           continue;
         }
         const p = parseValeProfile(r.text);

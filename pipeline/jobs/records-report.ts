@@ -45,19 +45,15 @@ export const recordsReportJob: Job = {
         }
 
         const summaries = await tx.execute<Record<string, unknown>>(sql`
-          select s.council_id as council, s.meeting_id as meeting, m.date::text as date, c.name_en as committee, coalesce(s.content->>'mode', 'none') as mode,
-            m.minutes_published as "minutesPublished", m.source_url as url, s.created_at::text as written, m.detail_fetched_at::text as read,
-            s.content->>'overviewEn' as overview,
+          select s.council_id as council, s.meeting_id as meeting, m.date::text as date, coalesce(s.content->>'mode', 'none') as mode,
+            m.minutes_published as "minutesPublished", s.created_at::text as written, m.detail_fetched_at::text as read,
             (select count(*)::int from agenda_items a where a.council_id = s.council_id and a.meeting_id = s.meeting_id) as items,
             (select count(*)::int from agenda_items a where a.council_id = s.council_id and a.meeting_id = s.meeting_id and a.minutes is not null) as minuted,
-            (select json_agg(json_build_object('item', i->>'agendaItemId', 'decided', i->>'decidedEn', 'itemHeld', a.id is not null, 'title', a.title, 'recorded', d.text))
-              from jsonb_array_elements(s.content->'items') i
+            (select count(*)::int from jsonb_array_elements(s.content->'items') i
               left join agenda_items a on a.council_id = s.council_id and a.id = (i->>'agendaItemId')::int
-              left join decisions d on d.council_id = s.council_id and d.agenda_item_id = a.id
               where coalesce(i->>'decidedEn', '') <> '' and a.minutes is null) as unsupported
           from summaries s
           join meetings m on m.council_id = s.council_id and m.id = s.meeting_id
-          join committees c on c.council_id = m.council_id and c.id = m.committee_id
           where exists (
             select 1 from jsonb_array_elements(s.content->'items') i
             left join agenda_items a on a.council_id = s.council_id and a.id = (i->>'agendaItemId')::int
@@ -68,18 +64,16 @@ export const recordsReportJob: Job = {
         for (const s of summaries) ctx.log(`summary: ${JSON.stringify(s)}`);
 
         const twice = await tx.execute<Record<string, unknown>>(sql`
-          select m.council_id as council, m.date::text as date, m.start_time as start, c.name_en as committee,
-            json_agg(json_build_object('id', m.id, 'committee', m.committee_id, 'url', m.source_url, 'location', m.location) order by m.id) as meetings
+          select m.council_id as council, m.date::text as date, m.start_time as start, json_agg(json_build_object('id', m.id, 'committee', m.committee_id) order by m.id) as meetings
           from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
           where m.date >= current_date and not m.cancelled
-          group by 1, 2, 3, 4 having count(*) > 1 order by 1, 2
+          group by 1, 2, 3, c.name_en having count(*) > 1 order by 1, 2
         `);
         ctx.count("listedTwice", twice.length);
         for (const t of twice) ctx.log(`twice: ${JSON.stringify(t)}`);
         const edinburgh = await tx.execute<Record<string, unknown>>(sql`
-          select m.id, m.date::text as date, m.start_time as start, m.committee_id as committee, c.name_en as name, m.location, m.source_url as url
-          from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
-          where m.council_id = 'city-of-edinburgh' and m.date >= current_date and not m.cancelled order by m.date, m.start_time limit 20
+          select m.id, m.date::text as date, m.start_time as start, m.committee_id as committee
+          from meetings m where m.council_id = 'city-of-edinburgh' and m.date >= current_date and not m.cancelled order by m.date, m.start_time limit 20
         `);
         for (const e of edinburgh) ctx.log(`edinburgh: ${JSON.stringify(e)}`);
 

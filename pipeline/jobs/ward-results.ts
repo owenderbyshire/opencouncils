@@ -35,6 +35,7 @@ import { CENSUS_WARDS_DAY, codesByName } from "../lib/ward-codes";
 import { fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
 import { argString } from "../lib/util";
+import { readHeldBack, toStore } from "../../src/lib/held-back";
 import { councilElections, electionTotals, pastResults, type ElectionTotals, type PastResult } from "../../src/lib/past-results";
 import { addPutOff, parseResultsCsv, readExport, RESULT_DAYS, resultsByWard, withScottishVotes, type WardByElectionsState, type WardResult } from "../sources/dc-results";
 import { parseScottishVotes, SCOTTISH_VOTES_DAY, SCOTTISH_VOTES_URL, type ScottishWardVotes } from "../sources/scottish-votes";
@@ -136,6 +137,7 @@ export const wardResultsJob: Job = {
     const dir = argString(ctx.args, "dir");
     const dry = ctx.args.dry === true;
     const force = ctx.args.force === true || dry;
+    const heldBack = readHeldBack(process.env.RESULTS_HELD_BACK);
     const held = await ctx.getState<WardResultsSummary>("ward-results");
     if (!force && !only && !dir && held && Date.now() - Date.parse(held.readAt) < READ_EVERY_DAYS * 86_400_000) {
       ctx.log(`read ${held.readAt}; next read after ${READ_EVERY_DAYS} days (--force to read now)`);
@@ -241,8 +243,9 @@ export const wardResultsJob: Job = {
         ctx.count("councils without results");
         continue;
       }
-      if (!dry) await ctx.setState(`ward-results:${id}`, c);
-      else if (nation === "Scotland") for (const w of c.wards.filter((x) => !x.votesFrom)) ctx.log(`${id}: ${w.ward} has no votes; candidates ${w.candidates.map((x) => `${x.id} ${x.name}${scottish.has(x.id ?? "") ? "" : " (not in the file)"}`).join(", ")}`);
+      if (!dry) await ctx.setState(`ward-results:${id}`, { ...c, wards: c.wards.map((w) => toStore(w, id, heldBack)) } satisfies CouncilWardResults);
+      // Run logs are public: how many candidates the votes file lacks, never who.
+      else if (nation === "Scotland") for (const w of c.wards.filter((x) => !x.votesFrom)) ctx.log(`${id}: ${w.ward} has no votes; ${w.candidates.filter((x) => !scottish.has(x.id ?? "")).length} of its ${w.candidates.length} candidates are not in the file`);
       if (nation === "Scotland") ctx.count("Scottish wards with a deciding stage", c.wards.filter((w) => w.decidingStage).length);
       wards += c.wards.length;
       fresh += c.newWards.length;
