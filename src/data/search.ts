@@ -9,6 +9,7 @@ import { searchText } from "@/lib/params";
 import { asked, leavesOut, typedQuery, typedWords } from "@/lib/search-words";
 import { SAYS_NONE_SQL } from "@/lib/summary";
 import { timelineMonths } from "@/lib/timeline";
+import { pickForWeek } from "@/lib/week";
 import type { SQL } from "drizzle-orm";
 import { getDb, offsetFor, one, PAGE_SIZE, rows, sql } from "./db";
 
@@ -370,24 +371,24 @@ export interface WeekMeeting {
   committeeEn: string;
   committeeCy: string | null;
   kind: CommitteeKind;
-  /** The first items of business, routine ones left out. */
+  /** The first items of business, routine ones left out. None where the agenda isn't out, or has nothing on a subject. */
   items: string[];
 }
 
 /**
  * Full Council and Cabinet meetings in the next seven days (or those of the
- * main committees, where a council has no Cabinet), one a council, each with
- * its first items on a subject (housing, schools, the budget).
+ * main committees, where a council has no Cabinet), one a council while others
+ * wait, each with its first items on a subject (housing, schools, the budget).
  * Prayers, announcements and public questions say nothing about a meeting,
- * so only items the index files under a topic are shown, and a meeting with
- * none is left out.
+ * so only items the index files under a topic are shown. Meetings with some
+ * come first; the others fill the list in a quiet week, by name and time.
  */
 export async function weekAheadAcross(limit = 10): Promise<WeekMeeting[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("meetings");
   const today = ukToday();
-  const list = await rows<Omit<WeekMeeting, "items"> & { agenda: string[]; n: number }>(sql`
+  const list = await rows<Omit<WeekMeeting, "items"> & { agenda: string[] | null; n: number }>(sql`
     with per as (
       select i.council_id, i.meeting_id, count(*)::int as n, (array_agg(i.title order by i.agenda_item_id))[1:6] as agenda
       from search_items i join committees k on k.council_id = i.council_id and k.id = i.committee_id
@@ -396,32 +397,18 @@ export async function weekAheadAcross(limit = 10): Promise<WeekMeeting[]> {
         and i.title !~* ${ROUTINE_TITLE_SQL}
       group by i.council_id, i.meeting_id
     )
-    select distinct on (m.council_id) m.council_id as "councilId", m.id as "meetingId", m.date::text as date,
-      m.start_time as "startTime", c.name_en as "committeeEn", c.name_cy as "committeeCy", c.kind, p.agenda, p.n
-    from per p
-      join meetings m on m.council_id = p.council_id and m.id = p.meeting_id
-      join committees c on c.council_id = m.council_id and c.id = m.committee_id
-    where not m.cancelled and not ${notAMeeting(sql`c`)}
-    order by m.council_id, m.date, m.start_time nulls last
+    select m.council_id as "councilId", m.id as "meetingId", m.date::text as date,
+      m.start_time as "startTime", c.name_en as "committeeEn", c.name_cy as "committeeCy", c.kind, p.agenda, coalesce(p.n, 0)::int as n
+    from meetings m
+      join committees c on c.council_id = m.council_id and c.id = m.committee_id and ${leadMeeting(sql`c`)} and not ${notAMeeting(sql`c`)}
+      left join per p on p.council_id = m.council_id and p.meeting_id = m.id
+    where not m.cancelled and m.date >= ${today} and m.date < ${today}::date + 7
+    order by m.date, m.start_time nulls last, m.council_id, m.id
   `);
-  const ready = list
-    .map(({ agenda, ...m }) => ({ ...m, items: agenda.filter((t) => !isRoutineItem(t)).map(tidyTitle) }))
-    .filter((m) => m.items.length);
-  // Most of a week's meetings fall on two or three days. A few from each day,
-  // fullest agenda first, so the list covers the week.
-  const days = new Map<string, typeof ready>();
-  for (const m of ready) days.set(m.date, [...(days.get(m.date) ?? []), m]);
-  const perDay = Math.max(2, Math.ceil(limit / 4));
-  const picked = [...days.keys()]
-    .sort()
-    .flatMap((d) =>
-      days
-        .get(d)!
-        .sort((a, b) => b.n - a.n || a.councilId.localeCompare(b.councilId))
-        .slice(0, perDay),
-    )
-    .slice(0, limit);
-  return picked.sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? "99").localeCompare(b.startTime ?? "99") || a.councilId.localeCompare(b.councilId));
+  return pickForWeek(
+    list.map(({ agenda, ...m }) => ({ ...m, items: (agenda ?? []).filter((t) => !isRoutineItem(t)).map(tidyTitle) })),
+    limit,
+  );
 }
 
 export interface FortnightOverview {

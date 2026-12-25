@@ -28,7 +28,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { topicsFor } from "../../data/curated/topics";
 import { plannedDecisions, sourceReads } from "../../src/db/schema";
-import { isExecutiveMaker } from "../../src/lib/forward-plan";
+import { isExecutiveMaker, withoutAddress } from "../../src/lib/forward-plan";
 import { councilsFor } from "../lib/councils";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
@@ -138,6 +138,14 @@ export const forwardPlansJob: Job = {
 
       const held = await ctx.db.select().from(plannedDecisions).where(eq(plannedDecisions.councilId, council.id));
       const heldById = new Map(held.map((h) => [h.issueId, h]));
+      // Names stored with an email address after them, before the reader took those off.
+      for (const h of held.filter((x) => x.leadMember?.includes("@"))) {
+        await ctx.db
+          .update(plannedDecisions)
+          .set({ leadMember: withoutAddress(h.leadMember!) || null })
+          .where(and(eq(plannedDecisions.councilId, council.id), eq(plannedDecisions.issueId, h.issueId)));
+        ctx.count("addressesTakenOff");
+      }
       const listedBefore = held.filter((h) => h.listed).length;
       // The menu's list says nothing by being empty: the longer one has to be read too.
       if (!decisions.length && asked && !whole) {

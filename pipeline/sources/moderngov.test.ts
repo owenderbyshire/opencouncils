@@ -270,6 +270,9 @@ describe("partyIdFor", () => {
     expect(partyIdFor("Welsh Liberal Democrats")).toBe("ld");
     expect(partyIdFor("Independent")).toBe("ind");
     expect(partyIdFor("Propel")).toBeNull();
+    // Hertfordshire's list and Gedling's.
+    expect(partyIdFor("(Independent)")).toBe("ind");
+    expect(partyIdFor("Independent.")).toBe("ind");
   });
 });
 

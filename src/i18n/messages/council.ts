@@ -22,7 +22,6 @@ export const councilMessages = defineMessages({
       ledeOutside: "What other public records say about {name}.",
       upcoming: "Coming up",
       upcomingNone: "We know of no meetings in the next few weeks.",
-      meetingsNotLoaded: "This council's meetings aren't available on OpenCouncils yet. Its own website lists them.",
       recent: "Recently decided",
       recentNone: "No meetings have been summarised yet. A summary appears once the council publishes the meeting's minutes.",
       allMeetings: "All meetings",
@@ -39,6 +38,22 @@ export const councilMessages = defineMessages({
     unread: {
       minutes: "We can't read {name}'s minutes yet, so its decisions aren't listed here. [Its own meetings website](official) has any it has published.",
       agendas: "We can't read {name}'s agendas and minutes yet, so its business and decisions aren't listed here. [Its own meetings website](official) has any it has published.",
+    },
+    /** What a page of the council's records says where we hold none of them. */
+    noRecords: {
+      ledes: {
+        meetings: "We haven't been able to read {name}'s own records, so its meetings are missing here.",
+        councillors: "We haven't been able to read {name}'s own records, so its councillors are missing here.",
+        committees: "We haven't been able to read {name}'s own records, so its committees are missing here.",
+        cabinet: "We haven't been able to read {name}'s own records, so its Cabinet is missing here.",
+      },
+      /** A link to the same page of the site that has them. */
+      sister: {
+        meetings: "{name}'s meetings on OpenCouncil, our site for Wales",
+        councillors: "{name}'s councillors on OpenCouncil, our site for Wales",
+        committees: "{name}'s committees on OpenCouncil, our site for Wales",
+        cabinet: "{name}'s Cabinet on OpenCouncil, our site for Wales",
+      },
     },
     kinds: {
       council: "Full Council",
@@ -304,7 +319,6 @@ export const councilMessages = defineMessages({
       ledeOutside: "Yr hyn y mae cofnodion cyhoeddus eraill yn ei ddweud am {name}.",
       upcoming: "Ar y gweill",
       upcomingNone: "Dydyn ni ddim yn gwybod am unrhyw gyfarfodydd yn yr wythnosau nesaf.",
-      meetingsNotLoaded: "Nid yw cyfarfodydd y cyngor hwn ar gael ar OpenCouncils eto. Mae ei wefan ei hun yn eu rhestru.",
       recent: "Penderfyniadau diweddar",
       recentNone: "Does dim cyfarfodydd wedi'u crynhoi eto. Mae crynodeb yn ymddangos pan fydd y cyngor yn cyhoeddi cofnodion y cyfarfod.",
       allMeetings: "Pob cyfarfod",
@@ -320,6 +334,20 @@ export const councilMessages = defineMessages({
     unread: {
       minutes: "Allwn ni ddim darllen cofnodion {name} eto, felly dyw ei benderfyniadau ddim wedi'u rhestru yma. Mae unrhyw rai y mae wedi'u cyhoeddi ar [ei wefan cyfarfodydd ei hun](official).",
       agendas: "Allwn ni ddim darllen agendâu a chofnodion {name} eto, felly dyw ei fusnes a'i benderfyniadau ddim wedi'u rhestru yma. Mae unrhyw rai y mae wedi'u cyhoeddi ar [ei wefan cyfarfodydd ei hun](official).",
+    },
+    noRecords: {
+      ledes: {
+        meetings: "Dydyn ni ddim wedi gallu darllen cofnodion {name} ei hun, felly mae ei gyfarfodydd ar goll yma.",
+        councillors: "Dydyn ni ddim wedi gallu darllen cofnodion {name} ei hun, felly mae ei gynghorwyr ar goll yma.",
+        committees: "Dydyn ni ddim wedi gallu darllen cofnodion {name} ei hun, felly mae ei bwyllgorau ar goll yma.",
+        cabinet: "Dydyn ni ddim wedi gallu darllen cofnodion {name} ei hun, felly mae ei Gabinet ar goll yma.",
+      },
+      sister: {
+        meetings: "Cyfarfodydd {name} ar OpenCouncil, ein gwefan ar gyfer Cymru",
+        councillors: "Cynghorwyr {name} ar OpenCouncil, ein gwefan ar gyfer Cymru",
+        committees: "Pwyllgorau {name} ar OpenCouncil, ein gwefan ar gyfer Cymru",
+        cabinet: "Cabinet {name} ar OpenCouncil, ein gwefan ar gyfer Cymru",
+      },
     },
     kinds: {
       council: "Cyngor llawn",

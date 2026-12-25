@@ -7,8 +7,8 @@ import { andBefore, formatDate, formatNumber } from "@/i18n/format";
 import { cabinetMessages } from "@/i18n/messages/cabinets";
 import { isExecutivePost, saysDeputyLeader, saysDeputyMayor, saysElectedMayor, saysLeader } from "@/lib/cabinet";
 import { committeeName } from "@/lib/committees";
-import { councilConfig, councilName, councilShort } from "@/lib/councils";
-import { partyColour, partyName } from "@/lib/parties";
+import { councilConfig, councilInText, councilShort } from "@/lib/councils";
+import { atStart, partyColour, partyName } from "@/lib/parties";
 
 /*
  * Who holds what: the pieces shared by the all-Wales page, a council's
@@ -209,7 +209,7 @@ export function ByCommittees({ locale, c, first = Infinity }: { locale: Locale; 
   const { committees } = c.byCommittees;
   return (
     <>
-      <p className="-mt-1 mb-2 measure-62 text-small text-ink-2">{fill(t.committees.lede, { name: councilName(locale, council) })}</p>
+      <p className="-mt-1 mb-2 measure-62 text-small text-ink-2">{fill(t.committees.lede, { name: atStart(councilInText(locale, council)) })}</p>
       <LeaderRows locale={locale} c={c} />
       <MainCommitteeRows locale={locale} councilId={c.councilId} committees={committees.slice(0, first)} />
       {committees.length > first ? (

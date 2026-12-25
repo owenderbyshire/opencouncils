@@ -55,17 +55,36 @@ const SUBJECTS: Record<string, { name: string; plural?: boolean }> = {
   ind: { name: "independent councillors", plural: true },
 };
 
+/** A local group named after its people takes "have": "Ashfield Independents", "Residents for Uttlesford". One named as a body takes "has": "Rother Association of Independent Councillors". */
+const PEOPLE = /(?:independents|residents|associations|councillors|members|representatives|patriots)$/i;
+
 /** A party as the subject of an English sentence: "the Conservatives have", "Labour has". A local group keeps the council's label. */
 export function partySubject(id: string | null | undefined, label: string | null | undefined): { name: string; plural: boolean } {
   const s = id ? SUBJECTS[id] : undefined;
-  return { name: s?.name ?? partyName("en", id, label), plural: Boolean(s?.plural) };
+  if (s) return { name: s.name, plural: Boolean(s.plural) };
+  const name = partyName("en", id, label);
+  return { name, plural: !id && PEOPLE.test(name.replace(/ (?:of|for|4) .*$/, "")) };
 }
 
 /** A phrase at the start of a sentence: "The Conservatives". */
 export const atStart = (phrase: string) => phrase.charAt(0).toUpperCase() + phrase.slice(1);
 
+/** A party or group as a council writes it, without brackets around the whole or a full stop after it: Hertfordshire's list gives "(Restore Britain)". */
+export const tidyParty = (label: string) => label.trim().replace(/^\(([^()]*)\)$/, "$1").replace(/\.$/, "").trim();
+
+/** Words only the Welsh half of a group's name has. Plaid Cymru has the one name in both languages. */
+const WELSH = /\b(?:plaid|blaid|gr[wŵ]p|annibynnol|aelodau|cynghrair|gyntaf|heb|tir)\b/i;
+
+/** Some councils in Wales give a group's name in both languages, "Gwynedd yn Gyntaf / Gwynedd First": the half in this one. */
+function inOneLanguage(locale: Locale, label: string): string {
+  const halves = label.split(/\s*\/\s*/);
+  const welsh = halves.map((h) => WELSH.test(h.replace(/plaid cymru/i, "")));
+  if (halves.length !== 2 || welsh[0] === welsh[1]) return label;
+  return halves[welsh.indexOf(locale === "cy")];
+}
+
 /** A councillor's party: the national party's name, or the council's own label for local groups. */
 export function partyName(locale: Locale, id: string | null | undefined, label: string | null | undefined): string {
   if (id && NAMES[id]) return NAMES[id][locale];
-  return label || (locale === "cy" ? "Dim plaid wedi'i chofnodi" : "No party recorded");
+  return label ? inOneLanguage(locale, label) : locale === "cy" ? "Dim plaid wedi'i chofnodi" : "No party recorded";
 }

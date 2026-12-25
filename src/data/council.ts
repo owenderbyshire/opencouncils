@@ -799,23 +799,13 @@ export async function pipelineStatus(): Promise<JobStatus[]> {
   `);
 }
 
-/** Councils whose councillors have been loaded: the ones the site lists as covered. */
-/** Whether OpenCouncil holds any meetings for a council. */
+/** Whether we hold any of a council's meetings. Where we don't, its pages say that its records are missing here (NoRecords). */
 export async function hasMeetings(councilId: string): Promise<boolean> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("meetings");
   const r = await one<{ n: number }>(sql`select count(*)::int as n from (select 1 from meetings where council_id = ${councilId} limit 1) x`);
   return (r?.n ?? 0) > 0;
-}
-
-export async function councilsWithData(): Promise<string[]> {
-  "use cache";
-  cacheLife("pipeline");
-  cacheTag("councillors", "meetings");
-  // Covered means we hold the council's meetings: councillors alone aren't enough.
-  const r = await rows<{ id: string }>(sql`select distinct council_id as id from meetings`);
-  return r.map((x) => x.id);
 }
 
 export interface SiteStats {
@@ -830,7 +820,7 @@ export async function siteStats(): Promise<SiteStats> {
   "use cache";
   cacheLife("hours");
   cacheTag("meetings", "councillors");
-  // Councils are counted the way councilsWithData() counts them, so the figure matches the list of covered councils.
+  // A council counts once we hold its meetings: councillors alone aren't enough.
   const r = await one<SiteStats>(sql`
     select
       (select count(distinct council_id)::int from meetings) as councils,

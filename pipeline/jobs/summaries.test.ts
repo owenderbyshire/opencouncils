@@ -125,6 +125,12 @@ RESOLVED - that the performance measures in the Corporate Plan at the end of the
     expect(copy).toContain("Item 2: Leader\nMinute: none held");
     expect(copy).not.toMatch(/none published/);
   });
+  it("tells the model where no one met, and leaves the fingerprint as it was", () => {
+    const alone = { ...meta, committee: "Cabinet Member Decisions" };
+    expect(meetingText(alone, agenda, [], true)).toContain("This entry is not a meeting.");
+    expect(meetingText(alone, agenda, [])).not.toContain("not a meeting");
+    expect(meetingText(meta, agenda, [], true)).not.toContain("not a meeting");
+  });
   it("tells the model the council's number in words, and only where it isn't ours", () => {
     expect(meetingText(meta, agenda, [], true).split("\n").filter((l) => l.startsWith("Item "))).toEqual([
       "Item 1: Apologies",

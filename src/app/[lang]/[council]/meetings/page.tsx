@@ -2,16 +2,17 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { KindGuideLink, kindNote } from "@/components/take-part";
 import { MeetingItem } from "@/components/meeting-item";
+import { NoRecords, noRecordsLede } from "@/components/no-records";
 import { WeekStrip } from "@/components/week-strip";
 import { PageHeader } from "@/components/page-header";
 import { FilterGroup, Pagination } from "@/components/pagination";
-import { hasPapers, listMeetings, papersOf, type MeetingWhen } from "@/data/council";
+import { hasMeetings, hasPapers, listMeetings, papersOf, type MeetingWhen } from "@/data/council";
 import { PAGE_SIZE } from "@/data/db";
 import type { Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
-import { councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
+import { councilInText, councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
 import type { Unfiltered } from "@/lib/lists";
 import { runByCommittees, shownKinds } from "@/lib/main-committees";
 import { pageMetadata } from "@/lib/metadata";
@@ -31,12 +32,13 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
   return pageMetadata({ locale, path: `/${c.id}/meetings`, title: `${t.title}: ${councilName(locale, c)}`, description: await meetingsLede(locale, c) });
 }
 
-/** Which of the council's meetings are explained: its Cabinet's, or its main committees' where it has none. Or that we can't read its papers. */
+/** Which of the council's meetings are explained: its Cabinet's, or its main committees' where it has none. Or that we can't read its papers, or any of its records. */
 async function meetingsLede(locale: Locale, c: CouncilConfig): Promise<string> {
+  if (!(await hasMeetings(c.id))) return noRecordsLede(locale, c, "meetings");
   const t = councilMessages[locale].meetings;
   const held = await papersOf(c.id);
   const lede = !held.agendas ? t.ledeUnread.agendas : !held.minutes ? t.ledeUnread.minutes : runByCommittees(c.id) ? t.ledeCommittees : t.lede;
-  return lede.replace("{name}", councilName(locale, c));
+  return lede.replace("{name}", councilInText(locale, c));
 }
 
 // With a filter chosen, made when it is asked for (src/lib/lists.ts).
@@ -66,6 +68,7 @@ async function Week({ locale, params }: { locale: Locale; params: Params }) {
 
 async function List({ locale, params, filters: sp }: { locale: Locale; params: Params; filters: SearchParams }) {
   const c = await councilFrom(params);
+  if (!(await hasMeetings(c.id))) return <NoRecords locale={locale} council={c} page="meetings" />;
   const t = councilMessages[locale];
   const kinds = shownKinds(c.id, await hasPapers(c.id));
   const kind = oneOf(sp, "kind", kinds);

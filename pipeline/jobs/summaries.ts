@@ -71,6 +71,7 @@ import { AI_MODEL_FAST, cachedSystem, costPence } from "../../src/lib/ai/config"
 import { businessMinuted } from "../../src/lib/minuted";
 import { summaryMismatches, type MeetingSummaryContent } from "../../src/lib/summary";
 import { mainMeeting } from "../../src/lib/main-committees";
+import { isNotAMeeting } from "../../src/lib/not-meetings";
 import { recordCouncilsFor } from "../lib/councils";
 import { councilsMonitored } from "../lib/monitors";
 import { historyReadBefore } from "../lib/history-marks";
@@ -363,6 +364,10 @@ export const SCHEMA_EN = englishSchema(SCHEMA) as typeof SCHEMA;
 type ItemRow = { id: number; seq: number; number: string | null; title: string; minutes: string | null; agendaText: string | null };
 type DocRow = { id: number; agendaItemId: number | null; title: string; text: string | null };
 
+/** Said to the model where the council files something among its meetings that no one met for: summaries of one councillor's decisions said "The meeting approved…". */
+const NO_ONE_MET =
+  'This entry is not a meeting. The council files here what one councillor or member of staff decided, or papers it put out. Say who decided by their post, as the papers give it ("The Cabinet Member for Highways approved…"), or write "the council". Never write that a meeting or a committee decided, considered or met.';
+
 /**
  * A meeting's papers as one text. A summary's fingerprint (input_hash) and the
  * grounding check use the plain form: change a word of it and every meeting
@@ -377,7 +382,7 @@ export function meetingText(meta: { committee: string; council: string; date: st
     const theirs = it.number?.trim().replace(/\.$/, "");
     return theirs && theirs !== String(it.seq) ? `${it.title} (number ${theirs} in the council's papers)` : it.title;
   };
-  const out = [`Meeting: ${meta.committee}, ${meta.council}, ${meta.date}`, ""];
+  const out = [`Meeting: ${meta.committee}, ${meta.council}, ${meta.date}`, ...(forModel && isNotAMeeting(meta.committee) ? [NO_ONE_MET] : []), ""];
   for (const it of items) {
     out.push("", `Item ${it.seq}: ${heading(it)}`);
     if (it.agendaText) out.push(`Agenda description: ${it.agendaText}`);
