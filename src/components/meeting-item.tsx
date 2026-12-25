@@ -5,10 +5,11 @@ import { shownKind } from "@/lib/main-committees";
 import { firstSentences } from "@/lib/summary";
 import type { MeetingRow } from "@/data/council";
 import { href, type Locale } from "@/i18n/config";
-import { formatDate, formatNumber } from "@/i18n/format";
+import { formatDate, formatNumber, formatTime } from "@/i18n/format";
 import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
 import { DateTile, KindIcon } from "./meeting-marks";
+import { standingWords } from "./meeting-standing";
 
 /**
  * One meeting in a list: its date, its committee, and how the summary's overview starts when there is one. The whole
@@ -47,6 +48,7 @@ export function MeetingItem({
   const stands = !showOverview ? null : row.status === "decided" ? t.decisionsOut : minuted ? t.minutesOut : null;
   // Meetings coming up get a date tile, so the next few dates stand out.
   const tile = row.status === "upcoming" && !row.cancelled;
+  const standing = standingWords(locale, row);
   return (
     <div className="@container">
       <article
@@ -55,7 +57,7 @@ export function MeetingItem({
         {tile ? (
           <div className="flex items-start gap-3 text-small text-ink-2">
             <DateTile locale={locale} date={row.date} />
-            {row.startTime ? <span className="hidden pt-1 num @2xl:block">{row.startTime}</span> : null}
+            {row.startTime ? <span className="hidden pt-1 num @2xl:block">{formatTime(locale, row.startTime)}</span> : null}
           </div>
         ) : (
           <div className="text-small text-ink-2">
@@ -63,7 +65,7 @@ export function MeetingItem({
             {row.startTime ? (
               <>
                 <span className="@2xl:hidden">, </span>
-                <span className="num @2xl:block">{row.startTime}</span>
+                <span className="num @2xl:block">{formatTime(locale, row.startTime)}</span>
               </>
             ) : null}
           </div>
@@ -76,10 +78,9 @@ export function MeetingItem({
               {name.text}
             </Link>
           </Heading>
-          {tile && row.startTime ? <p className="text-small text-ink-2 num @2xl:hidden">{row.startTime}</p> : null}
-          {row.cancelled ? (
-            <p className="text-small text-ink-2">{t.cancelled}</p>
-          ) : showOverview && overview.text ? (
+          {tile && row.startTime ? <p className="text-small text-ink-2 num @2xl:hidden">{formatTime(locale, row.startTime)}</p> : null}
+          {standing ? <p className="text-small text-ink-2">{standing}</p> : null}
+          {row.cancelled ? null : showOverview && overview.text ? (
             <p className="mt-1 measure-70 text-small text-ink-2" lang={overview.lang}>
               {firstSentences(overview.text)}
             </p>

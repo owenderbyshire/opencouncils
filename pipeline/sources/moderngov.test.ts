@@ -22,6 +22,7 @@ import {
   partyIdFor,
   resolvedText,
   splitHonorific,
+  startTime,
 } from "./moderngov";
 
 const fixture = (name: string) =>
@@ -92,12 +93,45 @@ describe("parseMeetings", () => {
   });
 });
 
+describe("startTime", () => {
+  // The forms found in 189 councils' calendars on 25 December 2026, the commonest first.
+  it.each([
+    ["6.30 pm", "18:30"],
+    ["10.00 am", "10:00"],
+    ["9.30 am", "09:30"],
+    ["7.00 p.m.", "19:00"],
+    ["7:30 pm", "19:30"],
+    ["10:00am", "10:00"],
+    ["12.30 pm", "12:30"],
+    ["12.00 pm", "12:00"],
+    ["11.00 a.m.", "11:00"],
+    ["6:30pm", "18:30"],
+    ["18.30", "18:30"],
+    ["09.30", "09:30"],
+    ["1400 hrs", "14:00"],
+    ["7 pm", "19:00"],
+    ["12 noon", "12:00"],
+    ["12.00 noon", "12:00"],
+    ["Noon", "12:00"],
+    ["10.00 am - 12.30 pm", "10:00"],
+    ["5.45 pm or on the rising of Cabinet", "17:45"],
+    ["14.00 pm", "14:00"],
+  ])("reads %s", (words, time) => {
+    expect(startTime(words)).toBe(time);
+  });
+
+  it.each(["", "TBC", "On the rising of Council", "6.30", "10", "100", "12.30 am", "0.00 am", "00.00", "24.00", "8.75 pm"])("gives no time for %j: it isn't one, or it could be either end of the day", (words) => {
+    expect(startTime(words)).toBeNull();
+  });
+});
+
 describe("parseMeeting", () => {
   const m = parseMeeting(fixture("mg-meeting-16304.xml"))!;
   it("reads the meeting, its items in order and attendees", () => {
     expect(m.meetingId).toBe(16304);
     expect(m.date).toBe("2026-10-19");
-    expect(m.time).toBe("13:31");
+    // When it was called for, not the minute it began (13.31).
+    expect(m.time).toBe("13:30");
     expect(m.items.length).toBeGreaterThan(3);
     expect(m.items.map((i) => i.seq)).toEqual(m.items.map((_, i) => i + 1));
     expect(m.attendees.length).toBeGreaterThan(3);

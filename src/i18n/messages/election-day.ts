@@ -42,6 +42,8 @@ const en = {
   stvHelp: "You rank the candidates in order. Seats are shared out to match those rankings, so a ward's councillors usually come from more than one party. {n} of these councils use it.",
   source: "The list of elections is Democracy Club's, read on {date}. It can change before polling day, and wards are added as they are confirmed. Seat figures are from Open Council Data UK, May {year}.",
   councilLine: "Next election: {day}.",
+  wardLine: "This ward votes next on {day}.",
+  wardCouncilLine: "The council's next election is on {day}.",
   councilLink: "Every council voting that day",
 };
 

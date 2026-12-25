@@ -2,17 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { NextElection } from "@/components/next-election";
 import { PageHeader } from "@/components/page-header";
+import { Phone } from "@/components/phone";
 import { BlockSkeleton } from "@/components/skeleton";
 import { getWard } from "@/data/council";
 import { href, type Locale } from "@/i18n/config";
-import { formatNumber } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
 import { softMutate } from "@/i18n/welsh";
-import { councilInText, councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
+import { councilInText, councilName, hasDivisions, inAreas, liveCouncil, type CouncilConfig } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { partyColour, partyName } from "@/lib/parties";
 import { councilFrom } from "@/lib/route";
@@ -22,7 +23,8 @@ type Params = Promise<{ council: string; slug: string }>;
 const isSlug = (s: string) => /^[a-z0-9-]{1,80}$/.test(s);
 
 /** "Brownswood ward", and "Old Malden Ward" as it is: some councils write the word as part of the name. */
-const wardTitle = (locale: Locale, ward: string) => (/\bward\b/i.test(ward) ? ward : councilMessages[locale].ward.title.replace("{ward}", ward));
+const wardTitle = (locale: Locale, councilId: string, ward: string) =>
+  /\b(?:ward|division)\b/i.test(ward) ? ward : inAreas(councilId, councilMessages[locale].ward.title).replace("{ward}", ward);
 
 // No generateStaticParams: with it, every ward page anyone opens is saved as its own copy, and Vercel
 // bills each save (AGENTS.md, Conventions). tests/page-copies.test.ts holds this line.
@@ -37,7 +39,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
   return pageMetadata({
     locale,
     path: `/${c.id}/wards/${w.slug}`,
-    title: `${wardTitle(locale, ward)}, ${councilName(locale, c)}`,
+    title: `${wardTitle(locale, c.id, ward)}, ${councilName(locale, c)}`,
     description: wardLede(locale, c, ward),
   });
 }
@@ -71,27 +73,42 @@ async function Ward({ locale, params }: { locale: Locale; params: Params }) {
   return (
     <>
       <PageHeader
-        title={<span lang={ward.lang}>{wardTitle(locale, ward.text)}</span>}
+        title={<span lang={ward.lang}>{wardTitle(locale, c.id, ward.text)}</span>}
         lede={wardLede(locale, c, ward.text)}
       >
-        {w.seats ? <p className="text-small text-ink-2">{w.seats === 1 ? t.oneSeat : t.seats.replace("{n}", formatNumber(locale, w.seats))}</p> : null}
-        {w.councillors.length ? null : <p className="text-small text-ink-2">{t.empty}</p>}
+        {w.councillors.length ? null : <p className="text-small text-ink-2">{inAreas(c.id, t.empty)}</p>}
+        {hasDivisions(c.id) ? <p className="measure-62 text-small text-ink-2">{t.divisions}</p> : null}
+        <NextElection locale={locale} councilId={c.id} ward={w.slug} />
       </PageHeader>
       {w.councillors.length ? (
         <ul className="rows max-w-[48rem] border-t border-rule">
           {w.councillors.map((p) => (
             <li key={p.id} className="flex items-start gap-3 py-4">
               <span aria-hidden="true" className="mt-2 inline-block h-3 w-3 shrink-0 rounded-full" style={{ background: partyColour(p.partyId, p.partyLabel) }} />
-              <span>
+              <span className="min-w-0">
                 <Link href={href(locale, `/${c.id}/councillors/${p.id}`)} className="font-semibold">
                   {p.name}
                 </Link>
                 <span className="block text-small text-ink-2">{partyName(locale, p.partyId, p.partyLabel)}</span>
+                {p.keyPosts.length ? (
+                  <span className="block text-small text-ink-2" lang={locale === "cy" ? "en" : undefined}>
+                    {p.keyPosts.join("; ")}
+                  </span>
+                ) : null}
+                {p.email ? (
+                  <a href={`mailto:${p.email}`} className="mt-1 block text-small break-words">
+                    {p.email}
+                  </a>
+                ) : null}
+                {p.phone ? <Phone text={p.phone} className="mt-1 block text-small" /> : null}
               </span>
             </li>
           ))}
         </ul>
       ) : null}
+      <p className="mt-5 text-small">
+        <Link href={href(locale, `/${c.id}/councillors`)}>{t.all.replace("{name}", councilInText(locale, c))}</Link>
+      </p>
     </>
   );
 }

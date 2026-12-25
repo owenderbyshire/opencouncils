@@ -23,11 +23,14 @@ describe("a meeting we hold no papers for", () => {
 });
 
 describe("what was decided", () => {
-  it("lists the items with a decision, and not the one that agrees the last minutes", () => {
+  it("lists the items with a decision, and not what the meeting settles about itself", () => {
     const items = [
+      { title: "Election of Chair", decision: "RESOLVED that Councillor Sample be elected Chair." },
       { title: "Minutes", decision: "RESOLVED that the minutes be approved." },
       { title: "Budget 2027/28", decision: "RESOLVED that the budget be approved." },
       { title: "Sample Road", decision: null },
+      { title: "Work Programme", decision: "RESOLVED that the work programme be noted." },
+      { title: "Exempt Business", decision: "RESOLVED that the public be excluded from the meeting." },
     ];
     expect(items.filter(decidedOn).map((i) => i.title)).toEqual(["Budget 2027/28"]);
   });
@@ -44,6 +47,7 @@ describe("a line of a summary that gives no decision", () => {
   });
   it("gives the council's own decision where we hold that", () => {
     expect(lineOutcome("", { ...budget, decision: "RESOLVED that the budget be approved." })).toBe("recorded");
+    expect(lineOutcome("", { title: "Work Programme", decision: "RESOLVED that it be noted.", minutes: "RESOLVED that it be noted." })).toBe("recorded");
     expect(lineOutcome("", { title: "Minutes", decision: "RESOLVED that the minutes be approved.", minutes: "RESOLVED that the minutes be approved." })).toBe("notFound");
   });
   it("keeps the summary's own words where it has them", () => {

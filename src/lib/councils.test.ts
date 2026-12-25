@@ -1,5 +1,23 @@
-import { describe, expect, it } from "vitest";
-import { COUNCILS, inText } from "./councils";
+import { describe, expect, it, vi } from "vitest";
+import { councilMessages } from "@/i18n/messages/council";
+import { COUNCILS, inAreas, inText } from "./councils";
+
+vi.mock("next/root-params", () => ({ lang: async () => "en" }));
+
+describe("the areas that elect a council's councillors", () => {
+  const t = councilMessages.en;
+  it("are divisions in a county, whose districts have wards of their own", () => {
+    expect(inAreas("kent", t.ward.title).replace("{ward}", "Sample Ward Hill")).toBe("Sample Ward Hill division");
+    expect(inAreas("kent", t.overview.facts)).toBe("{councillors} councillors represent {wards} divisions.");
+    expect(inAreas("kent", t.councillors.lede)).toBe("The {count} councillors of {name}, by division: the area each was elected to represent.");
+    expect(inAreas("kent", t.councillors.byWard)).toBe("By division");
+    expect(inAreas("kent", t.councillor.wardLabel)).toBe("Division");
+    expect(inAreas("kent", t.ward.empty)).toContain("for this division");
+  });
+  it("are wards everywhere else", () => {
+    for (const id of ["dover", "manchester", "cardiff", "highland", "camden", "wiltshire"]) expect(inAreas(id, t.ward.title), id).toBe("{ward} ward");
+  });
+});
 
 describe("a council's name in a sentence", () => {
   it("takes \"the\" where it begins with what the council is", () => {

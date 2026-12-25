@@ -20,7 +20,12 @@ export async function councilSitemapPaths(councilId: string): Promise<CouncilSit
   const ids = async (q: ReturnType<typeof sql>) => (await rows<{ id: number }>(q).catch(() => [])).map((r) => r.id);
   const [meetings, committees, councillors, wards] = await Promise.all([
     ids(sql`select id from meetings where council_id = ${councilId} and status is distinct from ${REMOVED_STATUS} order by date desc, id`),
-    ids(sql`select id from committees where council_id = ${councilId} order by id`),
+    // A page with nothing on it isn't one to send people to: two in three committees closed before our records start.
+    ids(sql`
+      select c.id from committees c where c.council_id = ${councilId} and (
+        exists (select 1 from meetings m where m.council_id = c.council_id and m.committee_id = c.id and m.status is distinct from ${REMOVED_STATUS})
+        or exists (select 1 from committee_members x where x.council_id = c.council_id and x.committee_id = c.id)
+      ) order by c.id`),
     ids(sql`select p.id from councillors p where p.council_id = ${councilId} and ${electedTo(councilId)} is null order by p.id`),
     rows<{ slug: string }>(sql`select w.slug from wards w where w.council_id = ${councilId} and not ${neighbourWard(councilId)} order by w.slug`).catch(() => []),
   ]);
