@@ -74,6 +74,62 @@ describe("agenda items", () => {
       expect(isRoutineItem(t), t).toBe(false);
   });
 
+  it("leaves out a committee's own list of what is to come, whatever the council calls it", () => {
+    for (const t of [
+      "Overview and Scrutiny Work Programme 2026/27",
+      "Audit Committee Work Plan",
+      "Scrutiny Committee Workplan",
+      "CORPORATE OVERVIEW AND SCRUTINY COMMITTEE - WORK PROGRAMME 2026/27.",
+      "Executive’s Forward Plan of Key and Non-Key Decisions:",
+      "Forward Plan of Executive Decisions",
+      "Forward Plan relating to the Committee's Terms of Reference",
+      "To review the Forward Work Programmes",
+      "Work Plan 2026-27",
+      "Draft Committee Work Plan",
+    ])
+      expect(isRoutineItem(t), t).toBe(true);
+    for (const t of ["Highways Work Programme for Sample Road", "Carriageway Work Programme 2027/28", "Forward Programme of Key Procurements", "Pension Board Training and Work Plan", "Five-year Housing Work Plan"])
+      expect(isRoutineItem(t), t).toBe(false);
+  });
+
+  it("leaves out going into private, in the ways councils put it", () => {
+    for (const t of [
+      "Items Likely to be Taken in Private",
+      "Private Business",
+      "Restricted Items",
+      "Reports Containing Exempt or Confidential Information",
+      "Reports Not for Publication",
+      "To consider passing the following resolution to exclude the press and public",
+      "To resolve that the public and press be excluded from the meeting for the following items",
+      "Matters from which the public may be excluded",
+      "Public and Press",
+      "Exemption of the Press and Public",
+    ])
+      expect(isRoutineItem(t), t).toBe(true);
+    for (const t of ["Private Rented Housing Strategy", "Restricted Byway 12, Sample Lane", "Exempt Accommodation Oversight", "Press and Public Relations Review", "Exemptions from Contract Procedure Rules", "Confidential Reporting Review"])
+      expect(isRoutineItem(t), t).toBe(false);
+  });
+
+  it("keeps business that starts with a routine word", () => {
+    for (const t of [
+      "Introduction of Weekly Food Waste Collections",
+      "INTRODUCTION OF A FEE FOR CHANGE OF USE ENQUIRIES",
+      "Exclusions and Suspensions 2025-26 - Annual Update",
+      "Urgent Care Performance Report",
+      "Urgent Item - Household Energy Payment Policy 2027",
+      "Urgent Item - Election of Leader of the Council",
+      "Urgent decision relating to the Sample Theatre contract",
+      "Matters referred to Cabinet by the Overview and Scrutiny Committee - Sample Village - Award of Contracts",
+      "EXEMPT - SAMPLE WAREHOUSE LEASE",
+      "Election of Leader of the Council",
+      "Election of the Lord Mayor 2027/28",
+      "To receive, consider and adopt the recommendations set out in the Minutes of the Meetings of the Cabinet",
+    ])
+      expect(isRoutineItem(t), t).toBe(false);
+    for (const t of ["Introduction", "Introductions and Apologies", "Urgent Business - To consider any item which the Chair decides is urgent", "Urgent Items: None", "Matters referred from Scrutiny or Council (if any)", "Election of Vice-Chair", "Urgent Decisions Taken"])
+      expect(isRoutineItem(t), t).toBe(true);
+  });
+
   it("tells a meeting agreeing the last minutes from other business", () => {
     for (const t of [
       "Minutes",

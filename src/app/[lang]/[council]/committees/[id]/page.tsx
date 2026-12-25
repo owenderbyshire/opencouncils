@@ -8,7 +8,7 @@ import { MeetingItem } from "@/components/meeting-item";
 import { PageHeader, Section } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
 import { BlockSkeleton, ListSkeleton } from "@/components/skeleton";
-import { getCommittee, listMeetings, papersOf } from "@/data/council";
+import { getCommittee, listMeetings, papersOf, type CommitteeDetail, type MeetingRow } from "@/data/council";
 import { PAGE_SIZE } from "@/data/db";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
@@ -41,6 +41,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
     path: `/${c.id}/committees/${x.id}`,
     title: `${name}, ${councilName(locale, c)}`,
     description: kindNote(locale, c.id, shownKind(c.id, x.kind, x.nameEn)),
+    noindex: x.empty,
   });
 }
 
@@ -78,6 +79,7 @@ async function Committee({ locale, params, searchParams }: { locale: Locale; par
       <PageHeader kicker={t.kinds[kind]} title={<span lang={name.lang}>{name.text}</span>} lede={
           <>
             {kindNote(locale, c.id, kind)} <KindGuideLink locale={locale} kind={kind} />
+            {x.closed ? ` ${t.committees.closed}` : null}
           </>
         }>
         {official ? (
@@ -87,7 +89,7 @@ async function Committee({ locale, params, searchParams }: { locale: Locale; par
         ) : null}
       </PageHeader>
       <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        {outside && !x.members.length ? null : (
+        {(outside || (x.closed && !x.now)) && !x.members.length ? null : (
           <aside className="min-w-0 lg:col-start-2 lg:row-start-1 lg:border-l lg:border-rule lg:pl-10">
             <Section id="members" title={t.committees.membersTitle} className="border-t border-rule lg:border-t-0">
               {x.members.length ? (
@@ -125,52 +127,63 @@ async function Committee({ locale, params, searchParams }: { locale: Locale; par
           </aside>
         )}
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-          <Section id="meetings" title={outside ? t.committees.outside.byDate : t.committees.meetingsTitle} className="border-t border-rule">
-            <Suspense fallback={<ListSkeleton rows={4} label={common[locale].words.loading} />}>
-              <Meetings locale={locale} councilId={c.id} committeeId={x.id} searchParams={searchParams} none={outside ? t.committees.outside.none : t.meetings.none} />
-            </Suspense>
-            {x.before.map((b) => (
-              <p key={b.id} className="mt-3 text-small text-ink-2">
-                <Rich text={t.committees.before} values={{ date: formatDate(locale, b.last) }} links={{ before: href(locale, `/${c.id}/committees/${b.id}`) }} />
-              </p>
-            ))}
-          </Section>
+          <Suspense fallback={<ListSkeleton rows={4} label={common[locale].words.loading} />}>
+            <Meetings locale={locale} councilId={c.id} committee={x} outside={outside} searchParams={searchParams} />
+          </Suspense>
         </div>
       </div>
     </>
   );
 }
 
-/** The committee's next three meetings, then its past ones, newest first, a page at a time. */
+/** The committee's next three meetings, soonest first, then those it has held, newest first, a page at a time. What isn't a committee has one list. */
 async function Meetings({
   locale,
   councilId,
-  committeeId,
+  committee: x,
+  outside,
   searchParams,
-  none,
 }: {
   locale: Locale;
   councilId: string;
-  committeeId: number;
+  committee: CommitteeDetail;
+  outside: boolean;
   searchParams: Promise<SearchParams>;
-  none: string;
 }) {
+  const t = councilMessages[locale].committees;
   const page = pageParam(await searchParams);
   const [upcoming, past, held] = await Promise.all([
-    page === 1 ? listMeetings(councilId, { when: "upcoming", page: 1, committeeId }) : null,
-    listMeetings(councilId, { when: "past", page, committeeId }),
+    page === 1 ? listMeetings(councilId, { when: "upcoming", page: 1, committeeId: x.id }) : null,
+    listMeetings(councilId, { when: "past", page, committeeId: x.id }),
     papersOf(councilId),
   ]);
-  const rows = [...(upcoming?.rows.slice(0, 3).reverse() ?? []), ...past.rows];
-  if (!rows.length && !past.total) return <p className="text-ink-2">{none}</p>;
+  const next = upcoming?.rows.slice(0, 3) ?? [];
+  const list = (rows: MeetingRow[]) => (
+    <div className="rows">
+      {rows.map((r) => (
+        <MeetingItem key={r.id} locale={locale} row={r} minutesHeld={held.minutes} />
+      ))}
+    </div>
+  );
+  const rows = outside ? [...next.reverse(), ...past.rows] : past.rows;
   return (
     <>
-      <div className="rows">
-        {rows.map((r) => (
-          <MeetingItem key={r.id} locale={locale} row={r} minutesHeld={held.minutes} />
-        ))}
-      </div>
-      <Pagination locale={locale} path={`/${councilId}/committees/${committeeId}`} page={page} total={past.total} pageSize={PAGE_SIZE} anchor="meetings" />
+      {next.length && !outside ? (
+        <Section id="next" title={t.nextTitle} className="border-t border-rule">
+          {list(next)}
+        </Section>
+      ) : null}
+      {rows.length || !next.length || x.before.length ? (
+        <Section id="meetings" title={outside ? t.outside.byDate : next.length ? t.pastTitle : t.meetingsTitle} className="border-t border-rule">
+          {rows.length ? list(rows) : <p className="text-ink-2">{outside ? t.outside.none : next.length ? t.noPast : t.none}</p>}
+          <Pagination locale={locale} path={`/${councilId}/committees/${x.id}`} page={page} total={past.total} pageSize={PAGE_SIZE} anchor="meetings" />
+          {x.before.map((b) => (
+            <p key={b.id} className="mt-3 text-small text-ink-2">
+              <Rich text={t.before} values={{ date: formatDate(locale, b.last) }} links={{ before: href(locale, `/${councilId}/committees/${b.id}`) }} />
+            </p>
+          ))}
+        </Section>
+      ) : null}
     </>
   );
 }

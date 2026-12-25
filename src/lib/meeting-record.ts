@@ -17,11 +17,16 @@ export const AWAITED_DAYS = 120;
 /** Minutes of the meeting's business held word for word, under the items of the agenda. */
 export const minutesHeld = (m: Pick<MeetingDetail, "items">): boolean => businessMinuted(m.items);
 
+type Item = MeetingDetail["items"][number];
+
+/** An item with its decision held word for word: from the minutes, or as the council published it before its minutes. */
+const recorded = (i: Pick<Item, "title" | "decision">): boolean => Boolean(i.decision) && !agreesMinutes(i.title);
+
 /**
- * An item with its decision held word for word: from the minutes, or as the council published it before its minutes.
- * Agreeing the last meeting's minutes is one too, but not one to list as what was decided. It stays under the agenda.
+ * Whether to list it as what was decided. What a meeting settles about itself (its chair, its work programme, going into
+ * private) stays under the agenda: 607 of 8,780 decisions listed on 25 December 2026 were only that.
  */
-export const decidedOn = (i: Pick<MeetingDetail["items"][number], "title" | "decision">): boolean => Boolean(i.decision) && !agreesMinutes(i.title);
+export const decidedOn = (i: Pick<Item, "title" | "decision">): boolean => recorded(i) && !isRoutineItem(i.title);
 
 /**
  * What a line of an AI summary of the minutes can say was decided:
@@ -34,7 +39,7 @@ export type LineOutcome = "written" | "recorded" | "notFound" | "noMinute";
 
 export function lineOutcome(decided: string, item: Pick<MeetingDetail["items"][number], "title" | "decision" | "minutes"> | undefined): LineOutcome {
   if (decided) return "written";
-  if (item && decidedOn(item)) return "recorded";
+  if (item && recorded(item)) return "recorded";
   return item?.minutes && !isBlankForm(item.minutes) ? "notFound" : "noMinute";
 }
 

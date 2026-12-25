@@ -400,6 +400,10 @@ export interface CommitteeDetail {
   kind: CommitteeKind;
   sourceUrl: string | null;
   members: Array<{ id: number; name: string; role: string; roleRaw: string | null; partyId: string | null; partyLabel: string | null }>;
+  /** The council marks it as one that no longer meets. */
+  closed: boolean;
+  /** We hold neither a meeting nor a member of it, so its page has nothing to find. */
+  empty: boolean;
   /** Where the council has set this committee up again under the same name: the one it has now. */
   now: number | null;
   /** Earlier ones of the same name, with the day each last met, latest first. */
@@ -409,12 +413,14 @@ export interface CommitteeDetail {
 export async function getCommittee(councilId: string, id: number): Promise<CommitteeDetail | null> {
   "use cache";
   cacheLife("pipeline");
-  cacheTag("committees", "councillors");
-  const c = await one<Omit<CommitteeDetail, "members" | "now" | "before"> & { active: boolean }>(sql`
-    select id, name_en as "nameEn", name_cy as "nameCy", kind, source_url as "sourceUrl", active from committees where council_id = ${councilId} and id = ${id}
+  cacheTag("committees", "councillors", "meetings");
+  const c = await one<Omit<CommitteeDetail, "members" | "closed" | "empty" | "now" | "before"> & { active: boolean; met: boolean }>(sql`
+    select c.id, c.name_en as "nameEn", c.name_cy as "nameCy", c.kind, c.source_url as "sourceUrl", c.active,
+      exists (select 1 from meetings m where m.council_id = c.council_id and m.committee_id = c.id and m.status is distinct from ${REMOVED_STATUS}) as met
+    from committees c where c.council_id = ${councilId} and c.id = ${id}
   `);
   if (!c) return null;
-  const { active, ...committee } = c;
+  const { active, met, ...committee } = c;
   const [members, namesakes] = await Promise.all([
     rows<CommitteeDetail["members"][number]>(sql`
       select p.id, p.name, x.role, x.role_raw as "roleRaw", p.party_id as "partyId", p.party_label as "partyLabel"
@@ -429,7 +435,7 @@ export async function getCommittee(councilId: string, id: number): Promise<Commi
       group by 1 order by 2 desc
     `),
   ]);
-  return { ...committee, members, now: active ? null : (namesakes[0]?.id ?? null), before: active ? namesakes : [] };
+  return { ...committee, members, closed: !active, empty: !met && !members.length, now: active ? null : (namesakes[0]?.id ?? null), before: active ? namesakes : [] };
 }
 
 /* -------------------------------------------------------------------------- */

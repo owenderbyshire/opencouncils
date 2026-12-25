@@ -221,6 +221,11 @@ export const councilMessages = defineMessages({
       membersNow: "The council has set this committee up again since. [Who sits on it now](now).",
       membersUnavailable: "This council lists committee membership on each councillor's own page, and none of those pages lists this committee. The council's website may have more.",
       meetingsTitle: "Meetings",
+      nextTitle: "Next meetings",
+      pastTitle: "Past meetings",
+      none: "We hold no meetings of this committee.",
+      noPast: "We hold no past meetings of this committee.",
+      closed: "The council's records say this one has closed.",
       officialPage: "This committee on the council's website",
       /** For what isn't a committee, though the council files it as one. */
       outside: {
@@ -505,6 +510,11 @@ export const councilMessages = defineMessages({
       membersNow: "Mae'r cyngor wedi ailsefydlu'r pwyllgor hwn ers hynny. [Pwy sy'n eistedd arno nawr](now).",
       membersUnavailable: "Mae'r cyngor hwn yn rhestru aelodaeth pwyllgorau ar dudalen pob cynghorydd, a does dim un o'r tudalennau hynny'n rhestru'r pwyllgor hwn. Efallai bod mwy ar wefan y cyngor.",
       meetingsTitle: "Cyfarfodydd",
+      nextTitle: "Cyfarfodydd nesaf",
+      pastTitle: "Cyfarfodydd blaenorol",
+      none: "Does gennym ni ddim cyfarfodydd y pwyllgor hwn.",
+      noPast: "Does gennym ni ddim cyfarfodydd blaenorol y pwyllgor hwn.",
+      closed: "Mae cofnodion y cyngor yn dweud bod hwn wedi cau.",
       officialPage: "Y pwyllgor hwn ar wefan y cyngor",
       outside: {
         next: "nesaf {date}",
