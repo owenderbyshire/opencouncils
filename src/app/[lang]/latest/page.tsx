@@ -11,7 +11,7 @@ import { papersHeld } from "@/data/council";
 import { PAGE_SIZE } from "@/data/db";
 import { latestItems, MAIN_KINDS, mainMeetingsAhead, SEARCH_CAP, type MainKind } from "@/data/search";
 import { href, type Locale } from "@/i18n/config";
-import { formatDate, formatNumber } from "@/i18n/format";
+import { formatDate, formatNumber, formatTime } from "@/i18n/format";
 import { councilMessages } from "@/i18n/messages/council";
 import { forwardPlanMessages } from "@/i18n/messages/forward-plans";
 import { Rich } from "@/i18n/rich";
@@ -246,7 +246,7 @@ async function Coming({
               <li key={`${m.councilId}-${m.meetingId}`} className="grid gap-x-6 py-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
                 <p className="text-small text-ink-2">
                   <time dateTime={m.date}>{formatDate(locale, m.date, "weekdayDay")}</time>
-                  {m.startTime ? `, ${m.startTime}` : ""}
+                  {m.startTime ? `, ${formatTime(locale, m.startTime)}` : ""}
                 </p>
                 <div>
                   <p>
