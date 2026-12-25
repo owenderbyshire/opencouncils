@@ -34,7 +34,7 @@ export interface ByElection {
   votesNext: boolean;
   /** True where the map the council votes on next began after this by-election. */
   boundariesChanged: boolean;
-  /** The ward's last ordinary result before it, on the same boundaries. Null where it is not held: only councils voting on the next election day have theirs kept, for the wards on their next map. */
+  /** The ward's last ordinary result before it, on the same boundaries. Null where it is taken down (./held-back) or not held: only councils voting on the next election day have theirs kept, for the wards on their next map. */
   before: Omit<EarlierResult, "byElection"> | null;
 }
 

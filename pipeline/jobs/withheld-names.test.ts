@@ -2,11 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { JobContext } from "../lib/job";
 import { withheldNamesJob } from "./withheld-names";
 
-const result = (ward: string, people: string[]) => ({ ward, name: ward, date: "2026-05-07", source: null, candidates: people.map((name, i) => ({ id: `${i}`, name, party: "Labour Party", partyId: "PP53", votes: 100 - i, elected: !i })) });
+const result = (ward: string, people: string[], date = "2026-05-07") => ({ ward, name: ward, date, source: null, candidates: people.map((name, i) => ({ id: `${i}`, name, party: "Labour Party", partyId: "PP53", votes: 100 - i, elected: !i })) });
 const held = () => ({
   "ward-results:testshire": { readAt: "2026-12-24", wards: [result("mill-hill", ["Ann Archer", "Bill Baker"]), result("harbour", ["Ann Archer"])] },
   "ward-results:elsewhere": { readAt: "2026-12-24", wards: [result("mill-hill", ["Ann Archer"])] },
-  "ward-by-elections": { readAt: "2026-12-25", left: 3, days: { "2026-10-16": { listed: 2, results: [{ council: "testshire", ...result("mill-hill", ["Cat Cooper", "Ann Archer"]) }, { council: "elsewhere", ...result("mill-hill", ["Ann Archer"]) }] }, "2026-11-20": { listed: 1, results: [] } } },
+  "ward-by-elections": { readAt: "2026-12-25", left: 3, days: { "2026-10-16": { listed: 2, results: [{ council: "testshire", ...result("mill-hill", ["Cat Cooper", "Ann Archer"], "2026-10-16") }, { council: "elsewhere", ...result("mill-hill", ["Ann Archer"], "2026-10-16") }] }, "2026-11-20": { listed: 1, results: [] } } },
 });
 
 async function run(setting: string, start: object = held()) {
@@ -25,9 +25,11 @@ async function run(setting: string, start: object = held()) {
 }
 afterEach(() => vi.unstubAllEnvs());
 
+const BOTH = "testshire/mill-hill/2026-05-07: Ann Archer; testshire/mill-hill/2026-10-16: Ann Archer";
+
 describe("names withheld on request", () => {
   it("are taken out of the ward's stored results and by-elections, and out of no other ward's", async () => {
-    const { state, written, said } = await run("testshire/mill-hill: Ann Archer");
+    const { state, written, said } = await run(BOTH);
     const before = held();
     expect(written).toEqual(["ward-results:testshire", "ward-by-elections"]);
     expect(state["ward-results:elsewhere"]).toEqual(before["ward-results:elsewhere"]);
@@ -41,9 +43,17 @@ describe("names withheld on request", () => {
     expect(said).toEqual([]);
   });
 
+  it("are taken out of the result of the day given, and of no other", async () => {
+    const before = held();
+    const may = await run("testshire/mill-hill/2026-05-07: Ann Archer");
+    expect([may.written, may.state["ward-by-elections"]]).toEqual([["ward-results:testshire"], before["ward-by-elections"]]);
+    const october = await run("testshire/mill-hill/2026-10-16: Ann Archer");
+    expect([october.written, october.state["ward-results:testshire"]]).toEqual([["ward-by-elections"], before["ward-results:testshire"]]);
+  });
+
   it("change nothing the second time, or where there is no name to withhold", async () => {
-    const { state } = await run("testshire/mill-hill: Ann Archer");
-    expect(await run("testshire/mill-hill: Ann Archer", state)).toMatchObject({ state, written: [] });
-    for (const setting of ["", "testshire", "testshire/mill-hill", "testshire/mill-hill: Nobody Here"]) expect(await run(setting)).toMatchObject({ state: held(), written: [], said: [] });
+    const { state } = await run(BOTH);
+    expect(await run(BOTH, state)).toMatchObject({ state, written: [] });
+    for (const setting of ["", "testshire", "testshire/mill-hill", "testshire/mill-hill/2026-05-07", "testshire/mill-hill/2026-05-07: Nobody Here", "testshire/mill-hill/2022-05-05: Ann Archer"]) expect(await run(setting)).toMatchObject({ state: held(), written: [], said: [] });
   });
 });

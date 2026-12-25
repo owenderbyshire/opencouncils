@@ -62,8 +62,10 @@ export interface WardRow {
   censusBestFit: boolean;
   /** For a ward on a map too new to have official codes: the code of the ward of the same name in use now, whose shares these are (src/lib/ward-census.ts). Null where they are this ward's own, or there are none. */
   censusWard: string | null;
-  /** A sentence to give in place of the ward's results while they are taken down (src/lib/held-back.ts): the row is then as if none were held. Null for every other ward. */
+  /** A sentence to give in place of the ward's last result while it is taken down (src/lib/held-back.ts): the row is then as if none were held. Null for every other ward. */
   unavailable: string | null;
+  /** The days of by-elections since that are left out of `byElections` because their results are taken down. */
+  byElectionsUnavailable: string[];
 }
 
 async function councilState(): Promise<{ id: string; value: CouncilWardResults }[]> {
@@ -122,11 +124,12 @@ export async function wardRows(council: string | null): Promise<WardRow[]> {
         byElections: byElectionRows(since.get(`${id}/${w.ward}`), w.date, start),
         ...census(w.ward, gss),
         unavailable: null,
+        byElectionsUnavailable: [],
       });
     }
     for (const ward of value.newWards) {
       const gss = value.codes?.[ward] ?? null;
-      out.push({ council: id, councilName: names.get(id) ?? null, ward, name: value.newNames?.[ward] ?? ward, gss, seats: 0, lastVoted: null, uncontested: false, boundariesChanged: true, ballotListed: value.ballotsListed ?? true, turnout: null, electorate: null, turnoutWithheld: null, elected: [], candidates: [], voting, votesFrom: null, decidingStage: null, resultSource: null, byElections: byElectionRows(since.get(`${id}/${ward}`), null, start), ...census(ward, gss), unavailable: null });
+      out.push({ council: id, councilName: names.get(id) ?? null, ward, name: value.newNames?.[ward] ?? ward, gss, seats: 0, lastVoted: null, uncontested: false, boundariesChanged: true, ballotListed: value.ballotsListed ?? true, turnout: null, electorate: null, turnoutWithheld: null, elected: [], candidates: [], voting, votesFrom: null, decidingStage: null, resultSource: null, byElections: byElectionRows(since.get(`${id}/${ward}`), null, start), ...census(ward, gss), unavailable: null, byElectionsUnavailable: [] });
     }
   }
   return out.map((w) => holdBack(w, HELD_BACK));
