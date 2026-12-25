@@ -349,6 +349,9 @@ export interface MeetingDetail {
   attendees: MeetingAttendee[];
 }
 
+/** A document's address with the slash after the site's name, which Hyndburn's service leaves out ("https://democracy.hyndburnbc.gov.ukmgConvert2PDF.aspx?ID=1"). */
+const withSlash = (url: string) => url.replace(/^(https?:\/\/[^/?#]+?)((?:mg|ie)[a-z0-9]*\.aspx)/i, "$1/$2");
+
 function docs(a: Record<string, unknown>): MeetingDocument[] {
   const linked = (a?.linkeddocuments as Record<string, unknown> | undefined)?.linkeddoc;
   return arr(linked as Record<string, unknown> | Record<string, unknown>[])
@@ -356,7 +359,7 @@ function docs(a: Record<string, unknown>): MeetingDocument[] {
     .map((d) => ({
       id: int(d.attachmentid) ?? 0,
       title: str(d.title).replace(/\s+/g, " "),
-      url: str(d.url),
+      url: withSlash(str(d.url)),
       published: ukDate(d.publicationdate),
       isDecisionAttachment: bool(d.isdecisionattachment),
     }))

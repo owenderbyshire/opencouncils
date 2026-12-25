@@ -107,6 +107,12 @@ describe("parseMeeting", () => {
     const docs = m.items.flatMap((i) => i.documents);
     for (const d of docs) expect(d.url).toMatch(/^https:\/\//);
   });
+  it("puts back the slash that one council's service leaves out of its documents' addresses", () => {
+    const document = (url: string) => `<linkeddoc><attachmentid>24399</attachmentid><title>Report</title><url>${url}</url></linkeddoc>`;
+    const meeting = (...urls: string[]) => parseMeeting(`<meeting><meetingid>1</meetingid><agendaitems><agendaitem><agendaitemid>1</agendaitemid><agendaitemtitle>Budget</agendaitemtitle><linkeddocuments>${urls.map(document).join("")}</linkeddocuments></agendaitem></agendaitems></meeting>`)!;
+    const urls = meeting("https://democracy.hyndburnbc.gov.ukmgConvert2PDF.aspx?ID=24399", "https://democracy.example.gov.uk/mgConvert2PDF.aspx?ID=24399", "https://democracy.example.gov.uk/documents/s1/mgReport.aspx.pdf").items[0].documents.map((d) => d.url);
+    expect(urls).toEqual(["https://democracy.hyndburnbc.gov.uk/mgConvert2PDF.aspx?ID=24399", "https://democracy.example.gov.uk/mgConvert2PDF.aspx?ID=24399", "https://democracy.example.gov.uk/documents/s1/mgReport.aspx.pdf"]);
+  });
   it("reads the decisions a council publishes before its minutes", () => {
     const early = parseMeeting(fixture("mg-meeting-decisions.xml"))!;
     expect([early.decisionsPublished, early.minutesPublished]).toEqual([true, false]);
