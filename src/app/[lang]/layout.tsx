@@ -3,6 +3,7 @@ import "@fontsource-variable/newsreader/opsz.css";
 import "../globals.css";
 import type { Metadata, Viewport } from "next";
 import { KeyboardPlace } from "@/components/keyboard-place";
+import { NamedPart } from "@/components/named-part";
 import { SiteFrame } from "@/components/site-chrome";
 import { VisitCounter } from "@/components/visit-counter";
 import { absUrl, htmlLang, SERVED_LOCALES } from "@/i18n/config";
@@ -54,6 +55,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
           </main>
         </SiteFrame>
         <KeyboardPlace />
+        <NamedPart />
         <VisitCounter />
       </body>
     </html>

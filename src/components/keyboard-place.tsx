@@ -5,16 +5,20 @@ import { useEffect } from "react";
 /** The part of the browser's Navigation API used here. Every browser has had it since January 2026; TypeScript has yet to describe it. */
 type Entry = { key: string; url: string | null };
 type Navigation = EventTarget & { currentEntry: Entry | null };
+export const navigationOf = (window: Window) => (window as unknown as { navigation?: Navigation }).navigation;
 
 const FOCUS: FocusOptions = { preventScroll: true };
 
 /** How long to wait for the new page, or for a menu to close behind the link: about half a second. */
 const FRAMES = 30;
 
-const focused = () => (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
+export const focused = () => (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
 
-/** The part of the page that the address names, if it names one. */
-const named = () => document.getElementById(location.hash.slice(1));
+/** The part of the page that the address names, once it is there. The page before it, which the router keeps hidden, can have a part of the same name. */
+export const named = () => (location.hash ? ([...document.querySelectorAll<HTMLElement>(`#${CSS.escape(location.hash.slice(1))}`)].find((e) => e.checkVisibility()) ?? null) : null);
+
+/** How long a part that the link names may take to follow the page it is on, in milliseconds. */
+const PATIENCE = 5000;
 
 /** Whether the link led to another part of the page the reader was on. */
 const within = (from: Entry) => from.url !== null && from.url.split("#")[0] === location.href.split("#")[0];
@@ -26,7 +30,7 @@ const within = (from: Entry) => from.url !== null && from.url.split("#")[0] === 
 const kept = (was: HTMLElement) => was.checkVisibility() && !(was instanceof HTMLAnchorElement && was.href !== location.href);
 
 /** Gives the keyboard to the start of the page just opened, or to the part of it that the link names. */
-function startAt(place: HTMLElement) {
+export function startAt(place: HTMLElement) {
   place.tabIndex = -1;
   place.style.outline = "none";
   const leave = () => {
@@ -35,6 +39,19 @@ function startAt(place: HTMLElement) {
   };
   place.addEventListener("blur", leave, { once: true });
   place.focus(FOCUS);
+}
+
+/** Moves the keyboard on from the start of the page once the part that the link names has come, unless the reader has moved it since. */
+function awaitPart(main: HTMLElement) {
+  const address = location.href;
+  const until = performance.now() + PATIENCE;
+  const look = () => {
+    if (document.activeElement !== main || location.href !== address) return;
+    const part = named();
+    if (part) startAt(part);
+    else if (performance.now() < until) requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
 }
 
 /** Finds where the keyboard goes once a link has been followed. */
@@ -46,8 +63,9 @@ function carryOn(was: HTMLElement, from: Entry) {
   // A filter is on the new page too, so the keyboard stays with it.
   const samePage = from.url !== null && new URL(from.url).pathname === location.pathname;
   const again = samePage ? [...main.querySelectorAll("a")].find((a) => a.href === location.href && a.textContent === was.textContent && a.checkVisibility()) : undefined;
-  if (again) again.focus(FOCUS);
-  else startAt(main);
+  if (again) return again.focus(FOCUS);
+  startAt(main);
+  if (location.hash) awaitPart(main);
 }
 
 /**
@@ -58,14 +76,23 @@ function carryOn(was: HTMLElement, from: Entry) {
  */
 export function KeyboardPlace() {
   useEffect(() => {
-    const navigation = (window as unknown as { navigation?: Navigation }).navigation;
+    const navigation = navigationOf(window);
     if (!navigation) return;
     /** What had the keyboard on each page when it was left. */
     const left = new Map<string, WeakRef<HTMLElement>>();
+    let last: WeakRef<HTMLElement> | undefined;
+    const took = (event: FocusEvent) => {
+      if (event.target instanceof HTMLElement) last = new WeakRef(event.target);
+    };
+    /** What had the keyboard when the link was followed. A menu closes over its link, which loses it before the address changes. */
+    const holder = () => {
+      const before = last?.deref();
+      return focused() ?? (before && !before.checkVisibility() ? before : null);
+    };
     const moved = (event: Event) => {
       const { from } = event as Event & { from: Entry };
       const here = navigation.currentEntry?.key ?? "";
-      const was = focused();
+      const was = holder();
       // The router also rewrites the entry it is on, with the key unchanged. That is no move.
       if (was && from.key !== here) left.set(from.key, new WeakRef(was));
       const back = left.get(here)?.deref();
@@ -80,8 +107,12 @@ export function KeyboardPlace() {
       };
       requestAnimationFrame(look);
     };
+    document.addEventListener("focusin", took);
     navigation.addEventListener("currententrychange", moved);
-    return () => navigation.removeEventListener("currententrychange", moved);
+    return () => {
+      document.removeEventListener("focusin", took);
+      navigation.removeEventListener("currententrychange", moved);
+    };
   }, []);
   return null;
 }

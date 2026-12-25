@@ -26,7 +26,7 @@ for (const path of paths) {
   const links = await reader.evaluate(() => [
     ...new Set(
       [...document.querySelectorAll("main a")]
-        .filter((a) => a.pathname === location.pathname && a.search !== location.search && !a.hash)
+        .filter((a) => a.pathname === location.pathname && a.search !== location.search)
         .map((a) => a.getAttribute("href")),
     ),
   ]);
