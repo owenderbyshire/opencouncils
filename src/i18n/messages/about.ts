@@ -8,7 +8,7 @@ export const aboutMessages = defineMessages({
       {
         title: "Where the information comes from",
         body: [
-          "Every council publishes its meetings, agendas, reports and minutes. Many use a committee system called ModernGov, which also offers the same information as open data. We read that data every day. For a few councils on a system called CMIS, we read the lists of meetings, committees and councillors from its pages.",
+          "Every council publishes its meetings, agendas, reports and minutes. Many use a committee system called ModernGov, which also offers the same information as open data. We read that data every day. For a few councils on a system called CMIS, we read the lists of meetings, committees and councillors from its pages. For two of them, Norwich and Warwick, we read the agendas, papers and minutes too.",
           "Councillors, wards, committees, meeting dates, attendance and the papers for each meeting come straight from the council. Nothing is estimated. Where we hold nothing, we say so.",
           "Two things are read from pages on a council's own website instead: the posts its Cabinet members hold, where the open data doesn't give them, and its list of the decisions it plans to take. We read these openly, under our own name.",
         ],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cmisDecision, giveIds, itemKeys, meetingOf, placeOnAgenda, toldBefore, type SameDay } from "./cmis-papers";
+import { areMinutes, cmisDecision, giveIds, itemKeys, meetingOf, placeOnAgenda, replaces, toldBefore, type SameDay } from "./cmis-papers";
 
 describe("ids for items and papers", () => {
   it("numbers a meeting's own thousand from 1", () => {
@@ -17,6 +17,27 @@ describe("ids for items and papers", () => {
 
   it("tells two items of the same title apart", () => {
     expect(itemKeys(["Minutes", "Report", "minutes"])).toEqual(["minutes", "report", "minutes (2)"]);
+  });
+});
+
+describe("which papers are minutes", () => {
+  it("knows them by their title", () => {
+    expect(areMinutes("Minutes of the previous meeting")).toBe(true);
+    expect(areMinutes("Item 04 - Cabinet Minutes 14 October 2026")).toBe(true);
+    expect(areMinutes("Minute Number 65 - Appendix A")).toBe(false);
+  });
+
+  it("leaves out what was said in private, and a part given to another meeting", () => {
+    expect(areMinutes("Confidential Minutes 14 October 2026")).toBe(false);
+    expect(areMinutes("Item 09 - Excerpt Public Minutes of 14 October 2026 Cabinet meeting")).toBe(false);
+    expect(areMinutes("Extract of the minutes of the Cabinet")).toBe(false);
+  });
+
+  it("lets a correction take the place of the minutes, and never a shorter set", () => {
+    expect(replaces({ items: 12, date: "2026-12-02" }, { items: 12, date: "2026-11-04" })).toBe(true);
+    expect(replaces({ items: 12, date: "2026-11-04" }, { items: 12, date: "2026-12-02" })).toBe(false);
+    expect(replaces({ items: 4, date: "2026-12-02" }, { items: 12, date: "2026-11-04" })).toBe(false);
+    expect(replaces({ items: 12, date: "2026-11-04" }, { items: 4, date: "2026-12-02" })).toBe(true);
   });
 });
 

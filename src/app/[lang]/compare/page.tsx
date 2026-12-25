@@ -62,7 +62,8 @@ async function Table({ locale, filters: sp }: { locale: Locale; filters: SearchP
       // The whole bill, where the council sends the bills: a gap for counties, Scotland and Northern Ireland.
       bandD: tax.bills[c.id] ?? null,
     };
-    return { id: c.id, name: councilShort(locale, c), nation: c.nation, values, partial: !a?.fullYear };
+    // "Under a year" is said of the meetings held. Where none is, there is no figure and nothing to wait for.
+    return { id: c.id, name: councilShort(locale, c), nation: c.nation, values, partial: Boolean(a?.meetings) && !a?.fullYear };
   });
   rows.sort((x, y) => x.name.localeCompare(y.name, locale));
 

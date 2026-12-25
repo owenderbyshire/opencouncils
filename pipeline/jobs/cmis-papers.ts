@@ -38,7 +38,9 @@ const GIVE_UP_AFTER = 10;
 const MINUTES = "(^|[^a-z])minutes([^a-z]|$)";
 /** Minutes of what was said in private, which are never read, even where a link to them was left in by mistake. */
 const PRIVATE = "(^|[^a-z])(exempt|confidential|private|restricted)([^a-z]|$)";
-const areMinutes = (title: string) => new RegExp(MINUTES, "i").test(title) && !new RegExp(PRIVATE, "i").test(title);
+/** Warwick gives its Council the few of the Cabinet's minutes that it has to decide on. Those are never taken for the whole. */
+const PART_ONLY = "(^|[^a-z])(excerpt|extract)s?([^a-z]|$)";
+export const areMinutes = (title: string) => new RegExp(MINUTES, "i").test(title) && !new RegExp(`${PRIVATE}|${PART_ONLY}`, "i").test(title);
 /** What was decided, published before the minutes: Norwich's "Public Cabinet Decision Notice", Warwick's "Summary of Decisions". */
 const DECISION_PAPER = /\bdecisions? notice\b|^summary of decisions\b/i;
 
@@ -305,6 +307,13 @@ async function readPages(ctx: JobContext, council: string, from: string, limit: 
   return unread * 4 > todo.length && (unread > 5 || unread === todo.length) ? `${council}: ${unread} of ${todo.length} meetings could not be read` : null;
 }
 
+/**
+ * Whether one paper's minutes of a meeting take the place of another's. The fuller set stands, whichever came first. Of two
+ * as full, the paper of the later meeting is the correction.
+ */
+export const replaces = (found: { items: number; date: string }, held: { items: number; date: string }): boolean =>
+  found.items === held.items ? found.date >= held.date : found.items > held.items;
+
 type MinutesOf = {
   id: number;
   url: string;
@@ -325,7 +334,7 @@ async function readMinutes(ctx: JobContext, council: string, state: State): Prom
   const papers = await ctx.db.execute<MinutesOf>(sql`
     select d.id, d.url, d.title, m.date::text as date, m.committee_id as "committeeId"
     from documents d join meetings m on m.council_id = d.council_id and m.id = d.meeting_id
-    where d.council_id = ${council} and d.id % ${BLOCK} <> 0 and d.title ~* ${MINUTES} and d.title !~* ${PRIVATE} order by m.date desc, d.id`);
+    where d.council_id = ${council} and d.id % ${BLOCK} <> 0 and d.title ~* ${MINUTES} and d.title !~* ${`${PRIVATE}|${PART_ONLY}`} order by m.date desc, d.id`);
   const marks = new Map((await ctx.db.select({ id: meetings.id, mark: meetings.detailHash }).from(meetings).where(eq(meetings.councilId, council))).map((m) => [m.id, m.mark]));
   const due = [...papers].filter(({ id }) => ((was) => !was || (was.of > 0 && was.mark !== marks.get(was.of)))(state.minutes[id]));
 
@@ -336,6 +345,11 @@ async function readMinutes(ctx: JobContext, council: string, state: State): Prom
       continue;
     }
     const head = minutesHead(text);
+    if (new RegExp(PART_ONLY, "i").test(head.words)) {
+      state.minutes[p.id] = { of: 0, mark: null };
+      ctx.count("partsOfMinutes");
+      continue;
+    }
     const day = head.date ?? dayIn(p.title);
     const id = day ? meetingOf(head, [...(await onDay(ctx, council, day))], p.committeeId) : null;
     const mark = id === null ? null : (marks.get(id) ?? null);
@@ -349,8 +363,6 @@ async function readMinutes(ctx: JobContext, council: string, state: State): Prom
       ctx.count("minutesWaiting");
       continue;
     }
-    // A correction is a paper of a later meeting still, and stands.
-    if (Object.values(state.minutes).some((m) => m.of === id && m.held && m.held > p.date)) continue;
     const items = await ctx.db.execute<Minuted & { id: number; text: string | null; papers: string[] }>(sql`
       select a.id, a.title, a.agenda_text as text, a.minutes, coalesce((select json_agg(d.title) from documents d where d.council_id = a.council_id and d.agenda_item_id = a.id), '[]'::json) as papers
       from agenda_items a where a.council_id = ${council} and a.meeting_id = ${id} order by a.seq`);
@@ -360,6 +372,11 @@ async function readMinutes(ctx: JobContext, council: string, state: State): Prom
     // Half of them or more without an item: these are another meeting's, or the council has changed how it sets them out.
     if (unplaced * 2 >= list.length) {
       ctx.count("minutesThatFitNoAgenda");
+      continue;
+    }
+    const other = Object.entries(state.minutes).find(([paper, m]) => m.of === id && m.held && paper !== String(p.id))?.[1];
+    if (other && !replaces({ items: byItem.size, date: p.date }, { items: items.filter((i) => i.minutes).length, date: other.held! })) {
+      ctx.count("minutesHeldAlready");
       continue;
     }
     const ofMeeting = and(eq(decisions.councilId, council), eq(decisions.meetingId, id));
@@ -447,15 +464,16 @@ async function look(ctx: JobContext, council: string, limit: number): Promise<vo
   ctx.log(`${council}: ${told.length} papers of decisions, with ${told.map((t) => `${t.n} decisions (${t.unplaced} fit no item)`).join(", ")}`);
 
   const committeeOf = new Map((await ctx.db.execute<{ id: number; c: number }>(sql`select id, committee_id as c from meetings where council_id = ${council}`)).map((m) => [m.id, m.c]));
-  const papers = [...read].flatMap(([id, r]) => [...r.items.flatMap((i) => i.papers), ...r.papers].filter((p) => areMinutes(p.title)).map((p) => ({ ...p, from: id, committeeId: committeeOf.get(id)! })));
-  const n = { undated: 0, noMeeting: 0, elsewhere: 0 };
+  const papers = [...read].flatMap(([id, r]) => [...r.items.flatMap((i) => i.papers), ...r.papers].filter((p) => areMinutes(p.title)).map((p) => ({ ...p, committeeId: committeeOf.get(id)! })));
+  const n = { parts: 0, undated: 0, noMeeting: 0, elsewhere: 0 };
   const fits: string[] = [];
   await mapLimit(papers, 2, async (p) => {
     const text = await readPdf(p.url);
     const head = minutesHead(text ?? "");
     const day = head.date ?? dayIn(p.title);
     const id = day ? meetingOf(head, [...(await onDay(ctx, council, day))], p.committeeId) : null;
-    if (!day) n.undated++;
+    if (new RegExp(PART_ONLY, "i").test(head.words)) n.parts++;
+    else if (!day) n.undated++;
     else if (id === null) n.noMeeting++;
     else if (!read.has(id)) n.elsewhere++;
     else {
@@ -463,11 +481,10 @@ async function look(ctx: JobContext, council: string, limit: number): Promise<vo
       const list = readMinutesPaper(text!, agenda.map((i) => i.title));
       const { byItem, unplaced } = placeOnAgenda(agenda, list);
       const decided = agenda.filter((i, k) => cmisDecision({ title: i.title, minutes: byItem.get(k) ?? null }, null)).length;
-      const part = [/\b(excerpt|extract)/i.test(p.title) && "title says part", /\b(excerpt|extract)/i.test(head.words) && "head says part", committeeOf.get(id) !== p.committeeId && "another committee's paper"].filter(Boolean).join(", ");
-      fits.push(`${id}: ${list.length} minutes, ${unplaced} unplaced, ${byItem.size} of ${agenda.length} items, ${decided} decided, a paper of ${p.from}${part && ` (${part})`}`);
+      fits.push(`${id}: ${list.length} minutes, ${unplaced} unplaced, ${byItem.size} of ${agenda.length} items, ${decided} decided`);
     }
   });
-  ctx.log(`${council}: ${papers.length} sets of minutes among the papers; ${n.undated} with no date, ${n.noMeeting} of no meeting we list, ${n.elsewhere} of a meeting not read here`);
+  ctx.log(`${council}: ${papers.length} sets of minutes among the papers; ${n.parts} of them a part only, ${n.undated} with no date, ${n.noMeeting} of no meeting we list, ${n.elsewhere} of a meeting not read here`);
   for (const f of fits) ctx.log(`${council}: ${f}`);
 }
 

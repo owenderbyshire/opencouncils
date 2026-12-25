@@ -75,6 +75,7 @@ export const meetingsJob: Job = {
     const to = argString(ctx.args, "to") ?? addDays(today(), 56);
     const dry = ctx.args.dry === true;
     const most = argNumber(ctx.args, "most");
+    const closed = dry && ctx.args.closed === true;
     const words = { time: new Map<string, number>(), noTime: new Map<string, number>(), status: new Map<string, number>() };
     let failures = 0;
     let requests = 0;
@@ -84,10 +85,12 @@ export const meetingsJob: Job = {
         await ctx.db
           .select({ id: committees.id })
           .from(committees)
-          .where(and(eq(committees.councilId, council.id), eq(committees.active, true)))
+          .where(and(eq(committees.councilId, council.id), eq(committees.active, !closed)))
       ).slice(0, dry ? most : undefined);
       // ModernGov answers large date ranges slowly; ask a year at a time.
-      const windows = dateWindows(from, to, 366);
+      const windows = closed ? [[from, to] as [string, string]] : dateWindows(from, to, 366);
+      let found = 0;
+      let met = 0;
       await mapLimit(
         active.flatMap((c) => windows.map((w) => ({ c, w }))),
         2,
@@ -107,6 +110,8 @@ export const meetingsJob: Job = {
           }
           const listed = parseMeetings(r.text);
           if (dry) {
+            found += listed.length;
+            if (listed.length) met++;
             for (const m of listed) {
               const form = m.timeWords.replace(/\d/g, "9") || "(none)";
               tally(m.time ? words.time : words.noTime, form);
@@ -137,6 +142,7 @@ export const meetingsJob: Job = {
           await removeDeleted(ctx, council, c.id, w, listed.map((m) => m.meetingId));
         },
       );
+      if (closed) ctx.log(`${council.id}: ${active.length} closed committees, ${met} of them met since ${from}, ${found} meetings`);
     });
     if (dry)
       for (const [name, tallied] of Object.entries(words))
