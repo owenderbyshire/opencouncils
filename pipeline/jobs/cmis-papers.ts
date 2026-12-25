@@ -449,14 +449,15 @@ async function look(ctx: JobContext, council: string, limit: number): Promise<vo
   });
   const all = [...read.values()];
   const items = all.flatMap((r) => r.items);
-  const with_ = (list: Reading[], f: (r: Reading) => boolean) => list.filter(f).length;
+  const with_ = <T,>(list: T[], f: (r: T) => boolean) => list.filter(f).length;
   ctx.log(`${council}: ${rows.length} pages, ${unread} not read, ${with_(all, (r) => r.items.length > 0)} with items, ${with_(all, (r) => !r.items.length && r.papers.length > 0)} with papers and no items, ${with_(all, (r) => !r.items.length && !r.papers.length)} with neither`);
   ctx.log(`${council}: ${items.length} items, ${items.filter((i) => i.papers.length).length} of them with a paper, ${items.filter((i) => i.title.length > 200).length} with a title over 200 letters; ${items.flatMap((i) => i.papers).length} papers under items and ${all.flatMap((r) => r.papers).length} for the whole meeting`);
   const status = (r: Reading, s: CmisAttendee["status"]) => r.attended.filter((a) => a.status === s).length;
   const past = [...read].filter(([id]) => dates.get(id)! < today()).map(([, r]) => r);
   ctx.log(`${council}: of ${past.length} meetings held, ${with_(past, (r) => status(r, "present") > 0)} say who came, ${with_(past, (r) => status(r, "apologies") > 0)} who sent apologies, ${with_(past, (r) => status(r, "absent") > 0)} who was absent, ${with_(past, (r) => status(r, "in_attendance") > 0)} who else came`);
-  const full = rows.filter((r) => r.seats && read.get(r.id)?.attended.length).map((r) => ((x) => `${status(x, "present")}+${status(x, "apologies")}+${status(x, "absent")} of ${r.seats}`)(read.get(r.id)!));
-  ctx.log(`${council}: at full council, present, apologies and absent: ${full.join(", ") || "none read"}`);
+  const full = rows.filter((r) => r.seats && read.get(r.id)?.attended.length).map((r) => ({ id: r.id, missing: Number(r.seats) - (["present", "apologies", "absent"] as const).reduce((n, s) => n + status(read.get(r.id)!, s), 0) }));
+  ctx.log(`${council}: at ${full.length} meetings of the full council, those present, away and sending apologies add up to every seat at ${with_(full, (m) => m.missing === 0)}`);
+  for (const m of full.filter((m) => m.missing !== 0)) ctx.log(`${council}: meeting ${m.id} is ${m.missing} short of the council's seats`);
   const again = rows.find((r) => read.get(r.id)?.items.length);
   const second = again ? await readMeeting(again.url, null) : "unread";
   if (typeof second !== "string") ctx.log(`${council}: a page read twice gives ${second.mark === read.get(again!.id)!.mark ? "the same" : "a DIFFERENT"} mark`);
@@ -494,7 +495,7 @@ export const cmisPapersJob: Job = {
   async run(ctx) {
     const only = argString(ctx.args, "council");
     const list = CMIS_COUNCILS.filter((c) => READS.has(c.id) && (!only || c.id === only)).map((c) => c.id);
-    if (!list.length) throw new Error(`cmis-papers reads ${[...READS].join(" and ")} only`);
+    if (!list.length) throw new Error("cmis-papers reads only the councils in READS: Norwich and Warwick");
     const reportsFrom = addDays(today(), -365);
     const problems: string[] = [];
     await mapLimit(list, 2, async (council) => {
