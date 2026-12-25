@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
-import { ListSkeleton } from "@/components/skeleton";
 import { topicStats } from "@/data/search";
 import { href, type Locale } from "@/i18n/config";
 import { formatNumber } from "@/i18n/format";
-import { common } from "@/i18n/messages/common";
 import { walesMessages } from "@/i18n/messages/wales";
 import { getLocale } from "@/i18n/server";
 import { pageMetadata } from "@/lib/metadata";
@@ -24,9 +21,7 @@ export default async function TopicsPage() {
   return (
     <div className="container-page">
       <PageHeader title={t.title} lede={t.lede} />
-      <Suspense fallback={<ListSkeleton label={common[locale].words.loading} />}>
-        <List locale={locale} />
-      </Suspense>
+      <List locale={locale} />
     </div>
   );
 }

@@ -1,7 +1,8 @@
 # Pictures of live pages, or of a preview, for review before a change is merged: each page at desktop and phone
-# width, with its text. Started by changing .github/pictures-request.txt on a working branch (or by hand). The
-# pictures go to the branch review-runs/<run id>, which is deleted after three days. No secrets and no database:
-# the pages are opened signed out, as any visitor's browser would open them (scripts/pictures.mjs).
+# width, with its text. Started by changing .github/pictures-request.txt on a working branch, or by hand with the
+# pages typed in, which needs no branch. The pictures go to the branch review-runs/<run id>, which is deleted after
+# three days. No secrets and no database: the pages are opened signed out, as any visitor's browser would open them
+# (scripts/pictures.mjs).
 name: Pictures
 
 on:
@@ -9,13 +10,17 @@ on:
     branches: ["claude/**"]
     paths: [".github/pictures-request.txt"]
   workflow_dispatch:
+    inputs:
+      pages:
+        description: "What to picture, as in scripts/pictures.mjs, with ; between lines. Empty reads the file on the branch"
+        default: ""
 
 permissions:
   contents: write
 
 concurrency:
   group: pictures-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   pictures:
@@ -33,7 +38,11 @@ jobs:
       - name: Take the pictures
         env:
           PLAYWRIGHT_FROM: /tmp/pw/node_modules/playwright/index.js
-        run: node scripts/pictures.mjs .github/pictures-request.txt /tmp/review-out
+          PAGES: ${{ inputs.pages }}
+        run: |
+          request=.github/pictures-request.txt
+          if [ -n "$PAGES" ]; then request=/tmp/pictures-request.txt; printf '%s\n' "$PAGES" | tr ';' '\n' > "$request"; fi
+          node scripts/pictures.mjs "$request" /tmp/review-out
       - name: Publish to review-runs/${{ github.run_id }}
         run: |
           cd /tmp/review-out
