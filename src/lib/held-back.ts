@@ -40,8 +40,8 @@ const ENTRY = /^(?:https?:\/\/[^/\s]+\/intelligence\/)?([a-z0-9-]+)(?:\/([a-z0-9
 /** A day there is, as 2026-05-07. */
 const isDay = (s: string) => /^\d{4}-\d\d-\d\d$/.test(s) && new Date(`${s}T00:00:00Z`).toJSON()?.slice(0, 10) === s;
 
-/** The entries in the setting. */
-export function readHeldBack(setting: string | undefined): HeldBack[] {
+/** The entries in the setting, each with its number: its line, counting every line, or its place between ";"s. */
+export function numberedEntries(setting: string | undefined): { n: number; entry: HeldBack }[] {
   return (setting ?? "").split(/[\n;]/).flatMap((line, i) => {
     if (!line.trim()) return [];
     const [, council, ward, date, name] = ENTRY.exec(line.trim()) ?? [];
@@ -49,8 +49,47 @@ export function readHeldBack(setting: string | undefined): HeldBack[] {
     if (!council || (name && !date) || /^\d{4}-\d/.test(ward ?? "") || (date && !isDay(date))) {
       throw new Error(`RESULTS_HELD_BACK: entry ${i + 1} can't be read. Each one is "council", "council/ward", "council/ward/2026-05-07" or "council/ward/2026-05-07: Full Name".`);
     }
-    return [{ council: council.toLowerCase(), ward: ward?.toLowerCase() ?? null, date: date ?? null, name: name ?? null }];
+    return [{ n: i + 1, entry: { council: council.toLowerCase(), ward: ward?.toLowerCase() ?? null, date: date ?? null, name: name ?? null } }];
   });
+}
+
+/** The entries in the setting. */
+export function readHeldBack(setting: string | undefined): HeldBack[] {
+  return numberedEntries(setting).map((e) => e.entry);
+}
+
+/** What is held, to check the setting against: for each council, its wards, and for each ward the days of every result held for it. */
+export type HeldResults = Map<string, Map<string, Set<string>>>;
+
+/**
+ * The numbers of the entries that match nothing held: a council, a ward of it or a day of that ward's results that
+ * isn't there. Such an entry would change nothing, and a name in it would stay up, so the build stops on it
+ * (scripts/held-back-check.ts). A day counts while any result of that day is held for the ward, earlier votes and
+ * by-elections included, so an entry whose result has been followed by a newer one still matches.
+ */
+export function unmatchedEntries(entries: { n: number; entry: HeldBack }[], held: HeldResults): number[] {
+  return entries.flatMap(({ n, entry: e }) => {
+    const wards = held.get(e.council);
+    if (!wards) return [n];
+    if (e.ward === null) return [];
+    const days = wards.get(e.ward);
+    if (!days) return [n];
+    return e.date === null || days.has(e.date) ? [] : [n];
+  });
+}
+
+/** What is held, from rows of council, ward and days. A row with no ward names a council alone. */
+export function heldFrom(rows: { council: string; ward: string | null; days: (string | null)[] | null }[]): HeldResults {
+  const held: HeldResults = new Map();
+  for (const r of rows) {
+    const wards = held.get(r.council) ?? new Map<string, Set<string>>();
+    held.set(r.council, wards);
+    if (!r.ward) continue;
+    const days = wards.get(r.ward) ?? new Set<string>();
+    for (const d of r.days ?? []) if (d) days.add(d);
+    wards.set(r.ward, days);
+  }
+  return held;
 }
 
 /** Whether a ward's result of one day is to come down. With no day, whether all of the ward's are, and with no ward either, all of the council's. */
