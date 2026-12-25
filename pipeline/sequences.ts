@@ -20,6 +20,7 @@ export const DAILY_SEQUENCE = [
   "election-day",
   "ward-results",
   "ward-by-elections",
+  "withheld-names",
   "regulators",
   "council-tax",
   "council-services",

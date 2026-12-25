@@ -5,6 +5,8 @@ import type { CouncilWardResults } from "../../pipeline/jobs/ward-results";
 import type { WardByElectionsState } from "../../pipeline/sources/dc-results";
 import { earlierRows, electionRows, type EarlierResult, type ElectionRow, type ElectionTotals, type PastResult } from "@/lib/past-results";
 import { byElectionsByWard } from "@/lib/ward-by-elections";
+import { isHeldBack, linkShown } from "@/lib/held-back";
+import { HELD_BACK } from "./held-back";
 import { one, rows, sql } from "./db";
 import type { ApiList } from "./open-data";
 
@@ -26,7 +28,7 @@ export interface PastResultsRow {
   boundaries: { from: string; title: string | null; order: string | null } | null;
   /** Every ward that voted each day, whatever its boundaries since. A ward whose vote was put off, as when a candidate died, is in it with the vote it held some weeks later. Councils that elect by thirds fill about a third of their seats at a time. A day is left out where every winner isn't known. */
   elections: ElectionRow[];
-  /** Only the wards with a result to give: held on the boundaries they vote on next. */
+  /** Only the wards with a result to give: held on the boundaries they vote on next, and not taken down (`unavailable` in /api/v1/wards). */
   wards: { ward: string; name: string; results: EarlierResult[] }[];
 }
 
@@ -62,9 +64,10 @@ export async function apiPastResults(council: string | null, page: number, asked
     council: id,
     councilName: names.get(id) ?? null,
     boundaries: map && { from: map.start, title: map.title || null, order: map.legislation },
-    elections: electionRows([elections ?? [], before?.elections]),
+    elections: isHeldBack(HELD_BACK, id, null) ? [] : electionRows([elections ?? [], before?.elections]),
     wards: (wards ?? [])
-      .map(({ ward, name, date }) => ({ ward, name, results: earlierRows([earlier?.[ward], before?.wards[ward]], since.get(`${id}/${ward}`), date, map?.start ?? null) }))
+      .filter(({ ward }) => !isHeldBack(HELD_BACK, id, ward))
+      .map(({ ward, name, date }) => ({ ward, name, results: earlierRows([earlier?.[ward], before?.wards[ward]], since.get(`${id}/${ward}`), date, map?.start ?? null).map((r) => ({ ...r, resultSource: linkShown(HELD_BACK, id, ward, r.resultSource) })) }))
       .filter((w) => w.results.length),
   }));
   return { total: count?.n ?? 0, page, pageSize, rows: list as unknown as ApiList["rows"] };

@@ -61,6 +61,7 @@ import { electionResultsJob } from "./jobs/election-results";
 import { electionDayJob } from "./jobs/election-day";
 import { wardByElectionsJob } from "./jobs/ward-by-elections";
 import { wardResultsJob } from "./jobs/ward-results";
+import { withheldNamesJob } from "./jobs/withheld-names";
 import { pastResultsJob } from "./jobs/past-results";
 import { wardProfilesJob } from "./jobs/ward-profiles";
 import { censusAreasJob } from "./jobs/census-areas";
@@ -144,6 +145,7 @@ const JOBS: Record<string, Job> = {
   "ward-results": wardResultsJob,
   "past-results": pastResultsJob,
   "ward-by-elections": wardByElectionsJob,
+  "withheld-names": withheldNamesJob,
   "ward-profiles": wardProfilesJob,
   "census-areas": censusAreasJob,
   regulators: regulatorsJob,
