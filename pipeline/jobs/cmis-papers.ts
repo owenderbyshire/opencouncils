@@ -447,7 +447,7 @@ async function look(ctx: JobContext, council: string, limit: number): Promise<vo
   ctx.log(`${council}: ${told.length} papers of decisions, with ${told.map((t) => `${t.n} decisions (${t.unplaced} fit no item)`).join(", ")}`);
 
   const committeeOf = new Map((await ctx.db.execute<{ id: number; c: number }>(sql`select id, committee_id as c from meetings where council_id = ${council}`)).map((m) => [m.id, m.c]));
-  const papers = [...read].flatMap(([id, r]) => [...r.items.flatMap((i) => i.papers), ...r.papers].filter((p) => areMinutes(p.title)).map((p) => ({ ...p, committeeId: committeeOf.get(id)! })));
+  const papers = [...read].flatMap(([id, r]) => [...r.items.flatMap((i) => i.papers), ...r.papers].filter((p) => areMinutes(p.title)).map((p) => ({ ...p, from: id, committeeId: committeeOf.get(id)! })));
   const n = { undated: 0, noMeeting: 0, elsewhere: 0 };
   const fits: string[] = [];
   await mapLimit(papers, 2, async (p) => {
@@ -463,7 +463,8 @@ async function look(ctx: JobContext, council: string, limit: number): Promise<vo
       const list = readMinutesPaper(text!, agenda.map((i) => i.title));
       const { byItem, unplaced } = placeOnAgenda(agenda, list);
       const decided = agenda.filter((i, k) => cmisDecision({ title: i.title, minutes: byItem.get(k) ?? null }, null)).length;
-      fits.push(`${id}: ${list.length} minutes, ${unplaced} unplaced, ${byItem.size} of ${agenda.length} items, ${decided} decided`);
+      const part = [/\b(excerpt|extract)/i.test(p.title) && "title says part", /\b(excerpt|extract)/i.test(head.words) && "head says part", committeeOf.get(id) !== p.committeeId && "another committee's paper"].filter(Boolean).join(", ");
+      fits.push(`${id}: ${list.length} minutes, ${unplaced} unplaced, ${byItem.size} of ${agenda.length} items, ${decided} decided, a paper of ${p.from}${part && ` (${part})`}`);
     }
   });
   ctx.log(`${council}: ${papers.length} sets of minutes among the papers; ${n.undated} with no date, ${n.noMeeting} of no meeting we list, ${n.elsewhere} of a meeting not read here`);
