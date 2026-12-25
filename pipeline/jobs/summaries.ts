@@ -23,6 +23,11 @@
  * A summary written from minutes the council has since taken back is taken down at the start of every run
  * (pipeline/lib/unminuted.ts). --withdraw-only does that and stops, spending nothing.
  *
+ * Then every summary held is put through the rules a new one goes through (pipeline/lib/mend-summary.ts), once for each
+ * version of them, with no AI: a summary of a meeting whose minutes we hold only in part says no more than those do, and
+ * an overview that lost its first sentence to the check gets one. --mend-only does that and stops; with --dry-run it
+ * counts them.
+ *
  * --meeting writes that one meeting's summary again even when it has one
  * (add --council to skip the other councils' queries).
  *
@@ -35,7 +40,8 @@
  *
  * When the grounding check removes an overview's opening sentence, the rest
  * can start mid-thought ("It granted…"): a plain opening naming the body and
- * month takes its place, in both languages (withStandAloneOpening).
+ * month takes its place, in both languages (withStandAloneOpening), then the
+ * meeting's main decision (pipeline/lib/mend-summary.ts).
  *
  * A meeting whose reply was cut off or didn't match the schema isn't tried
  * again until its papers or the prompt change (pipeline_state
@@ -62,14 +68,16 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { declarations, summaries } from "../../src/db/schema";
 import { AI_MODEL_FAST, cachedSystem, costPence } from "../../src/lib/ai/config";
-import { splitSentences, summaryMismatches, type MeetingSummaryContent } from "../../src/lib/summary";
-import { formatDate } from "../../src/i18n/format";
-import { welshCommitteeName } from "../../src/lib/committees";
+import { businessMinuted } from "../../src/lib/minuted";
+import { summaryMismatches, type MeetingSummaryContent } from "../../src/lib/summary";
 import { mainMeeting } from "../../src/lib/main-committees";
 import { recordCouncilsFor } from "../lib/councils";
 import { councilsMonitored } from "../lib/monitors";
 import { historyReadBefore } from "../lib/history-marks";
 import { misplacedLines, placeLines, readings, TEXT_CHARS, type NumberedItem } from "../lib/item-numbers";
+import { mendStored, openingOf } from "../lib/mend-stored";
+import { mendSummary } from "../lib/mend-summary";
+import { withOpeningIfMidThought, withWelshOpeningName } from "../lib/openings";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { withdrawUnminuted } from "../lib/unminuted";
 import { isSpendLimit, notifyOwner, OUT_OF_CREDIT, SPEND_LIMIT } from "../lib/notify";
@@ -201,74 +209,6 @@ const SUMMARISED = sql`m.cancelled = false
       and exists (select 1 from documents d where d.council_id = m.council_id and d.meeting_id = m.id and d.text is not null))
   )`;
 
-/**
- * The plain first sentence an overview gets when the check removes its own:
- * "The Planning Committee met in October 2026." and "Cyfarfu'r Pwyllgor
- * Cynllunio ym mis Hydref 2026." Only the year is a figure, and the
- * committee's name is in the papers' header, so the sentence passes the
- * check if it is run again.
- */
-export function openingFor(committeeEn: string, committeeCy: string | null, date: string): { en: string; cy: string } {
-  const en = committeeEn.trim().replace(/^the\s+/i, "");
-  // The council's Welsh name, or the standard one for a committee every council has ("Council" is "Cyngor llawn").
-  const cy = (committeeCy?.trim() || welshCommitteeName(committeeEn) || committeeEn.trim()).replace(/^(y|yr|the)\s+/i, "");
-  return {
-    en: `The ${en} met in ${formatDate("en", date, "month")}.`,
-    cy: `Cyfarfu'r ${cy} ym mis ${formatDate("cy", date, "month")}.`,
-  };
-}
-
-/**
- * English openings that plainly lean on a sentence before them: "It also…",
- * "They then…", "It granted…", "The other two…", "However, …". Kept narrow so
- * an overview that could stand on its own is never touched: impersonal uses
- * such as "It was agreed…" or "It seemed…" don't count, nor does "Its…".
- */
-const MID_THOUGHT = [
-  /^(It|They)\s+(also|then|too|further|again|additionally|subsequently)\b/,
-  /^(It|They)\s+(?!(?:seemed|appeared|emerged|followed|remained|transpired|needed)\b)[a-z]+ed\b/,
-  /^The others?\b/,
-  /^(Also|However|Then|Furthermore|Additionally|In addition|Meanwhile),\s/,
-];
-
-/**
- * A Welsh plain opening written with the committee's English name before
- * openingFor looked up the standard Welsh one ("Cyfarfu'r Council ym mis Medi
- * 2026."), with the Welsh name put in. Anything else is left as it is.
- */
-export function withWelshOpeningName(cy: string, committeeEn: string, opening: { cy: string }): string {
-  const wrong = `Cyfarfu'r ${committeeEn.trim().replace(/^(y|yr|the)\s+/i, "")} ym mis `;
-  const at = opening.cy.indexOf(" ym mis ");
-  const right = at === -1 ? "" : opening.cy.slice(0, at + " ym mis ".length);
-  if (!right || right === wrong || !cy.startsWith(wrong)) return cy;
-  return right + cy.slice(wrong.length);
-}
-
-/** Whether an English overview's first sentence plainly depends on one before it. */
-export function startsMidThought(en: string): boolean {
-  const first = splitSentences(en)[0]?.trim() ?? "";
-  return MID_THOUGHT.some((re) => re.test(first));
-}
-
-/**
- * Mends a stored overview that starts mid-thought, written before the job
- * replaced removed openings (withStandAloneOpening). The English decides:
- * when it plainly starts mid-thought, both languages get the plain opening.
- * Where the Welsh kept a first sentence the English lost (it has one sentence
- * more), that sentence goes, so the two stay in step. Applied twice, it
- * changes nothing the second time.
- */
-export function withOpeningIfMidThought(
-  o: { en: string; cy: string },
-  opening: { en: string; cy: string },
-): { en: string; cy: string; added: boolean } {
-  if (!startsMidThought(o.en)) return { ...o, added: false };
-  const e = splitSentences(o.en);
-  const c = splitSentences(o.cy);
-  const cy = c.length === e.length + 1 ? c.slice(1) : c;
-  return { en: [opening.en, ...e].join(" "), cy: cy.length ? [opening.cy, ...cy].join(" ") : o.cy, added: true };
-}
-
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -371,11 +311,13 @@ const Output = z.object({
 
 const SYSTEM = `You summarise UK local council meetings for an independent, non-partisan public record. Readers are residents, journalists and community groups who may know nothing about how councils work.
 
-Councils publish no transcript. You have the meeting's minutes, when they have been published, and the reports on its agenda. When an item says "Minute: none published", the meeting hasn't been minuted yet: say what is proposed, never what was decided, and leave decided_en empty. In the overview, say what the meeting will consider or considered, not what it decided, unless a minute records it.
+Councils publish no transcript. You have what we hold of the meeting's minutes, and of the reports on its agenda. When an item says "Minute: none held", say what is proposed, never what was decided, and leave decided_en empty. In the overview, say what the meeting will consider or considered, not what it decided, unless a minute records it.
 
 Rules:
 - Use only the minutes and documents provided. Add nothing from your own knowledge.
 - State a decision only when the minute records it. Never infer a decision from a report's recommendations: a report proposes, the minute records what was decided.
+- Say nothing about the papers themselves: never that minutes or a report are missing, haven't been published or weren't provided. Readers see beside your summary what is held. Leave out an item that has neither a minute nor a report.
+- Write names, numbers, dates and years as the papers write them, and don't give a count of items, votes or people that the papers don't give. A sentence with a name or number that isn't in the papers is removed afterwards.
 - Be neutral. Attribute arguments and claims to whoever made them, by name, as the minute does.
 - Explain any council term where it appears (for example "call-in", "scrutiny", "Section 106", "delegated powers") in a few plain words.
 - Plain British English: short sentences, active voice, no em dashes, no jargon, no words of praise or blame.
@@ -439,7 +381,7 @@ export function meetingText(meta: { committee: string; council: string; date: st
   for (const it of items) {
     out.push("", `Item ${it.seq}: ${heading(it)}`);
     if (it.agendaText) out.push(`Agenda description: ${it.agendaText}`);
-    out.push(it.minutes ? `Minute:\n${it.minutes}` : "Minute: none published");
+    out.push(it.minutes ? `Minute:\n${it.minutes}` : forModel ? "Minute: none held" : "Minute: none published");
     for (const d of docs.filter((d) => d.agendaItemId === it.id && d.text)) {
       const text = d.text!.length > MAX_DOC_CHARS ? `${d.text!.slice(0, MAX_DOC_CHARS)}\n[…]` : d.text!;
       out.push(`[d${d.id}] Document "${d.title}":\n${text}`);
@@ -505,6 +447,8 @@ export function buildContent(
     const turned = rightWayRound(en.trim(), cy.trim());
     const checked = groundedPair(turned.en, turned.cy, src);
     count("sentencesRemoved", checked.removed);
+    count("removedForANumber", checked.why.number);
+    count("removedForAName", checked.why.name);
     if (!checked.paired) count("fieldsUnpaired", 1);
     let g = { en: checked.en, cy: checked.cy };
     if (standAlone && opening) {
@@ -643,6 +587,8 @@ export const summariesJob: Job = {
     // First, so a summary the record no longer supports comes down even when nothing can be written.
     await withdrawUnminuted(ctx, ctx.args["dry-run"] === true);
     if (ctx.args["withdraw-only"] === true) return;
+    await mendStored(ctx, recordCouncilsFor(ctx), ctx.args["dry-run"] === true);
+    if (ctx.args["mend-only"] === true) return;
     const repair = ctx.args.repair === true;
     // Meetings whose stored summary has English and Welsh out of step, or lines under the wrong item, by council.
     const toRepair = new Map<string, number[]>();
@@ -821,6 +767,14 @@ export const summariesJob: Job = {
           return;
         }
 
+        // The few words held are of its routine items, and there is no report: nothing to write from until that changes.
+        if (!only && !businessMinuted(items) && !docs.some((d) => d.text)) {
+          failed[String(m.id)] = inputHash;
+          failedChanged = true;
+          ctx.count("nothingToSummarise");
+          return;
+        }
+
         let reply;
         try {
           reply = await client.messages
@@ -883,15 +837,10 @@ export const summariesJob: Job = {
         }
         let dropped = 0;
         const minuted = items.some((i) => i.minutes);
-        const content = buildContent(
-          reread.data,
-          text,
-          itemBySeq,
-          docIds,
-          minuted,
-          (key, n) => ctx.count(key, n),
-          () => dropped++,
-          openingFor(m.committee, m.committeeCy, m.date),
+        const opening = openingOf(m, welsh);
+        const content = mendSummary(
+          buildContent(reread.data, text, itemBySeq, docIds, minuted, (key, n) => ctx.count(key, n), () => dropped++, opening),
+          { items: [...items], opening },
         );
         ctx.count("itemsDropped", dropped);
         const mismatched = summaryMismatches(content).length;
@@ -1018,7 +967,7 @@ export const regroundJob: Job = {
         const c = row.content;
         // The overview, as buildContent writes it: an opening the check removes, or one
         // already missing ("It also…"), gets the plain opening in both languages.
-        const opening = openingFor(row.committee, row.committeeCy, row.date);
+        const opening = openingOf(row, council.nation === "Wales");
         const turned = rightWayRound(c.overviewEn ?? "", c.overviewCy ?? "");
         if (turned.swapped) swapped++;
         const checked = groundedPair(turned.en, turned.cy, src);
