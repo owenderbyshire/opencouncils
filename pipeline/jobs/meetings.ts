@@ -1,6 +1,6 @@
 /**
  * meetings: every meeting of every active committee in a window (by default
- *           the past four weeks and the next eight), from GetMeetings.
+ *           the past four weeks and the next 200 days), from GetMeetings.
  * meeting-details: each meeting's agenda, documents, minutes, attendance and
  *           recorded decisions, from GetMeeting. A meeting is fetched again
  *           until its minutes are published and for a while after, and is
@@ -35,7 +35,7 @@ import {
   meetings,
 } from "../../src/db/schema";
 import { isPolicyCommittee } from "../../src/lib/main-committees";
-import { REMOVED_STATUS } from "../../src/lib/meeting-status";
+import { goesAhead, REMOVED_STATUS } from "../../src/lib/meeting-status";
 import { webServiceUrl } from "../../src/lib/official-urls";
 import { councilsFor } from "../lib/councils";
 import { decisionOf } from "../lib/decided";
@@ -61,6 +61,15 @@ export class StoppedForTime extends PartialFailure {
   }
 }
 
+/**
+ * How far ahead the nightly read looks. Until the end of 2026 it was 56 days, and a meeting further off kept the date and
+ * status it had when first read. A longer window costs no more requests: one for each committee.
+ */
+const DAYS_AHEAD = 200;
+
+/** The councils read only by agreement (data/curated/agreed-reads.ts) are asked for no more than when it was made. */
+const DAYS_AHEAD_AGREED = 56;
+
 export const meetingsJob: Job = {
   name: "meetings",
   watches: [
@@ -72,26 +81,23 @@ export const meetingsJob: Job = {
   description: "Meetings of every active committee, from each council's ModernGov calendar",
   async run(ctx) {
     const from = argString(ctx.args, "from") ?? addDays(today(), -28);
-    const to = argString(ctx.args, "to") ?? addDays(today(), 56);
     const dry = ctx.args.dry === true;
     const most = argNumber(ctx.args, "most");
-    const closed = dry && ctx.args.closed === true;
-    const odd: string[] = [];
     const words = { time: new Map<string, number>(), noTime: new Map<string, number>(), status: new Map<string, number>() };
     let failures = 0;
     let requests = 0;
     await eachCouncil(ctx, councilsFor(ctx), async (council) => {
-      if (dry && agreementFor(webServiceUrl(council.moderngovBase, "GetMeetings", {}))) return;
+      const agreed = Boolean(agreementFor(webServiceUrl(council.moderngovBase, "GetMeetings", {})));
+      if (dry && agreed) return;
       const active = (
         await ctx.db
           .select({ id: committees.id })
           .from(committees)
-          .where(and(eq(committees.councilId, council.id), eq(committees.active, !closed)))
+          .where(and(eq(committees.councilId, council.id), eq(committees.active, true)))
       ).slice(0, dry ? most : undefined);
+      const to = argString(ctx.args, "to") ?? addDays(today(), agreed ? DAYS_AHEAD_AGREED : DAYS_AHEAD);
       // ModernGov answers large date ranges slowly; ask a year at a time.
-      const windows = closed ? [[from, to] as [string, string]] : dateWindows(from, to, 366);
-      let found = 0;
-      let met = 0;
+      const windows = dateWindows(from, to, 366);
       await mapLimit(
         active.flatMap((c) => windows.map((w) => ({ c, w }))),
         2,
@@ -111,22 +117,6 @@ export const meetingsJob: Job = {
           }
           const listed = parseMeetings(r.text);
           if (dry) {
-            found += listed.length;
-            if (listed.length) met++;
-            const held = new Map(
-              listed.length && !closed
-                ? (await ctx.db.select({ id: meetings.id, date: meetings.date, cancelled: meetings.cancelled }).from(meetings).where(and(eq(meetings.councilId, council.id), inArray(meetings.id, listed.map((m) => m.meetingId))))).map((m) => [m.id, m])
-                : [],
-            );
-            for (const m of closed ? [] : listed) {
-              const was = held.get(m.meetingId);
-              const band = m.date > addDays(today(), 56) ? "far" : "near";
-              ctx.count(`${band}Listed`);
-              if (!was) ctx.count(`${band}NotHeld`);
-              else if (was.date !== m.date) ctx.count(`${band}OtherDate`);
-              else if (was.cancelled !== /cancel|postpon/i.test(m.status)) ctx.count(`${band}CancelledDiffers`);
-              if (/mov|reschedul|re-?arrang/i.test(m.status) && odd.length < 90) odd.push(`${council.id} ${m.meetingId} ${m.date} ${JSON.stringify(m.status.slice(0, 90))}`);
-            }
             for (const m of listed) {
               const form = m.timeWords.replace(/\d/g, "9") || "(none)";
               tally(m.time ? words.time : words.noTime, form);
@@ -136,7 +126,7 @@ export const meetingsJob: Job = {
             return;
           }
           for (const m of listed) {
-            const cancelled = /cancel|postpon/i.test(m.status);
+            const cancelled = !goesAhead(m.status, m.date);
             await ctx.db
               .insert(meetings)
               .values({
@@ -157,9 +147,7 @@ export const meetingsJob: Job = {
           await removeDeleted(ctx, council, c.id, w, listed.map((m) => m.meetingId));
         },
       );
-      if (closed) ctx.log(`${council.id}: ${active.length} closed committees, ${met} of them met since ${from}, ${found} meetings`);
     });
-    for (const line of odd) ctx.log(`moved: ${line}`);
     if (dry)
       for (const [name, tallied] of Object.entries(words))
         ctx.log(`${name}: ${[...tallied].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([form, n]) => `${JSON.stringify(form.slice(0, 80))} ${n}`).join(", ")}`);

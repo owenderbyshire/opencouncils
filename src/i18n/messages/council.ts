@@ -90,6 +90,24 @@ export const councilMessages = defineMessages({
       upcoming: "Coming up",
       past: "Past",
       cancelled: "Cancelled",
+      /** How a meeting stands, from the council's own word for it (src/lib/meeting-status.ts). */
+      standing: {
+        cancelled: "Cancelled",
+        postponed: "Postponed",
+        withdrawn: "Withdrawn",
+        "moved-to": "Moved to {day}",
+        "moved-from": "Moved from {day}",
+        moved: "Marked as moved, so check the date with the council",
+        provisional: "Provisional: the council hasn't confirmed this date",
+      },
+      types: {
+        extraordinary: "Extraordinary meeting",
+        special: "Special meeting",
+        budget: "Budget meeting",
+        annual: "Annual meeting",
+        additional: "Additional meeting",
+        reserve: "Held only if needed",
+      },
       summarised: "Summary",
       /** What there is to read on the meeting's page, where there is no summary. */
       minutesOut: "Minutes published",
@@ -177,7 +195,26 @@ export const councilMessages = defineMessages({
       watch: "Watch the meeting",
       location: "Where",
       time: "Time",
-      cancelledNote: "This meeting was cancelled or postponed.",
+      /** How the meeting stands, on its own page, in a sentence. */
+      standing: {
+        cancelled: "The council has cancelled this meeting.",
+        postponed: "The council has postponed this meeting.",
+        withdrawn: "The council has withdrawn this meeting.",
+        "moved-to": "The council has moved this meeting to {day}.",
+        "moved-from": "The council moved this meeting here from {day}.",
+        moved: "The council marks this meeting as moved. Check the date on its website before you go.",
+        provisional: "This date is provisional: the council hasn't confirmed it yet.",
+      },
+      movedPage: "See the meeting on its new date",
+      types: {
+        extraordinary: "This is an extraordinary meeting: one called outside the council's usual calendar, for particular business.",
+        reserve: "The council keeps this date free, and meets only if there is business for it.",
+      },
+      /** For the full Council alone. */
+      councilTypes: {
+        budget: "This is the council's budget meeting, where it sets its spending and council tax for the year ahead.",
+        annual: "This is the council's annual meeting, where it elects its chair or mayor for the year and appoints its committees.",
+      },
       removedNote: "The council has taken this meeting out of its calendar. It may have been moved to another date or entered again.",
       /** For what a council files among its meetings that no committee meets for (src/lib/not-meetings.ts). */
       outside: {
@@ -389,6 +426,23 @@ export const councilMessages = defineMessages({
       upcoming: "Ar y gweill",
       past: "Wedi bod",
       cancelled: "Wedi'i ganslo",
+      standing: {
+        cancelled: "Wedi'i ganslo",
+        postponed: "Wedi'i ohirio",
+        withdrawn: "Wedi'i dynnu'n ôl",
+        "moved-to": "Wedi'i symud i {day}",
+        "moved-from": "Wedi'i symud o {day}",
+        moved: "Wedi'i nodi fel cyfarfod a symudwyd, felly holwch y cyngor am y dyddiad",
+        provisional: "Dros dro: nid yw'r cyngor wedi cadarnhau'r dyddiad hwn",
+      },
+      types: {
+        extraordinary: "Cyfarfod eithriadol",
+        special: "Cyfarfod arbennig",
+        budget: "Cyfarfod cyllideb",
+        annual: "Cyfarfod blynyddol",
+        additional: "Cyfarfod ychwanegol",
+        reserve: "Dim ond os bydd angen",
+      },
       summarised: "Crynodeb",
       minutesOut: "Cofnodion wedi'u cyhoeddi",
       decisionsOut: "Penderfyniadau wedi'u cyhoeddi",
@@ -467,7 +521,24 @@ export const councilMessages = defineMessages({
       watch: "Gwylio'r cyfarfod",
       location: "Ble",
       time: "Amser",
-      cancelledNote: "Cafodd y cyfarfod hwn ei ganslo neu ei ohirio.",
+      standing: {
+        cancelled: "Mae'r cyngor wedi canslo'r cyfarfod hwn.",
+        postponed: "Mae'r cyngor wedi gohirio'r cyfarfod hwn.",
+        withdrawn: "Mae'r cyngor wedi tynnu'r cyfarfod hwn yn ôl.",
+        "moved-to": "Mae'r cyngor wedi symud y cyfarfod hwn i {day}.",
+        "moved-from": "Symudodd y cyngor y cyfarfod hwn yma o {day}.",
+        moved: "Mae'r cyngor yn nodi bod y cyfarfod hwn wedi'i symud. Edrychwch ar y dyddiad ar ei wefan cyn mynd.",
+        provisional: "Dyddiad dros dro yw hwn: nid yw'r cyngor wedi'i gadarnhau eto.",
+      },
+      movedPage: "Gweld y cyfarfod ar ei ddyddiad newydd",
+      types: {
+        extraordinary: "Cyfarfod eithriadol yw hwn: un sy'n cael ei alw y tu allan i galendr arferol y cyngor, ar gyfer busnes penodol.",
+        reserve: "Mae'r cyngor yn cadw'r dyddiad hwn yn rhydd, a dim ond os bydd busnes y bydd yn cwrdd.",
+      },
+      councilTypes: {
+        budget: "Dyma gyfarfod cyllideb y cyngor, lle mae'n pennu ei wariant a'r dreth gyngor ar gyfer y flwyddyn i ddod.",
+        annual: "Dyma gyfarfod blynyddol y cyngor, lle mae'n ethol ei gadeirydd neu ei faer am y flwyddyn ac yn penodi ei bwyllgorau.",
+      },
       removedNote: "Mae'r cyngor wedi tynnu'r cyfarfod hwn o'i galendr. Efallai ei fod wedi'i symud i ddyddiad arall neu wedi'i nodi eto.",
       outside: {
         lede: "Mae'r cyngor yn cadw hwn ymhlith ei gyfarfodydd, ond does dim pwyllgor yn cwrdd ar ei gyfer.",

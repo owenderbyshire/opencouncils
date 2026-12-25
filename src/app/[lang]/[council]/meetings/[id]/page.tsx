@@ -29,6 +29,7 @@ import { engageMessages } from "@/i18n/messages/engage";
 import { partyColour, partyName } from "@/lib/parties";
 import { inTwo, opening, tidyMinute, tidyTitle } from "@/lib/agenda";
 import { councilFrom, idFrom, isId } from "@/lib/route";
+import { MeetingStandingNote } from "@/components/meeting-standing";
 import { SharePicture } from "@/components/share-picture";
 import { shareMessages } from "@/i18n/messages/share";
 import { meetingLines } from "@/lib/meeting-picture";
@@ -147,7 +148,7 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
             </>
           ) : null}
         </dl>
-        {m.cancelled ? <p className="mt-4 font-semibold">{m.removed ? t.meeting.removedNote : t.meeting.cancelledNote}</p> : null}
+        {m.removed ? <p className="mt-4 measure-62 font-semibold">{t.meeting.removedNote}</p> : <MeetingStandingNote locale={locale} row={m} movedTo={m.movedTo} />}
       </PageHeader>
 
       {decided ? (
