@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { WardRow } from "@/data/wards";
 import type { WardResult } from "../../pipeline/sources/dc-results";
 import type { ByElection } from "./by-elections";
-import { byElectionsShown, byElectionsUnavailable, earlierShown, holdBack, isHeldBack, linkShown, NAME_WITHHELD, readHeldBack, toStore, UNAVAILABLE } from "./held-back";
+import { byElectionsShown, byElectionsUnavailable, earlierShown, holdBack, isHeldBack, linkShown, NAME_WITHHELD, namesTakenOut, readHeldBack, toStore, UNAVAILABLE } from "./held-back";
 import type { EarlierResult } from "./past-results";
 
 const stood = (people: [string, string, number | null, boolean?][]) => people.map(([name, party, votes, elected = false]) => ({ name, party, partyId: "PP1", votes, elected }));
@@ -194,13 +194,16 @@ describe("the list of by-elections", () => {
 describe("what the pipeline stores", () => {
   const w = { ward: "mill-hill", name: "Mill Hill", date: "2026-05-07", ballot: "local.testshire.mill-hill.2026-05-07", seats: 1, turnout: 38.2, electorate: 5400, spoilt: null, source: "https://testshire.example/results", candidates: stood([["Ann Archer", "Labour Party", 812, true], ["Bill Baker", "Green Party", 746]]).map((c, i) => ({ id: String(i + 1), ...c })) } satisfies WardResult;
 
-  it("has neither the name nor the source's id for a person whose name is withheld", () => {
-    const stored = toStore(w, "testshire", readHeldBack(`${MAY}: Ann Archer`));
-    expect(stored).toEqual({ ...w, candidates: [{ name: NAME_WITHHELD, party: "Labour Party", partyId: "PP1", votes: 812, elected: true }, w.candidates[1]] });
-    expect(Object.keys(stored.candidates[0])).not.toContain("id");
+  it("has each person's name, party, votes and whether they won, and not the source's id for them", () => {
+    expect(toStore(w, "testshire", [])).toEqual({ ...w, candidates: stood([["Ann Archer", "Labour Party", 812, true], ["Bill Baker", "Green Party", 746]]) });
+    expect(toStore(w, "testshire", readHeldBack(`${MAY}: Ann Archer`))).toEqual({ ...w, candidates: stood([[NAME_WITHHELD, "Labour Party", 812, true], ["Bill Baker", "Green Party", 746]]) });
+  });
+
+  it("has a name withheld taken out of what is held already, with the id beside it", () => {
+    expect(namesTakenOut(w, "testshire", readHeldBack(`${MAY}: Ann Archer`))).toEqual({ ...w, candidates: [...stood([[NAME_WITHHELD, "Labour Party", 812, true]]), w.candidates[1]] });
   });
 
   it("keeps everything else, a result taken down included: that is for the website alone", () => {
-    for (const setting of ["", "testshire", "testshire/mill-hill", MAY, `${MAY}: Cat Cooper`, `${OCTOBER}: Ann Archer`, "elsewhere/mill-hill/2026-05-07: Ann Archer"]) expect(toStore(w, "testshire", readHeldBack(setting))).toBe(w);
+    for (const setting of ["", "testshire", "testshire/mill-hill", MAY, `${MAY}: Cat Cooper`, `${OCTOBER}: Ann Archer`, "elsewhere/mill-hill/2026-05-07: Ann Archer"]) expect(namesTakenOut(w, "testshire", readHeldBack(setting))).toBe(w);
   });
 });

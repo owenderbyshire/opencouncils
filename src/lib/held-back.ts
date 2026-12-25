@@ -142,10 +142,18 @@ export function byElectionsUnavailable(rows: ByElection[], list: HeldBack[]): { 
   return [...days].map(([date, byElections]) => ({ date, byElections }));
 }
 
-/** A result as the pipeline stores it, with the names withheld taken out, and Democracy Club's id for each of those people. */
-export function toStore<W extends WardResult>(w: W, council: string, list: HeldBack[]): W {
+/** All that is stored about someone who stood. */
+const kept = ({ name, party, partyId, votes, elected }: WardResult["candidates"][number]) => ({ name, party, partyId, votes, elected });
+
+/** A stored result with the names withheld taken out, and anything else held about those people. The same one where there are none. */
+export function namesTakenOut<W extends WardResult>(w: W, council: string, list: HeldBack[]): W {
   const candidates = withoutNames(w.candidates, namesIn(list, council, w.ward, w.date));
   if (candidates === w.candidates) return w;
-  const withoutId = ({ name, party, partyId, votes, elected }: WardResult["candidates"][number]) => ({ name, party, partyId, votes, elected });
-  return { ...w, candidates: candidates.map((c) => (c.name === NAME_WITHHELD ? withoutId(c) : c)), source: linkShown(list, council, w.ward, w.date, w.source) };
+  return { ...w, candidates: candidates.map((c) => (c.name === NAME_WITHHELD ? kept(c) : c)), source: linkShown(list, council, w.ward, w.date, w.source) };
+}
+
+/** A result as the pipeline stores it: of each person their name, party, votes and whether they won, and not the source's id for them. A name withheld is left out. */
+export function toStore<W extends WardResult>(w: W, council: string, list: HeldBack[]): W {
+  const out = namesTakenOut(w, council, list);
+  return { ...out, candidates: out.candidates.map(kept) };
 }

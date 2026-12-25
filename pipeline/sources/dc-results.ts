@@ -25,8 +25,8 @@ export const DC_CANDIDATES = "https://candidates.democracyclub.org.uk";
 
 /**
  * The election days read, newest last: every ordinary council election day since 2022 (18 May 2023 is Northern Ireland's).
- * Before adding one, look through RESULTS_HELD_BACK (src/lib/held-back.ts): a ward's new result takes the place of the
- * one a name was withheld in, and if nobody by that name stood this time, the new result is taken down.
+ * An entry in RESULTS_HELD_BACK (src/lib/held-back.ts) has the day of the result it is about, so one left from an earlier
+ * day can't touch the new result. Clear it within a month of adding a day here (AGENTS.md has the steps).
  */
 export const RESULT_DAYS = ["2022-05-05", "2023-05-04", "2023-05-18", "2024-05-02", "2025-05-01", "2026-05-07"] as const;
 

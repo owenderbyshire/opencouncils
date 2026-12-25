@@ -8,7 +8,7 @@
  *
  *   pnpm pipeline withheld-names
  */
-import { readHeldBack, toStore } from "../../src/lib/held-back";
+import { namesTakenOut, readHeldBack } from "../../src/lib/held-back";
 import type { Job } from "../lib/job";
 import type { WardByElectionsState, WardResult } from "../sources/dc-results";
 import type { CouncilWardResults } from "./ward-results";
@@ -21,7 +21,7 @@ export const withheldNamesJob: Job = {
     if (!list.length) return;
     /** The results without the names, or null where none of them was there. */
     const without = <W extends WardResult>(held: W[], council: (w: W) => string): W[] | null => {
-      const now = held.map((w) => toStore(w, council(w), list));
+      const now = held.map((w) => namesTakenOut(w, council(w), list));
       return now.some((w, i) => w !== held[i]) ? now : null;
     };
     for (const council of new Set(list.map((e) => e.council))) {
