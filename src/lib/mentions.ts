@@ -39,7 +39,9 @@ const word = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/'/
  * engine writes in its own way: "\M" in the database, a look ahead here.
  */
 export function namePattern(who: { given: string[]; surname: string; mayor: boolean; shared: boolean }): string {
-  const title = `${who.mayor ? "mayor,?" : "(?:councillors?|cllrs?\\.?|cynghorwyr|(?:y )?cynghorydd|alderm[ae]n|alderwom[ae]n)"}\\s*(?:dr\\.?\\s+)?`;
+  // In "Councillors Sample and Example" the title stands once, before the first of them.
+  const list = "(?:councillors|cllrs|cynghorwyr)\\s+(?:[^\\n,;:()]{2,30}(?:,|\\s+(?:and|a|&))\\s+){1,3}";
+  const title = who.mayor ? "mayor,?\\s*" : `(?:${list}|(?:councillors?|cllrs?\\.?|cynghorwyr|(?:y )?cynghorydd|alderm[ae]n|alderwom[ae]n)\\s*(?:dr\\.?\\s+)?)`;
   const [first] = who.given;
   const gap = "(?:\\.\\s*|\\s+)";
   const others = `(?:(?:${[...who.given.map(word), "[a-z]{1,2}"].join("|")})${gap})*`;
@@ -85,6 +87,8 @@ export function deedOf(line: string, title: string, name: RegExp): MentionKind {
     if (motion && !says(`(?<![\\p{L}])(?:question|cwestiwn)(?![\\p{L}])`)) return "motion";
   }
   if (motion && (says(`(?<![\\p{L}])(?:second(?:ed|er|ing)?|eiliwyd|eilydd)\\s*(?:by|gan)?\\s*[:–-]?\\s*${N}`) || says(`${N},?\\s+(?:will|to)\\s+second(?![\\p{L}])`))) return "seconded";
+  // "Notice of motion on swift bricks from Councillor Example": the whole line is the motion's heading.
+  if (says(`^(?:notice of )?(?:motion|cynnig)(?![\\p{L}])[^\\n]{0,160}\\s(?:from|by|gan)\\s+${N}(?:\\s*\\([^)]*\\))?[.:]?$`)) return "motion";
   if (says(`(?<![\\p{L}])(?:question|cwestiwn)(?![\\p{L}])[^\\n]{0,60}?(?<![\\p{L}])(?:from|by|gan)\\s+${N}`)) return "question";
   // "From Cllr Example to the Cabinet Member for Housing", "Councillor Example to ask the Leader of the Council".
   if (says(`^(?:(?:from|by|gan)\\s+)?${N}(?:\\s*\\([^)]{0,40}\\))?,?\\s+(?:to|i|i'r)\\s+(?:ask\\s+)?(?:the\\s+)?${OFFICE}`)) return "question";
@@ -96,7 +100,7 @@ export function deedOf(line: string, title: string, name: RegExp): MentionKind {
 const NEXT_ONE = /^(?:\(?(?:\d{1,2}(?:\.\d+)?|[a-z]|[ivx]{1,4})[).]\s|second(?:ed|er)\b|proposed\b|moved\b|question\b|motion\b|from\b|by\b|answer\b|response\b|reply\b|https?:)|\b(?:councillor|cllr)\b/i;
 
 /** A list of who sits on a body, printed on its agendas. */
-const WHO_SITS = /^(?:(?:[\w&'-]+ ){0,4}(?:membership|members|chair(?:man)?|attendance)|appointment of (?:the )?(?:chair|committee|panel)\b.*)$/i;
+const WHO_SITS = /^(?:(?:[\w&'-]+ ){0,4}(?:membership(?: of .*)?|members|chair(?:man)?|attendance)|appointment of (?:the )?(?:chair|committee|panel)\b.*)$/i;
 
 /**
  * What one item says of a councillor. `lines` are the lines of its agenda that name them, each with the line after it

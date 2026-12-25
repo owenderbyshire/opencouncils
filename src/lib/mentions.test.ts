@@ -25,6 +25,10 @@ describe("namePattern", () => {
     expect(whole("Ann", "Example", "proposed by Mayor Example and seconded by Councillor Sample", { mayor: true })).toBe(true);
     expect(whole("Ann", "Example", "Councillor Example", { mayor: true })).toBe(false);
   });
+  it("finds the second and third of several councillors", () => {
+    for (const words of ["Councillors Sample and Example", "COUNCILLORS BEN SAMPLE AND ANN EXAMPLE", "Cllrs Sample, Test and A Example", "Cynghorwyr Sample a Example"]) expect(whole("Ann", "Example", words), words).toBe(true);
+    for (const words of ["Councillors Sample and Test met Ann Example", "Councillors Sample and Counterexample", "Councillors: Ann Example, Head of Finance"]) expect(whole("Ann", "Example", words), words).toBe(false);
+  });
   it("finds someone with more than two names, however many of them the papers give", () => {
     for (const words of ["Councillor Mary Ann Example", "Councillor Mary Example", "Cllr M A Example", "Councillor M. Ann Example"]) expect(whole("Mary Ann", "Example", words), words).toBe(true);
     for (const words of ["Councillor De La Example", "Cllr Ann De La Example", "Councillor Example"]) expect(whole("Ann De La", "Example", words), words).toBe(true);
@@ -68,6 +72,10 @@ describe("deedOf", () => {
     ["Council", "County Councillor Ann Example to County Councillor Ben Sample, Deputy Leader", "question"],
     ["Questions", "From Councillor Ann Example", "question"],
     ["Item", "A QUESTION FROM COUNCILLOR A.EXAMPLE REGARDING BUSES", "question"],
+    ["Council", "Motion on swift bricks from Councillor Ann Example", "motion"],
+    ["Council", "NOTICE OF MOTION SUBMITTED BY COUNCILLORS BEN SAMPLE AND ANN EXAMPLE", "motion"],
+    ["Council", "Notice of Motion: late buses, by Cllr Example (Sample Party)", "motion"],
+    ["Council", "Motion to be proposed by Councillor Ben Sample, seconded by Councillor Ann Example:", "seconded"],
   ])("%s | %s", (title, line, kind) => {
     expect(deedOf(line, title, ann)).toBe(kind);
   });
@@ -76,6 +84,7 @@ describe("deedOf", () => {
     for (const [title, line] of [
       ["Questions", "By Councillor Sample to Councillor Example, Cabinet Member for Finance:"],
       ["Notices of Motion", "Council notes Cllr Example’s motion passed in October 2018"],
+      ["Notices of Motion", "This motion follows a letter from Councillor Example about the pool"],
       ["Notices of Motion", "Proposed by Councillor Sample and supported by Councillor Example"],
       ["Appointments", "To agree a change to the group's representative from Councillor Ann Example to Councillor Ben Sample."],
       ["Chair's report", "a verbal update from Councillor Example, Chair"],
