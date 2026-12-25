@@ -15,6 +15,7 @@ import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
 import { councilConfig, councilName, liveCouncil } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
+import { councillorAbout } from "@/lib/page-titles";
 import { councillorUrl } from "@/lib/official-urls";
 import { partyColour, partyName } from "@/lib/parties";
 import { councilFrom, idFrom, isId } from "@/lib/route";
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
     locale,
     path: `/${c.id}/councillors/${p.id}`,
     title: `${p.name}, ${councilName(locale, councilConfig(p.electedTo ?? c.id)!)}`,
-    description: [partyName(locale, p.partyId, p.partyLabel), ward].filter(Boolean).join(", "),
+    description: councillorAbout(locale, p, ward),
   });
 }
 

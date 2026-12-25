@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ControlByNation } from "@/components/control-by-nation";
 import { ControlDots } from "@/components/control-dots";
 import { Fortnight } from "@/components/fortnight";
@@ -8,7 +7,6 @@ import { ItemRowView } from "@/components/item-row";
 import { DateTile, KindIcon } from "@/components/meeting-marks";
 import { Section } from "@/components/page-header";
 import { PostcodeForm } from "@/components/postcode-form";
-import { Arriving, BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { SearchForm } from "@/components/search-form";
 import { siteStats } from "@/data/council";
 import { recentDecisionsAcross, weekAheadAcross, weekDayCounts } from "@/data/search";
@@ -53,7 +51,6 @@ function reorganising(locale: Locale): string {
 export default async function HomePage() {
   const locale = await getLocale();
   const t = ukMessages[locale];
-  const loading = common[locale].words.loading;
   return (
     <>
       <div className="border-b border-rule bg-surface">
@@ -72,42 +69,30 @@ export default async function HomePage() {
                 {t.home.controlMap}
               </Link>
             </p>
-            <Suspense fallback={<div className="aspect-[3/5] w-full animate-pulse rounded bg-surface-2" />}>
-              <ControlDots locale={locale} />
-            </Suspense>
+            <ControlDots locale={locale} />
           </div>
         </div>
       </div>
 
       <div className="container-page">
-        <Suspense fallback={<Arriving />}>
-          <Stats locale={locale} />
-        </Suspense>
+        <Stats locale={locale} />
 
         <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <Section id="fortnight" icon="latest" title={t.home.fortnightTitle} aside={<Link href={href(locale, "/topics")}>{t.home.topicsMore}</Link>}>
-            <Suspense fallback={<BlockSkeleton lines={6} label={loading} />}>
-              <Fortnight locale={locale} />
-            </Suspense>
+            <Fortnight locale={locale} />
           </Section>
           <Section id="control" icon="elections" title={t.outside.controlTitle}>
             <p className="-mt-1 mb-5 measure-62 text-small text-ink-2">{t.outside.controlLede}</p>
-            <Suspense fallback={<BlockSkeleton lines={4} label={loading} />}>
-              <ControlByNation locale={locale} />
-            </Suspense>
+            <ControlByNation locale={locale} />
           </Section>
         </div>
 
         <div className="grid gap-x-14 border-t border-rule lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <Section id="recent" icon="decisions" title={t.home.recentTitle} aside={<Link href={`${href(locale, "/latest")}?decided=1`}>{t.home.recentMore}</Link>}>
-            <Suspense fallback={<ListSkeleton rows={4} label={loading} />}>
-              <Recent locale={locale} />
-            </Suspense>
+            <Recent locale={locale} />
           </Section>
           <Section id="week" icon="meetings" title={t.home.weekTitle} aside={<Link href={`${href(locale, "/latest")}?view=coming`}>{t.home.weekMore}</Link>}>
-            <Suspense fallback={<ListSkeleton rows={4} label={loading} />}>
-              <Week locale={locale} />
-            </Suspense>
+            <Week locale={locale} />
           </Section>
         </div>
 

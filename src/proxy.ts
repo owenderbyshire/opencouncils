@@ -14,6 +14,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { CY_ORIGIN } from "@/i18n/config";
 import { councilRedirect } from "@/lib/council-address";
+import { isUnfilteredList } from "@/lib/lists";
 import { rememberFirstSource } from "@/lib/remember-source";
 import { WALES_ONLY } from "@/lib/wales-only";
 
@@ -88,7 +89,7 @@ function route(req: NextRequest): NextResponse {
   }
 
   const url = req.nextUrl.clone();
-  url.pathname = pathname === "/" ? "/en" : `/en${pathname}`;
+  url.pathname = pathname === "/" ? "/en" : `/en${pathname}${isUnfilteredList(pathname, search) ? "/unfiltered" : ""}`;
   return NextResponse.rewrite(url);
 }
 

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { Composition } from "@/data/outside";
 import { href, type Locale } from "@/i18n/config";
 import { electionDayMessages } from "@/i18n/messages/election-day";
@@ -6,6 +5,7 @@ import { leadOf } from "@/lib/composition";
 import { partyColour } from "@/lib/parties";
 import { councilPath, CURRENT_COUNCILS } from "@/lib/register";
 import layout from "@data/curated/council-dots.json";
+import { NearLink } from "./near-link";
 
 const DOTS = layout.dots as unknown as Record<string, [number, number]>;
 const NATIONAL = new Set(["lab", "con", "ld", "reform", "green", "snp", "pc"]);
@@ -35,10 +35,10 @@ export function ElectionDots({ locale, voting, compositions }: { locale: Locale;
           const lead = comp ? leadOf(comp) : null;
           const colour = lead ? (NATIONAL.has(lead.partyId) ? partyColour(lead.partyId) : "var(--party-ind)") : "var(--ink-2)";
           return (
-            <Link key={c.id} href={href(locale, councilPath(c.id))} tabIndex={-1} aria-hidden="true">
+            <NearLink key={c.id} href={href(locale, councilPath(c.id))} tabIndex={-1} aria-hidden="true">
               <title>{c.short}</title>
               {lead?.majority ? <circle cx={at[0]} cy={at[1]} r={r} fill={colour} /> : <circle cx={at[0]} cy={at[1]} r={r - 1} fill="var(--bg)" stroke={colour} strokeWidth={2} />}
-            </Link>
+            </NearLink>
           );
         })}
       </svg>

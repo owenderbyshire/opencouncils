@@ -3,13 +3,10 @@ import { notFound } from "next/navigation";
 import { committeeName } from "@/lib/committees";
 import { KindGuideLink, kindNote } from "@/components/take-part";
 import Link from "next/link";
-import { Suspense } from "react";
 import { PageHeader, Section } from "@/components/page-header";
-import { BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { listCommittees } from "@/data/council";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber } from "@/i18n/format";
-import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
 import { councilName, liveCouncil } from "@/lib/councils";
@@ -30,15 +27,10 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
 
 export default async function CommitteesPage({ params }: PageProps<"/[lang]/[council]/committees">) {
   const locale = await getLocale();
-  const loading = common[locale].words.loading;
   return (
     <div className="container-page">
-      <Suspense fallback={<BlockSkeleton lines={2} label={loading} />}>
-        <Header locale={locale} params={params} />
-      </Suspense>
-      <Suspense fallback={<ListSkeleton label={loading} />}>
-        <Groups locale={locale} params={params} />
-      </Suspense>
+      <Header locale={locale} params={params} />
+      <Groups locale={locale} params={params} />
     </div>
   );
 }

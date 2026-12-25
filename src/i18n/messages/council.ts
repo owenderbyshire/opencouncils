@@ -82,6 +82,7 @@ export const councilMessages = defineMessages({
       none: "No meetings found.",
     },
     meeting: {
+      onTheAgenda: "On the agenda: {items}",
       summaryTitle: "What was decided: an AI summary",
       decidedTitle: "What was decided",
       previewTitle: "What's proposed: an AI summary",
@@ -189,6 +190,7 @@ export const councilMessages = defineMessages({
     councillors: {
       title: "Councillors",
       lede: "The {count} councillors of {name}, by ward: the area each was elected to represent.",
+      about: "Who the councillors of {name} are, by ward, with each one's party, committees and attendance.",
       byWard: "By ward",
       noWard: "Ward not recorded",
       mayor: "Elected mayor",
@@ -198,6 +200,8 @@ export const councilMessages = defineMessages({
       neighbourNote: "They were elected to {theirs}, not {name}. They have sat on committees the two councils share.",
     },
     councillor: {
+      forWard: "{post} for {ward}",
+      about: "The committees they sit on, their attendance and the papers that name them, from the council's own records.",
       councilLabel: "Council",
       wardLabel: "Ward",
       partyLabel: "Party",
@@ -329,6 +333,7 @@ export const councilMessages = defineMessages({
       none: "Heb ddod o hyd i unrhyw gyfarfodydd.",
     },
     meeting: {
+      onTheAgenda: "Ar yr agenda: {items}",
       summaryTitle: "Beth gafodd ei benderfynu: crynodeb AI",
       decidedTitle: "Beth gafodd ei benderfynu",
       previewTitle: "Beth sy'n cael ei gynnig: crynodeb AI",
@@ -432,6 +437,7 @@ export const councilMessages = defineMessages({
     councillors: {
       title: "Cynghorwyr",
       lede: "{count} cynghorydd {name}, fesul ward: yr ardal yr etholwyd pob un i'w chynrychioli.",
+      about: "Pwy yw cynghorwyr {name}, fesul ward, gyda phlaid, pwyllgorau a phresenoldeb pob un.",
       byWard: "Fesul ward",
       noWard: "Ward heb ei chofnodi",
       mayor: "Maer etholedig",
@@ -441,6 +447,8 @@ export const councilMessages = defineMessages({
       neighbourNote: "Etholwyd nhw i {theirs}, nid {name}. Maen nhw wedi eistedd ar bwyllgorau y mae'r ddau gyngor yn eu rhannu.",
     },
     councillor: {
+      forWard: "{post} dros {ward}",
+      about: "Y pwyllgorau maen nhw'n eistedd arnyn nhw, eu presenoldeb a'r papurau sy'n eu henwi, o gofnodion y cyngor ei hun.",
       councilLabel: "Cyngor",
       wardLabel: "Ward",
       partyLabel: "Plaid",

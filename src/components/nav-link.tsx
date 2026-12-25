@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { NearLink } from "./near-link";
 
 /** The path without its language prefix (/en is the internal one, /cy the Welsh one). */
 const bare = (p: string) => p.replace(/^\/(en|cy)(?=\/|$)/, "") || "/";
@@ -28,8 +28,8 @@ export function NavLink({
   const under = (p: string) => here === p || here.startsWith(`${p}/`);
   const current = !path.includes("#") && path !== "/" && under(path) && !deeper.some(under);
   return (
-    <Link href={href} aria-current={current ? "page" : undefined} className={className}>
+    <NearLink href={href} aria-current={current ? "page" : undefined} className={className}>
       {children}
-    </Link>
+    </NearLink>
   );
 }

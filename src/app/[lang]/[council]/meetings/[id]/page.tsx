@@ -14,9 +14,10 @@ import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
-import { councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
+import { councilName, councilShort, liveCouncil, type CouncilConfig } from "@/lib/councils";
 import { excerpt, pageMetadata } from "@/lib/metadata";
 import { decidedGap, decidedOn, declarationsPart, papersUnread, type DecidedGap } from "@/lib/meeting-record";
+import { meetingTitle, onTheAgenda } from "@/lib/page-titles";
 import { meetingUrl } from "@/lib/official-urls";
 import { issuesForMeeting } from "@/data/issues";
 import { SHOW_ISSUES } from "@/lib/features";
@@ -44,15 +45,15 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
   if (!c || !m) notFound();
   const name = committeeName(locale, m.committeeEn, m.committeeCy).text;
   const overview = pickText(locale, m.summary?.overviewEn, m.summary?.overviewCy).text;
-  const where = `${name}, ${councilName(locale, c)}, ${formatDate(locale, m.date)}`;
-  // Decisions the council has published come before what the reports proposed.
+  // Decisions the council has published come before what the reports proposed, and that before the agenda.
   const decided = meetingLines(locale, m);
   const recorded = decided?.from === "recorded" ? councilMessages[locale].meeting.decidedOn.replace("{items}", decided.lines.map((l) => l.text).join("; ")) : null;
+  const business = m.cancelled ? null : onTheAgenda(locale, m.items.map((i) => i.title));
   return pageMetadata({
     locale,
     path: `/${c.id}/meetings/${m.id}`,
-    title: `${name}, ${formatDate(locale, m.date)}`,
-    description: excerpt(recorded ? `${where}. ${recorded}` : overview || where),
+    title: meetingTitle(locale, councilShort(locale, c), name, m.date),
+    description: excerpt(recorded || overview || business || `${name}, ${councilName(locale, c)}, ${formatDate(locale, m.date)}`),
     shareImage: true,
   });
 }

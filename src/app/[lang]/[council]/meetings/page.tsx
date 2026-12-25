@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { KindGuideLink, kindNote } from "@/components/take-part";
-import { Suspense } from "react";
 import { MeetingItem } from "@/components/meeting-item";
 import { WeekStrip } from "@/components/week-strip";
 import { PageHeader } from "@/components/page-header";
 import { FilterGroup, Pagination } from "@/components/pagination";
-import { Arriving, BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { listMeetings, papersOf, type MeetingWhen } from "@/data/council";
 import { PAGE_SIZE } from "@/data/db";
 import type { Locale } from "@/i18n/config";
@@ -14,6 +12,7 @@ import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
 import { councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
+import type { Unfiltered } from "@/lib/lists";
 import { runByCommittees, shownKinds } from "@/lib/main-committees";
 import { pageMetadata } from "@/lib/metadata";
 import { oneOf, pageParam, type SearchParams } from "@/lib/params";
@@ -40,20 +39,16 @@ async function meetingsLede(locale: Locale, c: CouncilConfig): Promise<string> {
   return lede.replace("{name}", councilName(locale, c));
 }
 
-export default async function MeetingsPage({ params, searchParams }: PageProps<"/[lang]/[council]/meetings">) {
+// With a filter chosen, made when it is asked for (src/lib/lists.ts).
+export const instant = false;
+
+export default async function MeetingsPage({ params, searchParams, unfiltered }: PageProps<"/[lang]/[council]/meetings"> & Unfiltered) {
   const locale = await getLocale();
-  const loading = common[locale].words.loading;
   return (
     <div className="container-page">
-      <Suspense fallback={<BlockSkeleton lines={2} label={loading} />}>
-        <Header locale={locale} params={params} />
-      </Suspense>
-      <Suspense fallback={<Arriving />}>
-        <Week locale={locale} params={params} />
-      </Suspense>
-      <Suspense fallback={<ListSkeleton label={loading} />}>
-        <List locale={locale} params={params} searchParams={searchParams as Promise<SearchParams>} />
-      </Suspense>
+      <Header locale={locale} params={params} />
+      <Week locale={locale} params={params} />
+      <List locale={locale} params={params} filters={unfiltered ? {} : await searchParams} />
     </div>
   );
 }
@@ -69,9 +64,8 @@ async function Week({ locale, params }: { locale: Locale; params: Params }) {
   return <WeekStrip locale={locale} councilId={c.id} />;
 }
 
-async function List({ locale, params, searchParams }: { locale: Locale; params: Params; searchParams: Promise<SearchParams> }) {
+async function List({ locale, params, filters: sp }: { locale: Locale; params: Params; filters: SearchParams }) {
   const c = await councilFrom(params);
-  const sp = await searchParams;
   const t = councilMessages[locale];
   const kinds = shownKinds(c.id);
   const kind = oneOf(sp, "kind", kinds);

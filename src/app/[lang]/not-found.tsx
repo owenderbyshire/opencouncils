@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { href } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
 import { getLocale } from "@/i18n/server";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: common[await getLocale()].notFound.title };
+}
 
 export default async function NotFound() {
   const locale = await getLocale();
