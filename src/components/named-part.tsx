@@ -6,16 +6,22 @@ import { focused, named, navigationOf, startAt } from "./keyboard-place";
 /** How long the page may go on settling after the part was last seen to move, in milliseconds. */
 const SETTLING = 5000;
 
-/** How long a list item stays marked, in milliseconds. */
+/** One thing among many, such as an agenda item or a speech, and not a whole section or list. */
+const ITEM = "li, article, [data-item]";
+
+/** How long an item stays marked, in milliseconds. */
 const MARKED = 4000;
 
 /** What readers do to go elsewhere on the page. */
 const HANDS = ["wheel", "touchstart", "pointerdown", "keydown"];
 
-/** Gives the part the keyboard, unless it is somewhere else, and marks one item of a list for a moment. */
+/** Whether the browser has brought the part to the top of the screen already. */
+const inPlace = (part: HTMLElement) => Math.abs(part.getBoundingClientRect().top - parseFloat(getComputedStyle(part).scrollMarginTop)) < 2;
+
+/** Gives the part the keyboard, unless it is somewhere else, and marks one item for a moment. */
 function arrive(part: HTMLElement) {
   if (!focused()) startAt(part);
-  if (!part.matches("li")) return;
+  if (!part.matches(ITEM)) return;
   part.dataset.target = "";
   setTimeout(() => delete part.dataset.target, MARKED);
 }
@@ -48,8 +54,9 @@ function hold(): () => void {
 
 /**
  * Opens a page at the part that its address names, such as one item of an agenda. A page comes in pieces, and the
- * browser and the router each look for the part once, before it is there. On 25 December 2026 a link to an agenda item
- * opened a phone's page about 1,400 pixels below the item, and the same address opened afresh showed the top of the page.
+ * browser and the router each look for the part once, before it is there. On 25 December 2026 a link to an agenda item on
+ * OpenCouncils opened a phone's page about 1,400 pixels below the item, and the same address opened afresh showed the
+ * top of the page.
  */
 export function NamedPart() {
   useEffect(() => {
@@ -66,7 +73,7 @@ export function NamedPart() {
     // By now readers may have moved down a page that they opened afresh.
     const fresh = performance.getEntriesByType("navigation").some((e) => (e as PerformanceNavigationTiming).type === "navigate");
     const part = named();
-    if (fresh && (scrollY === 0 || (part && Math.abs(part.getBoundingClientRect().top) < 2))) open();
+    if (fresh && (scrollY === 0 || (part && inPlace(part)))) open();
     navigation?.addEventListener("currententrychange", moved);
     return () => {
       stop();
