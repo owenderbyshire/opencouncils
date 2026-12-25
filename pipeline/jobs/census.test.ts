@@ -58,7 +58,8 @@ describe("censusOne and a site that stops answering", () => {
   const entry = { id: "oldham", name: "Oldham Council", short: "Oldham", govUkSlug: null } as never;
   const known = { platform: "moderngov" as const, base: "https://committees.oldham.example", website: "https://www.oldham.example", feedOk: true, via: "homepage", note: null, checked: "2026-12-07" };
   const reply = (ok: boolean, text = "") => (ok ? { ok, status: 200, url: "https://www.oldham.example/", text } : { ok, status: null, url: "", error: "TypeError: fetch failed" });
-  const load = async (answers: (url: string) => ReturnType<typeof reply>) => {
+  const closed = { ok: false, status: null, url: "", error: "closed by the robots.txt of committees.oldham.example", closed: true };
+  const load = async (answers: (url: string) => ReturnType<typeof reply> | typeof closed) => {
     vi.resetModules();
     vi.doMock("../lib/http", async (original) => ({ ...(await original<typeof import("../lib/http")>()), fetchText: async (url: string) => answers(url) }));
     return (await import("./census")).censusOne;
@@ -80,6 +81,16 @@ describe("censusOne and a site that stops answering", () => {
     const r = await censusOne(entry, { ...known, feedOk: false, note: "not answering" });
     expect(r).toMatchObject({ platform: "moderngov", base: known.base, feedOk: true, note: null });
     expect(r.checked).not.toBe("2026-12-07");
+  });
+
+  it("keeps the address of a site whose robots.txt closes it, and looks for no other way in", async () => {
+    const asked: string[] = [];
+    const censusOne = await load((url) => (asked.push(url), closed));
+    expect(await censusOne(entry, known)).toMatchObject({ platform: "moderngov", base: known.base, feedOk: false, note: "its robots.txt closes the data service" });
+    expect(asked).toHaveLength(1);
+    // The same for one the council's home page leads to.
+    const fresh = await load((url) => (url === "https://www.oldham.example" ? reply(true, `<a href="${known.base}/mgListCommittees.aspx">Meetings</a>`) : closed));
+    expect(await fresh(entry, { ...known, platform: "unknown", base: null })).toMatchObject({ platform: "moderngov", base: known.base, feedOk: false, note: "its robots.txt closes the data service" });
   });
 
   it("still follows a council that moves to CMIS", async () => {

@@ -34,7 +34,7 @@ import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
 import { eachCouncil } from "../lib/each-council";
 import { recordRead, refusalOutcome } from "../lib/reads";
-import { mayRead, permission, ROBOTS_OVERRIDE_HOSTS } from "../lib/robots";
+import { mayRead, permission } from "../lib/robots";
 import { addDays, sha1, today } from "../lib/util";
 import { forthcomingKeyUrl, forthcomingUrl, isKeyType, issueUrl, monthEnd, parseDecisionTableIds, parseForthcoming, parseIssue, type ForthcomingDecision, type Period } from "../sources/moderngov-pages";
 
@@ -126,11 +126,9 @@ export const forwardPlansJob: Job = {
         trouble.push(`${council.id}: the reply was not the decisions list`);
         return;
       }
-      // The longer period. Not at the two councils whose robots.txt closes every page, which Owen chose to go on reading while
-      // access is asked for: nothing more is asked of them than before.
-      const closed = ROBOTS_OVERRIDE_HOSTS.has(new URL(base).host);
+      // The longer period. What was agreed for the two councils whose robots.txt closes every page doesn't cover it.
       const period: Period = { from: addDays(now, -LONGER.back), to: addDays(now, LONGER.ahead) };
-      const asked = !closed && (await mayRead(forthcomingUrl(base, period)));
+      const asked = await mayRead(forthcomingUrl(base, period));
       // Some sites take most of a minute over it, so it is given time and asked for once more at most.
       const l = asked ? await fetchText(forthcomingUrl(base, period), { fresh: true, retries: 1, timeoutMs: 90_000 }) : null;
       const longer = l?.ok ? parseForthcoming(l.text) : null;

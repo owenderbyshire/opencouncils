@@ -2,7 +2,8 @@
  * Read-only report on how council sites answer us: a clear no, a fault, or no answer (pipeline/lib/refusal.ts). It
  * asks directly, under our own name: robots.txt first, then one small records request if
  * robots.txt allows it. Where nothing comes back it waits and tries twice more, and says how far the connection got.
- * It also says which of the addresses we read there a robots.txt closes (READ_THERE), as some close the documents alone.
+ * It also says which of the addresses we read there a robots.txt closes, as some close the documents alone, and which
+ * sites ask for a wait between pages.
  * Nothing is stored; the report is in the run log.
  *
  *   pnpm pipeline refusal-report                               # every council whose records we read, or know the address of
@@ -16,9 +17,9 @@ import { sql } from "drizzle-orm";
 import platforms from "../../data/curated/platforms.json";
 import { ACTIVE_COUNCILS, RECORD_COUNCILS } from "../../data/curated/councils";
 import { webServiceUrl } from "../../src/lib/official-urls";
-import { USER_AGENT } from "../lib/http";
 import type { Job, JobContext } from "../lib/job";
 import { readAnswer, type SiteAnswer } from "../lib/refusal";
+import { USER_AGENT } from "../lib/request";
 import { robotsFor, rulesFromReply } from "../lib/robots";
 import { argString, mapLimit } from "../lib/util";
 
@@ -101,6 +102,9 @@ async function whatRobotsClose(ctx: JobContext, only: string[]): Promise<void> {
       const rules = await robotsFor(u.origin);
       const says = `${kind}: ${rules.unknown ? "robots.txt could not be read" : rules.allows(`${u.pathname}${u.search}`) ? "open" : "closed"}`;
       tally.set(says, [...(tally.get(says) ?? []), c.id]);
+      if (rules.crawlDelay === null) continue;
+      const wait = `${kind}: asks for ${rules.crawlDelay} seconds between pages`;
+      tally.set(wait, [...(tally.get(wait) ?? []), c.id]);
     }
   });
   for (const [says, ids] of [...tally].sort()) ctx.log(`TOTAL ${says}: ${ids.length}${says.endsWith("open") ? "" : ` (${ids.sort().join(", ")})`}`);
