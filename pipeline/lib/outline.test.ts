@@ -40,6 +40,10 @@ describe("pageOutline", () => {
     expect(lines.join("\n")).not.toMatch(/bloggs|neil|567890|4321|example/i);
   });
 
+  it("shows a page with no body of its own, as Warwick's reads", () => {
+    expect(pageOutline('<div id="a">Documents</div><p>Jo Bloggs</p>')).toEqual(["page", "  div#a: Documents", "  p: Xx Xxxxxx"]);
+  });
+
   it("shows one part of a page when asked", () => {
     expect(pageOutline(PAGE, ".items span")).toEqual(["span.no: 9"]);
   });

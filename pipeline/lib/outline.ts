@@ -37,7 +37,8 @@ function describe(el: HTMLElement): string {
   const id = el.getAttribute("id");
   const classes = (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
   const href = el.getAttribute("href");
-  return `${el.rawTagName.toLowerCase()}${id ? `#${id}` : ""}${classes.map((c) => `.${c}`).join("")}${href ? ` -> ${address(href)}` : ""}`;
+  // The page itself has no name, where the parser finds no body in it.
+  return `${el.rawTagName?.toLowerCase() ?? "page"}${id ? `#${id}` : ""}${classes.map((c) => `.${c}`).join("")}${href ? ` -> ${address(href)}` : ""}`;
 }
 
 const LEFT_OUT = /^(?:script|style|noscript|svg|head|input|select|link|meta|iframe|br|hr|img)$/i;
