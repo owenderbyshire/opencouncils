@@ -97,7 +97,8 @@ describe("parseMeeting", () => {
   it("reads the meeting, its items in order and attendees", () => {
     expect(m.meetingId).toBe(16304);
     expect(m.date).toBe("2026-10-19");
-    expect(m.time).toBe("13:31");
+    // When it was called for, not the minute it began (13.31).
+    expect(m.time).toBe("13:30");
     expect(m.items.length).toBeGreaterThan(3);
     expect(m.items.map((i) => i.seq)).toEqual(m.items.map((_, i) => i + 1));
     expect(m.attendees.length).toBeGreaterThan(3);

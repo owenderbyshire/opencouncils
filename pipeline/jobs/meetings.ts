@@ -6,7 +6,7 @@
  *           until its minutes are published and for a while after, and is
  *           skipped when its record hasn't changed.
  *
- *   pnpm pipeline meetings [--council cardiff] [--from 2022-05-01 --to 2026-10-31]
+ *   pnpm pipeline meetings [--council cardiff] [--from 2022-05-01 --to 2026-10-31] [--dry [--most 3]]
  *   pnpm pipeline meeting-details [--council cardiff] [--from ...] [--to ...] [--meeting 12345,12346] [--skip-reports] [--force]
  *
  * --force reads every meeting in the window again, with settled and unchanged ones.
@@ -19,8 +19,12 @@
  *
  * For a backfill, run `meetings` with a wide window first, then
  * `meeting-details` with the same window.
+ *
+ * meetings --dry reads the calendars, says in what words councils give a meeting's time and status, and stores nothing.
+ * --most limits it to that many committees a council. It leaves out the councils read only by agreement.
  */
 import { and, eq, gte, inArray, lte, notInArray, sql } from "drizzle-orm";
+import { agreementFor } from "../../data/curated/agreed-reads";
 import {
   agendaItems,
   attendance,
@@ -69,13 +73,19 @@ export const meetingsJob: Job = {
   async run(ctx) {
     const from = argString(ctx.args, "from") ?? addDays(today(), -28);
     const to = argString(ctx.args, "to") ?? addDays(today(), 56);
+    const dry = ctx.args.dry === true;
+    const most = argNumber(ctx.args, "most");
+    const words = { time: new Map<string, number>(), noTime: new Map<string, number>(), status: new Map<string, number>() };
     let failures = 0;
     let requests = 0;
     await eachCouncil(ctx, councilsFor(ctx), async (council) => {
-      const active = await ctx.db
-        .select({ id: committees.id })
-        .from(committees)
-        .where(and(eq(committees.councilId, council.id), eq(committees.active, true)));
+      if (dry && agreementFor(webServiceUrl(council.moderngovBase, "GetMeetings", {}))) return;
+      const active = (
+        await ctx.db
+          .select({ id: committees.id })
+          .from(committees)
+          .where(and(eq(committees.councilId, council.id), eq(committees.active, true)))
+      ).slice(0, dry ? most : undefined);
       // ModernGov answers large date ranges slowly; ask a year at a time.
       const windows = dateWindows(from, to, 366);
       await mapLimit(
@@ -96,6 +106,15 @@ export const meetingsJob: Job = {
             return;
           }
           const listed = parseMeetings(r.text);
+          if (dry) {
+            for (const m of listed) {
+              const form = m.timeWords.replace(/\d/g, "9") || "(none)";
+              tally(m.time ? words.time : words.noTime, form);
+              tally(words.status, m.status || "(none)");
+              ctx.count(m.time ? "withTime" : "withNoTime");
+            }
+            return;
+          }
           for (const m of listed) {
             const cancelled = /cancel|postpon/i.test(m.status);
             await ctx.db
@@ -119,9 +138,14 @@ export const meetingsJob: Job = {
         },
       );
     });
+    if (dry)
+      for (const [name, tallied] of Object.entries(words))
+        ctx.log(`${name}: ${[...tallied].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([form, n]) => `${JSON.stringify(form.slice(0, 80))} ${n}`).join(", ")}`);
     if (failures > requests / 4) throw new PartialFailure(`${failures} of ${requests} calendars could not be fetched`);
   },
 };
+
+const tally = (counts: Map<string, number>, what: string) => counts.set(what, (counts.get(what) ?? 0) + 1);
 
 /** Marks a meeting the council has deleted. A meeting whose minutes we hold is left as it is: it happened, and its record stays. */
 async function markRemoved(ctx: JobContext, councilId: string, id: number): Promise<void> {
