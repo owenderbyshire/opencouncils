@@ -296,7 +296,7 @@ export interface MeetingDetail extends MeetingRow {
   /** Its committee has met again since, and approves the last meeting's minutes when it does. */
   metSince: boolean;
   /** The same committee's meeting on the day the council says this one has moved to, where we hold it. */
-  movedTo: number | null;
+  movedTo: { id: number; cancelled: boolean } | null;
 }
 
 export async function getMeeting(councilId: string, id: number): Promise<MeetingDetail | null> {
@@ -317,10 +317,10 @@ export async function getMeeting(councilId: string, id: number): Promise<Meeting
   if (!m) return null;
   const moved = standingOf(m.councilStatus, m.date);
   const [movedTo, summary, items, attendance, declarations, papers] = await Promise.all([
-    moved.kind !== "moved-to" || !moved.day ? Promise.resolve(null) : one<{ id: number }>(sql`
-      select id from meetings
-      where council_id = ${councilId} and committee_id = ${m.committeeId} and date = ${moved.day}::date and id <> ${id} and not cancelled
-      order by id desc limit 1
+    moved.kind !== "moved-to" || !moved.day ? Promise.resolve(null) : one<{ id: number; cancelled: boolean }>(sql`
+      select id, cancelled from meetings
+      where council_id = ${councilId} and committee_id = ${m.committeeId} and date = ${moved.day}::date and id <> ${id} and status is distinct from ${REMOVED_STATUS}
+      order by cancelled, id desc limit 1
     `),
     one<{ content: MeetingSummaryContent; model: string }>(sql`
       select content, model from summaries where council_id = ${councilId} and meeting_id = ${id}
@@ -370,7 +370,7 @@ export async function getMeeting(councilId: string, id: number): Promise<Meeting
     declarations: declarations.map((d) => ({ ...d, name: personName(d.name) })),
     papers,
     hasDeclarationsMinute,
-    movedTo: movedTo?.id ?? null,
+    movedTo,
   };
 }
 

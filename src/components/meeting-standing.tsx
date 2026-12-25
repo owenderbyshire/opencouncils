@@ -26,7 +26,7 @@ export function standingWords(locale: Locale, row: Row): string | null {
 }
 
 /** On the meeting's own page, in sentences, with a link to the meeting on its new date where we hold it. */
-export function MeetingStandingNote({ locale, row, movedTo }: { locale: Locale; row: Row & { councilId: string }; movedTo: number | null }) {
+export function MeetingStandingNote({ locale, row, movedTo }: { locale: Locale; row: Row & { councilId: string }; movedTo: { id: number; cancelled: boolean } | null }) {
   const t = councilMessages[locale].meeting;
   const s = standing(row);
   const type = typeOfMeeting(row.councilStatus, row.committeeEn);
@@ -39,8 +39,8 @@ export function MeetingStandingNote({ locale, row, movedTo }: { locale: Locale; 
           {t.standing[s.kind].replace("{day}", s.day ? formatDate(locale, s.day) : "")}
           {movedTo ? (
             <>
-              {" "}
-              <Link href={href(locale, `/${row.councilId}/meetings/${movedTo}`)}>{t.movedPage}</Link>
+              {movedTo.cancelled ? ` ${t.movedOff} ` : " "}
+              <Link href={href(locale, `/${row.councilId}/meetings/${movedTo.id}`)}>{t.movedPage}</Link>
             </>
           ) : null}
         </p>

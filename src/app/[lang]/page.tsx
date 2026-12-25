@@ -11,7 +11,7 @@ import { SearchForm } from "@/components/search-form";
 import { siteStats } from "@/data/council";
 import { recentDecisionsAcross, weekAheadAcross, weekDayCounts } from "@/data/search";
 import { href, type Locale } from "@/i18n/config";
-import { formatDate, formatList, formatNumber } from "@/i18n/format";
+import { formatDate, formatList, formatNumber, formatTime } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { ukMessages } from "@/i18n/messages/uk";
 import { getLocale } from "@/i18n/server";
@@ -267,7 +267,7 @@ async function Week({ locale }: { locale: Locale }) {
                       {c ? councilShort(locale, c) : name.text}
                     </Link>
                     {c ? <span className="text-ink-2">, {name.text}</span> : null}
-                    {m.startTime ? <span className="text-ink-2 num">, {m.startTime}</span> : null}
+                    {m.startTime ? <span className="text-ink-2 num">, {formatTime(locale, m.startTime)}</span> : null}
                   </span>
                 </p>
                 {m.items.length ? <p className="mt-0.5 line-clamp-2 text-meta text-ink-2">{m.items.slice(0, 2).join("; ")}</p> : null}

@@ -206,6 +206,7 @@ export const councilMessages = defineMessages({
         provisional: "This date is provisional: the council hasn't confirmed it yet.",
       },
       movedPage: "See the meeting on its new date",
+      movedOff: "That one is now marked as cancelled.",
       types: {
         extraordinary: "This is an extraordinary meeting: one called outside the council's usual calendar, for particular business.",
         reserve: "The council keeps this date free, and meets only if there is business for it.",
@@ -531,6 +532,7 @@ export const councilMessages = defineMessages({
         provisional: "Dyddiad dros dro yw hwn: nid yw'r cyngor wedi'i gadarnhau eto.",
       },
       movedPage: "Gweld y cyfarfod ar ei ddyddiad newydd",
+      movedOff: "Mae hwnnw bellach wedi'i nodi fel un a ganslwyd.",
       types: {
         extraordinary: "Cyfarfod eithriadol yw hwn: un sy'n cael ei alw y tu allan i galendr arferol y cyngor, ar gyfer busnes penodol.",
         reserve: "Mae'r cyngor yn cadw'r dyddiad hwn yn rhydd, a dim ond os bydd busnes y bydd yn cwrdd.",

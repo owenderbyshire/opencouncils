@@ -9,7 +9,7 @@ import { getMeeting, papersOf, type MeetingDetail } from "@/data/council";
 import { absUrl, href, type Locale } from "@/i18n/config";
 import { Rich } from "@/i18n/rich";
 import { summaryMismatches } from "@/lib/summary";
-import { formatDate, formatNumber } from "@/i18n/format";
+import { formatDate, formatNumber, formatTime } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
@@ -111,7 +111,7 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
           {m.startTime && !outside ? (
             <>
               <dt className="text-ink-2">{t.meeting.time}</dt>
-              <dd className="num">{m.startTime}</dd>
+              <dd className="num">{formatTime(locale, m.startTime)}</dd>
             </>
           ) : null}
           {m.location && !outside ? (
