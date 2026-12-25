@@ -40,7 +40,7 @@ export const idoxProbeJob: Job = {
     await save("idox-results", resultsUrl, res.ok ? res.text : res.error, res.ok ? res.status : res.status);
     if (!res.ok) return;
     const link = parse(res.text).querySelector("li.searchresult a")?.getAttribute("href");
-    ctx.stats.firstLink = link ?? "none";
+    ctx.stats.firstLink = link ? "found" : "none";
     if (!link) return;
     const summaryUrl = new URL(link.replace(/&amp;/g, "&"), `${base}/`).toString();
     const sum = await fetchText(summaryUrl, { fresh: true });

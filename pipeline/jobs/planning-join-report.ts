@@ -2,8 +2,8 @@
  * Read-only report on how well planning applications join to the committees that decide them, for the English councils
  * whose own registers are read (pipeline/jobs/arcus.ts). Every query runs in a read-only transaction, so nothing can
  * be changed. With --lookup it also asks each register, where robots.txt allows, for the applications named on agendas
- * that we don't hold (one small request a council), and stores nothing. The report is in the run log, which is public:
- * house numbers and postcodes are taken out of it, and no minute is quoted.
+ * that we don't hold (one small request a council), and stores nothing. The report is in the run log, which is public,
+ * so it is counts alone: no application, address, title or minute is shown.
  *
  *   pnpm pipeline planning-join-report [--council manchester] [--from 2026-06-15] [--lookup]
  */
@@ -11,6 +11,7 @@ import { sql } from "drizzle-orm";
 import { fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
 import { refKey, refsIn } from "../lib/planning-refs";
+import { commonWordings } from "../lib/public-log";
 import { argString } from "../lib/util";
 import { ARCUS_FIELDS, ARCUS_OBJECT, auraContext } from "../sources/arcus";
 import { ARCUS_AUTHORITIES, arcusPermission, aura, query, type ArcusAuthority } from "./arcus";
@@ -18,7 +19,6 @@ import { ARCUS_AUTHORITIES, arcusPermission, aura, query, type ArcusAuthority } 
 type App = {
   reference: string;
   address: string | null;
-  description: string | null;
   start: string | null;
   decided: string | null;
   decision: string | null;
@@ -31,8 +31,6 @@ type Pair = { item: Item; app: App; from: "held" | "register" };
 /** Committees that decide applications. Some councils call theirs development control, which committeeKind files under "other". */
 const DECIDES = "planning|development (control|management)";
 const COMMITTEE_LEVEL = /committee|panel/i;
-const mask = (s: string | null, n: number) =>
-  (s ?? "").replace(/\s+/g, " ").replace(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/gi, "").replace(/(?<![/\-\d])\b\d{1,3}[a-z]?\b(?![/\-]\d)/gi, "#").slice(0, n);
 const postcode = (s: string | null) => /\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/i.exec(s ?? "")?.slice(1).join("").toUpperCase() ?? null;
 const STOP = new Set(["LAND", "ROAD", "STREET", "LANE", "THE", "AND", "FORMER", "AVENUE", "CLOSE", "SITE", "NORTH", "SOUTH", "EAST", "WEST", "ADJACENT", "WARD", "KENT", "MANCHESTER", "SALFORD", "READING", "ASHFORD"]);
 const words = (s: string | null) => new Set((s ?? "").toUpperCase().match(/[A-Z]{3,}|\b\d{1,4}\b/g)?.filter((w) => !STOP.has(w)) ?? []);
@@ -51,7 +49,7 @@ async function lookUp(a: ArcusAuthority, refs: string[], problems: string[]): Pr
   const open = new Set(Object.keys((info.actions[0].returnValue as { fields?: Record<string, unknown> }).fields ?? {}));
   const names = [...new Set(refs.flatMap((r) => [r, r.replace(/\//g, "-")]))].map((r) => JSON.stringify(r)).join(", ");
   const found = await query(a, ctx, ARCUS_FIELDS.filter((f) => open.has(f)), `{ Name: { in: [${names}] } }`, problems);
-  return found.map((r) => ({ reference: r.reference, address: r.address, description: r.proposal, start: r.valid ?? r.received, decided: r.decided, decision: r.decision, level: r.level, ward: r.ward }));
+  return found.map((r) => ({ reference: r.reference, address: r.address, start: r.valid ?? r.received, decided: r.decided, decision: r.decision, level: r.level, ward: r.ward }));
 }
 
 export const planningJoinReportJob: Job = {
@@ -65,7 +63,7 @@ export const planningJoinReportJob: Job = {
       const { apps, items, wards, sittings } = await ctx.db.transaction(
         async (tx) => ({
           apps: [...(await tx.execute<App>(sql`
-            select reference, address, description, start_date::text as start, decided_date::text as decided, decision, decided_by as level, ward
+            select reference, address, start_date::text as start, decided_date::text as decided, decision, decided_by as level, ward
             from planning_applications where authority = ${id} and reference is not null`))],
           items: [...(await tx.execute<Item>(sql`
             select i.id, i.meeting_id as meeting, m.date::text as date, c.kind, c.name_en as committee, i.title, left(i.agenda_text, 6000) as agenda, i.minutes,
@@ -94,7 +92,7 @@ export const planningJoinReportJob: Job = {
       const inTitle = deciding.map((i) => ({ item: i, refs: refsIn(i.title) })).filter((x) => x.refs.length);
       const elsewhere = deciding.map((i) => ({ item: i, refs: refsIn(`${i.agenda ?? ""} ; ${i.docs ?? ""}`) })).filter((x) => x.refs.length && !refsIn(x.item.title).length);
       const committees = new Map<string, number>();
-      for (const x of inTitle) committees.set(`${x.item.committee} (${x.item.kind})`, (committees.get(`${x.item.committee} (${x.item.kind})`) ?? 0) + 1);
+      for (const x of inTitle) committees.set(x.item.kind, (committees.get(x.item.kind) ?? 0) + 1);
       const missing = [...new Set(inTitle.flatMap((x) => x.refs).filter((r) => !held.has(refKey(r) ?? "")))];
       const problems: string[] = [];
       const looked = ctx.args.lookup === true ? await lookUp(a, missing, problems) : [];
@@ -128,31 +126,35 @@ export const planningJoinReportJob: Job = {
       const elseHeld = elsewhere.filter((x) => x.refs.some((r) => held.has(refKey(r) ?? "")));
       const wardN = new Map(wards.map((w) => [wardKey(w.name), w.n]));
       const wardOk = (w: string | null) => !!w && w.split(";").every((p) => (wardN.get(wardKey(p)) ?? 0) > 0);
-      const lost = new Map<string, number>();
-      for (const x of apps) if (!wardOk(x.ward)) lost.set(x.ward ?? "(none)", (lost.get(x.ward ?? "(none)") ?? 0) + 1);
+      const lost = apps.filter((x) => !wardOk(x.ward));
 
       ctx.log(`${id}: RESULT ${JSON.stringify({ applications: apps.length, itemsNamingOne: inTitle.length, itemsHeld, itemsEither, references: new Set(inTitle.flatMap((x) => x.refs)).size, missing: missing.length, onRegister: looked === null ? "not asked" : register.size, elsewhere: elsewhere.length, elseHeld: elseHeld.length })}`);
       ctx.log(`${id}: MONTHS [items, held, held or on register] ${JSON.stringify(Object.fromEntries([...months].sort()))} | ${[...committees].map(([k, v]) => `${k}: ${v}`).join("; ")}`);
       ctx.log(`${id}: MEETINGS ${sittings.length}, with an agenda held ${sittings.filter((x) => x.items).length}, minuted ${sittings.filter((x) => x.minuted).length}: ${sittings.map((x) => `${x.date} ${x.items}`).join(", ")}`);
-      ctx.log(`${id}: ELSEWHERE ${elsewhere.map((x) => `${x.item.date} "${mask(x.item.title, 60)}" ${x.refs.slice(0, 3).join(" ")}`).join("; ")}`);
       ctx.log(`${id}: UNIQUE ${new Set(pairs.map((p) => p.app.reference)).size} applications joined, ${new Set(pairs.filter((p) => p.from === "held").map((p) => p.app.reference)).size} held`);
-      ctx.log(`${id}: LONG ${items.filter((i) => i.id === 19845).map((i) => mask(i.title, 900)).join("")}`);
-      ctx.log(`${id}: NOT FOUND ${missing.filter((r) => !register.has(refKey(r) ?? "")).join(", ")}`);
+      ctx.log(`${id}: NOT FOUND ${missing.filter((r) => !register.has(refKey(r) ?? "")).length}`);
       const past = pairs.filter((p) => p.item.date < "2026-12-15");
       ctx.log(`${id}: JOINED ${JSON.stringify({ pairs: pairs.length, ward: pairs.filter((p) => wardOk(p.app.ward)).length, members: pairs.filter((p) => p.item.members > 0).length, past: past.length, minuted: past.filter((p) => p.item.minutes).length, minuteOutcome: past.filter((p) => p.item.minutes && outcome(p.item.minutes) !== "none").length, decisionRecord: past.filter((p) => p.item.decisions).length })}`);
-      ctx.log(`${id}: WARDS ${apps.filter((x) => wardOk(x.ward)).length} of ${apps.length} reach a current councillor; not: ${[...lost].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([k, v]) => `${k}: ${v}`).join("; ")}`);
+      ctx.log(`${id}: WARDS ${apps.length - lost.length} of ${apps.length} reach a current councillor; not: ${lost.filter((x) => !x.ward).length} with no ward, ${lost.filter((x) => x.ward).length} under ${new Set(lost.flatMap((x) => x.ward ?? [])).size} ward names we don't have`);
       // The other way round: applications the register says a committee decided, and whether an item names them anywhere.
       const named = new Set(items.flatMap((i) => refsIn(`${i.title} ; ${i.agenda ?? ""} ; ${i.docs ?? ""} ; ${i.minutes ?? ""}`)).map((r) => refKey(r)));
       const byCommittee = apps.filter((x) => COMMITTEE_LEVEL.test(x.level ?? ""));
-      ctx.log(`${id}: REGISTER SAYS COMMITTEE ${byCommittee.length}, named in papers held ${byCommittee.filter((x) => named.has(refKey(x.reference))).length}; not: ${byCommittee.filter((x) => !named.has(refKey(x.reference))).slice(0, 12).map((x) => `${x.reference} ${x.start}/${x.decided ?? "undecided"}`).join(", ")}`);
-      for (const { item, app, from: src } of pairs) {
-        const x = words(item.title);
-        const shared = [...words(app.address)].filter((w) => x.has(w)).filter((w) => !/^\d+$/.test(w));
-        const numbers = [...words(app.address)].filter((w) => /^\d+$/.test(w));
-        const p1 = postcode(item.title);
-        const p2 = postcode(app.address);
-        ctx.log(`${id}: PAIR ${src} ${app.reference} | item ${item.id} ${item.date} "${mask(item.title, 150)}" | register "${mask(app.address, 110)}" "${mask(app.description, 90)}" ${app.start} level ${app.level} decision ${app.decision} ${app.decided} | shared words ${shared.length}, numbers ${numbers.length ? numbers.filter((w) => x.has(w)).length + "/" + numbers.length : "-"}, postcode ${p1 && p2 ? (p1 === p2 ? "same" : "DIFFERENT") : "-"}, minutes: ${item.minutes ? outcome(item.minutes) : "no minutes"}`);
+      ctx.log(`${id}: REGISTER SAYS COMMITTEE ${byCommittee.length}, named in papers held ${byCommittee.filter((x) => named.has(refKey(x.reference))).length}`);
+      // Whether the item and the register speak of the same place, and what each says was decided.
+      const same = { sharedWord: 0, noSharedWord: 0, sharedNumber: 0, noSharedNumber: 0, samePostcode: 0, differentPostcode: 0 };
+      const said: Array<[string, number]> = [];
+      for (const { item, app } of pairs) {
+        const title = words(item.title);
+        const place = [...words(app.address)];
+        const numbers = place.filter((w) => /^\d+$/.test(w));
+        same[place.some((w) => !/^\d+$/.test(w) && title.has(w)) ? "sharedWord" : "noSharedWord"]++;
+        if (numbers.length) same[numbers.some((w) => title.has(w)) ? "sharedNumber" : "noSharedNumber"]++;
+        const [p1, p2] = [postcode(item.title), postcode(app.address)];
+        if (p1 && p2) same[p1 === p2 ? "samePostcode" : "differentPostcode"]++;
+        said.push([`${outcome(app.decision)} < ${item.minutes ? outcome(item.minutes) : "no minutes"}`, 1]);
       }
+      ctx.log(`${id}: PLACES ${JSON.stringify(same)}`);
+      ctx.log(`${id}: OUTCOMES register < minutes: ${commonWordings(said, 1)}`);
     }
   },
 };

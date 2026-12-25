@@ -278,24 +278,27 @@ export const cmisJob: Job = {
       const held = await ctx.db.select({ slug: wards.slug, name: wards.nameEn }).from(wards).where(eq(wards.councilId, id));
       const wrong = wrongWards(held, [...seats.keys()]);
       if (dry) {
-        // The logs are public, so only a name on the census's list of wards is printed. The list puts the council in
-        // brackets after a name that several have.
+        // Counts alone, because the logs are public. The census's list puts the council in brackets after a name that
+        // several have.
         const known = new Set(Object.values((await ctx.getState<WardProfilesState>("ward-profiles"))?.wards ?? {}).map((w) => wardKey(w.name.replace(/ \([^)]*\)$/, ""))));
         const official = (name: string) => known.has(wardKey(name.replace(/^(?:Ward )?\d+ - | Ward$/gi, "")));
-        const names = [...seats.values()].filter((w) => official(w.name)).map((w) => `${w.name} (${w.seats})`).sort();
+        const listed = [...seats.values()].filter((w) => official(w.name));
         const former = await ctx.db.select({ ward: councillors.wardSlug }).from(councillors).where(and(eq(councillors.councilId, id), eq(councillors.current, false)));
         const roles = new Map<string, number>();
         const lists = [...sitting.values()].filter((l) => l !== null);
         const listedPeople = new Set(entries.map((p) => p.id));
         for (const m of lists.flat()) roles.set(committeeRole(m.role), (roles.get(committeeRole(m.role)) ?? 0) + 1);
         ctx.log(`${id}: ${found.size} committees, ${lists.length} with a list of members read whole, ${lists.filter((l) => l.length).length} of them with someone on it: ${JSON.stringify([...roles])}; ${lists.flat().filter((m) => !listedPeople.has(m.id)).length} places held by someone not on the list of councillors`);
-        // Posts on the Cabinet, which are the council's own words for a job. No names.
-        for (const c of found.values()) if (committeeKind(c.name, council) === "cabinet") ctx.log(`${id}: ${c.name}: ${JSON.stringify(sitting.get(c.id)?.map((m) => m.role) ?? "not read")}`);
+        for (const c of found.values()) {
+          if (committeeKind(c.name, council) !== "cabinet") continue;
+          const posts = sitting.get(c.id)?.map((m) => m.role);
+          ctx.log(`${id}: the Cabinet, committee ${c.id}: ${posts ? `${posts.length} on it, with ${new Set(posts).size} different posts` : "not read"}`);
+        }
         const long = tables.filter((t) => t.others.size);
         ctx.log(`${id}: the meetings of ${long.length} committees run to more than one page. ${long.filter((t) => t.at === null).length} of them don't say which page they open at. The others have ${long.reduce((n, t) => n + (t.at ? t.at - 1 : 0), 0)} pages before that one and ${long.reduce((n, t) => n + [...t.others.keys()].filter((p) => t.at !== null && p > t.at).length, 0)} after it`);
         if (twice.size) ctx.log(`${id}: ${twice.size} listed twice, counted once`);
         ctx.log(`${id}: ${profiles.length} councillors, of them ${profiles.filter((p) => !p.read).length} with a page that could not be read, ${profiles.filter((p) => p.read && !p.ward).length} with no ward and ${profiles.filter((p) => p.read && !p.party).length} with no party`);
-        ctx.log(`${id}: ${seats.size} wards, ${names.length} of them on the census's list: ${names.join(", ")}`);
+        ctx.log(`${id}: ${seats.size} wards, ${listed.length} of them on the census's list, with ${listed.reduce((n, w) => n + w.seats, 0)} councillors`);
         ctx.log(`${id}: ${held.length} wards held, ${wrong.size} under a name that can't be one (${[...wrong.values()].filter((r) => !r).length} with no right ward found), ${held.filter((w) => !seats.has(w.slug) && !wrong.has(w.slug)).length} others not listed now; ${former.length} former councillors, ${former.filter((f) => f.ward && wrong.has(f.ward)).length} of them at a wrong ward`);
         continue;
       }

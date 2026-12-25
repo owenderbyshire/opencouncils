@@ -266,7 +266,7 @@ export const briefingsJob: Job = {
         const content = assemble({ kind, subject: name, question: o.question, from, to: today, until }, parsed.data, sources);
         if (!content) throw new Unwritable("every point was dropped");
         if (dryRun) {
-          ctx.log(`would send ${o.id}: ${JSON.stringify(content)}`);
+          ctx.log(`would send ${o.id}: ${content.decided.length} points decided, ${content.coming.length} coming, ${content.answer.length} in answer to a question, ${content.sources.length} sources`);
           ctx.count("wouldSend");
           continue;
         }

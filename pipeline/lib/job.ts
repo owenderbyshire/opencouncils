@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import { createDb, type Db } from "../../src/db/client";
 import { pipelineRuns, pipelineState } from "../../src/db/schema";
 import { startWatches, type Watch } from "./fingerprint";
+import { forPublicLog, publicLine } from "./public-log";
 
 export interface JobContext {
   db: Db;
@@ -69,16 +70,6 @@ function stamp() {
   return new Date().toISOString().slice(11, 19);
 }
 
-/** Run logs are public. A failed query's message holds the rows it was saving, so log only why it failed. */
-export function forPublicLog(err: unknown): string {
-  if (!(err instanceof Error)) return String(err).slice(0, 500);
-  if (/^Failed query/.test(err.message)) {
-    const cause = err.cause as { code?: string; message?: string } | undefined;
-    return `Failed query: ${cause?.code ?? "no code"} ${(cause?.message ?? "").slice(0, 200)}`;
-  }
-  return err.stack ?? err.message;
-}
-
 export async function runJob(
   job: Job,
   args: Record<string, string | boolean>,
@@ -101,16 +92,16 @@ export async function runJob(
     touched,
     log: (msg, extra) =>
       console.log(
-        `[${stamp()}] ${job.name}: ${msg}${extra ? " " + JSON.stringify(extra) : ""}`,
+        `[${stamp()}] ${job.name}: ${publicLine(`${msg}${extra ? " " + JSON.stringify(extra) : ""}`)}`,
       ),
     warn: (msg, extra) => {
       console.warn(
-        `[${stamp()}] ${job.name}: WARN ${msg}${extra ? " " + JSON.stringify(extra) : ""}`,
+        `[${stamp()}] ${job.name}: WARN ${publicLine(`${msg}${extra ? " " + JSON.stringify(extra) : ""}`)}`,
       );
       // The first few warnings also show on the GitHub Actions run page.
       if (process.env.GITHUB_ACTIONS && warnings++ < 8)
         console.log(
-          `::warning title=${job.name}::${msg.replace(/\r?\n/g, " ").slice(0, 500)}`,
+          `::warning title=${job.name}::${publicLine(msg).replace(/\r?\n/g, " ").slice(0, 500)}`,
         );
     },
     count: (key, by = 1) => {
@@ -137,6 +128,8 @@ export async function runJob(
   console.log(`[${stamp()}] ${job.name}: starting`);
   let status: "ok" | "partial" | "failed" = "ok";
   let error: string | null = null;
+  /** The reason in one line, for the note on the run's page. */
+  let why = "";
   const finishWatches = job.watches?.length
     ? await startWatches(db, job.watches, (m) => ctx.log(m))
     : null;
@@ -148,7 +141,9 @@ export async function runJob(
       err instanceof Error
         ? `${err.message}\n${err.stack ?? ""}`.slice(0, 4000)
         : String(err);
-    console.error(`[${stamp()}] ${job.name}: ${status.toUpperCase()} ${forPublicLog(err)}`);
+    const told = forPublicLog(err);
+    why = told.split("\n")[0].replace(/^(?:Error|PartialFailure): /, "");
+    console.error(`[${stamp()}] ${job.name}: ${status.toUpperCase()} ${told}`);
   }
   if (finishWatches) for (const tag of await finishWatches()) touched.add(tag);
   stats.durationMs = Date.now() - started;
@@ -156,16 +151,13 @@ export async function runJob(
     .update(pipelineRuns)
     .set({ finishedAt: new Date(), status, stats, error })
     .where(eq(pipelineRuns.id, run.id));
-  console.log(`[${stamp()}] ${job.name}: ${status}`, JSON.stringify(stats));
+  const counted = publicLine(JSON.stringify(stats));
+  console.log(`[${stamp()}] ${job.name}: ${status}`, counted);
   // On GitHub Actions, each job's outcome also shows as an annotation on the run's summary page.
   if (process.env.GITHUB_ACTIONS) {
     const level =
       status === "ok" ? "notice" : status === "partial" ? "warning" : "error";
-    const detail =
-      `${status}: ${JSON.stringify(stats)}${error ? ` ${error.split("\n")[0]}` : ""}`.replace(
-        /\r?\n/g,
-        " ",
-      );
+    const detail = `${status}: ${counted}${why ? ` ${why}` : ""}`.replace(/\r?\n/g, " ");
     console.log(`::${level} title=${job.name}::${detail}`);
   }
   return { status, stats };

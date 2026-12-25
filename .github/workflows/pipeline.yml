@@ -45,6 +45,8 @@ jobs:
       EMAIL_TOKEN_SECRET: ${{ secrets.EMAIL_TOKEN_SECRET }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      # Names withheld from election results on request, and those lines alone (src/lib/held-back.ts, and AGENTS.md on what goes here).
+      RESULTS_HELD_BACK: ${{ secrets.RESULTS_HELD_BACK }}
       ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
       ALERTS_FROM: ${{ vars.ALERTS_FROM }}
       # Paid features, off until these repository variables are "1" (and the same in Vercel). docs/monitors.md.
