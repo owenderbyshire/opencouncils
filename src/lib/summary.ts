@@ -27,6 +27,34 @@ export function splitSentences(text: string | null | undefined): string[] {
   return t ? t.split(/(?<=[.!?])\s+/) : [];
 }
 
+/** Ends of short forms, which don't end a sentence: "Order 2026 No.", "St.", "e.g.". */
+const SHORT_FORMS = /\b(?:No|Nos|St|Dr|Mr|Mrs|Ms|Cllrs?|Rev|Ltd|para|paras|App|ref|e\.g|i\.e|vs|p|pp)\.$/i;
+
+/** The same for showing, each one whole: "Order 2026 No. 01 was confirmed." isn't two. */
+function wholeSentences(text: string | null | undefined): string[] {
+  const out: string[] = [];
+  for (const s of splitSentences(text)) {
+    const last = out[out.length - 1];
+    if (last !== undefined && (SHORT_FORMS.test(last) || /^[a-z0-9]/.test(s))) out[out.length - 1] = `${last} ${s}`;
+    else out.push(s);
+  }
+  return out;
+}
+
+/** The first sentence of a text. */
+export const firstSentence = (text: string | null | undefined): string => wholeSentences(text)[0] ?? "";
+
+/** The start of a text for a list: its first sentence, and those after it while they fit in so many letters. */
+export function firstSentences(text: string | null | undefined, letters = 260): string {
+  const [first = "", ...rest] = wholeSentences(text);
+  let out = first;
+  for (const s of rest) {
+    if (out.length + 1 + s.length > letters) break;
+    out += ` ${s}`;
+  }
+  return out;
+}
+
 const SAYS_NONE =
   "^(no (formal |recorded |specific |substantive )?(decisions?|resolutions?|recommendations?)\\b|the minutes? (records? no|do(es)? not (record|give|state))\\b)";
 const saysNoneAt = new RegExp(SAYS_NONE, "i");

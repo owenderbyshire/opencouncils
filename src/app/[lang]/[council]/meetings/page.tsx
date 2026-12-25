@@ -5,7 +5,7 @@ import { MeetingItem } from "@/components/meeting-item";
 import { WeekStrip } from "@/components/week-strip";
 import { PageHeader } from "@/components/page-header";
 import { FilterGroup, Pagination } from "@/components/pagination";
-import { listMeetings, papersOf, type MeetingWhen } from "@/data/council";
+import { hasPapers, listMeetings, papersOf, type MeetingWhen } from "@/data/council";
 import { PAGE_SIZE } from "@/data/db";
 import type { Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
@@ -67,7 +67,7 @@ async function Week({ locale, params }: { locale: Locale; params: Params }) {
 async function List({ locale, params, filters: sp }: { locale: Locale; params: Params; filters: SearchParams }) {
   const c = await councilFrom(params);
   const t = councilMessages[locale];
-  const kinds = shownKinds(c.id);
+  const kinds = shownKinds(c.id, await hasPapers(c.id));
   const kind = oneOf(sp, "kind", kinds);
   const when = oneOf(sp, "when", WHEN) ?? "past";
   const page = pageParam(sp);

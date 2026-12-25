@@ -48,6 +48,7 @@ export const councilMessages = defineMessages({
       planning: "Planning",
       regulatory: "Licensing, audit and standards",
       other: "Other committees",
+      papers: "Outside meetings",
     },
     kindNotes: {
       council: "All councillors meet as the full Council to set the budget and the council's main policies.",
@@ -58,6 +59,8 @@ export const councilMessages = defineMessages({
       planning: "The planning committee decides the larger or disputed planning applications.",
       regulatory: "These committees decide licences, check the council's finances and deal with councillors' conduct.",
       other: "Other bodies the council runs or takes part in.",
+      papers:
+        "Councils file other things among their meetings too: decisions made by one councillor or a member of staff, notices of decisions to come, lists of planning applications, and documents such as the constitution (the council's own rule book). No committee meets for these.",
     },
     meetings: {
       title: "Meetings",
@@ -73,9 +76,11 @@ export const councilMessages = defineMessages({
       past: "Past",
       cancelled: "Cancelled",
       summarised: "Summary",
-      awaitingSummary: "Summary when the minutes are published, usually a few weeks after the meeting.",
-      minutedNoSummary: "The minutes are published. We have no summary of this meeting.",
-      decidedNoSummary: "Its decisions are published, in the council's own words.",
+      /** What there is to read on the meeting's page, where there is no summary. */
+      minutesOut: "Minutes published",
+      decisionsOut: "Decisions published",
+      /** After the first titles of what a council files among its meetings that isn't one. */
+      holdsMore: "and {n} more",
       filterCancelled: "Cancelled meetings",
       showCancelled: "Show",
       hideCancelled: "Hide",
@@ -84,6 +89,8 @@ export const councilMessages = defineMessages({
     meeting: {
       onTheAgenda: "On the agenda: {items}",
       summaryTitle: "What was decided: an AI summary",
+      /** For a meeting that decided nothing. */
+      discussedTitle: "What was discussed: an AI summary",
       decidedTitle: "What was decided",
       previewTitle: "What's proposed: an AI summary",
       previewTitlePast: "What was proposed: an AI summary",
@@ -110,6 +117,8 @@ export const councilMessages = defineMessages({
       ownWords: "The council's own words.",
       decisionBelow: "Read the whole decision below",
       why: "Why",
+      /** In its place under an item with no decision. */
+      discussed: "Discussed",
       basedOn: "Based on",
       minutesOnly: "the minutes",
       agendaOnly: "the agenda",
@@ -155,6 +164,15 @@ export const councilMessages = defineMessages({
       time: "Time",
       cancelledNote: "This meeting was cancelled or postponed.",
       removedNote: "The council has taken this meeting out of its calendar. It may have been moved to another date or entered again.",
+      /** For what a council files among its meetings that no committee meets for (src/lib/not-meetings.ts). */
+      outside: {
+        lede: "The council keeps this among its meetings, but no committee meets for it.",
+        officialPage: "The council's own page for this",
+        contents: "What it holds",
+        summaryTitle: "What it says: an AI summary",
+        none: "We hold no papers for this. [The council's own page for it](official) has what the council has published.",
+        previewNote: "Written by AI from the reports. They say what council officers recommend, and the decision can be different.",
+      },
     },
     declarationKinds: {
       personal: "Personal interest",
@@ -189,6 +207,14 @@ export const councilMessages = defineMessages({
       membersUnavailable: "This council lists committee membership on each councillor's own page, and none of those pages lists this committee. The council's website may have more.",
       meetingsTitle: "Meetings",
       officialPage: "This committee on the council's website",
+      /** For what isn't a committee, though the council files it as one. */
+      outside: {
+        next: "next {date}",
+        last: "latest {date}",
+        byDate: "By date",
+        none: "We hold nothing filed here.",
+        officialPage: "The council's own page for these",
+      },
       before: "Earlier meetings, up to {date}, are on [their own page](before).",
     },
     councillors: {
@@ -303,6 +329,7 @@ export const councilMessages = defineMessages({
       planning: "Cynllunio",
       regulatory: "Trwyddedu, archwilio a safonau",
       other: "Pwyllgorau eraill",
+      papers: "Y tu allan i gyfarfodydd",
     },
     kindNotes: {
       council: "Mae pob cynghorydd yn cwrdd fel y Cyngor llawn i bennu'r gyllideb a phrif bolisïau'r cyngor.",
@@ -313,6 +340,8 @@ export const councilMessages = defineMessages({
       planning: "Mae'r pwyllgor cynllunio yn penderfynu ar y ceisiadau cynllunio mwy neu ddadleuol.",
       regulatory: "Mae'r pwyllgorau hyn yn penderfynu ar drwyddedau, yn gwirio cyllid y cyngor ac yn delio ag ymddygiad cynghorwyr.",
       other: "Cyrff eraill y mae'r cyngor yn eu rhedeg neu'n rhan ohonyn nhw.",
+      papers:
+        "Mae cynghorau'n ffeilio pethau eraill ymhlith eu cyfarfodydd hefyd: penderfyniadau gan un cynghorydd neu aelod o staff, hysbysiadau o benderfyniadau i ddod, rhestrau o geisiadau cynllunio, a dogfennau fel y cyfansoddiad (llyfr rheolau'r cyngor ei hun). Does dim pwyllgor yn cwrdd ar gyfer y rhain.",
     },
     meetings: {
       title: "Cyfarfodydd",
@@ -328,9 +357,9 @@ export const councilMessages = defineMessages({
       past: "Wedi bod",
       cancelled: "Wedi'i ganslo",
       summarised: "Crynodeb",
-      awaitingSummary: "Crynodeb pan fydd y cofnodion wedi'u cyhoeddi, fel arfer ychydig wythnosau ar ôl y cyfarfod.",
-      minutedNoSummary: "Mae'r cofnodion wedi'u cyhoeddi. Does gennym ni ddim crynodeb o'r cyfarfod hwn.",
-      decidedNoSummary: "Mae ei benderfyniadau wedi'u cyhoeddi, yng ngeiriau'r cyngor ei hun.",
+      minutesOut: "Cofnodion wedi'u cyhoeddi",
+      decisionsOut: "Penderfyniadau wedi'u cyhoeddi",
+      holdsMore: "a {n} arall",
       filterCancelled: "Cyfarfodydd wedi'u canslo",
       showCancelled: "Dangos",
       hideCancelled: "Cuddio",
@@ -339,6 +368,7 @@ export const councilMessages = defineMessages({
     meeting: {
       onTheAgenda: "Ar yr agenda: {items}",
       summaryTitle: "Beth gafodd ei benderfynu: crynodeb AI",
+      discussedTitle: "Beth gafodd ei drafod: crynodeb AI",
       decidedTitle: "Beth gafodd ei benderfynu",
       previewTitle: "Beth sy'n cael ei gynnig: crynodeb AI",
       previewTitlePast: "Beth gafodd ei gynnig: crynodeb AI",
@@ -362,6 +392,7 @@ export const councilMessages = defineMessages({
       ownWords: "Geiriau'r cyngor ei hun.",
       decisionBelow: "Darllen y penderfyniad cyfan isod",
       why: "Pam",
+      discussed: "Trafodwyd",
       basedOn: "Yn seiliedig ar",
       minutesOnly: "y cofnodion",
       agendaOnly: "yr agenda",
@@ -405,6 +436,14 @@ export const councilMessages = defineMessages({
       time: "Amser",
       cancelledNote: "Cafodd y cyfarfod hwn ei ganslo neu ei ohirio.",
       removedNote: "Mae'r cyngor wedi tynnu'r cyfarfod hwn o'i galendr. Efallai ei fod wedi'i symud i ddyddiad arall neu wedi'i nodi eto.",
+      outside: {
+        lede: "Mae'r cyngor yn cadw hwn ymhlith ei gyfarfodydd, ond does dim pwyllgor yn cwrdd ar ei gyfer.",
+        officialPage: "Tudalen y cyngor ei hun ar gyfer hwn",
+        contents: "Beth sydd ynddo",
+        summaryTitle: "Beth mae'n ei ddweud: crynodeb AI",
+        none: "Does gennym ni ddim papurau ar gyfer hwn. Mae'r hyn y mae'r cyngor wedi'i gyhoeddi ar [ei dudalen ei hun ar ei gyfer](official).",
+        previewNote: "Wedi'i ysgrifennu gan AI o'r adroddiadau. Maen nhw'n dweud beth mae swyddogion y cyngor yn ei argymell, a gall y penderfyniad fod yn wahanol.",
+      },
     },
     declarationKinds: {
       personal: "Buddiant personol",
@@ -439,6 +478,13 @@ export const councilMessages = defineMessages({
       membersUnavailable: "Mae'r cyngor hwn yn rhestru aelodaeth pwyllgorau ar dudalen pob cynghorydd, a does dim un o'r tudalennau hynny'n rhestru'r pwyllgor hwn. Efallai bod mwy ar wefan y cyngor.",
       meetingsTitle: "Cyfarfodydd",
       officialPage: "Y pwyllgor hwn ar wefan y cyngor",
+      outside: {
+        next: "nesaf {date}",
+        last: "diweddaraf {date}",
+        byDate: "Fesul dyddiad",
+        none: "Does gennym ni ddim byd wedi'i ffeilio yma.",
+        officialPage: "Tudalen y cyngor ei hun ar gyfer y rhain",
+      },
       before: "Mae cyfarfodydd cynharach, hyd at {date}, ar [eu tudalen eu hunain](before).",
     },
     councillors: {

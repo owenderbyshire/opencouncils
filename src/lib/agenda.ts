@@ -118,12 +118,3 @@ export function inTwo(text: string, letters = 1200): [string, string | null] {
   if (intro > letters / 3) at = intro;
   return [text.slice(0, at).trimEnd(), text.slice(at).trimStart()];
 }
-
-/**
- * Entries in a council's meeting calendar that aren't meetings: weekly lists
- * of planning applications, and lists or notices of decisions taken by
- * officers or single Cabinet members outside a meeting.
- */
-export function isNotAMeeting(committee: string): boolean {
-  return /\b(weekly|lists?|delegated (decisions?|powers)|decision notices?|officer decisions?|(individual|single) (cabinet )?member decisions?)\b/i.test(committee);
-}

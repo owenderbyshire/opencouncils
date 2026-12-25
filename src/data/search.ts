@@ -2,8 +2,9 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { CommitteeKind } from "@/db/schema";
 import { ukToday } from "@/i18n/format";
-import { isNotAMeeting, isRoutineItem, tidyTitle } from "@/lib/agenda";
+import { isRoutineItem, tidyTitle } from "@/lib/agenda";
 import { leadMeeting, mainMeeting } from "@/lib/main-committees";
+import { notAMeeting } from "@/lib/not-meetings";
 import { searchText } from "@/lib/params";
 import { asked, leavesOut, typedQuery, typedWords } from "@/lib/search-words";
 import { SAYS_NONE_SQL } from "@/lib/summary";
@@ -400,11 +401,10 @@ export async function weekAheadAcross(limit = 10): Promise<WeekMeeting[]> {
     from per p
       join meetings m on m.council_id = p.council_id and m.id = p.meeting_id
       join committees c on c.council_id = m.council_id and c.id = m.committee_id
-    where not m.cancelled
+    where not m.cancelled and not ${notAMeeting(sql`c`)}
     order by m.council_id, m.date, m.start_time nulls last
   `);
   const ready = list
-    .filter((m) => !isNotAMeeting(m.committeeEn))
     .map(({ agenda, ...m }) => ({ ...m, items: agenda.filter((t) => !isRoutineItem(t)).map(tidyTitle) }))
     .filter((m) => m.items.length);
   // Most of a week's meetings fall on two or three days. A few from each day,
@@ -462,7 +462,7 @@ export async function weekDayCounts(): Promise<Array<{ date: string; n: number }
     from generate_series(${today}::date, ${today}::date + 6, interval '1 day') d
     left join (
       select m.id, m.council_id, m.date from meetings m
-      join committees c on c.council_id = m.council_id and c.id = m.committee_id and ${leadMeeting(sql`c`)}
+      join committees c on c.council_id = m.council_id and c.id = m.committee_id and ${leadMeeting(sql`c`)} and not ${notAMeeting(sql`c`)}
       where not m.cancelled and m.date >= ${today} and m.date < ${today}::date + 7
     ) m on m.date = d::date
     group by d order by d
@@ -514,12 +514,12 @@ export async function upcomingAcrossWales(days = 7, council?: string, committee?
         select title, seq from agenda_items a where a.council_id = m.council_id and a.meeting_id = m.id
           and a.title !~* '^(apologies|declarations? of interest|minutes|approval of)' order by seq limit 4) a), '{}') as agenda
     from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
-    where m.date >= ${today} and m.date < ${today}::date + ${days}::int and not m.cancelled
+    where m.date >= ${today} and m.date < ${today}::date + ${days}::int and not m.cancelled and not ${notAMeeting(sql`c`)}
       ${council ? sql`and m.council_id = ${council}` : sql``}
       ${committee ? sql`and m.committee_id = ${committee}` : sql``}
     order by m.date, m.start_time nulls last, m.council_id, c.name_en
     limit 400
-  `).then((list) => list.filter((m) => !isNotAMeeting(m.committeeEn)));
+  `);
 }
 
 /** The meetings people follow: full Council, Cabinet, scrutiny and planning. */
@@ -544,16 +544,15 @@ export async function mainMeetingsAhead(days: number, opts: { council?: string; 
   cacheTag("meetings");
   const today = ukToday();
   const kinds = opts.kind ? [opts.kind] : [...MAIN_KINDS];
-  const list = await rows<Omit<UpcomingRow, "agenda">>(sql`
+  const meetings = await rows<Omit<UpcomingRow, "agenda">>(sql`
     select m.council_id as "councilId", m.id as "meetingId", m.date::text as date, m.start_time as "startTime",
       c.name_en as "committeeEn", c.name_cy as "committeeCy", c.kind, m.location
     from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
-    where m.date >= ${today} and m.date < ${today}::date + ${days}::int and not m.cancelled
+    where m.date >= ${today} and m.date < ${today}::date + ${days}::int and not m.cancelled and not ${notAMeeting(sql`c`)}
       and c.kind in (${sql.join(kinds.map((k) => sql`${k}`), sql`, `)})
       ${opts.council ? sql`and m.council_id = ${opts.council}` : sql``}
     order by m.date, m.start_time nulls last, m.council_id, c.name_en, m.id
   `);
-  const meetings = list.filter((m) => !isNotAMeeting(m.committeeEn));
   const page = meetings.slice(offsetFor(opts.page), offsetFor(opts.page) + PAGE_SIZE);
   if (!page.length) return { rows: [], total: meetings.length };
   const agendas = await rows<{ councilId: string; meetingId: number; titles: string[] }>(sql`

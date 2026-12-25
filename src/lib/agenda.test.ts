@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agreesMinutes, inTwo, isNotAMeeting, isRoutineItem, opening, tidyMinute, tidyTitle } from "./agenda";
+import { agreesMinutes, inTwo, isRoutineItem, opening, tidyMinute, tidyTitle } from "./agenda";
 
 describe("agenda items", () => {
   it("leaves out routine items", () => {
@@ -126,11 +126,6 @@ describe("agenda items", () => {
   it("joins letters spaced out for emphasis", () => {
     expect(tidyMinute("RESOLVED – (1) T H A T the report be noted")).toBe("RESOLVED – (1) THAT the report be noted");
     expect(tidyMinute("Item A and B were noted")).toBe("Item A and B were noted");
-  });
-
-  it("knows calendar entries that aren't meetings", () => {
-    for (const t of ["Weekly Planning Lists", "Delegated Decisions", "Individual Cabinet Member Decisions"]) expect(isNotAMeeting(t), t).toBe(true);
-    for (const t of ["Planning Committee", "Council", "Cabinet", "Planning, Taxi Licensing and Rights of Way Committee"]) expect(isNotAMeeting(t), t).toBe(false);
   });
 });
 

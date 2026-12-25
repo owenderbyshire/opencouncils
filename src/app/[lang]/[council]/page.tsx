@@ -300,7 +300,7 @@ async function WhoAndWhat({ locale, params }: { locale: Locale; params: Params }
 async function Body({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
   const t = councilMessages[locale].overview;
-  const [upcoming, recent, loadedMeetings] = await Promise.all([comingUp(c.id, 6), recentlyDecided(c.id, 8), hasMeetings(c.id)]);
+  const [upcoming, recent, loadedMeetings] = await Promise.all([comingUp(c.id, 6), recentlyDecided(c.id, 6), hasMeetings(c.id)]);
   return (
     <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <Section id="recent" icon="decisions" title={t.recent} className="border-t border-rule">

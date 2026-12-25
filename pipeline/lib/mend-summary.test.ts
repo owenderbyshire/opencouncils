@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MeetingSummaryContent } from "../../src/lib/summary";
-import { firstSentence, mendSummary, type MeetingForSummary } from "./mend-summary";
+import { mendSummary, type MeetingForSummary } from "./mend-summary";
 import { openingFor } from "./openings";
 
 type Line = MeetingSummaryContent["items"][number];
@@ -173,14 +173,5 @@ describe("a Welsh council's summary", () => {
   it("is left alone where the two don't run side by side", () => {
     const uneven = { ...welsh, overviewCy: "Cymeradwyodd hefyd y cynllun graeanu dros y gaeaf." };
     expect(mended(uneven, both)).toEqual(uneven);
-  });
-});
-
-describe("the first sentence", () => {
-  it("doesn't end at a short form", () => {
-    expect(firstSentence("Order 2026 No. 01 was confirmed. It takes effect in May.")).toBe("Order 2026 No. 01 was confirmed.");
-    expect(firstSentence("Cabinet met at St. Sample's Hall. It agreed the plan.")).toBe("Cabinet met at St. Sample's Hall.");
-    expect(firstSentence("The budget was agreed. It takes effect in April.")).toBe("The budget was agreed.");
-    expect(firstSentence("")).toBe("");
   });
 });

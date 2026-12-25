@@ -63,6 +63,8 @@ async function Committee({ locale, params, searchParams }: { locale: Locale; par
   const t = councilMessages[locale];
   const name = committeeName(locale, x.nameEn, x.nameCy);
   const kind = shownKind(c.id, x.kind, x.nameEn);
+  // Filed as a committee, though nobody sits on it: a constitution, notices, one person's decisions.
+  const outside = kind === "papers";
   const official = x.sourceUrl ?? committeeUrl(c, x.id, locale);
   const roleLabel: Record<string, string> = {
     chair: t.committees.chair,
@@ -80,50 +82,52 @@ async function Committee({ locale, params, searchParams }: { locale: Locale; par
         }>
         {official ? (
           <p className="text-small">
-            <a href={official}>{t.committees.officialPage}</a>
+            <a href={official}>{outside ? t.committees.outside.officialPage : t.committees.officialPage}</a>
           </p>
         ) : null}
       </PageHeader>
       <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <aside className="min-w-0 lg:col-start-2 lg:row-start-1 lg:border-l lg:border-rule lg:pl-10">
-          <Section id="members" title={t.committees.membersTitle} className="border-t border-rule lg:border-t-0">
-            {x.members.length ? (
-              <ul className="space-y-2 text-small">
-                {x.members.map((p) => {
-                  const place = placeOnCommittee(p.role, p.roleRaw, roleLabel);
-                  return (
-                    <li key={p.id} className="flex items-start gap-2">
-                      <span
-                        aria-hidden="true"
-                        className="mt-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ background: partyColour(p.partyId, p.partyLabel) }}
-                      />
-                      <span>
-                        <Link href={href(locale, `/${c.id}/councillors/${p.id}`)}>{p.name}</Link>
-                        {place ? <span lang={place.own && locale === "cy" ? "en" : undefined}>, {place.text}</span> : null}
-                        <span className="block text-ink-2">{partyName(locale, p.partyId, p.partyLabel)}</span>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="text-small text-ink-2">
-                {x.now ? (
-                  <Rich text={t.committees.membersNow} links={{ now: href(locale, `/${c.id}/committees/${x.now}`) }} />
-                ) : c.system === "vale" ? (
-                  t.committees.membersUnavailable
-                ) : (
-                  t.committees.membersNone
-                )}
-              </p>
-            )}
-          </Section>
-        </aside>
+        {outside && !x.members.length ? null : (
+          <aside className="min-w-0 lg:col-start-2 lg:row-start-1 lg:border-l lg:border-rule lg:pl-10">
+            <Section id="members" title={t.committees.membersTitle} className="border-t border-rule lg:border-t-0">
+              {x.members.length ? (
+                <ul className="space-y-2 text-small">
+                  {x.members.map((p) => {
+                    const place = placeOnCommittee(p.role, p.roleRaw, roleLabel);
+                    return (
+                      <li key={p.id} className="flex items-start gap-2">
+                        <span
+                          aria-hidden="true"
+                          className="mt-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ background: partyColour(p.partyId, p.partyLabel) }}
+                        />
+                        <span>
+                          <Link href={href(locale, `/${c.id}/councillors/${p.id}`)}>{p.name}</Link>
+                          {place ? <span lang={place.own && locale === "cy" ? "en" : undefined}>, {place.text}</span> : null}
+                          <span className="block text-ink-2">{partyName(locale, p.partyId, p.partyLabel)}</span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="text-small text-ink-2">
+                  {x.now ? (
+                    <Rich text={t.committees.membersNow} links={{ now: href(locale, `/${c.id}/committees/${x.now}`) }} />
+                  ) : c.system === "vale" ? (
+                    t.committees.membersUnavailable
+                  ) : (
+                    t.committees.membersNone
+                  )}
+                </p>
+              )}
+            </Section>
+          </aside>
+        )}
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-          <Section id="meetings" title={t.committees.meetingsTitle} className="border-t border-rule">
+          <Section id="meetings" title={outside ? t.committees.outside.byDate : t.committees.meetingsTitle} className="border-t border-rule">
             <Suspense fallback={<ListSkeleton rows={4} label={common[locale].words.loading} />}>
-              <Meetings locale={locale} councilId={c.id} committeeId={x.id} searchParams={searchParams} />
+              <Meetings locale={locale} councilId={c.id} committeeId={x.id} searchParams={searchParams} none={outside ? t.committees.outside.none : t.meetings.none} />
             </Suspense>
             {x.before.map((b) => (
               <p key={b.id} className="mt-3 text-small text-ink-2">
@@ -138,8 +142,19 @@ async function Committee({ locale, params, searchParams }: { locale: Locale; par
 }
 
 /** The committee's next three meetings, then its past ones, newest first, a page at a time. */
-async function Meetings({ locale, councilId, committeeId, searchParams }: { locale: Locale; councilId: string; committeeId: number; searchParams: Promise<SearchParams> }) {
-  const t = councilMessages[locale];
+async function Meetings({
+  locale,
+  councilId,
+  committeeId,
+  searchParams,
+  none,
+}: {
+  locale: Locale;
+  councilId: string;
+  committeeId: number;
+  searchParams: Promise<SearchParams>;
+  none: string;
+}) {
   const page = pageParam(await searchParams);
   const [upcoming, past, held] = await Promise.all([
     page === 1 ? listMeetings(councilId, { when: "upcoming", page: 1, committeeId }) : null,
@@ -147,7 +162,7 @@ async function Meetings({ locale, councilId, committeeId, searchParams }: { loca
     papersOf(councilId),
   ]);
   const rows = [...(upcoming?.rows.slice(0, 3).reverse() ?? []), ...past.rows];
-  if (!rows.length && !past.total) return <p className="text-ink-2">{t.meetings.none}</p>;
+  if (!rows.length && !past.total) return <p className="text-ink-2">{none}</p>;
   return (
     <>
       <div className="rows">

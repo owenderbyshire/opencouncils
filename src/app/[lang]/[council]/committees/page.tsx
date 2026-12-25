@@ -47,9 +47,10 @@ async function Groups({ locale, params }: { locale: Locale; params: Params }) {
   const all = await listCommittees(c.id);
   return (
     <>
-      {shownKinds(c.id).map((kind) => {
+      {shownKinds(c.id, true).map((kind) => {
         const list = all.filter((x) => shownKind(c.id, x.kind, x.nameEn) === kind);
         if (!list.length) return null;
+        const when = kind === "papers" ? t.committees.outside : t.committees;
         return (
           <Section key={kind} id={kind} title={t.kinds[kind]} className="border-t border-rule">
             <p className="-mt-1 mb-4 measure-62 text-small text-ink-2">
@@ -61,9 +62,9 @@ async function Groups({ locale, params }: { locale: Locale; params: Params }) {
                 const about = [
                   x.members ? (x.members === 1 ? t.committees.membersOne : t.committees.members.replace("{n}", formatNumber(locale, x.members))) : "",
                   x.nextMeeting
-                    ? t.committees.next.replace("{date}", formatDate(locale, x.nextMeeting, "short"))
+                    ? when.next.replace("{date}", formatDate(locale, x.nextMeeting, "short"))
                     : x.lastMeeting
-                      ? t.committees.last.replace("{date}", formatDate(locale, x.lastMeeting, "short"))
+                      ? when.last.replace("{date}", formatDate(locale, x.lastMeeting, "short"))
                       : "",
                 ]
                   .filter(Boolean)

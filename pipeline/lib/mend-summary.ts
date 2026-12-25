@@ -14,7 +14,7 @@
  */
 import { agreesMinutes, isRoutineItem, opening, tidyTitle } from "../../src/lib/agenda";
 import { businessMinuted, isAside, isBlankForm, type ItemMinute } from "../../src/lib/minuted";
-import { saysNone, saysOnlyNone, splitSentences, type MeetingSummaryContent } from "../../src/lib/summary";
+import { firstSentence, saysNone, saysOnlyNone, splitSentences, type MeetingSummaryContent } from "../../src/lib/summary";
 import { isPlainOpening, startsMidThought } from "./openings";
 
 interface Both {
@@ -94,19 +94,6 @@ function tidied(text: Both): Both {
 /* -------------------------------------------------------------------------- */
 /* An overview that lost its first sentence                                   */
 /* -------------------------------------------------------------------------- */
-
-const SHORT_FORMS = /\b(?:No|Nos|St|Dr|Mr|Mrs|Ms|Cllrs?|Rev|Ltd|para|paras|App|ref|e\.g|i\.e|vs|p|pp)\.$/i;
-
-/** The first sentence, whole: "Order 2026 No. 01 was confirmed." isn't two. */
-export function firstSentence(text: string): string {
-  const parts = splitSentences(text);
-  let out = parts[0] ?? "";
-  for (const next of parts.slice(1)) {
-    if (!SHORT_FORMS.test(out) && !/^[a-z0-9]/.test(next)) break;
-    out += ` ${next}`;
-  }
-  return out;
-}
 
 /** Words that say little of what a line is about: the small ones, the council's own bodies, and what every meeting does. */
 const COMMON = new Set(

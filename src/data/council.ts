@@ -3,12 +3,12 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { AttendanceStatus, CommitteeKind } from "@/db/schema";
 import type { MeetingSummaryContent } from "@/lib/summary";
 import { ukToday } from "@/i18n/format";
-import { isNotAMeeting } from "@/lib/agenda";
 import { officeHolderName } from "@/lib/cabinet";
 import { addDays } from "@/lib/forward-plan";
 import { leadMeeting, mainMeeting, policyCommittee, shownKind, shownKinds, type ShownKind } from "@/lib/main-committees";
 import { AWAITED_DAYS, decidedSomething } from "@/lib/meeting-record";
 import { REMOVED_STATUS } from "@/lib/meeting-status";
+import { isTestEntry, notAMeeting, testEntry, whatItHolds, type Holds } from "@/lib/not-meetings";
 import { HOLDS_SEAT, IS_ELECTED_MAYOR } from "@/lib/seats-query";
 import { isWard } from "@/lib/whole-area";
 import { offsetFor, one, PAGE_SIZE, rows, sql } from "./db";
@@ -56,6 +56,8 @@ export interface MeetingRow {
    * longer ago than that, and we hold no minutes, so none is promised).
    */
   status: "upcoming" | "awaiting" | "decided" | "minuted" | "none";
+  /** What it holds, for what a council files among its meetings that isn't one (src/lib/not-meetings.ts). */
+  holds?: Holds;
 }
 
 /** The meetings most readers follow: full Council, Cabinet, scrutiny and planning. Licensing panels and the like come after them. */
@@ -92,14 +94,12 @@ export async function upcomingMeetings(councilId: string, limit = 8): Promise<Me
   cacheLife("hours");
   cacheTag("meetings");
   const today = ukToday();
-  const list = await rows<MeetingRow>(sql`
+  return rows<MeetingRow>(sql`
     select ${meetingColumns(today)} from meetings m ${MEETING_JOINS}
-    where m.council_id = ${councilId} and m.date >= ${today} and m.cancelled = false
+    where m.council_id = ${councilId} and m.date >= ${today} and m.cancelled = false and not ${notAMeeting(sql`c`)}
     order by m.date, m.start_time nulls last, m.id
-    limit ${limit + 10}
+    limit ${limit}
   `);
-  // Weekly lists of applications and the like are in the calendar but aren't meetings.
-  return list.filter((m) => !isNotAMeeting(m.committeeEn)).slice(0, limit);
 }
 
 /** The latest summarised meetings, for one council or (with null) all of them. */
@@ -151,19 +151,19 @@ export async function comingUp(councilId: string, limit = 6): Promise<MeetingRow
   const today = ukToday();
   const list = await rows<MeetingRow>(sql`
     select ${meetingColumns(today)} from meetings m ${MEETING_JOINS}
-    where m.council_id = ${councilId} and m.date >= ${today} and m.cancelled = false
+    where m.council_id = ${councilId} and m.date >= ${today} and m.cancelled = false and not ${notAMeeting(sql`c`)}
     order by (${MAIN} and m.date < ${today}::date + 56) desc, m.date, m.start_time nulls last, m.id
-    limit ${limit + 10}
+    limit ${limit}
   `);
-  // Weekly lists of applications and the like are in the calendar but aren't meetings.
-  return list
-    .filter((m) => !isNotAMeeting(m.committeeEn))
-    .slice(0, limit)
-    .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? "99").localeCompare(b.startTime ?? "99") || a.id - b.id);
+  return list.sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? "99").localeCompare(b.startTime ?? "99") || a.id - b.id);
 }
 
 export type MeetingWhen = "upcoming" | "past";
 
+/**
+ * A council's meetings, a page at a time. What it files among them that isn't one (its constitution, notices, decisions
+ * made by one person) is left out unless it is asked for: as the kind "papers", or by its own committee.
+ */
 export async function listMeetings(
   councilId: string,
   opts: { kind?: ShownKind; when: MeetingWhen; page: number; committeeId?: number; hideCancelled?: boolean },
@@ -174,7 +174,8 @@ export async function listMeetings(
   const today = ukToday();
   const where = sql`
     m.council_id = ${councilId}
-    ${opts.kind === "policy" ? sql`and ${policyCommittee(sql`c`)}` : opts.kind ? sql`and c.kind = ${opts.kind} and not ${policyCommittee(sql`c`)}` : sql``}
+    ${opts.kind === "papers" ? sql`and ${notAMeeting(sql`c`)} and not ${testEntry(sql`c`)}` : opts.committeeId ? sql`` : sql`and not ${notAMeeting(sql`c`)}`}
+    ${opts.kind === "policy" ? sql`and ${policyCommittee(sql`c`)}` : opts.kind && opts.kind !== "papers" ? sql`and c.kind = ${opts.kind} and not ${policyCommittee(sql`c`)}` : sql``}
     ${opts.committeeId ? sql`and m.committee_id = ${opts.committeeId}` : sql``}
     and m.status is distinct from ${REMOVED_STATUS}
     ${opts.hideCancelled ? sql`and not m.cancelled` : sql``}
@@ -182,8 +183,12 @@ export async function listMeetings(
   `;
   const order = opts.when === "upcoming" ? sql`m.date asc, m.start_time asc nulls last` : sql`m.date desc, m.start_time desc nulls last`;
   const [list, count] = await Promise.all([
-    rows<MeetingRow>(sql`
-      select ${meetingColumns(today)} from meetings m ${MEETING_JOINS}
+    rows<MeetingRow & { titles: string[] | null }>(sql`
+      select ${meetingColumns(today)},
+        case when ${notAMeeting(sql`c`)} then array(
+          select a.title from agenda_items a where a.council_id = m.council_id and a.meeting_id = m.id order by a.seq
+        ) end as titles
+      from meetings m ${MEETING_JOINS}
       where ${where} order by ${order}, m.id limit ${PAGE_SIZE} offset ${offsetFor(opts.page)}
     `),
     one<{ n: number }>(sql`
@@ -191,7 +196,25 @@ export async function listMeetings(
       where ${where}
     `),
   ]);
-  return { rows: list, total: count?.n ?? 0 };
+  return {
+    rows: list.map(({ titles, ...m }) => (titles ? { ...m, holds: whatItHolds(m.committeeEn, titles) } : m)),
+    total: count?.n ?? 0,
+  };
+}
+
+/** Whether the council files anything among its meetings that isn't one. */
+export async function hasPapers(councilId: string): Promise<boolean> {
+  "use cache";
+  cacheLife("pipeline");
+  cacheTag("committees", "meetings");
+  const r = await one<{ found: boolean }>(sql`
+    select exists (
+      select 1 from committees c
+      where c.council_id = ${councilId} and ${notAMeeting(sql`c`)} and not ${testEntry(sql`c`)}
+        and exists (select 1 from meetings m where m.council_id = c.council_id and m.committee_id = c.id and m.status is distinct from ${REMOVED_STATUS})
+    ) as found
+  `);
+  return r?.found ?? false;
 }
 
 /** What we can read of a council's papers. */
@@ -357,7 +380,7 @@ export async function listCommittees(councilId: string): Promise<CommitteeRow[]>
   cacheLife("hours");
   cacheTag("committees", "meetings");
   const today = ukToday();
-  return rows<CommitteeRow>(sql`
+  const list = await rows<CommitteeRow>(sql`
     select c.id, c.name_en as "nameEn", c.name_cy as "nameCy", c.kind,
       (select count(*)::int from committee_members x where x.council_id = c.council_id and x.committee_id = c.id and x.role not in ('substitute', 'observer')) as members,
       (select min(date)::text from meetings m where m.council_id = c.council_id and m.committee_id = c.id and m.date >= ${today} and not m.cancelled) as "nextMeeting",
@@ -367,6 +390,7 @@ export async function listCommittees(councilId: string): Promise<CommitteeRow[]>
       and exists (select 1 from meetings m where m.council_id = c.council_id and m.committee_id = c.id)
     order by c.name_en
   `);
+  return list.filter((c) => !isTestEntry(c.nameEn));
 }
 
 export interface CommitteeDetail {
@@ -810,7 +834,8 @@ export async function siteStats(): Promise<SiteStats> {
   const r = await one<SiteStats>(sql`
     select
       (select count(distinct council_id)::int from meetings) as councils,
-      (select count(*)::int from meetings where not cancelled and date <= current_date) as meetings,
+      (select count(*)::int from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
+         where not m.cancelled and m.date <= current_date and not ${notAMeeting(sql`c`)}) as meetings,
       (select count(*)::int from decisions) as decisions,
       (select count(*)::int from councillors p where ${HOLDS_SEAT}) as councillors
   `);
@@ -838,8 +863,9 @@ export async function councilActivity(): Promise<CouncilActivity[]> {
     select c.id as "councilId",
       coalesce((select min(m.date) <= current_date - 365 from meetings m where m.council_id = c.id), false) as "fullYear",
       (select count(*)::int from councillors p where p.council_id = c.id and ${HOLDS_SEAT}) as councillors,
-      (select count(*)::int from meetings m where m.council_id = c.id and not m.cancelled
-         and m.date > current_date - 365 and m.date <= current_date) as meetings,
+      (select count(*)::int from meetings m join committees k on k.council_id = m.council_id and k.id = m.committee_id
+         where m.council_id = c.id and not m.cancelled and m.date > current_date - 365 and m.date <= current_date
+           and not ${notAMeeting(sql`k`)}) as meetings,
       (select count(*)::int from decisions d join meetings m on m.council_id = d.council_id and m.id = d.meeting_id
          where d.council_id = c.id and m.date > current_date - 365) as decisions,
       (select count(*)::int from summaries s join meetings m on m.council_id = s.council_id and m.id = s.meeting_id
@@ -897,12 +923,10 @@ export async function weekAhead(councilId: string): Promise<Array<{ date: string
   cacheTag("meetings");
   const today = ukToday();
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
-  const found = (
-    await rows<{ date: string; kind: CommitteeKind; committee: string }>(sql`
+  const found = await rows<{ date: string; kind: CommitteeKind; committee: string }>(sql`
     select m.date::text as date, c.kind, c.name_en as committee
     from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
-    where m.council_id = ${councilId} and not m.cancelled and m.date between ${days[0]} and ${days[6]}`)
-  ).filter((m) => !isNotAMeeting(m.committee));
+    where m.council_id = ${councilId} and not m.cancelled and m.date between ${days[0]} and ${days[6]} and not ${notAMeeting(sql`c`)}`);
   // In the order the meetings page lists kinds.
   const order = shownKinds(councilId);
   return days.map((date) => {
