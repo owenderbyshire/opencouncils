@@ -76,6 +76,7 @@ export const meetingsJob: Job = {
     const dry = ctx.args.dry === true;
     const most = argNumber(ctx.args, "most");
     const closed = dry && ctx.args.closed === true;
+    const odd: string[] = [];
     const words = { time: new Map<string, number>(), noTime: new Map<string, number>(), status: new Map<string, number>() };
     let failures = 0;
     let requests = 0;
@@ -112,6 +113,20 @@ export const meetingsJob: Job = {
           if (dry) {
             found += listed.length;
             if (listed.length) met++;
+            const held = new Map(
+              listed.length && !closed
+                ? (await ctx.db.select({ id: meetings.id, date: meetings.date, cancelled: meetings.cancelled }).from(meetings).where(and(eq(meetings.councilId, council.id), inArray(meetings.id, listed.map((m) => m.meetingId))))).map((m) => [m.id, m])
+                : [],
+            );
+            for (const m of closed ? [] : listed) {
+              const was = held.get(m.meetingId);
+              const band = m.date > addDays(today(), 56) ? "far" : "near";
+              ctx.count(`${band}Listed`);
+              if (!was) ctx.count(`${band}NotHeld`);
+              else if (was.date !== m.date) ctx.count(`${band}OtherDate`);
+              else if (was.cancelled !== /cancel|postpon/i.test(m.status)) ctx.count(`${band}CancelledDiffers`);
+              if (/mov|reschedul|re-?arrang/i.test(m.status) && odd.length < 90) odd.push(`${council.id} ${m.meetingId} ${m.date} ${JSON.stringify(m.status.slice(0, 90))}`);
+            }
             for (const m of listed) {
               const form = m.timeWords.replace(/\d/g, "9") || "(none)";
               tally(m.time ? words.time : words.noTime, form);
@@ -144,6 +159,7 @@ export const meetingsJob: Job = {
       );
       if (closed) ctx.log(`${council.id}: ${active.length} closed committees, ${met} of them met since ${from}, ${found} meetings`);
     });
+    for (const line of odd) ctx.log(`moved: ${line}`);
     if (dry)
       for (const [name, tallied] of Object.entries(words))
         ctx.log(`${name}: ${[...tallied].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([form, n]) => `${JSON.stringify(form.slice(0, 80))} ${n}`).join(", ")}`);
