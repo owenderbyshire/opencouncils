@@ -20,11 +20,13 @@
  *   /api/v1/planned-decisions/coverage        which councils' lists can be read, and when each last was
  *   /api/v1/wards                             ?council=   every ward voting on the next election day: last result, boundaries, census figures
  *   /api/v1/past-results                      ?council=   for each council voting next: the ward map it votes on, the seats and votes each party won at each election held, and each ward's results before its last one
+ *   /api/v1/by-elections                      ?council=   every council by-election held, across the UK: who won, party by party, beside the ward's result before it
  *   /api/v1/party-balance                     ?council=   who holds each council now: seats by party, majority, elected mayor, Cabinet
  *   /api/v1/council-census                    ?council=   what the census says about each council's area, beside its nation
  *   /api/v1/council-services                  ?council=   each council's services in official figures, beside what people who live there or use them said (England and Wales)
  */
 import type { NextRequest } from "next/server";
+import { apiByElections, BY_ELECTIONS_LICENCE } from "@/data/by-elections";
 import { apiCouncilCensus, COUNCIL_CENSUS_LICENCE } from "@/data/council-census";
 import { apiCouncilServices, COUNCIL_SERVICES_LICENCE } from "@/data/council-services";
 import { apiPartyBalance, PARTY_BALANCE_LICENCE } from "@/data/party-balance";
@@ -61,6 +63,7 @@ import { TOPIC_BY_SLUG } from "@/lib/topics";
 const ELECTION_LISTS = {
   wards: { read: apiWards, licence: WARDS_LICENCE },
   "past-results": { read: apiPastResults, licence: PAST_RESULTS_LICENCE },
+  "by-elections": { read: apiByElections, licence: BY_ELECTIONS_LICENCE },
   "party-balance": { read: apiPartyBalance, licence: PARTY_BALANCE_LICENCE },
   "council-census": { read: apiCouncilCensus, licence: COUNCIL_CENSUS_LICENCE },
   "council-services": { read: apiCouncilServices, licence: COUNCIL_SERVICES_LICENCE },
@@ -147,6 +150,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
         "/api/v1/topic-briefs?topic={topic}",
         "/api/v1/wards?council={id}&page=1",
         "/api/v1/past-results?council={id}&page=1",
+        "/api/v1/by-elections?council={id}&page=1",
         "/api/v1/party-balance?council={id}&page=1",
         "/api/v1/council-census?council={id}&page=1",
         "/api/v1/council-services?council={id}&page=1",
@@ -207,6 +211,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
       page: data.page,
       pageSize: data.pageSize,
       next: data.page * data.pageSize < data.total ? `${req.nextUrl.pathname}?${new URLSearchParams({ ...Object.fromEntries(q), page: String(data.page + 1) })}` : null,
+      ...(data.coverage ? { coverage: data.coverage } : {}),
       rows: data.rows,
     });
   }

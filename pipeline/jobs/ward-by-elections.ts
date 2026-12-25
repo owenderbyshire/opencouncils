@@ -16,14 +16,13 @@
  *   pnpm pipeline ward-by-elections [--force] [--all] [--dry]   (--all reads every day again; --dry stores nothing)
  */
 import { REGISTER } from "../../data/curated/councils";
+import { BY_ELECTIONS_FROM } from "../../src/lib/by-elections";
 import { PartialFailure, type Job } from "../lib/job";
 import { ballotParts, parseByElectionsCsv, parsePutOffCsv, readExport, withRefusal, type WardByElectionsState } from "../sources/dc-results";
 import { readLaterBallots } from "../sources/every-election";
 import { slugOf } from "./ward-results";
 import type { ElectionDayState } from "./election-day";
 
-/** The day after the first ordinary results held (dc-results.ts). */
-export const BY_ELECTIONS_FROM = "2022-05-06";
 const RECENT_DAYS = 60;
 /** Days read in one run, and the wait between them. */
 const DAYS_A_RUN = 20;
@@ -137,7 +136,8 @@ export const wardByElectionsJob: Job = {
     ctx.count("votes put off, with a result", putOff.length);
     if (unknown.size) ctx.log(`councils not in our register (abolished, or under another name): ${[...unknown].sort().join(", ")}`);
     if (!results.length && !refusedAt) throw new Error("no by-election results found: the source may have changed");
-    if (!dry) await ctx.setState("ward-by-elections", { readAt: new Date().toISOString(), left: unread(listed, days, today).length, refusedAt, days } satisfies WardByElectionsState);
+    const still = unread(listed, days, today).sort();
+    if (!dry) await ctx.setState("ward-by-elections", { readAt: new Date().toISOString(), left: still.length, newestUnread: still.at(-1), refusedAt, days } satisfies WardByElectionsState);
     if (problems.length) throw new PartialFailure(problems.join("; "));
   },
 };

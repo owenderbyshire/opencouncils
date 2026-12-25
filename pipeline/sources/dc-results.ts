@@ -215,6 +215,8 @@ export interface WardByElectionsState {
   readAt: string;
   /** Past days not yet read. */
   left?: number;
+  /** The newest of them: every day after it is held. Absent where none is left, and in a state stored before 25 December 2026. */
+  newestUnread?: string;
   /** When the source refused us, whichever job was asking. Neither asks again by itself after that. */
   refusedAt?: string;
   /**
