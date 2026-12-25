@@ -94,6 +94,48 @@ const INTO_PRIVATE =
 /** The shortest thing taken for a decision: "Resolved." with nothing after it says nothing. */
 const SHORTEST = 12;
 
+/** "Therefore", "also", "unanimously": what can stand between the committee and what it did. */
+const HOW = String.raw`(?:(?:unanimously|therefore|then|also|subsequently|accordingly|duly|further|formally),? )*`;
+/** What a committee does when it decides. "Noted" isn't here, nor "agreed" with nothing after it. */
+const DECIDES = String.raw`(?:granted|refused|approved|adopted|endorsed|acceded to|deferred|delegated|ratified|rejected|authorised|agreed(?: unanimously)?,?(?: in principle,?)? (?:to(?! (?:hear|receive a deputation|adjourn|suspend))|that|the|on|an?|its|in|as)\b)`;
+/** Who tells what it did at the end of a minute. Members on their own aren't here: they agree to things all through a discussion. */
+const WHO = String.raw`(?:the )?(?:(?:[a-z]+ ){0,2}(?:sub-?)?committee|council|(?:[a-z]+ ){0,2}board|local review body)`;
+/** What can come before "the Committee": "After discussion,", "At the request of Councillor Jones,". Not a date, which is another day's. */
+const FIRST = String.raw`(?:(?:accordingly|therefore|thereafter|following|after|having|at the request|arising|with|based|given|in (?:accordance|light|view|response))\b[^\n.]{0,200}?, )?`;
+/** "The Committee granted planning permission", "The Committee noted the update and agreed that…", at the start of a paragraph. */
+const CLOSING = new RegExp(
+  String.raw`^${FIRST}${WHO} ${HOW}(?:(?:noted|considered|accepted|received|welcomed)\b[^\n.]{0,300}?,? and (?:the committee )?${HOW})?${DECIDES}`,
+  "i",
+);
+/** "The Chairperson put the recommendation to the Committee and the Committee agreed to grant…". */
+const PUT_TO_THE_VOTE = new RegExp(String.raw`^(?:accordingly, )?the (?:deputy )?chair\w* put [^\n]{0,120}? and the committee ${HOW}${DECIDES}`, "i");
+/** "The Committee:", before a list of what it did, one of which has to be a decision. */
+const DID = new RegExp(String.raw`^${FIRST}${WHO}${ANY}[:–-]*$`, "i");
+const DID_DECIDE = new RegExp(String.raw`^(?:[•·*–-]|\(?(?:\d+(?:\.\d+)*|[a-z]|[ivx]+)[.)])?\s*${HOW}(?:recommended|${DECIDES})`, "i");
+/** How far below "The Committee:" to look. */
+const LIST_LENGTH = 15;
+/** A last word that decides nothing: whatever a report quoted above it had once been agreed isn't today's decision. */
+const ONLY_NOTED = /^(?:[^\n.]{0,200}?, )?(?:the (?:sub-?)?(?:committee|council)|members) (?:also |then )?(?:noted|received|considered|thanked|discussed)\b/i;
+
+/**
+ * The end of a minute that tells what the committee did in a plain sentence, with no heading and no "resolved". It is
+ * how Belfast writes all its minutes: the report first, at length, then "The Committee granted planning permission…".
+ * Only the last such sentence counts, with any directly before it.
+ */
+function closingWords(minute: string): string | null {
+  const parts = minute.split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  const decides = (i: number) =>
+    CLOSING.test(parts[i]) || PUT_TO_THE_VOTE.test(parts[i]) || (DID.test(parts[i]) && parts.slice(i + 1, i + 1 + LIST_LENGTH).some((p) => DID_DECIDE.test(p)));
+  let at = parts.length - 1;
+  while (at >= 0 && !decides(at)) {
+    if (ONLY_NOTED.test(parts[at])) return null;
+    at--;
+  }
+  if (at < 0) return null;
+  while (at > 0 && decides(at - 1)) at--;
+  return parts.slice(at).join("\n\n");
+}
+
 /** The decision in a minute, or null. What resolvedText finds stands, so that decisions already held keep their wording. */
 export function decidedText(minute: string | null | undefined, title = ""): string | null {
   const resolved = resolvedText(minute);
@@ -111,7 +153,8 @@ export function decidedText(minute: string | null | undefined, title = ""): stri
       if (text.length >= SHORTEST && !INTO_PRIVATE.test(text)) return text;
     }
   }
-  return null;
+  const closing = asking ? null : closingWords(minute)?.replace(NEXT_HEADING, "").replace(DISCUSSION, "").trim();
+  return closing && closing.length >= SHORTEST && !INTO_PRIVATE.test(closing) ? closing : null;
 }
 
 /**
@@ -119,7 +162,7 @@ export function decidedText(minute: string | null | undefined, title = ""): stri
  * meeting". The decisions already held for them stay for now, so only what is found in the newer ways is left out.
  */
 const EVERY_MEETING =
-  /\belection of (?:an? |the )?(?:(?:vice|deputy|co|joint)[\s-]*)?chair|\bdates? (?:and \w+ )?of (?:the )?(?:next|future)\b/i;
+  /\bstanding order \d+\b.{0,12}submission of minutes|^public sector equality duty\.?$|\belection of (?:an? |the )?(?:(?:vice|deputy|co|joint)[\s-]*)?chair|\bdates? (?:and \w+ )?of (?:the )?(?:next|future)\b/i;
 
 /** Published as a decision, and says that nothing came up: "There were no urgent items.", "No representations were received." */
 const NOTHING =

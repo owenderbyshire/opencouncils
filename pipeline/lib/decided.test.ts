@@ -3,6 +3,26 @@ import { decidedText, decisionOf } from "./decided";
 
 /** Made-up minutes, each set out the way a council sets out its own. */
 describe("decidedText", () => {
+  it("takes the plain sentence a minute ends with, where nothing marks the decision", () => {
+    expect(decidedText("The officer outlined the scheme.\n\nThe Committee granted planning permission, subject to conditions.")).toBe("The Committee granted planning permission, subject to conditions.");
+    expect(decidedText("The report was long.\n\nAfter discussion, the Committee noted the update and agreed that a further report be submitted.")).toMatch(/^After discussion, the Committee noted/);
+    expect(decidedText("The report was long.\n\nThe Chairperson put the recommendation to the Committee and the Committee agreed to grant permission.")).toMatch(/^The Chairperson put/);
+    expect(decidedText("The report was long.\n\nThereafter, the Integration Joint Board agreed to note the audit plan.")).toMatch(/^Thereafter/);
+    const list = "The Committee:\n\ni. noted the update; and\n\nii. approved the tender for the new boiler.";
+    expect(decidedText(`Members asked about cost.\n\n${list}`)).toBe(list);
+    const two = "The Committee approved the lease.\n\nThe Committee also agreed that the rent be reviewed in 2028.";
+    expect(decidedText(`Members asked about cost.\n\n${two}`)).toBe(two);
+  });
+
+  it("takes no such sentence that decides nothing, or that comes before the last word", () => {
+    expect(decidedText("The Committee:\n\ni. noted the update; and\n\nii. thanked the officers.")).toBeNull();
+    expect(decidedText("The Committee agreed that a pilot be run.\n\nThe pilot had since ended.\n\nThe Committee noted the report.")).toBeNull();
+    expect(decidedText("The Committee agreed to hear from the applicant.")).toBeNull();
+    expect(decidedText("The Council approved the scheme.", "Questions from members of the public")).toBeNull();
+    expect(decisionOf({ title: "Standing Order 14 - Submission of Minutes", minutes: "The Committee agreed that the minutes be submitted to the Council.", decision: null })).toBeNull();
+    expect(decisionOf({ title: "Public Sector Equality Duty", minutes: "The Committee agreed that it would have due regard to the duty.", decision: null })).toBeNull();
+  });
+
   it("keeps what the minute marks as resolved, as before", () => {
     expect(decidedText("The Leader introduced the report.\n\nRESOLVED – That the budget be approved.")).toBe("RESOLVED – That the budget be approved.");
   });
@@ -72,6 +92,8 @@ describe("decidedText", () => {
 
   it("is quick on text with nothing in it to find", () => {
     const start = performance.now();
+    decidedText("After members had the committee noted and ".repeat(10_000));
+    decidedText("The Committee:\n".repeat(20_000));
     decidedText(`Decision${" ".repeat(200_000)}x`);
     decidedText("the committee considered that the report which members had last year ".repeat(10_000));
     expect(performance.now() - start).toBeLessThan(1000);
