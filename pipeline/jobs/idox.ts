@@ -14,6 +14,7 @@ import { sql } from "drizzle-orm";
 import { planningApplications } from "../../src/db/schema";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
+import { commonWordings } from "../lib/public-log";
 import { permission } from "../lib/robots";
 import { argNumber, argString } from "../lib/util";
 import type { Application } from "../sources/planit";
@@ -256,7 +257,7 @@ export const idoxJob: Job = {
       if (ctx.args.dry === true) {
         // Counts only: run logs are public.
         const n = (f: (x: Application) => unknown) => apps.filter(f).length;
-        ctx.log(`DRY ${a.id}: ${keys.size} listed, read ${apps.length}, received ${n((x) => x.startDate)}, decided ${n((x) => x.decidedDate)}, states ${JSON.stringify(Object.fromEntries([...new Set(apps.map((x) => `${x.appState}: ${x.decision}`))].map((k) => [k, n((x) => `${x.appState}: ${x.decision}` === k)])))}`);
+        ctx.log(`DRY ${a.id}: ${keys.size} listed, read ${apps.length}, received ${n((x) => x.startDate)}, decided ${n((x) => x.decidedDate)}, states ${commonWordings(apps.map((x) => [`${x.appState} < ${x.decision}`, 1] as const))}`);
         continue;
       }
       await locate(ctx, apps);

@@ -27,7 +27,7 @@ import { COUNCILS } from "../../data/curated/councils";
 import { electionFor } from "../../data/curated/elections";
 import { councilBriefs } from "../../src/db/schema";
 import { AI_MODEL, cachedSystem } from "../../src/lib/ai/config";
-import type { CouncilBriefContent, CouncilBriefSource } from "../../src/lib/council-brief";
+import { COUNCIL_BRIEF_SECTIONS, type CouncilBriefContent, type CouncilBriefSource } from "../../src/lib/council-brief";
 import type { BriefPoint } from "../../src/lib/topic-brief";
 import { balanceOf } from "../../src/lib/largest-group";
 import { mainMeeting } from "../../src/lib/main-committees";
@@ -147,9 +147,10 @@ export const councilBriefsJob: Job = {
   description: "Monthly overviews of each council: priorities, recent decisions and what to watch",
   async run(ctx) {
     if (ctx.args.show === true) {
+      // How much the latest overviews hold. They are read on the site itself: the log is public.
       const rows = await ctx.db.execute<{ council_id: string; month: string; content: CouncilBriefContent }>(sql`
         select distinct on (council_id) council_id, month, content from council_briefs order by council_id, month desc`);
-      for (const r of rows) ctx.log(`BRIEF ${r.council_id} ${r.month} ${JSON.stringify(r.content)}`);
+      for (const r of rows) ctx.log(`${r.council_id} ${r.month}: ${COUNCIL_BRIEF_SECTIONS.map((k) => `${r.content[k].length} ${k}`).join(", ")}, ${r.content.sources.length} sources`);
       return;
     }
     const dry = ctx.args.dry === true;

@@ -62,7 +62,7 @@ export const ldpAreasJob: Job = {
           await tx.insert(ldpAreas).values(rows);
         });
         ctx.count(`${l.layer}`, rows.length);
-        ctx.log(`${l.layer}: ${rows.length} sites; fields ${Object.keys(rows[0].props).join(", ")}; first ${rows[0].ref ?? "-"} / ${rows[0].name ?? "-"}`);
+        ctx.log(`${l.layer}: ${rows.length} sites; fields ${Object.keys(rows[0].props).join(", ")}`);
       }
       if (!problems.length) await ctx.setState("ldp-areas-read", { at: new Date().toISOString() });
     }

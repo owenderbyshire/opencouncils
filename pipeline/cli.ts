@@ -13,12 +13,13 @@
 import "dotenv/config";
 import { readingReport } from "./lib/http";
 import { closePipelineDb, runJob, type Job } from "./lib/job";
+import { forPublicLog } from "./lib/public-log";
 import { seedJob } from "./jobs/seed";
 import { committeesJob } from "./jobs/committees";
 import { councillorsJob } from "./jobs/councillors";
 import { meetingDetailsJob, meetingsJob } from "./jobs/meetings";
 import { summariesJob } from "./jobs/summaries";
-import { ldpFindJob, ldpJob, ldpPeekJob, ldpReportJob } from "./jobs/ldp";
+import { ldpFindJob, ldpJob, ldpReportJob } from "./jobs/ldp";
 import { ldpAreasJob } from "./jobs/ldp-areas";
 import { ldpWatchJob } from "./jobs/ldp-watch";
 import { planningHistoryJob } from "./jobs/planning-history";
@@ -43,7 +44,6 @@ import { probeJob } from "./jobs/probe";
 import { refusalReportJob } from "./jobs/refusal-report";
 import { recordsReportJob } from "./jobs/records-report";
 import { misplacedRecordsJob } from "./jobs/misplaced-records";
-import { peekJob } from "./jobs/peek";
 import { compositionsJob } from "./jobs/compositions";
 import { climateJob } from "./jobs/climate";
 import { wdtkJob } from "./jobs/wdtk";
@@ -103,7 +103,6 @@ const JOBS: Record<string, Job> = {
   ldp: ldpJob,
   "ldp-report": ldpReportJob,
   "ldp-find": ldpFindJob,
-  "ldp-peek": ldpPeekJob,
   "ldp-areas": ldpAreasJob,
   "ldp-watch": ldpWatchJob,
   "planning-history": planningHistoryJob,
@@ -128,7 +127,6 @@ const JOBS: Record<string, Job> = {
   "refusal-report": refusalReportJob,
   "records-report": recordsReportJob,
   "misplaced-records": misplacedRecordsJob,
-  peek: peekJob,
   compositions: compositionsJob,
   climate: climateJob,
   wdtk: wdtkJob,
@@ -249,8 +247,12 @@ async function main() {
   if (worst === "failed") process.exitCode = 1;
 }
 
-main().catch(async (err) => {
-  console.error(err);
+/** Anything that got past a job. Printed whole, an error would show the values of the query that failed. */
+async function stop(err: unknown) {
+  console.error(forPublicLog(err));
   await closePipelineDb().catch(() => {});
   process.exit(1);
-});
+}
+process.on("unhandledRejection", stop);
+process.on("uncaughtException", stop);
+main().catch(stop);
