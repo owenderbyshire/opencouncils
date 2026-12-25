@@ -88,7 +88,7 @@ export const councilMessages = defineMessages({
       previewTitle: "What's proposed: an AI summary",
       previewTitlePast: "What was proposed: an AI summary",
       previewNote:
-        "Written by AI from the reports on the agenda, before the minutes are published. Reports say what council officers recommend; the meeting can decide differently.",
+        "Written by AI from the agenda and its reports, without the minutes. Reports say what council officers recommend; the meeting can decide differently.",
       previewNext: "Once the minutes are out, this becomes a summary of what was decided.",
       /** Above the same, where the page has just given the decisions: the AI hasn't read them. */
       previewBeside:
@@ -104,7 +104,11 @@ export const councilMessages = defineMessages({
         "Written by AI from the council's minutes and reports. Sentences with a number or name that can't be found in those papers are removed automatically, but mistakes are still possible. Councils publish no word-for-word record of meetings, so this says what was decided and why. Read the official papers to be sure.",
       partLost: "Some sentences of this summary are missing in English, because an older automatic check removed them from the English only. The [Welsh version](other) has them.",
       decided: "Decided",
-      noDecision: "The minutes record no decision on this item.",
+      /** Where a line of the summary has no decision (lineOutcome in src/lib/meeting-record.ts). */
+      noDecision: "We found no decision on this item in the minutes.",
+      noMinute: "We hold no minute for this item, so we can't say what was decided.",
+      ownWords: "The council's own words.",
+      decisionBelow: "Read the whole decision below",
       why: "Why",
       basedOn: "Based on",
       minutesOnly: "the minutes",
@@ -339,7 +343,7 @@ export const councilMessages = defineMessages({
       previewTitle: "Beth sy'n cael ei gynnig: crynodeb AI",
       previewTitlePast: "Beth gafodd ei gynnig: crynodeb AI",
       previewNote:
-        "Wedi'i ysgrifennu gan AI o'r adroddiadau ar yr agenda, cyn i'r cofnodion gael eu cyhoeddi. Mae adroddiadau'n dweud beth mae swyddogion y cyngor yn ei argymell; gall y cyfarfod benderfynu'n wahanol.",
+        "Wedi'i ysgrifennu gan AI o'r agenda a'i hadroddiadau, heb y cofnodion. Mae adroddiadau'n dweud beth mae swyddogion y cyngor yn ei argymell; gall y cyfarfod benderfynu'n wahanol.",
       previewNext: "Pan fydd y cofnodion allan, bydd hwn yn troi'n grynodeb o'r hyn a benderfynwyd.",
       previewBeside:
         "Wedi'i ysgrifennu gan AI o'r adroddiadau ar yr agenda, heb y penderfyniadau uchod. Mae adroddiadau'n dweud beth mae swyddogion y cyngor yn ei argymell; gall y cyfarfod benderfynu'n wahanol.",
@@ -353,7 +357,10 @@ export const councilMessages = defineMessages({
         "Wedi'i ysgrifennu gan AI o gofnodion ac adroddiadau'r cyngor. Mae brawddegau â rhif neu enw na ellir dod o hyd iddo yn y papurau hynny'n cael eu tynnu'n awtomatig, ond mae camgymeriadau'n dal yn bosibl. Dyw cynghorau ddim yn cyhoeddi cofnod gair am air o gyfarfodydd, felly mae hwn yn dweud beth gafodd ei benderfynu a pham. Darllenwch y papurau swyddogol i fod yn siŵr.",
       partLost: "Mae rhai brawddegau o'r crynodeb hwn ar goll yn Gymraeg, oherwydd bod hen wiriad awtomatig wedi'u tynnu o'r Gymraeg yn unig. Mae'r [fersiwn Saesneg](other) yn eu cynnwys.",
       decided: "Penderfyniad",
-      noDecision: "Dyw'r cofnodion ddim yn cofnodi penderfyniad ar yr eitem hon.",
+      noDecision: "Ddaethon ni ddim o hyd i benderfyniad ar yr eitem hon yn y cofnodion.",
+      noMinute: "Does gennym ni ddim cofnod o'r eitem hon, felly allwn ni ddim dweud beth gafodd ei benderfynu.",
+      ownWords: "Geiriau'r cyngor ei hun.",
+      decisionBelow: "Darllen y penderfyniad cyfan isod",
       why: "Pam",
       basedOn: "Yn seiliedig ar",
       minutesOnly: "y cofnodion",

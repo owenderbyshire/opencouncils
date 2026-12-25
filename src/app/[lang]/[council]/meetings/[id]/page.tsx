@@ -16,7 +16,7 @@ import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
 import { councilName, councilShort, liveCouncil, type CouncilConfig } from "@/lib/councils";
 import { excerpt, pageMetadata } from "@/lib/metadata";
-import { decidedGap, decidedOn, declarationsPart, papersUnread, type DecidedGap } from "@/lib/meeting-record";
+import { decidedGap, decidedOn, declarationsPart, lineOutcome, papersUnread, type DecidedGap } from "@/lib/meeting-record";
 import { meetingTitle, onTheAgenda } from "@/lib/page-titles";
 import { meetingUrl } from "@/lib/official-urls";
 import { issuesForMeeting } from "@/data/issues";
@@ -309,6 +309,23 @@ function Recorded({ locale, m, gap, links }: { locale: Locale; m: MeetingDetail;
   );
 }
 
+/** The council's decision where the summary has no words of its own for it: how it starts, and the rest under the agenda. */
+function BriefDecision({ locale, id, text }: { locale: Locale; id: number; text: string }) {
+  const t = councilMessages[locale].meeting;
+  const words = tidyMinute(text);
+  const start = opening(words);
+  return (
+    <>
+      <span className="whitespace-pre-line" lang={locale === "cy" ? "en" : undefined}>
+        {start}
+      </span>
+      <span className="mt-1 block text-small text-ink-2">
+        {t.ownWords} {start === words ? null : <a href={`#item-${id}`}>{t.decisionBelow}</a>}
+      </span>
+    </>
+  );
+}
+
 function Summary({ locale, m }: { locale: Locale; m: MeetingDetail }) {
   const t = councilMessages[locale].meeting;
   const s = m.summary!;
@@ -330,33 +347,43 @@ function Summary({ locale, m }: { locale: Locale; m: MeetingDetail }) {
 
       <ol className="mt-6 rows measure-72">
         {s.items.map((it) => {
+          const item = m.items.find((i) => i.id === it.agendaItemId);
           // The grounding check can remove a whole headline; the agenda title stands in, so no heading is left empty.
-          const title = m.items.find((i) => i.id === it.agendaItemId)?.title;
           const written = pickText(locale, it.headlineEn, it.headlineCy);
-          const headline = written.text || !title ? written : { text: tidyTitle(title), lang: locale === "cy" ? ("en" as const) : undefined };
+          const headline = written.text || !item ? written : { text: tidyTitle(item.title), lang: locale === "cy" ? ("en" as const) : undefined };
           const decided = pickText(locale, it.decidedEn, it.decidedCy);
           const proposed = pickText(locale, it.proposedEn, it.proposedCy);
           const why = pickText(locale, it.whyEn, it.whyCy);
           const sources = it.sources.map((id) => docs.get(id)).filter((d) => d !== undefined);
+          const outcome = lineOutcome(decided.text, item);
+          // With no word of what was decided, what the reports asked for.
+          const asked = (preview || outcome === "notFound" || outcome === "noMinute") && proposed.text;
           return (
             <li key={it.agendaItemId} className="py-5">
               <h3 className="text-h4" lang={headline.lang}>
                 {headline.text}
               </h3>
               <dl className="mt-2 space-y-2">
-                {preview ? (
-                  proposed.text ? (
-                    <div>
-                      <dt className="text-small font-semibold">{t.proposed}</dt>
-                      <dd lang={proposed.lang}>{proposed.text}</dd>
-                    </div>
-                  ) : null
-                ) : (
+                {preview ? null : (
                   <div>
                     <dt className="text-small font-semibold">{t.decided}</dt>
-                    <dd lang={decided.lang}>{decided.text || <span className="text-ink-2">{t.noDecision}</span>}</dd>
+                    {outcome === "written" ? (
+                      <dd lang={decided.lang}>{decided.text}</dd>
+                    ) : outcome === "recorded" ? (
+                      <dd>
+                        <BriefDecision locale={locale} id={it.agendaItemId} text={item!.decision!} />
+                      </dd>
+                    ) : (
+                      <dd className="text-ink-2">{outcome === "noMinute" ? t.noMinute : t.noDecision}</dd>
+                    )}
                   </div>
                 )}
+                {asked ? (
+                  <div>
+                    <dt className="text-small font-semibold">{t.proposed}</dt>
+                    <dd lang={proposed.lang}>{proposed.text}</dd>
+                  </div>
+                ) : null}
                 {why.text ? (
                   <div>
                     <dt className="text-small font-semibold">{t.why}</dt>
@@ -366,7 +393,7 @@ function Summary({ locale, m }: { locale: Locale; m: MeetingDetail }) {
               </dl>
               <p className="mt-2 text-meta text-ink-2">
                 {t.basedOn}{" "}
-                <a href={`#item-${it.agendaItemId}`}>{preview ? t.agendaOnly : t.minutesOnly}</a>
+                <a href={`#item-${it.agendaItemId}`}>{preview || !item?.minutes ? t.agendaOnly : t.minutesOnly}</a>
                 {sources.map((d) => (
                   <span key={d.id}>
                     {", "}

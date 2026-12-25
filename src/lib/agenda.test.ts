@@ -51,6 +51,29 @@ describe("agenda items", () => {
       expect(isRoutineItem(t), t).toBe(false);
   });
 
+  it("leaves out the routine items that other councils name in their own way, as whole titles only", () => {
+    for (const t of [
+      "Petitions",
+      "Deputations and Petitions",
+      "Members’ Questions",
+      "Public Participation (15 minutes)",
+      "Questions from Councillors",
+      "Order of Business",
+      "Dates of Future Meetings",
+      "Thought for the Day",
+      "Prayers",
+      "Appointment of a Chair",
+      "Lord Mayor's Announcements",
+      "Leader's Announcements",
+      "Scrutiny Work Plan",
+      "Committee Work Programme",
+      "To receive apologies for absence",
+    ])
+      expect(isRoutineItem(t), t).toBe(true);
+    for (const t of ["Petition: a crossing for Sample Lane", "Questions and answers on the leisure contract", "Appointment of Chairs and Deputy Chairs of the area panels", "Work Plan for Sample Park", "Deputation from Friends of Sample Wood"])
+      expect(isRoutineItem(t), t).toBe(false);
+  });
+
   it("tells a meeting agreeing the last minutes from other business", () => {
     for (const t of [
       "Minutes",

@@ -6,6 +6,7 @@ import { isNotAMeeting, isRoutineItem, tidyTitle } from "@/lib/agenda";
 import { leadMeeting, mainMeeting } from "@/lib/main-committees";
 import { searchText } from "@/lib/params";
 import { asked, leavesOut, typedQuery, typedWords } from "@/lib/search-words";
+import { SAYS_NONE_SQL } from "@/lib/summary";
 import { timelineMonths } from "@/lib/timeline";
 import type { SQL } from "drizzle-orm";
 import { getDb, offsetFor, one, PAGE_SIZE, rows, sql } from "./db";
@@ -62,6 +63,9 @@ export interface ItemFilter {
 export const ROUTINE_TITLE_SQL =
   "^\\s*(item\\s+)?(\\d{1,3}[a-z]?(\\.\\d+)?[.):]?\\s*[-–:]?\\s*)?(apolog|ymddiheur|attendance and apologies|accept declarations|to receive (any )?declarations?|any (other )?items? (of business )?(that|which) the chair|declarations? of|disclosures? of|datgan|minutes?\\y|cofnod|urgent (items|business|matters)|any other business|exclusion of|gwahardd|date of (the )?next|matters arising|welcome|croeso|to (approve|confirm|receive|sign)\\y.*\\y(minutes|record)\\y)";
 
+/** An item with a plain headline and a decision in plain words. "No decision was recorded. Members asked for…" isn't one. */
+const PLAIN_DECISION = sql`coalesce(i.headline_en, '') <> '' and coalesce(i.decided_en, '') <> '' and i.decided_en !~* ${SAYS_NONE_SQL}`;
+
 /** `topicIndex` is false where the items are already found by their words and dates, and the topic is only checked. */
 function filterSql(f: ItemFilter, topicIndex = true) {
   return sql`
@@ -69,7 +73,7 @@ function filterSql(f: ItemFilter, topicIndex = true) {
     ${!f.topic ? sql`` : topicIndex ? sql`and i.topics @> array[${f.topic}]::text[]` : sql`and ${f.topic} = any(i.topics)`}
     ${f.committee ? sql`and i.committee_id = ${f.committee}` : sql``}
     ${f.decidedOnly ? sql`and (i.decision is not null or coalesce(i.decided_en, '') <> '')` : sql``}
-    ${f.plainOnly ? sql`and coalesce(i.headline_en, '') <> '' and coalesce(i.decided_en, '') <> ''` : sql``}
+    ${f.plainOnly ? sql`and ${PLAIN_DECISION}` : sql``}
     ${f.noRoutine ? sql`and i.title !~* ${ROUTINE_TITLE_SQL}` : sql``}
   `;
 }
@@ -347,7 +351,7 @@ export async function recentDecisionsAcross(limit = 8): Promise<ItemRow[]> {
       from search_items i join committees k on k.council_id = i.council_id and k.id = i.committee_id
       where i.date <= ${today} and i.date > ${today}::date - 14
         and ${mainMeeting(sql`k`)}
-        and coalesce(i.headline_en, '') <> '' and coalesce(i.decided_en, '') <> ''
+        and ${PLAIN_DECISION}
         and i.title !~* ${ROUTINE_TITLE_SQL}
     )
     select ${ITEM_COLUMNS} from ranked i ${ITEM_JOINS}
@@ -435,7 +439,7 @@ export async function fortnightOverview(): Promise<FortnightOverview> {
   cacheTag("meetings");
   const today = ukToday();
   const recent = sql`i.date <= ${today} and i.date > ${today}::date - 14
-    and coalesce(i.headline_en, '') <> '' and coalesce(i.decided_en, '') <> '' and i.title !~* ${ROUTINE_TITLE_SQL}`;
+    and ${PLAIN_DECISION} and i.title !~* ${ROUTINE_TITLE_SQL}`;
   const [total, topics] = await Promise.all([
     rows<{ decisions: number; councils: number }>(sql`
       select count(*)::int as decisions, count(distinct i.council_id)::int as councils from search_items i where ${recent}

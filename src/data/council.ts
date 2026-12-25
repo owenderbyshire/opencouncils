@@ -7,7 +7,7 @@ import { isNotAMeeting } from "@/lib/agenda";
 import { officeHolderName } from "@/lib/cabinet";
 import { addDays } from "@/lib/forward-plan";
 import { leadMeeting, mainMeeting, policyCommittee, shownKind, shownKinds, type ShownKind } from "@/lib/main-committees";
-import { AWAITED_DAYS } from "@/lib/meeting-record";
+import { AWAITED_DAYS, decidedSomething } from "@/lib/meeting-record";
 import { REMOVED_STATUS } from "@/lib/meeting-status";
 import { HOLDS_SEAT, IS_ELECTED_MAYOR } from "@/lib/seats-query";
 import { isWard } from "@/lib/whole-area";
@@ -119,20 +119,28 @@ export async function recentlySummarised(councilId: string | null, limit = 6): P
 /**
  * A council's overview lists its main meetings first: summarised meetings of
  * full Council, Cabinet, scrutiny and planning from the last four months, and
- * other committees only to fill the list. Newest first.
+ * other committees only to fill the list. Newest first, and only those that
+ * decided something: about one in twenty minuted meetings had no decision.
  */
 export async function recentlyDecided(councilId: string, limit = 8): Promise<MeetingRow[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("meetings");
   const today = ukToday();
-  const list = await rows<MeetingRow>(sql`
-    select ${meetingColumns(today)} from meetings m ${MEETING_JOINS}
+  const list = await rows<MeetingRow & { written: Array<string | null> | null; recorded: string[] }>(sql`
+    select ${meetingColumns(today)}, jsonb_path_query_array(s.content, '$.items[*].decidedEn') as written,
+      array(
+        select a.title from decisions d join agenda_items a on a.council_id = d.council_id and a.id = d.agenda_item_id
+        where d.council_id = m.council_id and d.meeting_id = m.id
+      ) as recorded
+    from meetings m ${MEETING_JOINS}
     where m.council_id = ${councilId} and s.content is not null and coalesce(s.content->>'mode', 'minutes') = 'minutes'
     order by (${MAIN} and m.date > ${today}::date - 120) desc, m.date desc, m.id desc
-    limit ${limit}
+    limit ${limit * 3}
   `);
-  return list.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  const kept: MeetingRow[] = [];
+  for (const { written, recorded, ...m } of list) if (kept.length < limit && decidedSomething(written ?? [], recorded)) kept.push(m);
+  return kept.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
 }
 
 /** The next meetings of full Council, Cabinet, scrutiny and planning in the coming eight weeks, then other committees to fill the list. Soonest first. */

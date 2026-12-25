@@ -27,6 +27,23 @@ export function splitSentences(text: string | null | undefined): string[] {
   return t ? t.split(/(?<=[.!?])\s+/) : [];
 }
 
+const SAYS_NONE =
+  "^(no (formal |recorded |specific |substantive )?(decisions?|resolutions?|recommendations?)\\b|the minutes? (records? no|do(es)? not (record|give|state))\\b)";
+const saysNoneAt = new RegExp(SAYS_NONE, "i");
+/** The same, for Postgres: `i.decided_en !~* ${SAYS_NONE_SQL}`. */
+export const SAYS_NONE_SQL = SAYS_NONE.replaceAll("\\b", "\\y");
+
+/**
+ * The model's way of saying that a line has no decision in it: "No formal decision is recorded. Members asked for…",
+ * "The minute does not record…". Worth reading on the meeting's page, and nothing to list as a decision.
+ */
+export const saysNone = (decided: string | null | undefined): boolean => saysNoneAt.test((decided ?? "").trim());
+
+/** The same with nothing after it: "The minute records no resolution." An empty line says as much, and the page says it better. */
+export const saysOnlyNone = (decided: string | null | undefined): boolean =>
+  saysNone(decided) &&
+  /^[^.!?]*\b(?:decision|resolution|recommendation|vote)s?(?: (?:is|are|was|were))?(?: (?:recorded|taken|made|given))?(?: (?:on|for|under) (?:this|the) item| in the minutes?)?\.?$/i.test((decided ?? "").trim());
+
 export interface SummaryMismatch {
   /** "overview", or the field and agenda item: "decided:1234". */
   field: string;
