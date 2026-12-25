@@ -35,7 +35,7 @@ import {
   meetings,
 } from "../../src/db/schema";
 import { isPolicyCommittee } from "../../src/lib/main-committees";
-import { goesAhead, REMOVED_STATUS } from "../../src/lib/meeting-status";
+import { goesAhead, REMOVED_STATUS, standingOf, typeOfMeeting } from "../../src/lib/meeting-status";
 import { webServiceUrl } from "../../src/lib/official-urls";
 import { councilsFor } from "../lib/councils";
 import { decisionOf } from "../lib/decided";
@@ -83,7 +83,7 @@ export const meetingsJob: Job = {
     const from = argString(ctx.args, "from") ?? addDays(today(), -28);
     const dry = ctx.args.dry === true;
     const most = argNumber(ctx.args, "most");
-    const words = { time: new Map<string, number>(), noTime: new Map<string, number>(), status: new Map<string, number>() };
+    const seen = { "times read": new Map<string, number>(), "times not read": new Map<string, number>(), standing: new Map<string, number>() };
     let failures = 0;
     let requests = 0;
     await eachCouncil(ctx, councilsFor(ctx), async (council) => {
@@ -118,9 +118,8 @@ export const meetingsJob: Job = {
           const listed = parseMeetings(r.text);
           if (dry) {
             for (const m of listed) {
-              const form = m.timeWords.replace(/\d/g, "9") || "(none)";
-              tally(m.time ? words.time : words.noTime, form);
-              tally(words.status, m.status || "(none)");
+              tally(seen[m.time ? "times read" : "times not read"], timeForm(m.timeWords));
+              tally(seen.standing, [standingOf(m.status, m.date).kind, typeOfMeeting(m.status, "")].filter(Boolean).join(", "));
               ctx.count(m.time ? "withTime" : "withNoTime");
             }
             return;
@@ -149,13 +148,18 @@ export const meetingsJob: Job = {
       );
     });
     if (dry)
-      for (const [name, tallied] of Object.entries(words))
-        ctx.log(`${name}: ${[...tallied].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([form, n]) => `${JSON.stringify(form.slice(0, 80))} ${n}`).join(", ")}`);
+      for (const [name, tallied] of Object.entries(seen)) ctx.log(`${name}: ${[...tallied].sort((a, b) => b[1] - a[1]).map(([kind, n]) => `${kind} ${n}`).join("; ")}`);
     if (failures > requests / 4) throw new PartialFailure(`${failures} of ${requests} calendars could not be fetched`);
   },
 };
 
 const tally = (counts: Map<string, number>, what: string) => counts.set(what, (counts.get(what) ?? 0) + 1);
+
+/** How a time is written, its digits masked: "99.99 am". A log is public, so anything a council writes there in words is only counted. */
+const timeForm = (words: string) => {
+  const form = words.trim().replace(/\d/g, "9");
+  return !form ? "none given" : /^[9.:\s-]+(?:[ap]\.?\s?m\.?)?$/i.test(form) ? form : "in words";
+};
 
 /** Marks a meeting the council has deleted. A meeting whose minutes we hold is left as it is: it happened, and its record stays. */
 async function markRemoved(ctx: JobContext, councilId: string, id: number): Promise<void> {

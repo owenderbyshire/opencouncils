@@ -326,10 +326,10 @@ export const councilMessages = defineMessages({
       recordCounted: "Declarations, questions and motions are the ones found in the papers we hold, so there may be more.",
       medianSentence: "Among the council's {of} councillors who were expected at five or more meetings over the same 12 months, the middle attendance figure was {median}. Attendance doesn't show everything a councillor does: some sit on more committees than others, and absence can be for illness, caring or council business elsewhere.",
       mentionsTitle: "Questions, motions and mentions",
-      mentionsLede: "Agenda items that name them. An item is marked as a question or motion only when the papers say they asked or moved it. Found by searching the papers for their name, so a few may be about someone with a similar name.",
+      mentionsLede: "Questions they asked, motions they put or seconded, and other agenda items that name them. A motion is a proposal for councillors to debate and vote on, and another councillor usually has to second it, which means to back it, first. We say they did something only where the papers do. Found by searching the papers for their name, so a few may be about someone with a similar name.",
       mentionsAmbiguous: "Not shown: another councillor has the same surname and first initial, so we can't tell which of them the papers mean.",
       mentionsNone: "No agenda items name them in the papers we hold.",
-      kinds: { question: "Question", motion: "Motion", other: "Named in" },
+      kinds: { question: "Question they asked", motion: "Motion they put", seconded: "Motion they seconded", other: "Named" },
       stats: {
         attendance: "Attendance",
         committees: "Committees",
@@ -342,9 +342,9 @@ export const councilMessages = defineMessages({
     ward: {
       title: "{ward} ward",
       lede: "The councillors who represent {ward} on {name}.",
-      seats: "{n} seats",
-      oneSeat: "1 seat",
       empty: "The council lists no councillor for this ward at the moment.",
+      divisions: "County councillors are elected by areas called divisions. The district councils within the county have wards of their own, which elect their own councillors.",
+      all: "All the councillors of {name}",
     },
   },
   cy: {
@@ -648,10 +648,10 @@ export const councilMessages = defineMessages({
       recordCounted: "Y datganiadau, y cwestiynau a'r cynigion yw'r rhai a ganfuwyd yn y papurau sydd gennym, felly gall fod rhagor.",
       medianSentence: "Ymhlith y {of} cynghorydd a oedd i fod mewn pump neu fwy o gyfarfodydd dros yr un 12 mis, y ffigur presenoldeb canol oedd {median}. Nid yw presenoldeb yn dangos popeth mae cynghorydd yn ei wneud: mae rhai'n eistedd ar fwy o bwyllgorau nag eraill, a gall absenoldeb fod oherwydd salwch, gofalu neu fusnes y cyngor mewn man arall.",
       mentionsTitle: "Cwestiynau, cynigion a chyfeiriadau",
-      mentionsLede: "Eitemau agenda sy'n eu henwi. Dim ond pan fydd y papurau'n dweud iddyn nhw ei ofyn neu ei gynnig y caiff eitem ei nodi fel cwestiwn neu gynnig. Wedi'u canfod drwy chwilio'r papurau am eu henw, felly gall rhai fod am rywun ag enw tebyg.",
+      mentionsLede: "Cwestiynau y gofynnon nhw, cynigion a roddwyd gerbron neu a eiliwyd ganddyn nhw, ac eitemau agenda eraill sy'n eu henwi. Cynnig yw rhywbeth i gynghorwyr ei drafod a phleidleisio arno, ac fel arfer rhaid i gynghorydd arall ei eilio, sef ei gefnogi, yn gyntaf. Dim ond lle mae'r papurau'n dweud hynny y dywedwn ni eu bod wedi gwneud rhywbeth. Wedi'u canfod drwy chwilio'r papurau am eu henw, felly gall rhai fod am rywun ag enw tebyg.",
       mentionsAmbiguous: "Heb eu dangos: mae gan gynghorydd arall yr un cyfenw a'r un llythyren gyntaf, felly allwn ni ddim dweud pa un mae'r papurau'n ei olygu.",
       mentionsNone: "Does dim eitemau agenda yn eu henwi yn y papurau sydd gennym.",
-      kinds: { question: "Cwestiwn", motion: "Cynnig", other: "Wedi'u henwi yn" },
+      kinds: { question: "Cwestiwn a ofynnwyd ganddyn nhw", motion: "Cynnig a roddwyd gerbron ganddyn nhw", seconded: "Cynnig a eiliwyd ganddyn nhw", other: "Wedi'u henwi" },
       stats: {
         attendance: "Presenoldeb",
         committees: "Pwyllgorau",
@@ -664,9 +664,9 @@ export const councilMessages = defineMessages({
     ward: {
       title: "Ward {ward}",
       lede: "Y cynghorwyr sy'n cynrychioli {ward} ar {name}.",
-      seats: "{n} sedd",
-      oneSeat: "1 sedd",
       empty: "Nid yw'r cyngor yn rhestru cynghorydd ar gyfer y ward hon ar hyn o bryd.",
+      divisions: "Mae cynghorwyr sir yn cael eu hethol gan ardaloedd o'r enw adrannau. Mae gan y cynghorau dosbarth o fewn y sir eu wardiau eu hunain, sy'n ethol eu cynghorwyr eu hunain.",
+      all: "Holl gynghorwyr {name}",
     },
   },
 });

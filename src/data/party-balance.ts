@@ -6,6 +6,7 @@ import { councilConfig } from "@/lib/councils";
 import { councillorsUrl } from "@/lib/official-urls";
 import { cabinetParties, partyBalance, type HeldSeats, type OwnLine, type PartyBalance } from "@/lib/party-balance";
 import { partyName } from "@/lib/parties";
+import { IS_ELECTED_MAYOR } from "@/lib/seats-query";
 import { SITE } from "@/lib/site";
 import { allCabinets, leadersOf } from "./cabinets";
 import { rows, sql } from "./db";
@@ -41,9 +42,9 @@ export async function partyBalanceRows(): Promise<PartyBalanceRow[]> {
   cacheTag("councillors", "committees", "meetings", "reference");
   const [own, yearly, cabinets] = await Promise.all([
     rows<OwnLine & { councilId: string; readOn: string }>(sql`
-      select council_id as "councilId", ward_slug as ward, nullif(trim(party_label), '') as label, party_id as "partyId", count(*)::int as seats,
-        (max(updated_at) at time zone 'Europe/London')::date::text as "readOn"
-      from councillors where current and name !~* '\\mvacan(t|cy|cies)\\M' group by 1, 2, 3, 4`),
+      select p.council_id as "councilId", case when not ${IS_ELECTED_MAYOR} then p.ward_slug end as ward, nullif(trim(p.party_label), '') as label,
+        p.party_id as "partyId", count(*)::int as seats, (max(p.updated_at) at time zone 'Europe/London')::date::text as "readOn"
+      from councillors p where p.current and p.name !~* '\\mvacan(t|cy|cies)\\M' group by 1, 2, 3, 4`),
     listCompositions(),
     allCabinets(),
   ]);
