@@ -11,6 +11,7 @@
  * SITE_URL and REVALIDATE_SECRET are set).
  */
 import "dotenv/config";
+import { readingReport } from "./lib/http";
 import { closePipelineDb, runJob, type Job } from "./lib/job";
 import { seedJob } from "./jobs/seed";
 import { committeesJob } from "./jobs/committees";
@@ -70,7 +71,6 @@ import { councilServicesEnglandJob } from "./jobs/council-services-england";
 import { councilTaxJob } from "./jobs/council-tax";
 import { ombudsmanJob } from "./jobs/ombudsman";
 import { ombudsmanWalesJob } from "./jobs/ombudsman-wales";
-import { browserProbeJob } from "./jobs/browser-probe";
 import { idoxProbeJob } from "./jobs/idox-probe";
 import { idoxJob } from "./jobs/idox";
 import { planningRegisterJob } from "./jobs/planning-register";
@@ -89,7 +89,7 @@ import { forwardPlansJob } from "./jobs/forward-plans";
 import { watchdogsJob } from "./jobs/watchdogs";
 import { censusJob } from "./jobs/census";
 import { censusProbeJob } from "./jobs/census-probe";
-import { cmisProbeJob } from "./jobs/cmis-probe";
+import { pageOutlineJob } from "./jobs/page-outline";
 
 const JOBS: Record<string, Job> = {
   seed: seedJob,
@@ -152,7 +152,6 @@ const JOBS: Record<string, Job> = {
   "council-tax": councilTaxJob,
   ombudsman: ombudsmanJob,
   "ombudsman-wales": ombudsmanWalesJob,
-  "browser-probe": browserProbeJob,
   "idox-probe": idoxProbeJob,
   idox: idoxJob,
   "planning-register": planningRegisterJob,
@@ -171,7 +170,7 @@ const JOBS: Record<string, Job> = {
   watchdogs: watchdogsJob,
   census: censusJob,
   "census-probe": censusProbeJob,
-  "cmis-probe": cmisProbeJob,
+  "page-outline": pageOutlineJob,
 };
 
 const SEQUENCES: Record<string, string[]> = {
@@ -236,6 +235,10 @@ async function main() {
     // A failed step doesn't stop a sequence: later steps work from whatever
     // data is already in the database, and each failure is recorded.
   }
+  // Pages a robots.txt closes: those read because someone agreed to it, and those left alone.
+  const { agreed, closed } = readingReport();
+  for (const line of agreed) console.log(`read by agreement, ${line}`);
+  if (closed.length) console.warn(`${process.env.GITHUB_ACTIONS ? "::warning title=robots.txt::" : ""}not asked for, as the site's robots.txt closes it: ${closed.join("; ")}`);
   if (touched.size && args["no-revalidate"] !== true)
     await revalidateSite([...touched]);
   await closePipelineDb();

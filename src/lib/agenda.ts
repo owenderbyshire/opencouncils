@@ -6,6 +6,10 @@
 const ROUTINE =
   /^(apolog|to receive (any )?declarations?\b|any (other )?items? (of business )?(that|which) the chair|ymddiheur|attendance and apologies|declaration|disclosures? of|datgan|minutes?\b|cofnod|to (approve|confirm|receive|sign)\b.*\b(minutes|record)|urgent|any other business|exclusion|gwahardd|announcements?|cyhoeddiadau|chair'?s?\b|(vice[- ]?)?chair(man|person)?\b|is-?gadeirydd|cadeirydd|elect(ion of)?\b|forward work ?programme|work ?programme|rhaglen waith|date of (the )?next|matters arising|welcome|croeso|introductions?|items? (for|of) (urgent|information|deferral|withdrawal)|part (\d+|[a-d]|[ivx]+)\b|rhan (\d+|[a-d])\b|access to meetings|simultaneous translation|cyfieithu|live event|webcast|livestream|presenoldeb|action (sheet|log|tracker)|housekeeping|exempt|confidential|to note the|scrutiny adviser|questions? (from|by) (the )?public\b|public questions?|public (open )?forum|agenda\.?$|agenda (and|&) (reports|papers)$|agenda[\s-]+part\b|confirmation of (the )?minutes|absence of members|public notice$|forward plan( of key decisions)?$|(the )?decision planner$|referrals?$|matters referred\b|items recommended to\b|recommendations to (full )?council$|(cabinet )?key decisions$|questions from members\b)/i;
 
+/** The same, under the names other councils give them. Only as the whole title: "Petition: a crossing for School Lane" is business. */
+const ROUTINE_ALONE =
+  /^(petitions?|deputations?|(petitions?|deputations?) (and|&) (petitions?|deputations?)|(public|member'?s?|members'|councillors?'?) (participation|speaking|statements?|questions?|question time)|questions?( time)?|questions (by|from) (members|councillors)|order of business|(date|dates)( and times?)? of (the )?(next|future) meetings?|thought for the day|prayers?|appointment of (a |the )?(convener|chair(man|person)?)|(the )?(lord mayor|mayor|leader|provost|convener|official|civic)('?s)? (announcements?|communications?)|((overview (and|&) )?scrutiny|cabinet|committee|forward)? ?(committee )?(work|forward) (plan|programme)|to receive (any )?apologies.*)( \(.*\))?\.?$/i;
+
 const ROUTINE_ANYWHERE =
   /\b(declarations? of (personal|prejudicial )?(and prejudicial )?interests?|to (approve|confirm|sign)( as a correct record)? the (minutes|decision record)|approval of (the )?minutes|exclusion of (the )?(press and )?public|urgent (items|business|matters)|forward work ?programme)\b/i;
 
@@ -22,7 +26,7 @@ export function stripNumber(title: string): string {
 /** Routine items that every meeting has and that don't tell anyone what the meeting is about. */
 export function isRoutineItem(title: string): boolean {
   const t = stripNumber(title);
-  return !t || ROUTINE.test(t) || ROUTINE_ANYWHERE.test(t);
+  return !t || ROUTINE.test(t) || ROUTINE_ANYWHERE.test(t) || ROUTINE_ALONE.test(t.replace(/’/g, "'").trim());
 }
 
 const LAST_MINUTES =
@@ -113,13 +117,4 @@ export function inTwo(text: string, letters = 1200): [string, string | null] {
   const intro = text.slice(0, at).search(/\n[^\n]+:\s*$/);
   if (intro > letters / 3) at = intro;
   return [text.slice(0, at).trimEnd(), text.slice(at).trimStart()];
-}
-
-/**
- * Entries in a council's meeting calendar that aren't meetings: weekly lists
- * of planning applications, and lists or notices of decisions taken by
- * officers or single Cabinet members outside a meeting.
- */
-export function isNotAMeeting(committee: string): boolean {
-  return /\b(weekly|lists?|delegated (decisions?|powers)|decision notices?|officer decisions?|(individual|single) (cabinet )?member decisions?)\b/i.test(committee);
 }

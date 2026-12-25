@@ -21,7 +21,8 @@ export type ReadOutcome = "ok" | "empty" | "robots" | "challenge" | "missing" | 
 export type ReadSource = "executive-posts" | "forward-plan";
 
 /** What a reply that was not the page means. */
-export function refusalOutcome(r: Extract<FetchResult, { ok: false }>): "challenge" | "missing" | "failed" {
+export function refusalOutcome(r: Extract<FetchResult, { ok: false }>): "robots" | "challenge" | "missing" | "failed" {
+  if (r.closed) return "robots";
   if (r.status === 404 || r.status === 410) return "missing";
   if (r.status === 401 || r.status === 403 || /just a moment|azure waf|js challenge|captcha|request blocked|access denied/i.test(r.error)) return "challenge";
   return "failed";

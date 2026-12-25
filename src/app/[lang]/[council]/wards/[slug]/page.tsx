@@ -12,7 +12,7 @@ import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
 import { softMutate } from "@/i18n/welsh";
-import { councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
+import { councilInText, councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { partyColour, partyName } from "@/lib/parties";
 import { councilFrom } from "@/lib/route";
@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
 /** "The councillors who represent Hill on Made-up Council." */
 function wardLede(locale: Locale, c: CouncilConfig, ward: string): string {
   // "ar Gyngor Caerdydd": the council's name takes a soft mutation after "ar".
-  const council = locale === "cy" ? softMutate(councilName(locale, c)) : councilName(locale, c);
+  const council = locale === "cy" ? softMutate(councilName(locale, c)) : councilInText(locale, c);
   return councilMessages[locale].ward.lede.replace("{ward}", ward).replace("{name}", council);
 }
 

@@ -3,7 +3,7 @@
  * trusted, and otherwise from Open Council Data UK's file, taken shortly after each May's elections. Counts only, by
  * one rule for every council. Pure, so it can be tested.
  */
-import { partyName } from "./parties";
+import { partyName, tidyParty } from "./parties";
 import { isWard } from "./whole-area";
 
 /** Some of a council's current councillors, as its own list gives them: the ward's address, the party in the council's words, our party id where we know it, and how many. */
@@ -56,8 +56,7 @@ export function isNeutral(label: string): boolean {
   return words.length > 0 && words.every((w) => NEUTRAL.has(w));
 }
 
-/** A local group's name as the council writes it, without brackets around it or a full stop after it. */
-const tidy = (label: string | null) => (label ?? "").trim().replace(/^\((.*)\)$/, "$1").replace(/\.$/, "").trim();
+const tidy = (label: string | null) => tidyParty(label ?? "");
 
 /** A list that says no party is given, in place of leaving it blank, or that a seat is empty. */
 const SAYS_NOTHING = /^(?:no party (?:indicated|recorded|given|stated)|not (?:known|stated|specified)|unknown|vacan(?:t|cy)\b.*)$/i;

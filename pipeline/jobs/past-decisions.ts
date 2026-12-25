@@ -7,8 +7,8 @@
  *    for nothing. A decision already held keeps its wording: only what is missing is added.
  * 2. Meetings the nightly reading has finished with, whose decisions were published and for which we hold neither
  *    those nor any minutes, are asked for again, newest first, a few a night and without their reports. A site whose
- *    robots.txt closes the records is asked for nothing: the councils read all the same (AGENTS.md) are read each
- *    night and no more.
+ *    robots.txt closes the records is asked for nothing: what was agreed for those (data/curated/agreed-reads.ts) is
+ *    the nightly reading and no more.
  *
  * Once both are through for a council, later runs find nothing to do there.
  *
@@ -24,7 +24,7 @@ import { recordCouncilsFor } from "../lib/councils";
 import { decisionOf } from "../lib/decided";
 import { eachCouncil } from "../lib/each-council";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
-import { permission, ROBOTS_OVERRIDE_HOSTS } from "../lib/robots";
+import { robotsSay } from "../lib/robots";
 import { addDays, chunk, today } from "../lib/util";
 import { meetingDetailsJob, SETTLED_DAYS } from "./meetings";
 
@@ -82,7 +82,7 @@ async function olderMeetings(ctx: JobContext, council: CouncilConfig, before: { 
   const next = await ctx.db.execute<Older>(sql`select m.id, m.date::text as date ${olderThan(council.id, before)} order by m.date desc, m.id desc limit ${OLDER_A_NIGHT}`);
   if (!next.length) return "done";
   const url = webServiceUrl(council.moderngovBase!, "GetMeeting", { lMeetingId: next[0].id });
-  if (ROBOTS_OVERRIDE_HOSTS.has(new URL(url).host) || (await permission(url)) !== "allowed") {
+  if ((await robotsSay(url)) !== "allowed") {
     ctx.count("olderLeftAlone");
     return before;
   }

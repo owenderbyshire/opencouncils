@@ -8,6 +8,7 @@ import { pickText } from "@/i18n/pick";
 import { councilConfig, councilShort } from "@/lib/councils";
 import { topicName } from "@/lib/topics";
 import { opening, tidyMinute, tidyTitle } from "@/lib/agenda";
+import { saysNone } from "@/lib/summary";
 
 /** Search matches come back with [[ and ]] around matched words. */
 function Snippet({ text }: { text: string }) {
@@ -69,7 +70,8 @@ export function ItemRowView({
         </p>
       ) : decided.text ? (
         <p className={`mt-1 measure-72 text-small${brief ? " line-clamp-3" : ""}`} lang={decided.lang}>
-          <span className="font-semibold">{t.item.decided}: </span>
+          {/* "Decided: No formal decision is recorded" says two things at once. */}
+          {saysNone(row.decidedEn) ? null : <span className="font-semibold">{t.item.decided}: </span>}
           {brief ? opening(decided.text) : decided.text}
         </p>
       ) : row.decision ? (

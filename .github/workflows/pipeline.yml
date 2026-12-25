@@ -63,9 +63,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Apply database migrations
         run: pnpm db:migrate
-      - name: Install Chromium for browser jobs
-        if: contains(github.event.inputs.job, 'browser')
-        run: pnpm exec playwright install ${{ runner.environment != 'self-hosted' && '--with-deps' || '' }} chromium
       - name: Run pipeline
         env:
           # Certificates some council sites leave out (pipeline/lib/missing-certificates.ts).

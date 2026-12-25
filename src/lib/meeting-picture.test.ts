@@ -27,6 +27,10 @@ describe("meetingLines", () => {
     expect(r?.lines).toHaveLength(1);
     expect(r?.lines[0]).toMatchObject({ text: "Litter motion", outcome: { text: "Council carried it." }, vote: { for: 63, against: 5 } });
   });
+  it("leaves out an item whose minute the summary says has no decision in it", () => {
+    const none = { mode: "minutes" as const, overviewEn: "", overviewCy: "", items: [sItem(3, "Budget noted", "No formal decision is recorded. Members asked for a report in March.")] };
+    expect(meetingLines("en", { cancelled: false, items, summary: none })).toBeNull();
+  });
   it("falls back to English and marks it on Welsh pictures", () => {
     const r = meetingLines("cy", { cancelled: false, items, summary: { mode: "minutes", overviewEn: "", overviewCy: "", items: [sItem(2, "Litter motion", "Carried.")] } });
     expect(r?.lines[0]).toMatchObject({ text: "Litter motion", lang: "en" });

@@ -84,7 +84,7 @@ export async function Regulators({ locale, councilId }: { locale: Locale; counci
             ends={t.scaleEnds}
             help={t.cqcHelp}
             link={{ href: r.cqc.url, text: t.cqcLink }}
-            dated={t.cqcAsOf.replace("{date}", formatDate(locale, r.cqc.readAt.slice(0, 10)))}
+            dated={r.cqc.published ? t.cqcPublished.replace("{date}", formatDate(locale, r.cqc.published)) : t.cqcAsOf.replace("{date}", formatDate(locale, r.cqc.seen))}
           />
         ) : null}
         {r.ofsted ? (

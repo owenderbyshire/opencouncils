@@ -6,9 +6,9 @@ import { formatDate } from "@/i18n/format";
 import { aboutMessages } from "@/i18n/messages/about";
 import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
+import { partsOf } from "@/lib/data-status";
 import { pageMetadata } from "@/lib/metadata";
 import { SITE } from "@/lib/site";
-import { DAILY_SEQUENCE } from "../../../../pipeline/sequences";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -57,9 +57,8 @@ export default async function AboutPage() {
 
 async function Status({ locale }: { locale: Locale }) {
   const t = aboutMessages[locale];
-  const runs = await pipelineStatus();
-  if (!runs.length) return <p className="text-ink-2">{t.neverRun}</p>;
-  const byJob = new Map(runs.map((r) => [r.job, r]));
+  const parts = partsOf(await pipelineStatus());
+  if (!parts.length) return <p className="text-ink-2">{t.neverRun}</p>;
   return (
     <table className="data-table max-w-[40rem]">
       <thead>
@@ -70,16 +69,13 @@ async function Status({ locale }: { locale: Locale }) {
         </tr>
       </thead>
       <tbody>
-        {DAILY_SEQUENCE.map((job) => {
-          const r = byJob.get(job);
-          return (
-            <tr key={job}>
-              <td>{job}</td>
-              <td>{r?.finishedAt ? formatDate(locale, r.finishedAt, "short") : ""}</td>
-              <td>{r ? (t.results[r.status as keyof typeof t.results] ?? r.status) : ""}</td>
-            </tr>
-          );
-        })}
+        {parts.map(({ part, on, result }) => (
+          <tr key={part}>
+            <td>{t.parts[part]}</td>
+            <td>{on ? formatDate(locale, on, "short") : ""}</td>
+            <td>{t.results[result]}</td>
+          </tr>
+        ))}
       </tbody>
     </table>
   );
