@@ -2,54 +2,77 @@
  * What the regulators publish about each council, read from their own pages.
  *
  * - The Care Quality Commission's ratings of how each English council with
- *   social care duties meets them for adults (its list of local authority
- *   assessment reports, twenty to a page).
+ *   social care duties meets them for adults, from the page it keeps for each
+ *   council's assessment report.
  * - The Government's Best Value Notices to English councils (its collection
  *   on gov.uk, read through gov.uk's content API).
  *
  * Every entry keeps the regulator's own words and the address of its page.
  * A name that does not match exactly one council is left out and counted.
  */
-import { fetchText } from "../lib/http";
-
-export const CQC_LIST = "https://www.cqc.org.uk/search/content/7263";
 const CQC = "https://www.cqc.org.uk";
+/**
+ * The Commission's site map, which it keeps for programs to read. It lists the pages of most councils' reports, and the
+ * day each last changed. It leaves out those kept as another kind of page (Cumberland's, Ealing's and Havering's in
+ * December 2026). The list people see is one of its search pages, and its robots.txt closes those.
+ */
+export const CQC_MAP = `${CQC}/sitemap.xml`;
 
 /** The four ratings the regulators use, best first. */
 export const RATINGS = ["outstanding", "good", "requires improvement", "inadequate"] as const;
 export type Rating = (typeof RATINGS)[number];
 
-export interface RatedEntry {
-  /** The council's name as the regulator writes it. */
-  name: string;
-  rating: Rating;
-  url: string;
-}
-
 const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&#0?39;|&rsquo;/g, "'").replace(/\s+/g, " ").trim();
 
-/** One page of the CQC's list: "Barnsley Metropolitan Borough Council: rated requires improvement". Pilot reports and other links are skipped. */
-export function parseCqcList(html: string): { entries: RatedEntry[]; next: boolean } {
-  const entries: RatedEntry[] = [];
-  for (const m of html.matchAll(/<a href="(\/care-services\/local-authority-assessment-reports\/[^"]+)"[^>]*>([^<]+?):\s*rated\s+([a-z ]+?)\s*<\/a>/gi)) {
-    const rating = m[3].toLowerCase() as Rating;
-    if (!RATINGS.includes(rating)) continue;
-    entries.push({ name: decode(m[2]), rating, url: `${CQC}${m[1]}` });
-  }
-  return { entries, next: /rel="next"/.test(html) };
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+/** "1 July 2026" as 2026-07-01. */
+function writtenDay(s: string | undefined): string | null {
+  const m = /^(\d{1,2}) ([a-z]+) (\d{4})$/i.exec(s ?? "");
+  const month = m ? MONTHS.indexOf(m[2].toLowerCase()) + 1 : 0;
+  return m && month ? `${m[3]}-${String(month).padStart(2, "0")}-${m[1].padStart(2, "0")}` : null;
 }
 
-/** Every council on the CQC's list, page by page. */
-export async function readCqc(): Promise<{ ok: true; entries: RatedEntry[] } | { ok: false; error: string }> {
-  const all = new Map<string, RatedEntry>();
-  for (let page = 0; page < 20; page += 1) {
-    const r = await fetchText(`${CQC_LIST}${page ? `?page=${page}` : ""}`, { fresh: true });
-    if (!r.ok) return { ok: false, error: r.error };
-    const { entries, next } = parseCqcList(r.text);
-    for (const e of entries) all.set(e.url, e);
-    if (!next || !entries.length) break;
-  }
-  return all.size ? { ok: true, entries: [...all.values()] } : { ok: false, error: "no ratings found on the list" };
+/** What a site map lists: pages, or the map's own parts, each with the day it says that changed. */
+export function parseSiteMap(xml: string): { url: string; changed: string | null }[] {
+  return [...xml.matchAll(/<loc>([^<]+)<\/loc>\s*(?:<lastmod>(\d{4}-\d{2}-\d{2})[^<]*<\/lastmod>)?/g)].map((m) => ({ url: decode(m[1]), changed: m[2] ?? null }));
+}
+
+const REPORTS = "/care-services/local-authority-assessment-reports/";
+/**
+ * What the Commission calls a council in its report's address, "barnsley-council". Null for any other page, for the
+ * five pilot reports, which the Commission lists apart, and for a page still at an "/unpublished/" address, which the
+ * map can list too.
+ */
+export function cqcSlug(url: string): string | null {
+  const path = atCqc(url).slice(CQC.length);
+  const slug = path.startsWith(REPORTS) ? path.slice(REPORTS.length) : "";
+  return /^[a-z0-9-]+$/.test(slug) && !slug.endsWith("-pilot") ? slug : null;
+}
+export const cqcPage = (slug: string) => `${CQC}${REPORTS}${slug}`;
+/** What it usually calls a council there: "northumberland-council". It does for two councils in three. */
+export const usualCqcSlug = (shortName: string) => `${shortName.toLowerCase().replace(/&/g, "and").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-")}-council`;
+/** The map gives its addresses without the "www." that its pages are at. */
+export const atCqc = (url: string) => url.replace(/^https?:\/\/(?:www\.)?cqc\.org\.uk/, CQC);
+
+export interface CqcReport {
+  /** The council's name as the Commission writes it. */
+  name: string;
+  rating: Rating;
+  /** The day the latest report came out. */
+  published: string | null;
+}
+
+/**
+ * One council's page there, headed "Barnsley Metropolitan Borough Council: rated requires improvement", with the rating
+ * again in a box below. Null when the heading gives no rating, or the box gives another.
+ */
+export function parseCqcReport(html: string): CqcReport | null {
+  const plain = (s: string | undefined) => decode((s ?? "").replace(/<[^>]+>/g, " "));
+  const m = /^(.+?)\s*:\s*rated\s+([a-z ]+)$/i.exec(plain(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1]));
+  const rating = m?.[2].toLowerCase() as Rating | undefined;
+  const boxed = plain(/class="rating__rating\b[^>]*>([^<]+)/.exec(html)?.[1]).toLowerCase();
+  if (!m || !rating || !RATINGS.includes(rating) || (boxed && boxed !== rating)) return null;
+  return { name: m[1], rating, published: writtenDay(/latest assessment published:\s*(\d{1,2} [a-z]+ \d{4})/i.exec(plain(html))?.[1]) };
 }
 
 export const BEST_VALUE = "https://www.gov.uk/api/content/government/collections/best-value-notices-for-local-authorities";
@@ -179,8 +202,6 @@ export function parseOfsted(sheets: { name: string; rows: string[][]; links?: Re
   if (head < 0) return { asAt: null, entries: [] };
   const col = (re: RegExp) => sheet.rows[head].findIndex((c) => re.test(c.trim()));
   const at = { link: col(/^web link$/i), code: col(/^local authority area code$/i), name: col(/^local authority name$/i), inspected: col(/^inspection date$/i), published: col(/^publication date$/i), overall: col(/^overall effectiveness$/i) };
-  const title = /as at (\d{1,2}) (\w+) (\d{4})/i.exec(sheet.rows[0]?.[0] ?? "");
-  const month = title ? ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"].indexOf(title[2].toLowerCase()) + 1 : 0;
   const entries: OfstedEntry[] = [];
   sheet.rows.forEach((r, i) => {
     if (i <= head) return;
@@ -192,5 +213,5 @@ export function parseOfsted(sheets: { name: string; rows: string[][]; links?: Re
     const link = at.link >= 0 ? sheet.links?.[`${i}:${at.link}`] : undefined;
     entries.push({ code, name: (r[at.name] ?? "").trim(), judgement, rating, inspected, published: isoDay(r[at.published] ?? ""), url: link && /^https:\/\/[a-z.]*ofsted\.gov\.uk\//.test(link) ? link : null });
   });
-  return { asAt: title && month ? `${title[3]}-${String(month).padStart(2, "0")}-${title[1].padStart(2, "0")}` : null, entries };
+  return { asAt: writtenDay(/as at (\d{1,2} \w+ \d{4})/i.exec(sheet.rows[0]?.[0] ?? "")?.[1]), entries };
 }

@@ -270,7 +270,7 @@ async function Week({ locale }: { locale: Locale }) {
                     {m.startTime ? <span className="text-ink-2 num">, {m.startTime}</span> : null}
                   </span>
                 </p>
-                <p className="mt-0.5 line-clamp-2 text-meta text-ink-2">{m.items.slice(0, 2).join("; ")}</p>
+                {m.items.length ? <p className="mt-0.5 line-clamp-2 text-meta text-ink-2">{m.items.slice(0, 2).join("; ")}</p> : null}
               </div>
             </li>
           );

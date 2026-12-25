@@ -1,6 +1,6 @@
 /**
- * Named job sequences. Kept free of imports and side effects so the website
- * can show the nightly order without loading the CLI.
+ * Named job sequences. Kept free of imports and side effects: a test checks the
+ * about page's "Data status" (src/lib/data-status.ts) against them.
  */
 export const DAILY_SEQUENCE = [
   // OpenCouncils (UK): the meetings core only. The Welsh site's extra jobs

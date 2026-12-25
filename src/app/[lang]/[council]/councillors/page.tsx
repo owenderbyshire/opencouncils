@@ -2,28 +2,31 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { sharesSiteWith } from "@data/curated/shared-sites";
+import { NoRecords, noRecordsLede } from "@/components/no-records";
 import { PageHeader, Section } from "@/components/page-header";
 import { listCouncillors, type CouncillorRow } from "@/data/council";
 import { href, type Locale } from "@/i18n/config";
 import { formatNumber } from "@/i18n/format";
-import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
-import { councilConfig, councilName, liveCouncil } from "@/lib/councils";
+import { councilConfig, councilInText, councilName, liveCouncil } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { partyColour, partyName } from "@/lib/parties";
 import { councilFrom } from "@/lib/route";
 
 type Params = Promise<{ council: string }>;
 
+/** A councillor now. An elected mayor is listed apart: the whole area chose them, and they hold no ward's seat. */
+const serving = (p: CouncillorRow) => p.current && !p.mayor;
+
 export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/councillors">): Promise<Metadata> {
   const locale = await getLocale();
   const c = liveCouncil((await params).council);
   if (!c) notFound();
   const t = councilMessages[locale].councillors;
-  const name = councilName(locale, c);
-  return pageMetadata({ locale, path: `/${c.id}/councillors`, title: `${t.title}: ${name}`, description: t.about.replace("{name}", name) });
+  const about = (await listCouncillors(c.id)).some(serving) ? t.about.replace("{name}", councilInText(locale, c)) : noRecordsLede(locale, c, "councillors");
+  return pageMetadata({ locale, path: `/${c.id}/councillors`, title: `${t.title}: ${councilName(locale, c)}`, description: about });
 }
 
 export default async function CouncillorsPage({ params }: PageProps<"/[lang]/[council]/councillors">) {
@@ -40,10 +43,10 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
   const t = councilMessages[locale].councillors;
   const all = await listCouncillors(c.id);
   const mayors = all.filter((p) => p.current && p.mayor);
-  const current = all.filter((p) => p.current && !p.mayor);
+  const current = all.filter(serving);
   const former = all.filter((p) => !p.current && !p.electedTo);
   const neighbours = sharesSiteWith(c.id)
-    .map((id) => ({ id, name: councilName(locale, councilConfig(id)!), people: all.filter((p) => p.electedTo === id) }))
+    .map((id) => ({ id, name: councilInText(locale, councilConfig(id)!), people: all.filter((p) => p.electedTo === id) }))
     .filter((n) => n.people.length);
   const wards = new Map<string, { name: { text: string; lang?: Locale }; people: CouncillorRow[] }>();
   for (const p of current) {
@@ -56,7 +59,11 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
     <>
       <PageHeader
         title={t.title}
-        lede={t.lede.replace("{count}", formatNumber(locale, current.length)).replace("{name}", councilName(locale, c))}
+        lede={
+          current.length
+            ? t.lede.replace("{count}", formatNumber(locale, current.length)).replace("{name}", councilInText(locale, c))
+            : noRecordsLede(locale, c, "councillors")
+        }
       />
       {mayors.length ? (
         <Section id="mayor" title={t.mayor} className="border-t border-rule">
@@ -64,8 +71,8 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
           <People locale={locale} councilId={c.id} people={mayors} />
         </Section>
       ) : null}
-      <Section id="wards" title={t.byWard} className="border-t border-rule">
-        {current.length ? (
+      {current.length ? (
+        <Section id="wards" title={t.byWard} className="border-t border-rule">
           <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
             {[...wards].map(([slug, w]) => (
               <div key={slug}>
@@ -82,10 +89,10 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
               </div>
             ))}
           </div>
-        ) : (
-          <p className="text-ink-2">{common[locale].words.noResults}</p>
-        )}
-      </Section>
+        </Section>
+      ) : (
+        <NoRecords locale={locale} council={c} page="councillors" />
+      )}
       {former.length ? (
         <Section id="former" title={t.former} className="border-t border-rule">
           <People locale={locale} councilId={c.id} people={former} columns />
@@ -94,7 +101,7 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
       {neighbours.map((n) => (
         <Section key={n.id} id={n.id} title={t.neighbour.replace("{name}", n.name)} className="border-t border-rule">
           <p className="-mt-1 mb-3 measure-62 text-small text-ink-2">
-            {t.neighbourNote.replace("{theirs}", n.name).replace("{name}", councilName(locale, c))}
+            {t.neighbourNote.replace("{theirs}", n.name).replace("{name}", councilInText(locale, c))}
           </p>
           <People locale={locale} councilId={n.id} people={n.people} columns />
         </Section>

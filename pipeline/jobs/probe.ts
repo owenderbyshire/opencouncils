@@ -102,13 +102,8 @@ export const probeJob: Job = {
         ok: r.ok,
         status: r.status,
         at: new Date().toISOString(),
-        // A refusal's body usually says why: keep it.
-        text: r.ok
-          ? r.text.slice(0, 400_000)
-          : `${r.error}\n${await fetch(url)
-              .then((x) => x.text())
-              .catch((e: Error) => e.message)
-              .then((t) => t.slice(0, 20_000))}`,
+        // What a refusal says is in the error. A site that refuses is not asked again.
+        text: r.ok ? r.text.slice(0, 400_000) : r.error,
       });
       ctx.count(r.ok ? "saved" : "failed");
     }

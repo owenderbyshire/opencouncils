@@ -3,7 +3,7 @@ import type { Locale } from "@/i18n/config";
 import { tidyTitle } from "@/lib/agenda";
 import { decidedOn } from "@/lib/meeting-record";
 import { pickText } from "@/i18n/pick";
-import { splitSentences } from "@/lib/summary";
+import { saysNone, splitSentences } from "@/lib/summary";
 
 /** One line of a meeting's picture: what was decided, in the reader's language where it exists. */
 export interface MeetingLine {
@@ -37,7 +37,7 @@ export function meetingLines(
   const s = m.summary;
   if (s && s.mode !== "preview") {
     const lines = s.items
-      .filter((it) => (locale === "cy" ? it.decidedCy || it.decidedEn : it.decidedEn || it.decidedCy).trim())
+      .filter((it) => (it.decidedEn || it.decidedCy).trim() && !saysNone(it.decidedEn))
       .map((it): MeetingLine => {
         const decided = pickText(locale, it.decidedEn, it.decidedCy);
         const first = splitSentences(decided.text)[0];

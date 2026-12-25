@@ -11,7 +11,7 @@ import { Rich } from "@/i18n/rich";
 import { LIVE_COUNCILS, councilShort } from "@/lib/councils";
 import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
-import { oneOf, param, type SearchParams } from "@/lib/params";
+import { oneOf, type SearchParams } from "@/lib/params";
 import { NATION_SLUGS, NATIONS, nationSlug } from "@/lib/register";
 
 // Figures read for the whole UK, or as much of it as publishes them: Band D is England's and Wales's (src/data/council-tax.ts).
@@ -42,24 +42,15 @@ export default async function ComparePage({ searchParams, unfiltered }: PageProp
 
 async function Table({ locale, filters: sp }: { locale: Locale; filters: SearchParams }) {
   const t = walesMessages[locale].compare;
-  const raw = param(sp, "sort");
-  const sort: Col | null = COLS.includes(raw as Col) ? (raw as Col) : null;
   const nationKey = oneOf(sp, "nation", Object.keys(NATION_SLUGS));
   const nation = nationKey ? NATION_SLUGS[nationKey] : undefined;
   const [activity, tax] = await Promise.all([councilActivity().catch(() => []), bandDBills().catch(() => ({ year: null, bills: {} as Record<string, number> }))]);
   const act = new Map(activity.map((a) => [a.councilId, a]));
 
-  const link = (next: { nation?: string; sort?: Col | null }) => {
-    const q = new URLSearchParams();
-    const n = "nation" in next ? next.nation : nationKey;
-    const so = "sort" in next ? next.sort : sort;
-    if (n) q.set("nation", n);
-    if (so) q.set("sort", so);
-    const qs = q.toString();
-    return href(locale, `/compare${qs ? `?${qs}` : ""}`);
-  };
+  const link = (n?: string) => href(locale, `/compare${n ? `?nation=${n}` : ""}`);
 
   // Councils we read in full. The rest of the register is on /councils, where each has its own page.
+  // By name and no other way: put in order by a figure, the table would rank them.
   const rows = LIVE_COUNCILS.filter((c) => !nation || c.nation === nation).map((c) => {
     const a = act.get(c.id);
     const values: Record<Col, number | null> = {
@@ -73,15 +64,7 @@ async function Table({ locale, filters: sp }: { locale: Locale; filters: SearchP
     };
     return { id: c.id, name: councilShort(locale, c), nation: c.nation, values, partial: !a?.fullYear };
   });
-  // Missing values sort last whichever way the column runs.
-  if (sort)
-    rows.sort(
-      (x, y) =>
-        (x.values[sort] == null ? 1 : 0) - (y.values[sort] == null ? 1 : 0) ||
-        (y.values[sort] ?? 0) - (x.values[sort] ?? 0) ||
-        x.name.localeCompare(y.name, locale),
-    );
-  else rows.sort((x, y) => x.name.localeCompare(y.name, locale));
+  rows.sort((x, y) => x.name.localeCompare(y.name, locale));
 
   const taxYear = (tax.year ?? "").replace(/^(\d{2})(\d{2})-(\d{2})$/, (_, c, a, b) => `${c}${a} to ${Number(b) < Number(a) ? Number(c) + 1 : c}${b}`);
   const show = (col: Col, v: number | null) => {
@@ -101,24 +84,12 @@ async function Table({ locale, filters: sp }: { locale: Locale; filters: SearchP
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <span className="mr-1 text-small font-semibold">{t.nation}</span>
-        <Link href={link({ nation: undefined })} className="chip" aria-current={!nation ? "page" : undefined} scroll={false}>
+        <Link href={link()} className="chip" aria-current={!nation ? "page" : undefined} scroll={false}>
           {t.all}
         </Link>
         {NATIONS.map((n) => (
-          <Link key={n} href={link({ nation: nationSlug(n) })} className="chip" aria-current={nation === n ? "page" : undefined} scroll={false}>
+          <Link key={n} href={link(nationSlug(n))} className="chip" aria-current={nation === n ? "page" : undefined} scroll={false}>
             {n}
-          </Link>
-        ))}
-      </div>
-      {/* On a phone the table stacks and its headings go, so the same sort links sit here. */}
-      <div className="mb-4 flex flex-wrap items-center gap-2 sm:hidden">
-        <span className="mr-1 text-small font-semibold">{t.sortBy}</span>
-        <Link href={link({ sort: null })} className="chip" aria-current={sort ? undefined : "true"} scroll={false}>
-          {t.byName}
-        </Link>
-        {COLS.map((col) => (
-          <Link key={col} href={link({ sort: col })} className="chip" aria-current={sort === col ? "true" : undefined} scroll={false}>
-            {t.cols[col]}
           </Link>
         ))}
       </div>
@@ -127,21 +98,15 @@ async function Table({ locale, filters: sp }: { locale: Locale; filters: SearchP
         <table className="data-table data-table-stack data-table-stack-across w-full">
           <thead>
             <tr>
-              <th scope="col">
-                <Link href={link({ sort: null })} aria-current={sort ? undefined : "true"} scroll={false}>
-                  {t.council}
-                </Link>
-              </th>
+              <th scope="col">{t.council}</th>
               {!nation ? (
                 <th scope="col" className="hidden sm:table-cell">
                   {t.nationCol}
                 </th>
               ) : null}
               {COLS.map((col) => (
-                <th key={col} scope="col" className="text-right" aria-sort={sort === col ? "descending" : undefined}>
-                  <Link href={link({ sort: col })} className={sort === col ? "font-semibold" : ""} scroll={false}>
-                    {t.cols[col]}
-                  </Link>
+                <th key={col} scope="col" className="text-right">
+                  {t.cols[col]}
                 </th>
               ))}
             </tr>

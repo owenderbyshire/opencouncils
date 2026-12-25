@@ -13,7 +13,7 @@ import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
 import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
-import { councilConfig, councilName, liveCouncil } from "@/lib/councils";
+import { councilConfig, councilInText, councilName, liveCouncil } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { councillorAbout } from "@/lib/page-titles";
 import { councillorUrl } from "@/lib/official-urls";
@@ -92,7 +92,7 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
           p.current
             ? undefined
             : neighbour
-              ? t.councillor.neighbourNote.replace("{theirs}", councilName(locale, neighbour)).replace("{name}", councilName(locale, c))
+              ? t.councillor.neighbourNote.replace("{theirs}", councilInText(locale, neighbour)).replace("{name}", councilInText(locale, c))
               : t.councillor.formerNote
         }
       >
@@ -102,7 +102,7 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
               <dt className="text-ink-2">{t.councillor.councilLabel}</dt>
               <dd>
                 <Link href={href(locale, `/${neighbour.id}/councillors/${p.id}`)}>
-                  {t.councillor.neighbourPage.replace("{theirs}", councilName(locale, neighbour))}
+                  {t.councillor.neighbourPage.replace("{theirs}", councilInText(locale, neighbour))}
                 </Link>
               </dd>
             </>

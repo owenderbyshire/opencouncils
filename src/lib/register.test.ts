@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/root-params", () => ({ lang: async () => "en" }));
 
+import combined from "@data/curated/combined-authorities.json";
 import { ukMessages } from "@/i18n/messages/uk";
-import { CURRENT_COUNCILS, councilsIn, kindLines, NATIONS, REGISTER, registerEntry } from "./register";
+import { combinedAuthorityOf, CURRENT_COUNCILS, councilsIn, kindLines, NATIONS, REGISTER, registerEntry, standingOf } from "./register";
 
 const t = ukMessages.en;
 
@@ -37,5 +38,45 @@ describe("the day a council began", () => {
   it("keeps the others", () => {
     expect(registerEntry("dorset-council")?.startDate).toBe("2019-04-01");
     expect(registerEntry("belfast")?.startDate).toBe("2015-04-01");
+  });
+});
+
+const standing = (id: string) => standingOf(registerEntry(id)!);
+
+describe("where a council stands", () => {
+  it("is here today, still to take over, or gone", () => {
+    expect(standing("barnsley")).toEqual({ is: "current" });
+    expect(standing("west-surrey")).toEqual({ is: "coming", from: "2027-04-01", elected: "2026-05-07" });
+    expect(standing("somerset-west-and-taunton")).toMatchObject({ is: "gone", on: "2023-04-01", to: [{ name: "Somerset Council" }] });
+  });
+
+  it("gives the day others took over, where the register gives the day before", () => {
+    expect(registerEntry("taunton-deane")!.endDate).toBe("2019-03-31");
+    expect(standing("taunton-deane")).toMatchObject({ on: "2019-04-01" });
+    expect(standing("antrim")).toEqual({ is: "gone", on: "2015-04-01", to: [] });
+  });
+
+  it("names only councils the register holds as successors", () => {
+    for (const c of REGISTER) for (const id of c.replacedBy) expect(registerEntry(id), `${c.id} → ${id}`).toBeDefined();
+    expect(registerEntry("cumbria")!.replacedBy).toEqual(["cumberland", "westmorland-and-furness"]);
+  });
+
+  it("has a successor for every council that has gone, but for Northern Ireland's old ones", () => {
+    const alone = REGISTER.filter((c) => c.kind !== "combined" && !c.current && !c.shadow && !c.replacedBy.length);
+    expect(alone.every((c) => c.nation === "Northern Ireland" && c.endDate === "2015-03-31")).toBe(true);
+  });
+});
+
+describe("combined authorities", () => {
+  it("puts each council in one at most, all of them in England today", () => {
+    const ids = combined.authorities.flatMap((a) => a.councils);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(registerEntry(id), id).toMatchObject({ current: true, nation: "England" });
+  });
+
+  it("follows the Government's list, not the register's older one", () => {
+    expect(combinedAuthorityOf("newcastle-upon-tyne")).toBe("North East Combined Authority");
+    expect(combinedAuthorityOf("warrington")).toBe("Cheshire and Warrington Combined Authority");
+    expect(combinedAuthorityOf("lambeth")).toBeNull();
   });
 });

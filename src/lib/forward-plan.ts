@@ -22,6 +22,11 @@ export function isExecutiveMaker(makers: string | null | undefined): boolean {
   return BODY.test(t) || LEADER.test(t) || (MEMBER.test(t) && !NOT_MEMBER.test(t));
 }
 
+/** "Councillor J. Bloggs, Cabinet Member for Housing" without the email address that some councils' pages put after it. */
+export function withoutAddress(who: string): string {
+  return who.replace(/\s*[(<]?(?:\be-?mail:?\s*)?[^\s,;()<>]+@[^\s,;()<>]+[)>]?/gi, "").trim();
+}
+
 /** A calendar date some days on (or back) from another, both as YYYY-MM-DD. */
 export function addDays(iso: string, days: number): string {
   return new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);

@@ -156,6 +156,11 @@ describe("a council's page for one matter", () => {
     expect(JSON.stringify(issue)).not.toMatch(/contact|removed/i);
   });
 
+  it("leaves out the address that some councils put after the lead member (Bromsgrove)", () => {
+    const page = '<h2 class="mgSubTitleTxt">Matter</h2><div class="mgFieldGroup"><p><span class="mgLabel">Lead member: </span>Councillor A. N. Other, Cabinet Member for Housing <a href="mailto:a.other@example.gov.uk">a.other@example.gov.uk</a></p></div>';
+    expect(parseIssue(page)?.leadMember).toBe("Councillor A. N. Other, Cabinet Member for Housing");
+  });
+
   it("is not fooled by another page", () => {
     expect(parseIssue(fixture("exec-post-newport-613.html"))).toBeNull();
     expect(parseIssue("<html></html>")).toBeNull();
