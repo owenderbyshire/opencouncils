@@ -44,7 +44,7 @@ describe("largestFact", () => {
   });
   it("says when the largest group has no majority", () => {
     expect(largestFact([{ partyId: "ind", label: null, seats: 20 }, { partyId: "con", label: null, seats: 18 }, { partyId: "ld", label: null, seats: 10 }])).toBe(
-      "Independent councillors are the largest group, with 20 of the 48 seats and no majority.",
+      "Independents hold 20 of the 48 seats, more than any party. No party has a majority.",
     );
   });
   it("names two groups that are level", () => {

@@ -124,13 +124,20 @@ const KIND_EN: Record<string, string> = { majority: "has a majority, led by", mi
 
 /**
  * Who has the most seats, in the words the council's page uses beside its
- * chart (src/lib/largest-group.ts). Empty when nothing certain can be said.
+ * chart (src/lib/balance-words.ts, whose test holds the two together). Empty
+ * when nothing certain can be said.
  */
 export function largestFact(rows: PartySeatsRow[], size: number | null = null): string {
   const top = balanceOf(rows, size);
   if (!top) return "";
   if (top.kind === "unrecorded") return `The council's own list gives no party for ${top.seats} of its ${top.total} councillors.`;
   if (top.kind === "level") return `${atStart(formatList("en", top.groups.map((g) => partySubject(g.partyId, g.label).name)))} are level as the largest groups, with ${top.seats} of the ${top.total} seats each.`;
+  if (top.partyId === "ind") {
+    if (top.seats === top.total) return `Independents hold all ${top.total} seats.`;
+    return top.majority
+      ? `Independents hold most of the seats, ${top.seats} of the ${top.total}.`
+      : `Independents hold ${top.seats} of the ${top.total} seats, more than any party. No party has a majority.`;
+  }
   const who = partySubject(top.partyId, top.label);
   const verb = top.majority ? (who.plural ? "have a majority" : "has a majority") : who.plural ? "are the largest group" : "is the largest group";
   return `${atStart(who.name)} ${verb}, with ${top.seats} of the ${top.total} seats${top.majority ? "" : " and no majority"}.`;

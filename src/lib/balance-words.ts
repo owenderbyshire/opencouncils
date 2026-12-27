@@ -10,6 +10,7 @@ export function balanceWords(locale: Locale, b: Balance): string {
   const words = () => {
     if (b.kind === "unrecorded") return t.unrecorded;
     if (b.kind === "level") return t.groupsLevel.replace("{parties}", atStart(formatList(locale, b.groups.map((g) => partySubject(g.partyId, g.label).name))));
+    if (b.partyId === "ind") return t.independents[b.seats === b.total ? "all" : b.majority ? "most" : "largest"];
     const party = partySubject(b.partyId, b.label);
     return (b.majority ? t.groupMajority : t.groupLargest)[party.plural ? "many" : "one"].replace("{party}", atStart(party.name));
   };
