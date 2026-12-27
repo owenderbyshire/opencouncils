@@ -1,3 +1,7 @@
+import { href } from "@/i18n/config";
+import { CreditsAgree } from "./sale-parts";
+import { NEW_SALES_OFF } from "@/lib/sales";
+import { saleTermsMessages } from "@/i18n/messages/sale-terms";
 import type { BriefingAccount } from "@/data/briefings";
 import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
@@ -21,6 +25,7 @@ export function BriefingPanel({
   account,
   soon,
   status,
+  selling = true,
 }: {
   locale: Locale;
   u: string;
@@ -30,6 +35,8 @@ export function BriefingPanel({
   /** Orders are written straight away (the site can start the job), not in the next morning's run. */
   soon: boolean;
   status: string | undefined;
+  /** The buying form: off for a reader who stopped our emails, and while NEW_SALES_OFF=1. Credits held can always be spent. */
+  selling?: boolean;
 }) {
   const m = briefingMessages[locale];
   const note = status && Object.hasOwn(m.status, status) ? m.status[status as Status] : null;
@@ -122,7 +129,7 @@ export function BriefingPanel({
         </form>
       ) : null}
 
-      {open ? (
+      {!(selling && !NEW_SALES_OFF) ? null : open ? (
         <form action="/api/briefing/checkout" method="post" className="mt-8 space-y-5">
           {hidden}
           <h3 className="text-h4">{m.buyTitle}</h3>
@@ -137,20 +144,9 @@ export function BriefingPanel({
               ))}
             </div>
           </fieldset>
-          <div>
-            <h4 className="font-semibold">{m.termsTitle}</h4>
-            <ul className="mt-2 measure-62 list-disc space-y-1 pl-5 text-small text-ink-2">
-              {m.terms.map((x) => (
-                <li key={x}>{x}</li>
-              ))}
-            </ul>
-            <label className="mt-3 flex items-center gap-2">
-              <input type="checkbox" name="terms" value="yes" required />
-              {m.agree}
-            </label>
-          </div>
+          <CreditsAgree locale={locale} terms={`${href(locale, "/follow/terms")}#briefings`} />
           <button type="submit" className="button">
-            {m.buy}
+            {saleTermsMessages[locale].pay}
           </button>
         </form>
       ) : (

@@ -7,7 +7,7 @@ import { defineMessages } from "../server";
 
 const en = {
   title: "Briefings",
-  lede: "A written briefing on one council, or one subject across every council. It says what was decided in the past three months and what is coming up in the next eight weeks, and answers your question where the council records do.",
+  lede: "A written briefing on one council, or one subject across every council we read. It says what was decided in the past three months and what is coming up in the next eight weeks, and answers your question where the council records do.",
   price: "£10 for one briefing, or £50 for six.",
   soon: "Sent by email, usually within the hour.",
   later: "Sent by email the next morning.",
@@ -17,7 +17,7 @@ const en = {
   orderTitle: "Order a briefing",
   kindLegend: "Briefing on",
   kindCouncil: "One council",
-  kindTopic: "One subject, across every council",
+  kindTopic: "One subject, across every council we read",
   councilLabel: "Council",
   chooseCouncil: "Choose a council",
   topicLabel: "Subject",
@@ -30,15 +30,6 @@ const en = {
   packLegend: "Credits",
   packOne: "One briefing, £10",
   packSix: "Six briefings, £50",
-  termsTitle: "Terms",
-  terms: [
-    "You pay once by card through Stripe. We never see your card details. Credits don't expire.",
-    "You can cancel a purchase within 14 days and get your money back for any credits you haven't used. Email us with the date of the purchase.",
-    "If we can't write a useful briefing on your subject, for example because we hold too few records on it, we'll tell you and return your credit automatically.",
-    "No VAT is added. Datblygu Cyf, trading as DC Group, isn't registered for VAT.",
-  ],
-  agree: "I agree to these terms",
-  buy: "Continue to payment",
   yours: "Your briefings",
   orderLine: "{subject}, ordered {date}",
   state: {

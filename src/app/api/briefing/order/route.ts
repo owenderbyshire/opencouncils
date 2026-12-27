@@ -14,7 +14,8 @@ import { monitorForm } from "../../monitor/form";
  * set, otherwise in the next daily run.
  */
 export async function POST(req: Request) {
-  const { form, reader, back } = await monitorForm(req, "briefing");
+  // Anyone with a valid link: credits already paid for can be spent after the reader stops our emails (Edau Legal, 27 December 2026).
+  const { form, holder: reader, back } = await monitorForm(req, "briefing");
   if (!BRIEFINGS_PAID) return back("payments");
   if (!reader) return back();
   const kind = form.get("kind") === "topic" ? "topic" : "council";

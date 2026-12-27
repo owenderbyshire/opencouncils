@@ -1,6 +1,6 @@
 # Paid council monitors
 
-Status: built, switched off (`MONITORS_PAID` unset). Nothing charges anyone or emails anyone differently until Owen says so.
+Status: built, switched off (`MONITORS_PAID` unset). Nothing charges anyone or emails anyone differently until Owen says so. Nothing goes on sale before the free email alerts are on.
 
 Prices (Owen, 29 November 2026): £25 a month for one council, £50 a month for up to five, £150 a month for a topic watch. Monthly, no trial, no VAT. Briefings: £10 each or £50 for six, with their own £20 a month AI cap (`BRIEFINGS_PAID`, off).
 
@@ -43,6 +43,28 @@ To switch on: the Stripe steps below (same webhook endpoint, nothing more in Str
 - No accounts: a reader is known by the signed "manage" link in their emails. The monitor panel sits at the foot of /follow when they open that link (`src/components/monitor-panel.tsx`). They choose a plan and which of the councils they follow it covers, and agree to the terms.
 - `POST /api/monitor/checkout` starts a Stripe Checkout with inline prices, so no Stripe products are needed. `/api/monitor/billing` opens Stripe's billing page (card, invoices, cancel). `/api/monitor/councils` changes the councils a live monitor covers.
 - `POST /api/stripe/webhook` keeps the `monitors` row in step (`src/lib/monitors/sync.ts`) and sends one email when a monitor starts (`src/lib/monitors/email.ts`). Stripe sends the receipts. Every checkout carries metadata `site: opencouncils`, and events without it are ignored.
+
+## Selling within the law (December 2026)
+
+Edau Legal's list for OpenSenedd, applied here in English (27 December 2026). Words in `src/i18n/messages/sale-terms.ts`.
+
+- Terms of sale at `/follow/terms` (`#monitors`, `#briefings`): seller's details, the 14-day right to cancel, the cancellation form and what happens if OpenCouncils moves to another company. Set `updated` on release day.
+- Before Stripe: each plan opens on its own (`<details>` in `src/components/monitor-panel.tsx`) with the key facts box and a tick box naming its price (`src/components/sale-parts.tsx`). Credits have their line and tick box above the button. Checkout is card only, in pounds (`adaptive_pricing` off), with no code box; a monthly plan's Stripe page carries the line beside its button (`custom_text`).
+- Cancelling always works (Legal's must): Cancel, Keep and the billing link need only a valid manage link and `STRIPE_SECRET_KEY`, never an active reader or the selling switch (`STRIPE_READY`, `holder` in `src/app/api/monitor/form.ts`). A subscription Stripe hasn't ended always shows on the panel. The billing page names the setting with no switching or pausing (`PORTAL_CONFIG`, override with `STRIPE_PORTAL_CONFIG`). The panel reads Stripe's stop markers (`monitors.cancelling`), so it never promises a payment that won't come.
+- Emails, each sent once (`billing_notices`, migration 0028) and retried by Stripe if sending fails, because the webhook then answers 500: welcome after buying a plan, a cancellation email within minutes, and the credits purchase email. The welcome and credits emails carry the full terms. Sent by `src/lib/monitors/plan-send.ts`, words in `plan-email.ts`.
+- Buying a council monitor turns on the reader's same-day alerts (`subscribers.instant`, in `src/lib/monitors/sync.ts`), because the alerts job sends them only to readers who asked. A topic watch sends its own.
+- Credits already paid for can be spent after the reader stops our emails (`holder` in the order route). The briefing panel's buying form is off for them.
+- Stopping sales: `NEW_SALES_OFF=1` in Vercel stops new checkouts and hides the buying forms, and nothing else (`src/lib/sales.ts`). Once anyone has bought, never switch off `MONITORS_PAID` or `BRIEFINGS_PAID` or remove `STRIPE_WEBHOOK_SECRET` to stop selling: the first two stop topic watches and unspent credits, and the last stops the emails the law requires. The terms page shows once `STRIPE_SECRET_KEY` is set and stays up while it is.
+- Before the first sale: OpenCouncils' privacy notice must be live at `/privacy` (`PRIVACY_PATH` in the terms), and the free email alerts must be on.
+- Not built yet: the reminder about every six months that the facts box promises. It must be live before the first buyer's sixth payment, so by 20 June 2027 at the latest.
+
+### Someone cancels within 14 days by email, phone or post
+
+1. Reply within 24 hours. In Stripe, find the customer by their address and cancel the subscription now (not at the period end).
+2. Refund everything they paid for that period, to their card, within 14 days of being told.
+3. Send the refund email (`refundEmail` in `src/lib/monitors/plan-email.ts`) with the amount and the day the refund will reach them.
+
+For briefing credits, refund the unused credits' share within 14 days and remove those credits with a row of minus that many, reason `cancelled`.
 
 ## Switching on
 

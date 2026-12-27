@@ -7,6 +7,7 @@ import { getDb } from "@/db";
 import { subscribers } from "@/db/schema";
 import { isPack, PACKS } from "@/lib/briefings/config";
 import { BRIEFING_PAYMENTS, CREDITS_KIND } from "@/lib/briefings/stripe";
+import { NEW_SALES_OFF } from "@/lib/sales";
 import { stripe } from "@/lib/monitors/stripe";
 import { STRIPE_SITE } from "@/lib/monitors/sync";
 import { monitorForm } from "../../monitor/form";
@@ -18,7 +19,7 @@ import { monitorForm } from "../../monitor/form";
  */
 export async function POST(req: Request) {
   const { form, locale, reader, back } = await monitorForm(req, "briefing");
-  if (!BRIEFING_PAYMENTS) return back("payments");
+  if (!BRIEFING_PAYMENTS || NEW_SALES_OFF) return back("payments");
   if (!reader) return back();
   const pack = form.get("pack");
   if (!isPack(pack)) return back("pack");
@@ -28,10 +29,14 @@ export async function POST(req: Request) {
   const { credits, pence } = PACKS[pack];
   const source = await requestSource();
   const ua = req.headers.get("user-agent");
-  const meta = { site: STRIPE_SITE, kind: CREDITS_KIND, subscriberId: reader.id, credits: String(credits), ...sourceMetadata(source) };
+  const meta = { site: STRIPE_SITE, lang: locale, kind: CREDITS_KIND, subscriberId: reader.id, credits: String(credits), ...sourceMetadata(source) };
   const page = back().headers.get("location")!.replace(/#briefings$/, "");
   const s = await stripe().checkout.sessions.create({
     mode: "payment",
+    allowed_payment_method_types: ["card"],
+    submit_type: "pay",
+    // In pounds, as the page says.
+    adaptive_pricing: { enabled: false },
     customer_email: row.email,
     client_reference_id: reader.id,
     metadata: meta,
@@ -46,7 +51,6 @@ export async function POST(req: Request) {
         },
       },
     ],
-    allow_promotion_codes: true,
     locale: locale === "cy" ? "auto" : "en-GB",
     success_url: `${page}&briefing=bought#briefings`,
     cancel_url: `${page}&briefing=stopped#briefings`,
