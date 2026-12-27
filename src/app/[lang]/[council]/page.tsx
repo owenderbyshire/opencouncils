@@ -46,6 +46,7 @@ import { electionFor } from "@data/curated/elections";
 import { ReorgLine } from "@/components/reorg-line";
 import { balanceWords } from "@/lib/balance-words";
 import { balanceOf } from "@/lib/largest-group";
+import { meetingsSiteUrl } from "@/lib/official-urls";
 import { atStart, partyColour } from "@/lib/parties";
 import { ukMessages } from "@/i18n/messages/uk";
 
@@ -234,8 +235,9 @@ async function YearGlance({ locale, params }: { locale: Locale; params: Params }
 }
 
 function OfficialLink({ c, text }: { c: CouncilConfig; text: string }) {
-  return c.recordsUrl ? (
-    <a href={c.recordsUrl} rel="noopener">
+  const url = meetingsSiteUrl(c);
+  return url ? (
+    <a href={url} rel="noopener">
       {text}
     </a>
   ) : null;
