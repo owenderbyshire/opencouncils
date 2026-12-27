@@ -9,6 +9,7 @@ import { eq } from "drizzle-orm";
 import { monitorLive } from "@/lib/monitors/access";
 import { monitorPlan } from "@/lib/monitors/plans";
 import { MONITOR_PAYMENTS, stripe } from "@/lib/monitors/stripe";
+import { NEW_SALES_OFF } from "@/lib/sales";
 import { STRIPE_SITE } from "@/lib/monitors/sync";
 import { TOPICS } from "@/lib/topics";
 import { saleTermsMessages } from "@/i18n/messages/sale-terms";
@@ -23,7 +24,7 @@ import { monitorForm } from "../form";
  */
 export async function POST(req: Request) {
   const { form, locale, reader, back, councils } = await monitorForm(req);
-  if (!MONITOR_PAYMENTS) return back("payments");
+  if (!MONITOR_PAYMENTS || NEW_SALES_OFF) return back("payments");
   if (!reader) return back();
   const plan = monitorPlan(form.get("plan"));
   if (!plan) return back("councils");

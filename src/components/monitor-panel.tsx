@@ -7,6 +7,7 @@ import { monitorLive, monitoredCouncils, watchedTopics } from "@/lib/monitors/ac
 import { TOPICS, topicName } from "@/lib/topics";
 import { MONITOR_PLANS, monitorPlan, type MonitorPlan } from "@/lib/monitors/plans";
 import { withinRightToCancel } from "@/lib/monitors/rights";
+import { NEW_SALES_OFF } from "@/lib/sales";
 import { href } from "@/i18n/config";
 import { saleTermsMessages } from "@/i18n/messages/sale-terms";
 import { PlanFacts, PlanTick } from "./sale-parts";
@@ -41,6 +42,8 @@ export function MonitorPanel({
   canChange?: boolean;
 }) {
   const st = saleTermsMessages[locale];
+  /** No new sales while NEW_SALES_OFF=1; what has been bought carries on. */
+  const sells = selling && !NEW_SALES_OFF;
   const terms = href(locale, "/follow/terms") + "#monitors";
   const m = monitorMessages[locale];
   const now = new Date();
@@ -96,7 +99,7 @@ export function MonitorPanel({
           </form>
         ) : null}
       </div>
-      {!ending && withinRightToCancel(live.rightToCancelUntil, now) ? (
+      {withinRightToCancel(live.rightToCancelUntil, now) ? (
         <p className="measure-62 text-small text-ink-2">{st.rightToCancel.replace("{date}", formatDate(locale, live.rightToCancelUntil))}</p>
       ) : null}
     </div>
@@ -152,7 +155,7 @@ export function MonitorPanel({
     </details>
   );
 
-  if (!live && !selling) return null;
+  if (!live && !sells) return null;
 
   return (
     <section id="monitor" aria-labelledby="monitor-title" className="mt-12 max-w-[48rem] border-t border-rule pt-8">
@@ -225,7 +228,7 @@ export function MonitorPanel({
             </form>
           ) : null}
         </div>
-      ) : selling ? (
+      ) : sells ? (
         <div className="mt-6">
           {Object.values(MONITOR_PLANS).map((p) => buyPlan(p))}
         </div>

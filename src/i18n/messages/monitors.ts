@@ -44,7 +44,7 @@ const en = {
     councils: "Choose councils you follow, no more than your plan covers.",
     topic: "Choose a subject for your topic watch.",
     held: "You already have a monitor. Change its councils below, or cancel it first to choose another plan.",
-    cancelled: "Your plan is cancelled. It runs to the end of the month you've paid for, and you won't be charged again. We've emailed you to confirm.",
+    cancelled: "Your plan is cancelled. It runs to the end of the month you've paid for, and you won't be charged again. We'll email you to confirm.",
     kept: "Your plan carries on as before.",
     cancelError: "We couldn't change your plan just now. Please try again, or email feedback@datblygu.cymru.",
   },

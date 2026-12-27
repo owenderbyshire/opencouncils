@@ -66,5 +66,9 @@ export async function syncSubscription(sub: Stripe.Subscription): Promise<Synced
     .insert(monitors)
     .values({ subscriberId, ...values })
     .onConflictDoUpdate({ target: monitors.subscriberId, set: values });
-  return { subscriberId, email: reader.email, lang: reader.lang, councils, topics, started: !sameSub && status === "active" };
+  const started = !sameSub && status === "active";
+  // A council monitor promises same-day alerts, and the alerts job sends them only to readers who asked for them,
+  // so buying one turns them on (Edau Legal, 27 December 2026). A topic watch sends its own without it.
+  if (started && plan.councils > 0) await db.update(subscribers).set({ instant: true }).where(eq(subscribers.id, subscriberId));
+  return { subscriberId, email: reader.email, lang: reader.lang, councils, topics, started };
 }

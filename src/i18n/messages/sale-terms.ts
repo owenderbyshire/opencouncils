@@ -6,6 +6,7 @@
  * the Welsh entries repeat the English to satisfy the type. {price} is written as the site writes money; days are written
  * out by `formatDate`.
  */
+import { SITE } from "@/lib/site";
 import { defineMessages } from "../server";
 
 const SELLER =
@@ -19,6 +20,14 @@ const MOVE = {
   p: [
     "If OpenCouncils moves to another company, your monitor and any unused briefing credits move with it at the same price and on the same terms, unless you tell us you'd rather they didn't. We'll email you at least 14 days before, to say which company it is, when they move and how to say no. If you say no, your monitor ends before the move and your unused credits are cancelled. We'll refund the time and credits you've paid for and haven't used, within 14 days, in the way you paid, or by bank transfer if you agree. If you say nothing, they move, and so do any saved card details, so that the new company can take your monitor payments. You can still cancel within 14 days after the move and get that refund. If we've already announced a move when you buy, we'll tell you before you pay.",
   ],
+};
+
+/** OpenCouncils' privacy notice. It must be live before anything goes on sale (Edau Legal, 27 December 2026). */
+export const PRIVACY_PATH = "/privacy";
+
+const PRIVACY = {
+  h: "Your information",
+  p: [`Our privacy notice explains how we use your information: ${SITE.url}${PRIVACY_PATH}`],
 };
 
 const en = {
@@ -36,7 +45,7 @@ const en = {
     {
       h: "What you're buying",
       p: [
-        "A monthly subscription that adds to the free Saturday email. A council monitor gives you a summary of every meeting at the councils you choose, written once the minutes or papers are out, an email the same day a new agenda or decision matches your choices, and the decisions your councils plan to take in the next eight weeks. A topic watch gives you same-day alerts when any council decides something on one subject, and every council's planned decisions on it.",
+        "A monthly subscription that adds to the free Saturday email. A council monitor gives you a summary of every meeting at the councils you choose, written once the minutes or papers are out, an email the same day a new agenda or decision matches your choices, and the decisions your councils plan to take in the next eight weeks, where they publish them. A topic watch gives you same-day alerts when any council decides something on one subject, and every council's planned decisions on it.",
         "Summaries are written by AI from the council's own documents and say so. Each one links to the documents it rests on.",
       ],
     },
@@ -50,7 +59,7 @@ const en = {
     {
       h: "Paying and renewing",
       p: [
-        "You pay at the start of each month, by card through Stripe. We never see your card details. Your plan renews automatically each month until you cancel. About every six months we'll email you a reminder, between three and seven days before a payment.",
+        "You pay for each month in advance, by card through Stripe. We never see your card details. Your plan renews automatically each month until you cancel. About every six months we'll email you a reminder, between three and seven days before a payment.",
         "We may change our prices. A change applies from your next renewal, and we'll tell you at least 30 days before. If you don't accept it, you can cancel before the renewal.",
       ],
     },
@@ -70,12 +79,7 @@ const en = {
         "Everything comes from councils' own published records. We work to make it accurate and complete, but a council's site can be late, wrong or unreadable, and a summary can get something wrong. It isn't legal, financial or professional advice. Check the council's documents before relying on a point for an important decision.",
       ],
     },
-    {
-      h: "Your information",
-      p: [
-        "We keep your email address, the councils, subjects and words you choose, and a record of your plan, so we can send what you've asked for. Payments are handled by Stripe; we never see your card details. We keep a record of each payment for as long as the law requires for our accounts.",
-      ],
-    },
+    PRIVACY,
     MOVE,
     {
       h: "The law",
@@ -97,7 +101,7 @@ const en = {
     {
       h: "When a briefing starts",
       p: [
-        "A briefing starts being written as soon as you order it. When you buy, you ask us to start each briefing as soon as you order it, and agree that you lose your right to cancel it once it's been sent to you.",
+        "A briefing starts being written as soon as you order it. We sometimes pause new orders until the 1st of the next month. Your credits keep. When you buy, you ask us to start each briefing as soon as you order it, and agree that you lose your right to cancel it once it's been sent to you.",
       ],
     },
     {
@@ -112,15 +116,10 @@ const en = {
     {
       h: "What a briefing is",
       p: [
-        "Briefings are written with the help of AI from councils' published meeting records, and say so. Each point lists the records it rests on, with links, and a point whose figures aren't in a record it cites is left out. A briefing is a summary of the public record. It isn't legal, financial or professional advice. Check the sources before relying on a point for an important decision.",
+        "Briefings are written with the help of AI from councils' published meeting records, and say so. Each point lists the records it rests on, with links. A briefing is a summary of the public record. It isn't legal, financial or professional advice. Check the sources before relying on a point for an important decision.",
       ],
     },
-    {
-      h: "Your information",
-      p: [
-        "We keep your email address, what you ask about and your briefings so we can deliver them. Payments are handled by Stripe; we never see your card details. We keep a record of each purchase for as long as the law requires for our accounts.",
-      ],
-    },
+    PRIVACY,
     MOVE,
     {
       h: "The law",

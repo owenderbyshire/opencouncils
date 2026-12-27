@@ -7,6 +7,7 @@ const { cancelUntil, ukDay, withinRightToCancel } = await import("./rights");
 const { cancelEmail, creditEmail, refundEmail, termsText, welcomeEmail } = await import("./plan-email");
 const { isCancelling } = await import("./stripe");
 const { saleTermsMessages } = await import("@/i18n/messages/sale-terms");
+const { SITE } = await import("@/lib/site");
 
 describe("the 14-day right to cancel", () => {
   it("counts 14 days from the UK day of purchase", () => {
@@ -100,5 +101,23 @@ describe("the terms of sale", () => {
   it("show the plan's own price in the facts box and the tick box", () => {
     expect(t.factsMonth[0]).toBe("We'll charge {price} today, then {price} every month until you cancel.");
     expect(t.tickMonth).toContain("I understand I'll have to pay {price} today and every month until I cancel.");
+  });
+});
+
+describe("Legal's changes of 27 December 2026", () => {
+  const t = saleTermsMessages.en;
+  const all = (part: typeof t.monitors) => part.flatMap((s) => s.p).join("\n");
+  it("charges each month in advance, not at the start of a calendar month", () => {
+    expect(all(t.monitors)).toContain("You pay for each month in advance, by card through Stripe.");
+    expect(all(t.monitors)).not.toContain("start of each month");
+  });
+  it("points both parts to the privacy notice", () => {
+    for (const part of [t.monitors, t.briefings]) {
+      const info = part.find((s) => s.h === "Your information");
+      expect(info?.p).toEqual([`Our privacy notice explains how we use your information: ${SITE.url}/privacy`]);
+    }
+  });
+  it("says briefing orders can pause and credits keep", () => {
+    expect(all(t.briefings)).toContain("We sometimes pause new orders until the 1st of the next month. Your credits keep.");
   });
 });

@@ -52,11 +52,15 @@ Edau Legal's list for OpenSenedd, applied here in English (27 December 2026). Wo
 - Before Stripe: each plan opens on its own (`<details>` in `src/components/monitor-panel.tsx`) with the key facts box and a tick box naming its price (`src/components/sale-parts.tsx`). Credits have their line and tick box above the button. Checkout is card only, in pounds (`adaptive_pricing` off), with no code box; a monthly plan's Stripe page carries the line beside its button (`custom_text`).
 - Cancelling always works (Legal's must): Cancel, Keep and the billing link need only a valid manage link and `STRIPE_SECRET_KEY`, never an active reader or the selling switch (`STRIPE_READY`, `holder` in `src/app/api/monitor/form.ts`). A subscription Stripe hasn't ended always shows on the panel. The billing page names the setting with no switching or pausing (`PORTAL_CONFIG`, override with `STRIPE_PORTAL_CONFIG`). The panel reads Stripe's stop markers (`monitors.cancelling`), so it never promises a payment that won't come.
 - Emails, each sent once (`billing_notices`, migration 0028) and retried by Stripe if sending fails, because the webhook then answers 500: welcome after buying a plan, a cancellation email within minutes, and the credits purchase email. The welcome and credits emails carry the full terms. Sent by `src/lib/monitors/plan-send.ts`, words in `plan-email.ts`.
+- Buying a council monitor turns on the reader's same-day alerts (`subscribers.instant`, in `src/lib/monitors/sync.ts`), because the alerts job sends them only to readers who asked. A topic watch sends its own.
+- Credits already paid for can be spent after the reader stops our emails (`holder` in the order route). The briefing panel's buying form is off for them.
+- Stopping sales: `NEW_SALES_OFF=1` in Vercel stops new checkouts and hides the buying forms, and nothing else (`src/lib/sales.ts`). Once anyone has bought, never switch off `MONITORS_PAID` or `BRIEFINGS_PAID` or remove `STRIPE_WEBHOOK_SECRET` to stop selling: the first two stop topic watches and unspent credits, and the last stops the emails the law requires. The terms page stays up while `STRIPE_SECRET_KEY` is set.
+- Before the first sale: OpenCouncils' privacy notice must be live at `/privacy` (`PRIVACY_PATH` in the terms), and the free email alerts must be on.
 - Not built yet: the reminder about every six months that the facts box promises. It must be live before the first buyer's sixth payment, so by 20 June 2027 at the latest.
 
 ### Someone cancels within 14 days by email, phone or post
 
-1. Reply within three working days. In Stripe, find the customer by their address and cancel the subscription now (not at the period end).
+1. Reply within 24 hours. In Stripe, find the customer by their address and cancel the subscription now (not at the period end).
 2. Refund everything they paid for that period, to their card, within 14 days of being told.
 3. Send the refund email (`refundEmail` in `src/lib/monitors/plan-email.ts`) with the amount and the day the refund will reach them.
 
