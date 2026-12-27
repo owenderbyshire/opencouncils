@@ -37,6 +37,7 @@ export const common = defineMessages({
       licenceLink: "Open Government Licence v3.0",
       licenceUrl: "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
       otherRights: "Other content: All rights reserved, except where the [open data page](data) says otherwise.",
+      privacy: "Privacy",
       familyTitle: "Part of the Edau family",
       family: {
         opensenedd: { name: "OpenSenedd", note: "What the Senedd debates and decides" },
@@ -110,6 +111,7 @@ export const common = defineMessages({
       licenceLink: "Drwydded Llywodraeth Agored v3.0",
       licenceUrl: "https://www.nationalarchives.gov.uk/doc/open-government-licence-cymraeg/version/3/",
       otherRights: "Cynnwys arall: Cedwir pob hawl, ac eithrio lle mae'r [dudalen data agored](data) yn dweud yn wahanol.",
+      privacy: "Preifatrwydd",
       familyTitle: "Rhan o deulu Edau",
       family: {
         opensenedd: { name: "OpenSenedd", note: "Beth mae'r Senedd yn ei drafod a'i benderfynu" },

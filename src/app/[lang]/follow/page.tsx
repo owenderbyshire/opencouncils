@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { FollowArt } from "@/components/illustrations";
 import { PageHeader } from "@/components/page-header";
@@ -12,7 +13,7 @@ import { BRIEFING_PAYMENTS } from "@/lib/briefings/stripe";
 import { getMonitor } from "@/data/monitors";
 import { papersHeld } from "@/data/council";
 import { getSubscriber } from "@/data/subscribers";
-import { type Locale } from "@/i18n/config";
+import { href, type Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
 import { followMessages } from "@/i18n/messages/follow";
 import { getLocale } from "@/i18n/server";
@@ -20,7 +21,6 @@ import { COUNCILS, LIVE_COUNCILS, councilShort } from "@/lib/councils";
 import { checkEmailToken, emailToken } from "@/lib/email/token";
 import { pageMetadata } from "@/lib/metadata";
 import { param, type SearchParams } from "@/lib/params";
-import { SITE } from "@/lib/site";
 import { TOPICS, topicName } from "@/lib/topics";
 import { monitorMessages } from "@/i18n/messages/monitors";
 import { MONITORS_PAID } from "@/lib/monitors/access";
@@ -165,7 +165,9 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
       )}
       {done ? null : (
         <div className="mt-4 text-small">
-          <p className="measure-62 text-ink-2">{t.privacy.replace("{email}", SITE.contactEmail)}</p>
+          <p className="measure-62 text-ink-2">
+            {t.privacy} <Link href={href(locale, "/privacy")}>{t.privacyNotice}</Link>
+          </p>
           {stop ? (
             <p className="mt-2">
               <a href={stop}>{t.stopLink}</a>

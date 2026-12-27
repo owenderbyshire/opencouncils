@@ -260,6 +260,9 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             <Link href={href(locale, "/about")}>{f.about}</Link>
           </li>
           <li>
+            <Link href={href(locale, "/privacy")}>{f.privacy}</Link>
+          </li>
+          <li>
             <a href={`mailto:${SITE.contactEmail}`}>{f.contact}</a>
           </li>
         </ul>

@@ -497,16 +497,16 @@ export const monitors = pgTable(
 );
 
 /**
- * Where the people behind each weekly email sign-up, checkout and payment first came from (src/lib/first-source.ts), so
- * adverts can be judged by conversions (Owen, 7 December 2026). One row per step: `ref` is the subscriber's id or the
- * Stripe Checkout session id, never an email address. Rows without a known source keep the step with empty source
- * fields, so totals stay whole.
+ * Checkouts opened and payments made, one row for each (src/data/acquisition.ts): `ref` is the Stripe Checkout session's
+ * id. Until 29 December 2026 it also had a row for each sign-up to the emails (`ref` is the subscriber's id), and every
+ * row said which advert or site had sent the person, from a cookie that is gone. Nothing fills those columns now, and a
+ * sign-up's row is deleted with its reader (pipeline/jobs/expire-subscribers.ts).
  */
 export const acquisition = pgTable(
   "acquisition",
   {
     id: serial("id").primaryKey(),
-    /** signup (weekly email), checkout (a Checkout opened), paid. */
+    /** checkout (a Checkout opened), paid; signup (the weekly email) in rows from before 29 December 2026. */
     stage: text("stage").notNull(),
     /** weekly, monitor, briefings. */
     product: text("product").notNull(),

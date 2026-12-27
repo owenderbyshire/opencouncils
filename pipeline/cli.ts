@@ -53,6 +53,7 @@ import { DAILY_SEQUENCE } from "./sequences";
 import { councilDataJob } from "./jobs/council-data";
 import { digestJob } from "./jobs/digest";
 import { briefingsJob } from "./jobs/briefings";
+import { expireSubscribersJob } from "./jobs/expire-subscribers";
 import { planningJob } from "./jobs/planning";
 import { statsWalesProbeJob } from "./jobs/statswales-probe";
 import { performanceJob } from "./jobs/performance";
@@ -135,6 +136,7 @@ const JOBS: Record<string, Job> = {
   "council-data": councilDataJob,
   digest: digestJob,
   briefings: briefingsJob,
+  "expire-subscribers": expireSubscribersJob,
   planning: planningJob,
   "statswales-probe": statsWalesProbeJob,
   performance: performanceJob,

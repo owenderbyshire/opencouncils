@@ -13,7 +13,6 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/db", () => ({ getDb: () => siteLogin((q) => state.answers(q)).db }));
-vi.mock("@/data/acquisition", () => ({ recordStep: vi.fn(), requestSource: vi.fn() }));
 vi.mock("@/lib/after-response", () => ({ afterResponse: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 

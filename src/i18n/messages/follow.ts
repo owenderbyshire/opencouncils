@@ -8,7 +8,7 @@ export const followMessages = defineMessages({
   en: {
     nav: "Email alerts",
     title: "Get email alerts",
-    lede: "A free email every Saturday morning: what your councils have decided, in plain words, and what's coming up. Add words to watch for, and choose to hear the same day something matches. If there's nothing to report, no email is sent.",
+    lede: "A free email every Saturday: what your councils have decided, in plain words, and what's coming up. Add words to watch for, and choose to hear the same day something matches. If there's nothing to report, no email is sent.",
     email: "Your email address",
     councils: "Councils",
     councilsHint: "Choose the councils you want to hear about. We read the agendas and decisions of {n} of the UK's {all} councils, and only the meeting dates of another {dates}.",
@@ -21,13 +21,13 @@ export const followMessages = defineMessages({
     keywords: "Words to watch for",
     keywordsHint: "Optional. One per line, up to ten. We look for each one in the agendas, reports and minutes of the councils you chose, or of every council if you choose none. For example: school closure, local plan, 20mph, or the name of a street or park. Put initials in capitals, such as SEND, so we don't find the ordinary word.",
     instant: "Email me as soon as something matches",
-    instantHint: "As well as the Saturday email, we'll send a short alert the same day a new agenda or decision matches your choices. Agendas and minutes are checked every morning.",
+    instantHint: "As well as the Saturday email, we'll send a short alert the same day a new agenda or decision matches your choices. Agendas and minutes are checked every day.",
     submit: "Send me the confirmation email",
     save: "Save my choices",
-    privacy:
-      "We use your address only to send these emails, through a company called Resend. We don't share it with anyone else, and every email has a link to stop them. If you stop, we keep your choices so you can start again. To have them deleted, write to {email}.",
+    privacy: "We use your address only to send these emails. Every email has a link to stop them.",
+    privacyNotice: "Privacy notice",
     sent: "Check your inbox. We've sent you an email with a link to confirm. Nothing more will be sent until you follow it. If it isn't there in a few minutes, look in your junk folder.",
-    confirmed: "You're signed up. The weekly email goes out on Saturday mornings, and each one has a link to change what you get.",
+    confirmed: "You're signed up. The weekly email goes out on Saturdays, and each one has a link to change what you get.",
     saved: "Your choices are saved.",
     stopped: "You won't get any more emails from OpenCouncils.",
     /** What the form, or a link in an email, couldn't do. The names are also the page's ?error= values. */
@@ -67,7 +67,7 @@ export const followMessages = defineMessages({
   cy: {
     nav: "Rhybuddion e-bost",
     title: "Cael rhybuddion e-bost",
-    lede: "E-bost am ddim bob bore Sadwrn: beth mae eich cynghorau wedi'i benderfynu, mewn geiriau plaen, a beth sydd i ddod. Ychwanegwch eiriau i gadw llygad amdanyn nhw, a dewis clywed yr un diwrnod pan fydd rhywbeth yn cyfateb. Os nad oes dim i'w ddweud, does dim e-bost yn cael ei anfon.",
+    lede: "E-bost am ddim bob dydd Sadwrn: beth mae eich cynghorau wedi'i benderfynu, mewn geiriau plaen, a beth sydd i ddod. Ychwanegwch eiriau i gadw llygad amdanyn nhw, a dewis clywed yr un diwrnod pan fydd rhywbeth yn cyfateb. Os nad oes dim i'w ddweud, does dim e-bost yn cael ei anfon.",
     email: "Eich cyfeiriad e-bost",
     councils: "Cynghorau",
     councilsHint: "Dewiswch y cynghorau rydych chi am glywed amdanyn nhw. Rydyn ni'n darllen agendâu a phenderfyniadau {n} o'r {all} cyngor yn y DU, a dim ond dyddiadau cyfarfodydd {dates} arall.",
@@ -80,13 +80,13 @@ export const followMessages = defineMessages({
     keywords: "Geiriau i gadw llygad amdanyn nhw",
     keywordsHint: "Dewisol. Un ar bob llinell, hyd at ddeg. Byddwn yn chwilio am bob un yn agendâu, adroddiadau a chofnodion y cynghorau a ddewiswyd gennych, neu bob cyngor os na ddewiswch un. Er enghraifft: cau ysgol, 20mya, neu enw stryd neu barc. Mae'r rhan fwyaf o agendâu a chofnodion yn Saesneg, felly mae'n werth ychwanegu'r gair Saesneg hefyd. Teipiwch lythrennau blaen, fel SEND, mewn priflythrennau, fel nad ydyn ni'n dod o hyd i'r gair cyffredin.",
     instant: "E-bostiwch fi cyn gynted ag y bydd rhywbeth yn cyfateb",
-    instantHint: "Yn ogystal ag e-bost dydd Sadwrn, byddwn yn anfon rhybudd byr yr un diwrnod pan fydd agenda neu benderfyniad newydd yn cyfateb i'ch dewisiadau. Mae agendâu a chofnodion yn cael eu gwirio bob bore.",
+    instantHint: "Yn ogystal ag e-bost dydd Sadwrn, byddwn yn anfon rhybudd byr yr un diwrnod pan fydd agenda neu benderfyniad newydd yn cyfateb i'ch dewisiadau. Mae agendâu a chofnodion yn cael eu gwirio bob dydd.",
     submit: "Anfon yr e-bost cadarnhau ataf",
     save: "Cadw fy newisiadau",
-    privacy:
-      "Dim ond i anfon y negeseuon hyn rydyn ni'n defnyddio eich cyfeiriad, drwy gwmni o'r enw Resend. Dydyn ni ddim yn ei rannu â neb arall, ac mae gan bob e-bost ddolen i'w stopio. Os byddwch chi'n stopio, rydyn ni'n cadw eich dewisiadau er mwyn i chi allu ailddechrau. I'w dileu, ysgrifennwch at {email}.",
+    privacy: "Dim ond i anfon y negeseuon hyn rydyn ni'n defnyddio eich cyfeiriad. Mae gan bob e-bost ddolen i'w stopio.",
+    privacyNotice: "Hysbysiad preifatrwydd",
     sent: "Edrychwch yn eich mewnflwch. Rydyn ni wedi anfon e-bost atoch gyda dolen i gadarnhau. Ni fydd dim mwy yn cael ei anfon nes i chi ei dilyn. Os nad yw yno ymhen ychydig funudau, edrychwch yn eich ffolder sbam.",
-    confirmed: "Rydych wedi cofrestru. Mae'r e-bost wythnosol yn mynd allan fore Sadwrn, ac mae dolen ym mhob un i newid beth rydych chi'n ei gael.",
+    confirmed: "Rydych wedi cofrestru. Mae'r e-bost wythnosol yn mynd allan ar ddydd Sadwrn, ac mae dolen ym mhob un i newid beth rydych chi'n ei gael.",
     saved: "Mae eich dewisiadau wedi'u cadw.",
     stopped: "Ni fyddwch yn cael rhagor o negeseuon e-bost gan OpenCouncils.",
     errors: {

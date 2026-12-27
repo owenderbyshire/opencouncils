@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # OpenCouncils: working on this codebase
 
-OpenCouncils covers every principal council in the UK (382 in November 2026): who runs each council, what it is deciding and what the watchdogs say. English only. Published by DC Group. The brief is `docs/SPEC.md`: check work against it and bring any change of direction to Owen first.
+OpenCouncils covers every principal council in the UK (382 in November 2026): who runs each council, what it is deciding and what the watchdogs say. English only. Published by Datblygu Cyf, trading as Datblygu Cymru. The brief is `docs/SPEC.md`: check work against it and bring any change of direction to Owen first.
 
 The code was copied from opencouncil.wales (repo owenderbyshire/localrecord) on 13 November 2026 and is now separate: changes here never go back there. The Welsh site stays standalone; OpenCouncils may reuse its data for Wales. Much of what follows describes the inherited Welsh codebase. Differences:
 

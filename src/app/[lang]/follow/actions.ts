@@ -2,7 +2,6 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { recordStep, requestSource } from "@/data/acquisition";
 import { getDb } from "@/db";
 import { href, isLocale, type Locale } from "@/i18n/config";
 import { followMessages } from "@/i18n/messages/follow";
@@ -66,12 +65,8 @@ export async function subscribeAction(_: FormError, form: FormData): Promise<For
     return tell(form, "send");
   }
   if (asked.isNew) {
-    // Where this new reader first came from, for judging adverts (src/data/acquisition.ts). Tags only, never the address.
-    const source = await requestSource();
     const ua = (await headers()).get("user-agent");
-    afterResponse(async () => {
-      if (await recordStep("signup", "weekly", asked.send, source)) await sendConversion("Sign up", source, ua);
-    });
+    afterResponse(() => sendConversion("Sign up", ua));
   }
   redirect(sentPage);
 }

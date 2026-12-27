@@ -26,7 +26,8 @@
  *   days. The site stops showing them after one or two weeks without a read. A council that refuses automated
  *   readers (robots.txt, a challenge page) is a warning: the pipeline does not work round a refusal and keeps the
  *   last good page with its date. Any other failure to read is a problem;
- * - someone who signed up for the email alerts today would get them (pipeline/lib/alerts-ready.ts).
+ * - someone who signed up for the email alerts today would get them (pipeline/lib/alerts-ready.ts);
+ * - no address is held past the 30 days the privacy notice gives (pipeline/lib/expire-subscribers.ts).
  *
  *   pnpm pipeline checks
  */
@@ -41,6 +42,7 @@ import { summaryMismatches, type MeetingSummaryContent } from "../../src/lib/sum
 import { slugify } from "../lib/text";
 import { alertsProblems } from "../lib/alerts-ready";
 import { measureProblems, runsOn } from "../lib/checks";
+import { EXPIRY_STATE, type ExpiryState, promiseBroken } from "../lib/expire-subscribers";
 import { PartialFailure, type Job } from "../lib/job";
 import type { PerformanceData } from "./performance";
 
@@ -198,6 +200,8 @@ export const checksJob: Job = {
     for (const id of Object.keys(KNOWN_QUIET)) if (!quietIds.has(id)) ctx.warn(`${id} has meetings again: remove it from data/curated/known-quiet.ts`);
 
     problems.push(...(await alertsProblems()).map((p) => `email alerts: ${p}`));
+    if (await promiseBroken(ctx.db, await ctx.getState<ExpiryState>(EXPIRY_STATE), today))
+      problems.push("email alerts: an address that stopped them, or never confirmed, is still held after the 30 days the privacy notice gives (expire-subscribers)");
 
     ctx.count("problems", problems.length);
     for (const p of problems) ctx.warn(p);
