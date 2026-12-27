@@ -67,8 +67,8 @@ describe("the sign-up form", () => {
 });
 
 describe("the site's answer to the nightly check", () => {
-  const ask = async (body: object, secret = "made-up") => {
-    const res = await POST(new NextRequest("https://example.test/api/revalidate", { method: "POST", headers: { authorization: `Bearer ${secret}` }, body: JSON.stringify(body) }));
+  const ask = async (body: object, secret = "made-up", post = POST) => {
+    const res = await post(new NextRequest("https://example.test/api/revalidate", { method: "POST", headers: { authorization: `Bearer ${secret}` }, body: JSON.stringify(body) }));
     return { status: res.status, body: await res.json() };
   };
 
@@ -79,6 +79,18 @@ describe("the site's answer to the nightly check", () => {
     vi.stubEnv("RESEND_API_KEY", "");
     expect((await ask({ tags: [], signUps: true })).body).toEqual({ revalidated: [], signUps: { saves: false, sends: false }, sells });
     expect(await ask({ tags: [], signUps: true }, "guess")).toEqual({ status: 401, body: { error: "unauthorised" } });
+  });
+
+  it("sells nothing while new sales are stopped, so the jobs' own switches can wait until sales open", async () => {
+    for (const k of ["MONITORS_PAID", "BRIEFINGS_PAID"]) vi.stubEnv(k, "1");
+    for (const k of ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"]) vi.stubEnv(k, "made-up");
+    const sells = async (stopped: string) => {
+      vi.stubEnv("NEW_SALES_OFF", stopped);
+      vi.resetModules();
+      return (await ask({ tags: [], signUps: true }, "made-up", (await import("@/app/api/revalidate/route")).POST)).body.sells;
+    };
+    expect(await sells("1")).toEqual({ monitors: false, briefings: false });
+    expect(await sells("")).toEqual({ monitors: true, briefings: true });
   });
 
   it("says nothing of it when only refreshing pages", async () => {

@@ -9,8 +9,8 @@
  *   pnpm pipeline expire-subscribers --off     switches it off
  *   pnpm pipeline expire-subscribers --all     goes ahead when many more than usual are due
  *
- * The privacy notice's words change with the switch (src/data/privacy.ts). How many went is kept in `pipeline_runs` and
- * never printed: the log is public.
+ * The privacy notice gives the 30 days once a run has deleted what was due, right to its end, and stops when this is
+ * switched off (src/data/privacy.ts). How many went is kept in `pipeline_runs` and never printed: the log is public.
  */
 import { ukToday } from "../../src/i18n/format";
 import { countDue, EXPIRY_STATE, type ExpiryState, forget, KEPT_DAYS, seenStopped, stoppedFor, stoppedNow, tooMany } from "../lib/expire-subscribers";
@@ -22,10 +22,10 @@ export const expireSubscribersJob: Job = {
   quiet: true,
   async run(ctx) {
     const today = ukToday();
-    const held = (await ctx.getState<ExpiryState>(EXPIRY_STATE)) ?? { on: null, stopped: {} };
+    const held = (await ctx.getState<ExpiryState>(EXPIRY_STATE)) ?? { on: null, since: null, stopped: {} };
     const dry = ctx.args.dry === true;
     if (ctx.args.off === true) {
-      await ctx.setState(EXPIRY_STATE, { ...held, on: null } satisfies ExpiryState);
+      await ctx.setState(EXPIRY_STATE, { ...held, on: null, since: null } satisfies ExpiryState);
       ctx.touched.add("reference");
       return ctx.log("Switched off.");
     }
@@ -41,13 +41,16 @@ export const expireSubscribersJob: Job = {
     if (dry) return ctx.log(`Looked only: nothing deleted. ${many ? "Many more than usual are due." : "Nothing unusual."}`);
 
     // Saved before anything is deleted, so that a stopped reader's days are counted from tonight even if the rest fails.
-    const state: ExpiryState = { on, stopped };
+    const state: ExpiryState = { on, since: held.since, stopped };
     await ctx.setState(EXPIRY_STATE, state);
-    if (!held.on) ctx.touched.add("reference");
     if (many) throw new Error("Many more addresses than usual are due, so nothing was deleted. Find out why, then run it once with --all.");
     const gone = await forget(ctx.db, ready, KEPT_DAYS);
     ctx.count("deleted", gone.length);
     for (const id of gone) delete state.stopped[id];
+    if (!state.since) {
+      state.since = today;
+      ctx.touched.add("reference");
+    }
     await ctx.setState(EXPIRY_STATE, state);
     ctx.log("Done.");
   },

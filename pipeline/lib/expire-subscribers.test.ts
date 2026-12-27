@@ -1,14 +1,22 @@
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { oldAddressesDeletedSince } from "../../src/data/privacy";
 import type { Db } from "../../src/db/client";
 import * as schema from "../../src/db/schema";
 import { ukToday } from "../../src/i18n/format";
 import { expireSubscribersJob } from "../jobs/expire-subscribers";
-import { type ExpiryState, promiseBroken, seenStopped, stoppedFor, tooMany } from "./expire-subscribers";
+import { EXPIRY_STATE, type ExpiryState, promiseBroken, seenStopped, stoppedFor, tooMany } from "./expire-subscribers";
 import type { JobContext } from "./job";
 import { addDays } from "./util";
+
+/** The database the website reads: the one these tests make. */
+const site = vi.hoisted(() => ({ db: null as unknown }));
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
+vi.mock("@/db", () => ({ getDb: () => site.db }));
 
 describe("when a reader stopped", () => {
   it("is the day they were first seen to have stopped", () => {
@@ -43,6 +51,7 @@ describe.skipIf(!url)("deleting old addresses", () => {
     at.pathname = "/expire_subscribers_test";
     client = postgres(at.toString(), { max: 1, onnotice: () => {} });
     db = drizzle(client, { schema }) as unknown as Db;
+    site.db = db;
     await migrate(drizzle(client), { migrationsFolder: "drizzle" });
   }, 60_000);
   afterAll(async () => {
@@ -50,15 +59,21 @@ describe.skipIf(!url)("deleting old addresses", () => {
     await admin`drop database if exists expire_subscribers_test`;
     await admin.end();
   });
-  beforeEach(() => client`truncate subscribers, monitors, briefing_credits, briefing_orders, alert_log, acquisition`);
+  beforeEach(() => client`truncate subscribers, monitors, briefing_credits, briefing_orders, alert_log, acquisition, pipeline_state`);
 
   const reader = (id: string, r: Partial<typeof schema.subscribers.$inferInsert> = {}) =>
     db.insert(schema.subscribers).values({ id, email: `${id}@example.test`, status: "stopped", createdAt: ago(200), ...r });
   const left = async () => (await db.select({ id: schema.subscribers.id }).from(schema.subscribers)).map((r) => r.id).sort();
 
+  const keep = (state: ExpiryState) =>
+    db.insert(schema.pipelineState).values({ key: EXPIRY_STATE, value: state }).onConflictDoUpdate({ target: schema.pipelineState.key, set: { value: state } });
+  /** What the job keeps from one night to the next. */
+  const kept = async (): Promise<ExpiryState | null> =>
+    ((await db.select().from(schema.pipelineState).where(eq(schema.pipelineState.key, EXPIRY_STATE)))[0]?.value as ExpiryState | undefined) ?? null;
+
   /** Runs the job on what it kept from the night before. Gives what it keeps now, what it said and what it counted. */
-  async function run(kept: ExpiryState | null, args: Record<string, true> = {}) {
-    let state = kept;
+  async function run(before: ExpiryState | null, args: Record<string, true> = {}) {
+    if (before) await keep(before);
     const said: string[] = [];
     const counted: Record<string, number> = {};
     const touched = new Set<string>();
@@ -68,14 +83,14 @@ describe.skipIf(!url)("deleting old addresses", () => {
       touched,
       log: (m: string) => said.push(m),
       count: (k: string, n = 1) => (counted[k] = (counted[k] ?? 0) + n),
-      getState: async () => state,
-      setState: async (_: string, v: unknown) => void (state = structuredClone(v) as ExpiryState),
+      getState: kept,
+      setState: async (_: string, v: unknown) => void (await keep(v as ExpiryState)),
     } as unknown as JobContext;
     await expireSubscribersJob.run(ctx);
-    return { state, said: said.join(" "), counted, touched };
+    return { state: await kept(), said: said.join(" "), counted, touched };
   }
-  /** Switched on, with each of these readers stopped 28 days ago. */
-  const night = (...ids: string[]): ExpiryState => ({ on: day(40), stopped: Object.fromEntries(ids.map((id) => [id, day(28)])) });
+  /** Switched on and deleting for 40 days, with each of these readers stopped 28 days ago. */
+  const night = (...ids: string[]): ExpiryState => ({ on: day(40), since: day(40), stopped: Object.fromEntries(ids.map((id) => [id, day(28)])) });
 
   it("takes sign-ups nobody confirmed, and leaves the recent ones and every reader", async () => {
     await reader("old", { status: "pending", confirmSentAt: ago(28) });
@@ -91,9 +106,9 @@ describe.skipIf(!url)("deleting old addresses", () => {
     await reader("lately");
     await reader("just-now");
     await reader("back-again", { status: "active" });
-    const { state } = await run({ on: day(40), stopped: { "long-ago": day(27), lately: day(26), "back-again": day(100) } });
+    const { state } = await run({ ...night(), stopped: { "long-ago": day(27), lately: day(26), "back-again": day(100) } });
     expect(await left()).toEqual(["back-again", "just-now", "lately"]);
-    expect(state).toEqual({ on: day(40), stopped: { lately: day(26), "just-now": today } });
+    expect(state).toEqual({ ...night(), stopped: { lately: day(26), "just-now": today } });
   });
 
   it("waits for someone who stopped and has asked to start again", async () => {
@@ -170,15 +185,35 @@ describe.skipIf(!url)("deleting old addresses", () => {
     expect(await left()).toEqual(["old", "stopped"]);
 
     const first = await run(null, { on: true });
-    expect(first.state).toEqual({ on: today, stopped: { stopped: today } });
+    expect(first.state).toEqual({ on: today, since: today, stopped: { stopped: today } });
     expect([...first.touched]).toEqual(["reference"]);
     expect(await left()).toEqual(["stopped"]);
     expect([...(await run(first.state)).touched]).toEqual([]);
-    expect((await run(first.state, { off: true })).state?.on).toBeNull();
+    expect(await oldAddressesDeletedSince()).toBe(today);
+    const off = await run(first.state, { off: true });
+    expect(off.state).toEqual({ on: null, since: null, stopped: { stopped: today } });
+    expect([...off.touched]).toEqual(["reference"]);
+    expect(await oldAddressesDeletedSince()).toBeNull();
+  });
+
+  /** Sixty sign-ups that nobody confirmed, two months old: many more than on a normal night. */
+  const manyDue = () => db.insert(schema.subscribers).values(Array.from({ length: 60 }, (_, i) => ({ id: `p${i}`, email: `p${i}@example.test`, status: "pending", createdAt: ago(60) })));
+
+  it("leaves the privacy notice as it was until a run has deleted what was due", async () => {
+    await manyDue();
+    await expect(run(null, { on: true })).rejects.toThrow("nothing was deleted");
+    expect(await kept()).toEqual({ on: today, since: null, stopped: {} });
+    expect(await oldAddressesDeletedSince()).toBeNull();
+    expect(await promiseBroken(db, await kept(), today)).toBe(false);
+
+    const done = await run(await kept(), { all: true });
+    expect(done.state?.since).toBe(today);
+    expect([...done.touched]).toEqual(["reference"]);
+    expect(await oldAddressesDeletedSince()).toBe(today);
   });
 
   it("deletes nothing when many more than usual are due, until told to, and never says how many", async () => {
-    await db.insert(schema.subscribers).values(Array.from({ length: 60 }, (_, i) => ({ id: `p${i}`, email: `p${i}@example.test`, status: "pending", createdAt: ago(60) })));
+    await manyDue();
     await expect(run(night())).rejects.toThrow(/^Many more addresses than usual are due, so nothing was deleted[^0-9]*$/);
     expect(await left()).toHaveLength(60);
     const { said } = await run(night(), { all: true });
@@ -189,8 +224,8 @@ describe.skipIf(!url)("deleting old addresses", () => {
   it("knows when the notice's 30 days have been missed", async () => {
     await reader("late");
     expect(await promiseBroken(db, null, today)).toBe(false);
-    expect(await promiseBroken(db, { on: day(60), stopped: { late: day(29) } }, today)).toBe(false);
-    expect(await promiseBroken(db, { on: day(60), stopped: { late: day(30) } }, today)).toBe(true);
-    expect(await promiseBroken(db, { on: null, stopped: { late: day(30) } }, today)).toBe(false);
+    expect(await promiseBroken(db, { ...night(), stopped: { late: day(29) } }, today)).toBe(false);
+    expect(await promiseBroken(db, { ...night(), stopped: { late: day(30) } }, today)).toBe(true);
+    expect(await promiseBroken(db, { on: null, since: null, stopped: { late: day(30) } }, today)).toBe(false);
   });
 });

@@ -18,8 +18,13 @@ export const KEPT_DAYS = 27;
 export const EXPIRY_STATE = "expire-subscribers";
 
 export interface ExpiryState {
-  /** The day deleting was switched on, or null while it is off. The privacy notice reads this (src/data/privacy.ts). */
+  /** The day deleting was switched on, or null while it is off. */
   on: string | null;
+  /**
+   * The day a run first deleted what was due, right to its end, or null until one has. The privacy notice gives its 30
+   * days from then on and never before (src/data/privacy.ts), so a first run that fails or refuses leaves it as it was.
+   */
+  since: string | null;
   /** The day each reader who had stopped was first seen, by their random id: the table doesn't keep when someone stopped. */
   stopped: Record<string, string>;
 }
@@ -73,7 +78,7 @@ export async function countDue(db: Db, stopped: readonly string[], days: number)
 
 /** Whether an address is still held past the days the notice promises. For the nightly checks. */
 export async function promiseBroken(db: Db, state: ExpiryState | null, today: string): Promise<boolean> {
-  return Boolean(state?.on) && (await countDue(db, stoppedFor(state!.stopped, PROMISED_DAYS, today), PROMISED_DAYS)).due > 0;
+  return Boolean(state?.since) && (await countDue(db, stoppedFor(state!.stopped, PROMISED_DAYS, today), PROMISED_DAYS)).due > 0;
 }
 
 /**
