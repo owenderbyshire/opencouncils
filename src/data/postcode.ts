@@ -124,8 +124,12 @@ async function wardIn(councilId: string, official: string | null | undefined): P
  */
 export async function lookupPostcodeUk(postcode: string): Promise<UkPostcodeResult> {
   "use cache";
-  cacheLife("pipeline");
   cacheTag("reference", "councillors");
+  // Not kept: "try again in a moment" has to mean that we ask again.
+  const noAnswer = (): UkPostcodeResult => {
+    cacheLife("seconds");
+    return { ok: false, reason: "unavailable" };
+  };
   type Reply = {
     result?: {
       admin_ward?: string | null;
@@ -139,12 +143,12 @@ export async function lookupPostcodeUk(postcode: string): Promise<UkPostcodeResu
     const res = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}`, {
       headers: { "user-agent": "OpenCouncils (+https://opencouncils.com)" },
     });
-    if (res.status === 404) return { ok: false, reason: "notFound" };
-    if (!res.ok) return { ok: false, reason: "unavailable" };
+    if (!res.ok && res.status !== 404) return noAnswer();
     data = await res.json();
   } catch {
-    return { ok: false, reason: "unavailable" };
+    return noAnswer();
   }
+  cacheLife("pipeline");
   const r = data.result;
   if (!r) return { ok: false, reason: "notFound" };
   const byGss = (code: string | undefined) => (code ? CURRENT_COUNCILS.find((c) => c.gss === code) : undefined);

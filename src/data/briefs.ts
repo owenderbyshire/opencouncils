@@ -4,7 +4,7 @@ import { ukToday } from "@/i18n/format";
 import { asOfToday, type CouncilBriefContent } from "@/lib/council-brief";
 import { readableContent } from "@/lib/readable-digits";
 import type { TopicBriefContent } from "@/lib/topic-brief";
-import { one, sql } from "./db";
+import { leftOut, one, sql } from "./db";
 
 /** The latest monthly overview of a topic (pipeline/jobs/topic-briefs.ts). */
 export async function topicBrief(topic: string): Promise<{ month: string; createdAt: string; content: TopicBriefContent } | null> {
@@ -25,6 +25,6 @@ export async function councilBrief(councilId: string): Promise<{ month: string; 
   cacheTag("councils");
   const b = await one<{ month: string; createdAt: string; content: CouncilBriefContent }>(sql`
     select month, created_at::text as "createdAt", content from council_briefs
-    where council_id = ${councilId} order by month desc limit 1`).catch(() => null);
+    where council_id = ${councilId} order by month desc limit 1`).catch(leftOut(null));
   return b ? { ...b, content: asOfToday(readableContent(b.content), ukToday(), b.createdAt.slice(0, 10)) } : null;
 }

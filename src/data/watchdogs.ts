@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { WatchdogsState } from "../../pipeline/jobs/watchdogs";
 import type { CouncilWatchdogs } from "../../pipeline/sources/watchdogs";
-import { one, sql } from "./db";
+import { leftOut, one, sql } from "./db";
 
 export type { AnnualLetter, AuditFinding, AuditReport, CouncilWatchdogs } from "../../pipeline/sources/watchdogs";
 
@@ -15,7 +15,7 @@ export async function councilWatchdogs(councilId: string): Promise<(CouncilWatch
   "use cache";
   cacheLife("pipeline");
   cacheTag("reference");
-  const r = await one<{ value: WatchdogsState }>(sql`select value from pipeline_state where key = 'watchdogs'`).catch(() => null);
+  const r = await one<{ value: WatchdogsState }>(sql`select value from pipeline_state where key = 'watchdogs'`).catch(leftOut(null));
   const c = r?.value?.councils?.[councilId];
   if (!c || (!c.reports.length && !c.letters.length)) return null;
   return c;

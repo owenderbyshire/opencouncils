@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { RegulatorsState } from "../../pipeline/jobs/regulators";
 import type { Rating } from "../../pipeline/sources/regulators";
-import { one, sql } from "./db";
+import { leftOut, one, sql } from "./db";
 
 export type { Rating } from "../../pipeline/sources/regulators";
 
@@ -20,7 +20,7 @@ async function state(): Promise<RegulatorsState | null> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("reference");
-  const r = await one<{ value: RegulatorsState }>(sql`select value from pipeline_state where key = 'regulators'`).catch(() => null);
+  const r = await one<{ value: RegulatorsState }>(sql`select value from pipeline_state where key = 'regulators'`).catch(leftOut(null));
   return r?.value ?? null;
 }
 

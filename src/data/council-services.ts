@@ -7,7 +7,7 @@ import type { PlanningFigures } from "../../pipeline/jobs/planning-figures";
 import type { RegulatorsState } from "../../pipeline/jobs/regulators";
 import { councilServices, type CouncilServices } from "@/lib/council-services";
 import { englishCouncilServices } from "@/lib/council-services-england";
-import { one, sql } from "./db";
+import { leftOut, one, sql } from "./db";
 import type { ApiList } from "./open-data";
 
 /** Each council's services in official figures, beside what people who use them or live there said. Wales and England. Councils are never ranked. */
@@ -25,7 +25,7 @@ async function councilServicesRows(): Promise<CouncilServices[]> {
     select (select value from pipeline_state where key = 'council-services') as wales,
       (select value from pipeline_state where key = 'council-services-england') as england,
       (select value from pipeline_state where key = 'planning-figures') as planning,
-      (select value from pipeline_state where key = 'regulators') as regulators`).catch(() => null);
+      (select value from pipeline_state where key = 'regulators') as regulators`).catch(leftOut(null));
   return [
     ...(held?.england ? englishCouncilServices(CURRENT_COUNCILS, { services: held.england, planning: held.planning?.england, regulators: held.regulators }) : []),
     ...(held?.wales ? councilServices(CURRENT_COUNCILS, held.wales, held.planning?.wales) : []),

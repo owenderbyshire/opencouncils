@@ -14,7 +14,7 @@ import { ukToday } from "@/i18n/format";
 import { holdBack } from "@/lib/held-back";
 import { HELD_BACK } from "./held-back";
 import type { ApiList } from "./open-data";
-import { one, rows, sql } from "./db";
+import { leftOut, one, rows, sql } from "./db";
 
 /**
  * Every ward voting on the next election day: its last result (Democracy
@@ -79,7 +79,7 @@ interface Census {
 
 async function councilState(): Promise<{ id: string; value: CouncilWardResults }[]> {
   return rows<{ id: string; value: CouncilWardResults }>(sql`
-    select substring(key from 14) as id, value from pipeline_state where key like 'ward-results:%' order by key`).catch(() => []);
+    select substring(key from 14) as id, value from pipeline_state where key like 'ward-results:%' order by key`).catch(leftOut([]));
 }
 
 const COUNCILS = new Map(REGISTER.map((c) => [c.id, c]));
@@ -144,13 +144,13 @@ export async function wardFacts(councilId: string): Promise<Record<string, WardF
   cacheTag("reference", "councillors");
   const gss = COUNCILS.get(councilId)?.gss ?? "";
   const [state, contests, here, areas] = await Promise.all([
-    one<{ value: CouncilWardResults }>(sql`select value from pipeline_state where key = ${`ward-results:${councilId}`}`).catch(() => null),
+    one<{ value: CouncilWardResults }>(sql`select value from pipeline_state where key = ${`ward-results:${councilId}`}`).catch(leftOut(null)),
     rows<{ value: WardResult }>(sql`
       select r.value from pipeline_state s, jsonb_each(s.value->'days') d, jsonb_array_elements(d.value->'results') r
-      where s.key = 'ward-by-elections' and r.value->>'council' = ${councilId}`).catch(() => []),
+      where s.key = 'ward-by-elections' and r.value->>'council' = ${councilId}`).catch(leftOut([])),
     rows<{ slug: string; name: string }>(sql`
       select w.slug, w.name_en as name from wards w
-      where w.council_id = ${councilId} and exists (select 1 from councillors p where p.council_id = w.council_id and p.ward_slug = w.slug and p.current)`).catch(() => []),
+      where w.council_id = ${councilId} and exists (select 1 from councillors p where p.council_id = w.council_id and p.ward_slug = w.slug and p.current)`).catch(leftOut([])),
     // Each part is taken out once and then looked into: asked for ward by ward, the whole entry would be unpacked every time.
     one<{ names: Record<string, string> | null; own: CensusByWard | null; newer: CensusByWard | null; council: { figures: Record<string, number> } | null }>(sql`
       with a as materialized (
@@ -163,7 +163,7 @@ export async function wardFacts(councilId: string): Promise<Record<string, WardF
       select a.names, a.council,
         (select jsonb_object_agg(k.code, p.wards->k.code) from p, k where p.wards ? k.code) as own,
         (select jsonb_object_agg(k.code, a.wards->k.code) from k where a.wards ? k.code) as newer
-      from a`).catch(() => null),
+      from a`).catch(leftOut(null)),
   ]);
   const since = new Map<string, WardResult[]>();
   for (const { value: w } of contests) since.set(`${councilId}/${w.ward}`, [...(since.get(`${councilId}/${w.ward}`) ?? []), w]);
@@ -184,9 +184,9 @@ export async function wardRows(council: string | null): Promise<WardRow[]> {
   cacheTag("reference");
   const [states, byElectionState, profiles, areas] = await Promise.all([
     councilState(),
-    one<{ value: WardByElectionsState }>(sql`select value from pipeline_state where key = 'ward-by-elections'`).catch(() => null),
-    one<{ value: WardProfilesState }>(sql`select value from pipeline_state where key = 'ward-profiles'`).catch(() => null),
-    one<Pick<CensusAreasState, "wards" | "wardsNow"> & { day: string }>(sql`select value->'wards' as wards, value->'wardsNow' as "wardsNow", value->'list'->>'day' as day from pipeline_state where key = 'census-areas'`).catch(() => null),
+    one<{ value: WardByElectionsState }>(sql`select value from pipeline_state where key = 'ward-by-elections'`).catch(leftOut(null)),
+    one<{ value: WardProfilesState }>(sql`select value from pipeline_state where key = 'ward-profiles'`).catch(leftOut(null)),
+    one<Pick<CensusAreasState, "wards" | "wardsNow"> & { day: string }>(sql`select value->'wards' as wards, value->'wardsNow' as "wardsNow", value->'list'->>'day' as day from pipeline_state where key = 'census-areas'`).catch(leftOut(null)),
   ]);
   const since = byElectionsByWard(byElectionState?.value ?? null);
   const census: Census = { profiles: profiles?.value?.wards ?? {}, areas: areas ?? {} };

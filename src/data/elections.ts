@@ -5,7 +5,7 @@ import { ukToday } from "@/i18n/format";
 import { currentSeatsQuery, HOLDS_SEAT } from "@/lib/seats-query";
 import type { Elections2022State } from "../../pipeline/jobs/election-results";
 import { margins, partyChanges, type Margin, type PartyChange } from "../../pipeline/sources/election-results";
-import { rows, sql } from "./db";
+import { leftOut, rows, sql } from "./db";
 
 /** Seats held now, from each council's own list of current councillors. */
 export interface PartySeats {
@@ -71,7 +71,7 @@ export async function byElections(): Promise<{ updatedAt: string; rows: ByElecti
   cacheTag("reference");
   const r = await rows<{ value: { updatedAt: string; rows: ByElectionRow[] } }>(
     sql`select value from pipeline_state where key = 'by-elections'`,
-  ).catch(() => []);
+  ).catch(leftOut([]));
   return r[0]?.value ?? null;
 }
 
@@ -98,7 +98,7 @@ export async function results2022(): Promise<{ updatedAt: string; councils: Coun
   "use cache";
   cacheLife("pipeline");
   cacheTag("reference", "councillors");
-  const r = await rows<{ value: Elections2022State }>(sql`select value from pipeline_state where key = 'elections-2022'`).catch(() => []);
+  const r = await rows<{ value: Elections2022State }>(sql`select value from pipeline_state where key = 'elections-2022'`).catch(leftOut([]));
   const state = r[0]?.value;
   if (!state) return null;
   const now = await rows<{ councilId: string; id: number; name: string; partyId: string | null; partyLabel: string | null }>(sql`

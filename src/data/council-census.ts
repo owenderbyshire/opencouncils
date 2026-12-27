@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { CURRENT_COUNCILS } from "@data/curated/councils";
 import type { CensusAreasState } from "../../pipeline/jobs/census-areas";
 import { councilCensus, type CouncilCensus } from "@/lib/council-census";
-import { one, sql } from "./db";
+import { leftOut, one, sql } from "./db";
 import type { ApiList } from "./open-data";
 
 /** What the census says about each council's area as a whole, kept by the census-areas job. Councils are never ranked. */
@@ -14,7 +14,7 @@ async function councilCensusRows(): Promise<CouncilCensus[]> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("reference");
-  const held = await one<Pick<CensusAreasState, "councils" | "nations">>(sql`select value->'councils' as councils, value->'nations' as nations from pipeline_state where key = 'census-areas'`).catch(() => null);
+  const held = await one<Pick<CensusAreasState, "councils" | "nations">>(sql`select value->'councils' as councils, value->'nations' as nations from pipeline_state where key = 'census-areas'`).catch(leftOut(null));
   return held?.councils && held.nations ? councilCensus(CURRENT_COUNCILS, held) : [];
 }
 
