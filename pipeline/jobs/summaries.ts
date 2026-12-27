@@ -53,8 +53,9 @@
  * lines put under the items they are about (pipeline/lib/item-numbers.ts).
  *
  * Repairing summaries whose English and Welsh don't match (for example,
- * English sentences removed by an older grounding check), or with lines under
- * the wrong item, written before that check:
+ * English sentences removed by an older grounding check), with lines under
+ * the wrong item, written before that check, or that call someone "he" or
+ * "she" where the papers don't (pipeline/lib/guessed-pronouns.ts):
  *
  *   pnpm pipeline summaries --repair --dry-run   # counts them and estimates the cost; spends nothing
  *   pnpm pipeline summaries --repair [--council cardiff] [--limit 30]
@@ -73,6 +74,7 @@ import { summaryMismatches, type MeetingSummaryContent } from "../../src/lib/sum
 import { mainMeeting } from "../../src/lib/main-committees";
 import { isNotAMeeting } from "../../src/lib/not-meetings";
 import { recordCouncilsFor } from "../lib/councils";
+import { withGuessedPronouns } from "../lib/guessed-pronouns";
 import { councilsMonitored } from "../lib/monitors";
 import { historyReadBefore } from "../lib/history-marks";
 import { misplacedLines, placeLines, readings, TEXT_CHARS, type NumberedItem } from "../lib/item-numbers";
@@ -596,11 +598,12 @@ export const summariesJob: Job = {
     await mendStored(ctx, recordCouncilsFor(ctx), ctx.args["dry-run"] === true);
     if (ctx.args["mend-only"] === true) return;
     const repair = ctx.args.repair === true;
-    // Meetings whose stored summary has English and Welsh out of step, or lines under the wrong item, by council.
+    // Meetings whose stored summary has English and Welsh out of step, lines under the wrong item or a guess at "he" or "she", by council.
     const toRepair = new Map<string, number[]>();
     if (repair) {
       let n = 0;
       let wrongItem = 0;
+      let guesses = 0;
       let pence = 0;
       for (const council of recordCouncilsFor(ctx)) {
         const held = await ctx.db.execute<{ meetingId: number; content: MeetingSummaryContent; pence: number }>(sql`
@@ -609,8 +612,10 @@ export const summariesJob: Job = {
         `);
         const misplaced = await withLinesMisplaced(ctx, council.id, held);
         if (misplaced.size) ctx.log(`${council.id}: summaries with lines under the wrong item, by meeting: ${[...misplaced].slice(0, 20).join(", ")}`);
-        const ids = held.filter((r) => misplaced.has(Number(r.meetingId)) || summaryMismatches(r.content).length > 0);
+        const guessed = await withGuessedPronouns(ctx.db, council.id, held);
+        const ids = held.filter((r) => misplaced.has(Number(r.meetingId)) || guessed.has(Number(r.meetingId)) || summaryMismatches(r.content).length > 0);
         wrongItem += misplaced.size;
+        guesses += guessed.size;
         if (ids.length) toRepair.set(council.id, ids.map((r) => Number(r.meetingId)));
         n += ids.length;
         pence += ids.reduce((t, r) => t + Number(r.pence), 0);
@@ -618,9 +623,10 @@ export const summariesJob: Job = {
       }
       ctx.count("toRepair", n);
       ctx.count("wrongItem", wrongItem);
+      ctx.count("guessedPronouns", guesses);
       ctx.stats.estimatedPence = Math.round(pence);
       ctx.log(
-        `${n} summaries to repair: ${wrongItem} with lines under the wrong item, the rest with English and Welsh out of step. Writing them again would cost about £${(pence / 100).toFixed(2)}, judging by what they cost to write`,
+        `${n} summaries to repair: ${wrongItem} with lines under the wrong item, ${guesses} that say "he" or "she" of someone where the papers don't, the rest with English and Welsh out of step. Writing them again would cost about £${(pence / 100).toFixed(2)}, judging by what they cost to write`,
       );
       if (ctx.args["dry-run"] === true) {
         const month = new Date().toISOString().slice(0, 7);
