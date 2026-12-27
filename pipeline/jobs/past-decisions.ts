@@ -29,7 +29,7 @@ import { addDays, chunk, today } from "../lib/util";
 import { meetingDetailsJob, SETTLED_DAYS } from "./meetings";
 
 /** Change this when decided.ts learns another way to say a decision: every council's minutes are then gone through again. */
-const READER = "2026-12";
+const READER = "2026-12-25";
 /** Minutes gone through at a time. */
 const BATCH = 2000;
 /** Older meetings asked for again each night, at each council. */
