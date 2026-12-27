@@ -78,7 +78,7 @@ describe("the picture a shared link shows", () => {
   it("is the council's own on all its pages, a meeting's own on a meeting's, and the site's elsewhere", async () => {
     expect(await pictureOf("/kent")).toMatchObject({ url: absUrl("en", "/kent/opengraph-image"), alt: "Kent County Council: its seats by party" });
     expect((await pictureOf("/kent/councillors/12")).url).toBe(absUrl("en", "/kent/opengraph-image"));
-    expect((await pictureOf("/councils/barnsley")).url).toBe(absUrl("en", "/councils/barnsley/opengraph-image"));
+    expect((await pictureOf("/councils/leeds")).url).toBe(absUrl("en", "/councils/leeds/opengraph-image"));
     expect((await pictureOf("/kent/meetings/34", true)).url).toBe(absUrl("en", "/kent/meetings/34/opengraph-image"));
     for (const p of ["/", "/councils", "/topics/housing", "/planning/kent", "/councils/not-a-council"]) expect((await pictureOf(p)).url).toBe(absUrl("en", "/site-card"));
   });

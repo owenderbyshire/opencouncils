@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { REGISTER } from "../../data/curated/councils";
 import PLATFORMS from "../../data/curated/platforms.json";
+import { RECORDS_SITES } from "../../data/curated/records-sites";
 import { findSystems, guesses, isOwnAddress, moderngovBaseOf, pickWebsite } from "./census";
 
 describe("census", () => {
@@ -93,6 +94,21 @@ describe("censusOne and a site that stops answering", () => {
     expect(await fresh(entry, { ...known, platform: "unknown", base: null })).toMatchObject({ platform: "moderngov", base: known.base, feedOk: false, note: "its robots.txt closes the data service" });
   });
 
+  it("tries no other address once the council's own website has said no", async () => {
+    const asked: string[] = [];
+    const answers = (url: string) => (asked.push(url), { ok: false as const, status: 403, url, error: "HTTP 403: Just a moment..." });
+    const blank = { ...known, platform: "unknown" as const, base: null };
+    expect(await (await load(answers as never))(entry, blank)).toMatchObject({ platform: "unknown", base: null, feedOk: false, note: "its website says no (bot-check)" });
+    expect(asked).toEqual(["https://www.oldham.example"]);
+    // An address that worked before is kept.
+    const kept = await (await load(answers as never))(entry, known);
+    expect(kept).toMatchObject({ platform: "moderngov", base: known.base, feedOk: false, checked: "2026-12-07" });
+    // Too many requests, or a fault, is not a no: it goes on to the usual addresses.
+    asked.length = 0;
+    await (await load(((url: string) => (asked.push(url), { ok: false, status: 429, url, error: "HTTP 429: Request limit exceeded." })) as never))(entry, blank);
+    expect(asked.length).toBeGreaterThan(5);
+  });
+
   it("still follows a council that moves to CMIS", async () => {
     const censusOne = await load((url) => reply(url === "https://www.oldham.example", '<a href="/cmis5/Meetings.aspx">Meetings</a>'));
     expect((await censusOne(entry, known)).platform).toBe("cmis");
@@ -145,10 +161,10 @@ describe("isOwnAddress", () => {
     expect(isOwnAddress("https://derby.moderngov.co.uk", "https://www.derbyshire.gov.uk", { short: "Derbyshire" })).toBe(false);
   });
 
-  it("holds for every address in platforms.json but the two checked by hand", () => {
+  it("holds for every address in platforms.json but the ones checked by hand", () => {
     const names = new Map(REGISTER.map((c) => [c.id, c]));
     const other = Object.entries(PLATFORMS.councils as Record<string, { base: string | null; website: string | null }>)
-      .filter(([id, p]) => p.base && !isOwnAddress(p.base, p.website, names.get(id)!))
+      .filter(([id, p]) => p.base && !RECORDS_SITES[id] && !isOwnAddress(p.base, p.website, names.get(id)!))
       .map(([id]) => id);
     expect(other).toEqual(["rutland", "south-derbyshire"]);
   });
@@ -177,6 +193,56 @@ describe("the census and platforms.json", () => {
     expect(saved.rushmoor.base).toBe(own);
     vi.doUnmock("../lib/http");
     vi.resetModules();
+  });
+});
+
+describe("sites settled by hand", () => {
+  afterEach(() => {
+    vi.doUnmock("../lib/http");
+    vi.resetModules();
+  });
+  const load = async (answer: (url: string) => unknown) => {
+    vi.resetModules();
+    const asked: string[] = [];
+    vi.doMock("../lib/http", async (original) => ({ ...(await original<typeof import("../lib/http")>()), fetchText: async (url: string) => (asked.push(url), answer(url)) }));
+    return { asked, ...(await import("./census")) };
+  };
+  const down = (url: string) => ({ ok: false, status: null, url, error: "TypeError: fetch failed" });
+  const site = { system: "moderngov" as const, url: "https://meetings.example.gov.uk", asked: "2026-12-27" };
+
+  it("asks nothing of one that said no, or of a system we can't read", async () => {
+    const { askSettled, asked } = await load(down);
+    for (const answer of ["robots", "bot-check", "forbidden"] as const)
+      expect(await askSettled({ ...site, answer })).toMatchObject({ platform: "moderngov", base: site.url, feedOk: false, note: `said no (${answer})`, checked: "2026-12-27", via: "manual" });
+    expect(await askSettled({ ...site, system: "other", answer: "open" })).toMatchObject({ platform: "other", base: site.url, feedOk: false });
+    expect(asked).toEqual([]);
+  });
+
+  it("asks a silent one for its records alone, and says when it answers", async () => {
+    const silent = await load(down);
+    expect(await silent.askSettled({ ...site, answer: "no-answer" })).toMatchObject({ base: site.url, feedOk: false, note: expect.stringContaining("not answering") });
+    expect(silent.asked).toEqual([`${site.url}/mgWebService.asmx/GetCouncillorsByWard`]);
+    const back = await load((url) => ({ ok: true, status: 200, url, text: "<councillorsbyward></councillorsbyward>" }));
+    expect(await back.askSettled({ ...site, answer: "no-answer" })).toMatchObject({ feedOk: true, note: null });
+  });
+
+  it("knows a CMIS site by its list of committees", async () => {
+    const list = '<a href="/cmis/Committees/tabid/62/ctl/ViewCMIS_CommitteeDetails/mid/381/id/5/Default.aspx">Cabinet</a>';
+    const { askSettled, asked } = await load((url) => ({ ok: true, status: 200, url, text: list }));
+    expect(await askSettled({ ...site, system: "cmis", answer: "no-answer", list: "All.aspx" })).toMatchObject({ platform: "cmis", feedOk: true });
+    expect(asked).toEqual([`${site.url}/All.aspx`]);
+  });
+
+  it("leaves a whole run's refusals alone", async () => {
+    const { censusJob, asked } = await load(down);
+    const log: string[] = [];
+    const run = (council: string) =>
+      censusJob.run({ args: { council }, stats: {}, count: () => {}, log: (m: string) => log.push(m), warn: () => {}, getState: async () => ({}), setState: async () => {} } as never);
+    // Leeds's meetings site refused us, and Essex's own website did.
+    await run("leeds");
+    await run("essex");
+    expect(asked).toEqual([]);
+    expect(log.join()).toContain("1 councils whose own website turned us away");
   });
 });
 

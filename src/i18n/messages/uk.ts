@@ -227,6 +227,13 @@ const en = {
     registerLedeGone: "Former {type} in {nation}.",
     registerAbout: "What it does, and the main facts about it from official sources.",
     notYet: "We have not connected this council's records yet. When we do, its meetings, councillors and decisions will appear here.",
+    /** Why its records aren't here, where we know, and where a reader can find them (data/curated/records-sites.ts). */
+    missing: {
+      saidNo: "This council's meetings website doesn't let automated readers like ours in, so its meetings, councillors and decisions are missing here. You can read them on [its own meetings website](site).",
+      websiteSaidNo: "This council's website doesn't let automated readers like ours in, so its meetings, councillors and decisions are missing here. You can read them on [its own website](site).",
+      noAnswer: "This council's meetings website doesn't work for our reader, so its meetings, councillors and decisions are missing here. We ask again every week. You can read them on [its own meetings website](site).",
+      ownSystem: "This council publishes its meetings in a way of its own, which we can't read yet. You can find them on [its own website](site).",
+    },
     coming: "This council takes over on {date}. Until then the councils there now carry on.",
     comingElected: "Its first councillors were elected on {date}.",
     gone: "This council no longer exists. {names} took over its work on {date}.",

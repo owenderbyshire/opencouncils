@@ -62,6 +62,7 @@ const FINE: Record<string, string[]> = {
   ],
   "counts, ids and dates": [
     "jobs/census-areas.ts g.wards",
+    "jobs/checks.ts waiting.join",
     "jobs/cmis.ts [...roles]",
     "jobs/compositions.ts years.join",
     "jobs/council-papers.ts r",

@@ -6,6 +6,9 @@ describe("what a council site's answer means", () => {
     expect(readAnswer(false, { status: 200, body: "<committees>" })).toBe("robots");
     expect(readAnswer(true, { status: 403, body: "<title>Just a moment...</title>" })).toBe("bot-check");
     expect(readAnswer(true, { status: 200, body: "<title>Just a moment...</title>" })).toBe("bot-check");
+    // South Hams, and Worcester.
+    expect(readAnswer(true, { status: 405, body: "Human Verification body { font-family: \"Arial\"; }" })).toBe("bot-check");
+    expect(readAnswer(true, { status: 307, body: "You are being redirected... Javascript is required." })).toBe("bot-check");
     expect(readAnswer(true, { status: 403, body: "403 ERROR The request could not be satisfied. Request blocked." })).toBe("forbidden");
     for (const a of ["robots", "bot-check", "forbidden"] as const) expect(CLEAR_NO.has(a)).toBe(true);
   });
@@ -16,6 +19,8 @@ describe("what a council site's answer means", () => {
     expect(readAnswer(true, { status: null, body: "", code: "UNABLE_TO_VERIFY_LEAF_SIGNATURE" })).toBe("faulty");
     expect(readAnswer(true, { status: 500, body: "Server Error" })).toBe("faulty");
     expect(readAnswer(true, { status: 503, body: "" })).toBe("faulty");
+    // Oadby and Wigston: too many requests at once is not a no.
+    expect(readAnswer(true, { status: 429, body: "Request limit exceeded." })).toBe("faulty");
     for (const a of ["no-answer", "faulty", "open"] as const) expect(CLEAR_NO.has(a)).toBe(false);
   });
 
