@@ -19,7 +19,7 @@ const t = planningGuideMessages.en;
 const f = t.front;
 const n = (x: number) => formatNumber("en", x);
 
-const COLUMNS = "grid gap-x-14 gap-y-10 lg:grid-cols-2";
+const COLUMNS = "grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-2";
 const NOTE = "mt-6 measure-66 text-small text-ink-2";
 const RULE = "border-t border-rule";
 
