@@ -1,3 +1,4 @@
+import { papersHeld } from "@/data/council";
 import type { MonitorRow } from "@/data/monitors";
 import type { Locale } from "@/i18n/config";
 import { formatDate, formatList } from "@/i18n/format";
@@ -20,7 +21,7 @@ type Status = keyof (typeof monitorMessages)["en"]["status"];
  * always shows with its Cancel button and billing link, whatever the reader's email status and whether or not sales are
  * on (Edau Legal, 27 December 2026), so nobody is left paying with no way to stop.
  */
-export function MonitorPanel({
+export async function MonitorPanel({
   locale,
   u,
   t: token,
@@ -57,7 +58,9 @@ export function MonitorPanel({
     const c = LIVE_COUNCILS.find((x) => x.id === id);
     return c ? councilShort(locale, c) : id;
   };
-  const choosable = following.filter((id) => LIVE_COUNCILS.some((c) => c.id === id));
+  // Only councils whose agendas we hold can be monitored (papersHeld, worked out each night).
+  const held = await papersHeld();
+  const choosable = following.filter((id) => LIVE_COUNCILS.some((c) => c.id === id) && held[id]?.agendas);
   const note = status && Object.hasOwn(m.status, status) ? m.status[status as Status] : null;
   const hidden = (
     <>
@@ -66,11 +69,12 @@ export function MonitorPanel({
       <input type="hidden" name="t" value={token} />
     </>
   );
-  const councilBoxes = (checked: readonly string[]) => (
+  /** Tick boxes, or one choice for the one-council plan. */
+  const councilBoxes = (checked: readonly string[], single = false) => (
     <div className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
       {choosable.map((id) => (
         <label key={id} className="flex items-center gap-2">
-          <input type="checkbox" name="council" value={id} defaultChecked={checked.includes(id)} />
+          <input type={single ? "radio" : "checkbox"} name="council" value={id} required={single} defaultChecked={checked.includes(id)} />
           {name(id)}
         </label>
       ))}
@@ -139,7 +143,7 @@ export function MonitorPanel({
             {choosable.length ? (
               <>
                 <p className="text-small text-ink-2">{m.councilsHint}</p>
-                {councilBoxes(choosable.slice(0, p.councils))}
+                {councilBoxes(choosable.slice(0, p.councils), p.councils === 1)}
               </>
             ) : (
               <p className="measure-62 text-small text-ink-2">{m.noCouncils}</p>
@@ -220,7 +224,7 @@ export function MonitorPanel({
               <fieldset>
                 <legend className="font-semibold">{m.change}</legend>
                 <p className="text-small text-ink-2">{m.councilsHint}</p>
-                {councilBoxes(live.councils)}
+                {councilBoxes(live.councils, monitorPlan(live.plan)?.councils === 1)}
               </fieldset>
               <button type="submit" className="button mt-4">
                 {m.saveCouncils}

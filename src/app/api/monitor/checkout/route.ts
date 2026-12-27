@@ -56,7 +56,7 @@ export async function POST(req: Request) {
           unit_amount: plan.pricePence,
           recurring: { interval: "month" },
           product_data: {
-            name: plan.id === "one" ? "OpenCouncils monitor: one council" : plan.id === "five" ? "OpenCouncils monitor: up to five councils" : "OpenCouncils topic watch: one subject, every council",
+            name: plan.id === "one" ? "OpenCouncils monitor: one council" : plan.id === "five" ? "OpenCouncils monitor: up to five councils" : "OpenCouncils topic watch: one subject, every council we read",
           },
         },
       },

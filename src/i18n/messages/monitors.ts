@@ -7,18 +7,18 @@ import { defineMessages } from "../server";
 
 const en = {
   title: "Council monitor or topic watch",
-  lede: "The Saturday email stays free. A council monitor adds a plain-English summary of every meeting at the councils you choose, and alerts the same day something you follow comes up.",
+  lede: "The Saturday email stays free. A council monitor adds a plain-English summary of each meeting at the councils you choose once its minutes are out, and an alert on the day we find something you follow.",
   gets: [
-    "A summary of every meeting at your monitored councils, written once the minutes or papers are out. Summaries are written by AI from the council's own documents and say so.",
-    "An email the same day a new agenda or decision matches your councils, subjects or words.",
+    "A summary of each meeting at your monitored councils once its minutes are out, and a preview of the main meetings from their reports. Summaries are written by AI from the council's own documents and say so.",
+    "An email on the day we find a new agenda or decision that matches your councils, subjects or words.",
   ],
   planOne: "One council, £25 a month",
   planFive: "Up to five councils, £50 a month",
-  planTopic: "Topic watch: one subject across every council, £150 a month",
+  planTopic: "Topic watch: one subject across every council we read, £150 a month",
   topicLegend: "Subject to watch",
-  topicHint: "Same-day alerts when a council decides something on this subject, and every council's planned decisions on it in your Saturday email.",
-  topicLine: "Your topic watch follows {topic} across every council.",
-  topicAcross: "{topic}, across every council",
+  topicHint: "An alert on the day we find a decision on this subject at any council we read, and the decisions planned on it at councils whose lists we can read, in your Saturday email.",
+  topicLine: "Your topic watch follows {topic} across every council we read.",
+  topicAcross: "{topic}, across every council we read",
   topicNext: "Your next payment is due on {date}.",
   topicEnds: "It ends on {date}. You won't be charged again.",
   topicPastDue: "Your last payment didn't go through. Stripe will try your card again; update it to keep your topic watch.",
@@ -26,8 +26,8 @@ const en = {
   changeTopic: "Change subject",
   saveTopic: "Save subject",
   councilsLegend: "Councils to monitor",
-  councilsHint: "Choose from the councils you follow, up to the number your plan covers. To add a council, tick it in your choices above and save first.",
-  noCouncils: "For a council plan, follow at least one council above and save your choices first. A topic watch needs no councils.",
+  councilsHint: "Choose from the councils you follow whose meeting papers we read, up to the number your plan covers. To add a council, tick it in your choices above and save first.",
+  noCouncils: "For a council plan, follow at least one council whose meeting papers we read, and save your choices first. A topic watch needs no councils.",
   activeLine: "Your monitor covers {councils}. Your next payment is due on {date}.",
   grantedLine: "Your monitor covers {councils}.",
   edauLine: "Your Edau UK plan includes this monitor. It covers {councils} and runs while your plan does.",
@@ -48,7 +48,7 @@ const en = {
     kept: "Your plan carries on as before.",
     cancelError: "We couldn't change your plan just now. Please try again, or email feedback@datblygu.cymru.",
   },
-  instantHint: "Part of a council monitor. As well as the Saturday email, we'll send a short alert the same day a new agenda or decision matches your choices. Agendas and minutes are checked every morning.",
+  instantHint: "Part of a council monitor. As well as the Saturday email, we'll send a short alert on the day we find a new agenda or decision that matches your choices.",
 };
 
 export const monitorMessages = defineMessages({ en, cy: en });

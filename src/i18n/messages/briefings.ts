@@ -7,7 +7,7 @@ import { defineMessages } from "../server";
 
 const en = {
   title: "Briefings",
-  lede: "A written briefing on one council, or one subject across every council. It says what was decided in the past three months and what is coming up in the next eight weeks, and answers your question where the council records do.",
+  lede: "A written briefing on one council, or one subject across every council we read. It says what was decided in the past three months and what is coming up in the next eight weeks, and answers your question where the council records do.",
   price: "£10 for one briefing, or £50 for six.",
   soon: "Sent by email, usually within the hour.",
   later: "Sent by email the next morning.",
@@ -17,7 +17,7 @@ const en = {
   orderTitle: "Order a briefing",
   kindLegend: "Briefing on",
   kindCouncil: "One council",
-  kindTopic: "One subject, across every council",
+  kindTopic: "One subject, across every council we read",
   councilLabel: "Council",
   chooseCouncil: "Choose a council",
   topicLabel: "Subject",

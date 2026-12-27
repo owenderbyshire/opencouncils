@@ -45,14 +45,14 @@ const en = {
     {
       h: "What you're buying",
       p: [
-        "A monthly subscription that adds to the free Saturday email. A council monitor gives you a summary of every meeting at the councils you choose, written once the minutes or papers are out, an email the same day a new agenda or decision matches your choices, and the decisions your councils plan to take in the next eight weeks, where they publish them. A topic watch gives you same-day alerts when any council decides something on one subject, and every council's planned decisions on it.",
+        "A monthly subscription that adds to the free Saturday email. A council monitor gives you a summary of each meeting at the councils you choose once its minutes are out, a preview of the main meetings from their reports, an email on the day we find a new agenda or decision that matches your choices, and the decisions your councils plan to take in the next eight weeks, where we can read their list. A topic watch gives you an alert on the day we find a decision on one subject at any council we read, and the decisions planned on it at councils whose lists we can read. A monitor can cover only councils whose meeting papers we read.",
         "Summaries are written by AI from the council's own documents and say so. Each one links to the documents it rests on.",
       ],
     },
     {
       h: "Plans and prices",
       p: [
-        "One council, £25 a month. Up to five councils, £50 a month. A topic watch, one subject across every council, £150 a month. The price you pay is the price shown when you buy. Datblygu Cyf isn't registered for VAT, so no VAT is charged.",
+        "One council, £25 a month. Up to five councils, £50 a month. A topic watch, one subject across every council we read, £150 a month. The price you pay is the price shown when you buy. Datblygu Cyf isn't registered for VAT, so no VAT is charged.",
         "You can change the councils or the subject your plan covers at any time, from the link at the foot of any of our emails.",
       ],
     },
@@ -94,7 +94,7 @@ const en = {
     {
       h: "What you're buying",
       p: [
-        "You buy credits. Each credit pays for one written briefing on one council, or on one subject across every council, written from the meeting records OpenCouncils holds. We email the briefing to you.",
+        "You buy credits. Each credit pays for one written briefing on one council, or on one subject across every council we read, written from the meeting records OpenCouncils holds. We email the briefing to you.",
         "A credit costs £10, or £50 for a pack of six. The price you pay is the price shown when you buy. Datblygu Cyf isn't registered for VAT, so no VAT is charged. Credits don't expire.",
       ],
     },
