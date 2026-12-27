@@ -6,19 +6,24 @@ import { Fortnight } from "@/components/fortnight";
 import { ItemRowView } from "@/components/item-row";
 import { DateTile, KindIcon } from "@/components/meeting-marks";
 import { Section } from "@/components/page-header";
+import { TypeBars } from "@/components/planning-guide/type-bars";
 import { PostcodeForm } from "@/components/postcode-form";
 import { SearchForm } from "@/components/search-form";
 import { siteStats } from "@/data/council";
+import { planningFront } from "@/data/planning-guide";
 import { recentDecisionsAcross, weekAheadAcross, weekDayCounts } from "@/data/search";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { ukMessages } from "@/i18n/messages/uk";
+import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
 import { committeeName } from "@/lib/committees";
 import { councilConfig, councilShort } from "@/lib/councils";
 import { shownKind } from "@/lib/main-committees";
 import { pageMetadata } from "@/lib/metadata";
+import { guidePath } from "@/lib/planning-projects";
+import { spanOf } from "@/lib/planning-sums";
 import { KINDS, NATIONS, councilsIn, nationSlug } from "@/lib/register";
 import { areasAt, REORG_AREAS } from "@/lib/reorganisation";
 
@@ -45,8 +50,9 @@ function reorganising(locale: Locale): string {
 /**
  * The home page leads with what happened, drawn as well as written: a map of
  * who has the most seats beside the opening, the last fortnight's decisions
- * by topic, the party balance by nation, then the decisions themselves and
- * the week's main meetings: full Council, and the Cabinet or main committees.
+ * by topic, the party balance by nation, then the decisions themselves, the
+ * week's main meetings (full Council, and the Cabinet or main committees) and
+ * the way to the planning guide.
  */
 export default async function HomePage() {
   const locale = await getLocale();
@@ -96,6 +102,10 @@ export default async function HomePage() {
           </Section>
         </div>
 
+        <Section id="planning" icon="planning" title={t.home.planningTitle} className="border-t border-rule">
+          <Planning locale={locale} />
+        </Section>
+
         <div className="grid gap-x-14 border-t border-rule md:grid-cols-3">
           <div className="py-8">
             <Nations locale={locale} />
@@ -119,6 +129,31 @@ export default async function HomePage() {
         </div>
       </div>
     </>
+  );
+}
+
+/** The way to the planning guide, with what councils across England approve. */
+async function Planning({ locale }: { locale: Locale }) {
+  const t = ukMessages[locale].home;
+  const england = (await planningFront())?.figures.england;
+  return (
+    <div className="grid gap-x-14 gap-y-8 lg:grid-cols-2">
+      <div>
+        <p className="measure-58">{t.planning}</p>
+        <Link href={href(locale, guidePath())} className="button mt-5">
+          {t.planningLink}
+        </Link>
+      </div>
+      {england ? (
+        <div>
+          <h3 className="mb-3 font-sans text-small font-semibold">{t.planningBars}</h3>
+          <TypeBars total={england.total} />
+          <p className="mt-4 text-meta text-ink-2">
+            <Rich text={t.planningSource} values={{ span: spanOf(england) }} links={{ page: england.page }} />
+          </p>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

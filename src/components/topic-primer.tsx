@@ -1,5 +1,10 @@
-import { type Locale } from "@/i18n/config";
+import { href, type Locale } from "@/i18n/config";
 import { topicGuide } from "@/i18n/messages/topic-guide";
+import { Rich } from "@/i18n/rich";
+import { guidePath } from "@/lib/planning-projects";
+
+/** This site's own guide to a topic. */
+const GUIDES: Record<string, string> = { planning: guidePath() };
 
 /** The top of a topic page: what councils do about it, who decides and how to have a say. */
 export function TopicPrimer({ locale, slug }: { locale: Locale; slug: string }) {
@@ -22,6 +27,11 @@ export function TopicPrimer({ locale, slug }: { locale: Locale; slug: string }) 
           </div>
         ))}
       </div>
+      {p.guide ? (
+        <p className="mt-6 measure-66 border-l-[3px] border-accent pl-4">
+          <Rich text={p.guide} links={{ guide: href(locale, GUIDES[slug]) }} />
+        </p>
+      ) : null}
     </section>
   );
 }

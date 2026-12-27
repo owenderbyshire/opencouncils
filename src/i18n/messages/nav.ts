@@ -42,6 +42,7 @@ export const navMessages = defineMessages<{
         items: [
           { path: "/latest", label: "Latest business" },
           { path: "/topics", label: "Topics" },
+          { path: "/planning", label: "Planning guide" },
           { path: "/search", label: "Search" },
         ],
       },
@@ -90,6 +91,7 @@ export const navMessages = defineMessages<{
         items: [
           { path: "/latest", label: "Latest business" },
           { path: "/topics", label: "Topics" },
+          { path: "/planning", label: "Planning guide" },
           { path: "/search", label: "Search" },
         ],
       },

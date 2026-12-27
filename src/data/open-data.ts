@@ -7,6 +7,7 @@ import { LIVE_COUNCILS, liveCouncil } from "@/lib/councils";
 import { CALENDAR_DAYS, changedMoment, cursorOf, cutPage, parseCursor } from "@/lib/meetings-export";
 import { meetingUrl } from "@/lib/official-urls";
 import { isCalendarDate } from "@/lib/params";
+import { WELSH_FEED } from "@/lib/planning-guide";
 import type { TopicBriefContent } from "@/lib/topic-brief";
 import { readableContent } from "@/lib/readable-digits";
 import { SITE } from "@/lib/site";
@@ -228,12 +229,22 @@ export async function apiDecisions(council: string | null, topic: string | null,
   return { total: n?.n ?? 0, page, pageSize: size, rows: list };
 }
 
+const PLANNING_NOTE =
+  `Only applications that OpenCouncils reads from an authority's own register: the authorities are listed here. The planning guide (${SITE.url}/planning) also shows applications gathered by UK PlanIt (https://www.planit.org.uk), which are not in this list.`;
+
+/**
+ * Planning applications that we read from a council's own register. The planning guide shows others too, gathered by UK
+ * PlanIt or passed on by opencouncil.wales, which reads most of its own from PlanIt. PlanIt doesn't give out its whole
+ * collection, so it isn't ours to hand on: this list says so, and leaves them out.
+ */
+const OWN_REGISTER = sql`p.planit_link is null and p.name not like ${`${WELSH_FEED}%`}`;
+
 export async function apiPlanning(authority: string | null, from: string | null, page: number, size = API_PAGE): Promise<ApiList> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("planning");
-  const where = sql`coalesce(p.start_date, '2000-01-01') >= ${dateOr(from, "2000-01-01")}::date ${authority ? sql`and p.authority = ${authority}` : sql``}`;
-  const [list, n] = await Promise.all([
+  const where = sql`${OWN_REGISTER} and coalesce(p.start_date, '2000-01-01') >= ${dateOr(from, "2000-01-01")}::date ${authority ? sql`and p.authority = ${authority}` : sql``}`;
+  const [list, n, held] = await Promise.all([
     rows<Row>(sql`
       select p.id, p.authority, p.reference, p.address, p.postcode, p.description, p.app_type as "type", p.app_state as "state",
         p.start_date::text as received, p.decided_date::text as decided, p.decision, p.ward, p.lat::float8 as lat, p.lng::float8 as lng,
@@ -241,8 +252,10 @@ export async function apiPlanning(authority: string | null, from: string | null,
       from planning_applications p where ${where}
       order by p.start_date desc nulls last, p.id limit ${size} offset ${offsetFor(page, size)}`),
     one<{ n: number }>(sql`select count(*)::int as n from planning_applications p where ${where}`),
+    rows<{ authority: string; applications: number }>(sql`
+      select p.authority, count(*)::int as applications from planning_applications p where ${OWN_REGISTER} group by p.authority order by p.authority`),
   ]);
-  return { total: n?.n ?? 0, page, pageSize: size, rows: list };
+  return { total: n?.n ?? 0, page, pageSize: size, coverage: { note: PLANNING_NOTE, held }, rows: list };
 }
 
 export async function apiConsultations(): Promise<ApiList> {

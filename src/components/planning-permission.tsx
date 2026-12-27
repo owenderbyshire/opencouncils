@@ -1,18 +1,18 @@
+import Link from "next/link";
 import { SplitBar } from "@/components/charts";
 import { Section } from "@/components/page-header";
 import { planningOf } from "@/data/planning-guide";
-import type { Locale } from "@/i18n/config";
+import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber } from "@/i18n/format";
 import { planningPermissionMessages } from "@/i18n/messages/planning-permission";
-
-const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
+import { fill } from "@/lib/fill";
 
 /** Under this many decisions a share says little, so only the counts are given. */
 const FEW = 30;
 
 /**
- * What the council decided on planning in its nation's official year, and the way to its page in the planning guide
- * (planning.edau.uk). Left out where the guide has no page for the council: counties, and most of Scotland so far.
+ * What the council decided on planning in its nation's official year, and the way to its page in the planning guide.
+ * Left out where the guide has no page for the council: counties, and a few in Scotland.
  */
 export async function PlanningPermission({ locale, councilId }: { locale: Locale; councilId: string }) {
   const d = await planningOf(councilId);
@@ -50,9 +50,9 @@ export async function PlanningPermission({ locale, councilId }: { locale: Locale
           <p className="text-small font-semibold">{t.before}</p>
           <p className="mt-2">{fill(t.guide, { shows: d.shows })}</p>
           <p className="mt-3">
-            <a href={d.url} rel="noopener" className="font-semibold">
+            <Link href={href(locale, d.path)} className="font-semibold">
               {fill(t.link, { where: d.where })}
-            </a>
+            </Link>
           </p>
         </div>
       </div>

@@ -9,6 +9,8 @@ import { planningStatus, type PlanningStatus } from "./planning-status";
 /** The councils whose decisions and refusal reasons the guide reads. Cumberland is left out: its register covers part of its area. */
 export const GUIDE_COUNCILS = ["anglesey", "ashford", "bracknell-forest", "bromley", "burnley", "epping-forest", "erewash", "folkestone-and-hythe", "haringey", "havant", "manchester", "reading", "rochdale", "salford", "wrexham"] as const;
 export type GuideCouncil = (typeof GUIDE_COUNCILS)[number];
+/** How a record that came from opencouncil.wales begins its name. That site reads most of its own from UK PlanIt. */
+export const WELSH_FEED = "opencouncil.wales/";
 /** Applications received from this day on are held for every council in the guide. */
 export const GUIDE_FROM = "2026-06-15";
 
@@ -124,7 +126,10 @@ export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision"> & { 
   if (/no (objection|observation)|\bobs\b|observations|\bcomments?\b|response (sent|issued)|advice|screening|\bscop(e|ing)\b|\bopinion\b|\beia\b|environmental|\bcall(ed)? in\b|\bcancelled\b/i.test(said)) return "answered";
   if (/split|part.*refus|refus.*part/i.test(said)) return "decided";
   if (/refus/i.test(said)) return "refused";
-  return /required/i.test(said) && !/not req|grant|approved/i.test(said) ? "answered" : "approved";
+  // A notice that doesn't fit the rules for building without full permission: Birmingham's "Out of scope" and "Insufficient information".
+  if (/criteria not met/i.test(said)) return "answered";
+  // Birmingham writes "No prior approval required" where most councils write "Prior approval not required".
+  return /required/i.test(said) && !/not req|no prior approval|grant|given|approve\b|approved/i.test(said) ? "answered" : "approved";
 }
 
 /** `reasons` is null for a council read from UK PlanIt: its refusals are then shown without any. */

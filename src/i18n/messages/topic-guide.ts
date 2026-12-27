@@ -6,7 +6,13 @@
  */
 import { defineMessages } from "../server";
 
-type Primer = { what: string; who: string; say: string };
+type Primer = {
+  what: string;
+  who: string;
+  say: string;
+  /** Where this site has a guide of its own on the topic, with a link to it written [words](guide). */
+  guide?: string;
+};
 
 export const topicGuide = defineMessages<{
   whatTitle: string;
@@ -38,6 +44,7 @@ export const topicGuide = defineMessages<{
         what: "Councils decide planning applications for new buildings, extensions and changes of use, and write the local plan that says where new homes and jobs can go. National park authorities decide applications inside their boundaries.",
         who: "Planning officers decide most applications. Larger or disputed ones go to the planning committee of councillors, which meets in public.",
         say: "Anyone can comment on an application while it's open, usually for 21 days. Stick to planning matters such as traffic, design, noise and overlooking.",
+        guide: "Thinking of building or converting something? Our [planning guide](guide) shows what your council approves and refuses, how long it takes and why it says no.",
       },
       "social-care": {
         what: "Councils arrange care and support for older people, disabled adults and carers, protect children and adults at risk, and look after children in care. Much care is provided by private and charity providers the council pays.",

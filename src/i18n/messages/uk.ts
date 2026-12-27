@@ -40,6 +40,11 @@ const en = {
     electionsTitle: "Elections in May 2027",
     elections: "Council elections are due across Scotland, Wales and Northern Ireland, and in much of England, in May 2027.",
     electionsLink: "Every council voting on 6 May 2027",
+    planningTitle: "Planning permission near you",
+    planning: "Before you build, extend or convert, you usually need the council's permission. See what yours approves and refuses, how long it takes and why it says no.",
+    planningLink: "Open the planning guide",
+    planningBars: "Share approved across England, by type",
+    planningSource: "Decisions from {span}, from the [Government's planning statistics](page).",
   },
   index: {
     title: "All UK councils",

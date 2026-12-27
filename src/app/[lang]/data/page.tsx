@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { PageHeader, Section } from "@/components/page-header";
 import { papersHeld } from "@/data/council";
+import { href } from "@/i18n/config";
 import { dataMessages } from "@/i18n/messages/data";
 import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
 import { councilShort, LIVE_COUNCILS } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
+import { guidePath } from "@/lib/planning-projects";
 import { SITE } from "@/lib/site";
 
 /* Open data: downloads, the API and the terms. Static apart from the list of councils whose records we hold. */
@@ -102,7 +104,7 @@ export default async function DataPage() {
       </Section>
       <Section id="licence" title={t.licenceTitle} className="border-t border-rule">
         <p className="measure-62">
-          <Rich text={t.licence} links={{ ogl, ocd: "https://opencouncildata.co.uk", cape: "https://cape.mysociety.org", wdtk: "https://www.whatdotheyknow.com", pcio: "https://postcodes.io" }} />
+          <Rich text={t.licence} links={{ ogl, ocd: "https://opencouncildata.co.uk", cape: "https://cape.mysociety.org", wdtk: "https://www.whatdotheyknow.com", pcio: "https://postcodes.io", guide: href(locale, guidePath()), planit: "https://www.planit.org.uk" }} />
         </p>
       </Section>
       <Section id="fair-use" title={t.fairTitle} className="border-t border-rule">
