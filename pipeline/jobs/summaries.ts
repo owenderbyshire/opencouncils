@@ -320,6 +320,7 @@ Rules:
 - Say nothing about the papers themselves: never that minutes or a report are missing, haven't been published or weren't provided. Readers see beside your summary what is held. Leave out an item that has neither a minute nor a report.
 - Write names, numbers, dates and years as the papers write them, and don't give a count of items, votes or people that the papers don't give. A sentence with a name or number that isn't in the papers is removed afterwards.
 - Be neutral. Attribute arguments and claims to whoever made them, by name, as the minute does.
+- Call people by their name or their post. Write "he" or "she" of someone only where the papers do: a post, or a first name, doesn't say.
 - Explain any council term where it appears (for example "call-in", "scrutiny", "Section 106", "delegated powers") in a few plain words.
 - Plain British English: short sentences, active voice, no em dashes, no jargon, no words of praise or blame.
 - Write the Welsh as natural Welsh for Welsh readers, using local government terms councils use (Cyngor llawn, Cabinet, craffu, cynllunio, cynghorydd).

@@ -451,11 +451,12 @@ export const subscribers = pgTable(
     /** Words or street names to watch for in agendas, minutes and planning applications. */
     keywords: text("keywords").array().notNull().default(sql`'{}'::text[]`),
     pendingKeywords: text("pending_keywords").array(),
-    /** Also email as soon as something matches, as well as the weekly round-up. */
+    /** Also email on the day something matches, as well as the weekly round-up. */
     instant: boolean("instant").notNull().default(false),
     pendingInstant: boolean("pending_instant"),
     confirmSentAt: ts("confirm_sent_at"),
     confirmedAt: ts("confirmed_at"),
+    /** The last weekly email, or the Saturday there was nothing to tell them. The next one looks back to here. */
     digestSentAt: ts("digest_sent_at"),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
@@ -496,16 +497,16 @@ export const monitors = pgTable(
 );
 
 /**
- * Where the people behind each weekly email sign-up, checkout and payment first came from (src/lib/first-source.ts), so
- * adverts can be judged by conversions (Owen, 7 December 2026). One row per step: `ref` is the subscriber's id or the
- * Stripe Checkout session id, never an email address. Rows without a known source keep the step with empty source
- * fields, so totals stay whole.
+ * Checkouts opened and payments made, one row for each (src/data/acquisition.ts): `ref` is the Stripe Checkout session's
+ * id. Until 27 December 2026 it also had a row for each sign-up to the emails (`ref` is the subscriber's id), and every
+ * row said which advert or site had sent the person, from a cookie that is gone. Nothing fills those columns now, and a
+ * sign-up's row is deleted with its reader (pipeline/jobs/expire-subscribers.ts).
  */
 export const acquisition = pgTable(
   "acquisition",
   {
     id: serial("id").primaryKey(),
-    /** signup (weekly email), checkout (a Checkout opened), paid. */
+    /** checkout (a Checkout opened), paid; signup (the weekly email) in rows from before 27 December 2026. */
     stage: text("stage").notNull(),
     /** weekly, monitor, briefings. */
     product: text("product").notNull(),
@@ -571,7 +572,7 @@ export const briefingOrders = pgTable(
   (t) => [index("briefing_orders_reader_idx").on(t.subscriberId, t.createdAt), index("briefing_orders_status_idx").on(t.status)],
 );
 
-/** What each reader has already been sent an instant alert about, so nothing is sent twice. */
+/** What each reader has been shown, so that nothing is told twice. The weekly email's keys start with "week:", apart from the alerts'. */
 export const alertLog = pgTable(
   "alert_log",
   {

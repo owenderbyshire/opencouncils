@@ -36,6 +36,11 @@ describe("crawlers get metadata in the head", () => {
     expect(SEARCH_BOTS.test(ua.chrome)).toBe(false);
   });
 
+  it("includes what draws the preview of a link on Bluesky and Mastodon", () => {
+    expect(SEARCH_BOTS.test("Bluesky Cardyb/1.1; +mailto:support@bsky.app")).toBe(true);
+    expect(SEARCH_BOTS.test("Mastodon/4.3.0 (http.rb/5.2.0; +https://mastodon.social/)")).toBe(true);
+  });
+
   it("keeps every crawler on Next's own list", () => {
     const { HTML_LIMITED_BOT_UA_RE } = require("next/dist/shared/lib/router/utils/html-bots") as {
       HTML_LIMITED_BOT_UA_RE: RegExp;
@@ -75,5 +80,16 @@ describe("the site's own address", () => {
     for (const f of ["src/data/open-data.ts", "src/data/compare-decisions.ts", "src/data/party-balance.ts", "src/app/api/v1/[[...path]]/route.ts"]) {
       expect(readFileSync(path.resolve(import.meta.dirname, "..", f), "utf8"), f).not.toMatch(/absUrl|EN_ORIGIN/);
     }
+  });
+});
+
+describe("the logo where an SVG won't do", () => {
+  const icon = (name: string) => readFileSync(path.resolve(import.meta.dirname, "../src/app", name));
+
+  it("is there for a phone's home screen and for whatever asks for /favicon.ico (scripts/build-icons.mjs)", () => {
+    const phone = icon("apple-icon.png");
+    expect([phone.readUInt32BE(16), phone.readUInt32BE(20)]).toEqual([180, 180]);
+    const old = icon("favicon.ico");
+    expect([old.readUInt16LE(2), old.readUInt16LE(4), old.readUInt8(6), old.readUInt8(22)]).toEqual([1, 2, 32, 48]);
   });
 });

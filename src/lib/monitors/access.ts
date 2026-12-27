@@ -52,6 +52,19 @@ export function monitorLive(m: MonitorState, now: Date): boolean {
   }
 }
 
+/** Whether Stripe still takes payment for this monitor, even past its grace days: a subscription it hasn't ended, not one given for free. */
+export function stripeRunning<M extends { status: string; stripeSubscriptionId: string | null }>(m: M | null): m is M & { stripeSubscriptionId: string } {
+  return Boolean(m?.stripeSubscriptionId && m.status !== "cancelled" && m.status !== "granted");
+}
+
+/**
+ * Whether Stripe will charge for this monitor again: one that is running and that nobody has cancelled. Only then do we
+ * say that a plan "is still running and being paid for" (Edau Legal, 27 December 2026).
+ */
+export function chargedAgain<M extends { status: string; stripeSubscriptionId: string | null; cancelling: boolean }>(m: M | null): m is M & { stripeSubscriptionId: string } {
+  return stripeRunning(m) && !m.cancelling;
+}
+
 /** The subjects a live topic watch follows across every council, cut to its plan's limit. */
 export function watchedTopics(m: MonitorState, now: Date): string[] {
   const plan = monitorPlan(m.plan);
@@ -74,6 +87,17 @@ export function monitoredCouncils(m: MonitorState, now: Date): string[] {
 export const EARLY_ALERTS_FREE_MONTHS = 3;
 
 export type EarlyAlerts = { from: string; until: string; ids: string[] };
+
+/** Where the pipeline keeps that record (pipeline_state). */
+export const EARLY_ALERTS_KEY = "monitors:early-alerts";
+
+/**
+ * Whether same-day alerts need a council monitor: once monitors are on sale, and from the pipeline's first run with
+ * them switched on, when it stops sending alerts to everyone who asks. Until then the sign-up offers them free.
+ */
+export function alertsNeedMonitor(on: boolean, onSale: boolean, recorded: boolean): boolean {
+  return on && (onSale || recorded);
+}
 
 /** The same day of the month, three months on (the month's last day where it is shorter). */
 export function earlyAlertsUntil(from: Date): Date {

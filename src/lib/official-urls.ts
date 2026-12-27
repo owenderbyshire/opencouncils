@@ -37,6 +37,14 @@ export function councillorsUrl(site: CouncilSite, locale: Locale = "en") {
   return page(site, "mgMemberIndex.aspx", locale);
 }
 
+/**
+ * The council's own meetings website, for a reader to open. The front page of Norwich's gives an error (27 December
+ * 2026) though the pages behind it open, so readers go to its list of committees.
+ */
+export function meetingsSiteUrl(c: { id: string; recordsUrl: string | null }): string | null {
+  return c.id === "norwich" ? "https://cmis.norwich.gov.uk/live/Committees.aspx" : c.recordsUrl;
+}
+
 /** The council's committee list in Welsh, where it publishes one. */
 export function welshCommitteeListUrl(site: CouncilSite): string | null {
   if (site.welshBase) return `${site.welshBase}/mgListCommittees.aspx`;

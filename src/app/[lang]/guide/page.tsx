@@ -27,7 +27,7 @@ export default async function GuidePage() {
   return (
     <div className="container-page">
       <PageHeader title={t.title} lede={t.lede} />
-      <div className="grid gap-x-14 border-t border-rule lg:grid-cols-[14rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-x-14 border-t border-rule lg:grid-cols-[14rem_minmax(0,1fr)]">
         <nav aria-labelledby="contents" className="py-8 lg:sticky lg:top-4 lg:self-start">
           <h2 id="contents" className="font-sans text-small font-semibold">
             {t.contents}

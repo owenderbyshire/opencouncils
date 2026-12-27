@@ -32,15 +32,46 @@ const LABELLED =
  */
 const REPORT_NUMBER = /^(CAB|COU|AUD|SCR|CEEEP)\/\d{2}\/\d{3}(?!\d)\s*[-–:]?\s+(?=\S)/;
 
-/** Strips "1.", "Item 4 -", "4a)" and a council's own report number from the front of a title. */
+/**
+ * A title without any number at its front, for telling what kind of item it is: "5 Apologies" is apologies. It can
+ * take a number that belongs to the title, so what a reader sees goes through `withoutPlace`.
+ */
 export function stripNumber(title: string): string {
   return title
     .trim()
-    // Not the start of a reference such as "25/02001/FUL", a year such as
-    // "2026-27 Budget" or an address such as "10-12 High Street".
-    .replace(/^(item\s+)?\d{1,3}[a-z]?(\.\d+)?(?![\d/])(?!\s*[-–/]\s*\d)[.):]?\s*[-–:]?\s*/i, "")
+    // Not the start of a reference such as "25/02001/FUL", a year such as "2026-27 Budget", an address such as
+    // "10-12 High Street" or a word such as "20mph".
+    .replace(/^(item\s+)?\d{1,3}[a-z]?(\.\d+)?(?![\da-z/])(?!\s*[-–/]\s*\d)[.):]?\s*[-–:]?\s*/i, "")
     .replace(REPORT_NUMBER, "")
     .trim();
+}
+
+/** An item's place on the agenda, where the council marks it as one: "Item 4 - ", "7(a) ", "3.1 - ", "4a) ", "7 - ". */
+const PLACE = new RegExp(
+  [
+    "(?:agenda\\s+)?item\\s+\\d{1,3}[a-z]?(?:\\.\\d{1,2})?(?![\\da-z/]|[-–]\\d|\\s*(?:and|&|to)\\s*\\d)[.):]?",
+    "\\d{1,3}\\([a-z]{1,3}\\)[.:]?",
+    "\\d{1,2}\\.\\d{1,2}(?:[.):](?!\\d)|\\s|(?=[a-z]{2}))",
+    "\\d{1,3}[a-z]?(?:[.)](?!\\d)|:\\s)",
+    "\\d{1,2}[a-z]?\\s+(?=[-–]\\s+(?!\\s*\\d))",
+  ]
+    .map((p) => `^${p}\\s*(?:[-–:]\\s*)?`)
+    .join("|"),
+  "i",
+);
+
+/** A time or an amount, which can look like an agenda's "3.1": "9.40 am", "6.30 - 7.30pm", "7.5 tonne". */
+const TIME_OR_AMOUNT =
+  /^\d{1,2}[.:]\d{1,2}\s*(?:(?:[-–]|to)\s*\d{1,2}(?:[.:]\d{2})?\s*)?(?:[ap]\.?\s?m\b|noon\b|%|(?:per cent|million|billion|years?|months?|weeks?|days?|hours?|metres?|m|miles?|km|mph|tonnes?|t|kg|acres?|hectares?|ha|fte)\b)/i;
+
+/**
+ * A title as a reader sees it: without its place on the agenda or the council's own report number. A number that isn't
+ * marked as a place stays, because it is part of the title: a house ("16 Example Terrace", "15A Example Street"), a
+ * day ("30 September 2026"), a length ("5 Year Plan"), an ordinal ("2nd Quarter") or a limit ("20mph zones").
+ */
+export function withoutPlace(title: string): string {
+  const t = title.trim();
+  return (TIME_OR_AMOUNT.test(t) ? t : t.replace(PLACE, "")).replace(REPORT_NUMBER, "").trim() || t;
 }
 
 /** Routine items that every meeting has and that don't tell anyone what the meeting is about. */
@@ -71,36 +102,34 @@ function titleWord(word: string): string {
     .replace(/(^|[-(/'‘])([DLMO]['’])([a-z])(?=[a-z])/g, (_, before: string, initial: string, letter: string) => before + initial + letter.toUpperCase());
 }
 
+/** Short forms that stay in capitals: any with no vowel ("NHS", "MTFS"), and the commonest of the others. */
+const SHORT_FORM = /^(?!LTD$|PLC$|MRS$)(?:[B-DF-HJ-NP-TVXZ]{3,5}|AOB|CIL|CIPFA|HMIE|HMIP|HMOS?|HRA|ICB|ICT|PCSO|SACRE|SEND|SME|UKSPF|WPP)$/;
+
 /**
  * A title in capitals given ordinary capitals ("QUESTION FROM COUNCILLOR
  * TYSSUL EVANS" to "Question from Councillor Tyssul Evans"). Each word gets a
- * capital so names stay right; small words don't; two-letter words and short
- * words in brackets stay in capitals, as they are usually abbreviations.
- * Mixed-case titles are left alone.
+ * capital so names stay right; small words don't; two-letter words, known
+ * short forms and a short word alone in brackets stay in capitals, as they are
+ * usually abbreviations. Mixed-case titles are left alone.
  */
 export function tidyTitle(title: string): string {
   // A lone full stop at the end ("Public Open Forum.") reads badly when titles are joined.
-  const t = stripNumber(title)
+  const t = withoutPlace(title)
     .replace(/\s+/g, " ")
     .replace(/(?<![.\s][A-Za-z])\.$/, "");
   const letters = t.replace(/[^A-Za-z]/g, "");
   if (letters.length < 6 || letters !== letters.toUpperCase()) return t;
-  let inBrackets = false;
   return t
     .split(" ")
     .map((w, i) => {
-      const opens = w.startsWith("(");
-      if (opens) inBrackets = true;
       const bare = w.replace(/[^A-Za-z]/g, "");
-      let out: string;
-      // References and codes ("25/02001/FUL", "2026/27") stay as written.
-      if (/\d/.test(w)) out = w;
-      else if (bare.length === 2 && !/['’]/.test(w) && !SMALL.has(bare.toLowerCase()) && !/^(IS|IT|BE|WE|HE|NO|SO|UP|US|MY|DO|GO|IF)$/.test(bare)) out = w;
-      else if (inBrackets && bare.length <= 5) out = w;
-      else if (i > 0 && SMALL.has(bare.toLowerCase())) out = w.toLowerCase();
-      else out = titleWord(w);
-      if (w.endsWith(")")) inBrackets = false;
-      return out;
+      const small = SMALL.has(bare.toLowerCase());
+      // References and codes ("25/02001/FUL", "2026/27") stay as written. "22ND" and "10-YEAR" are words.
+      if (/\d/.test(w)) return w.replace(/(\d)(ST|ND|RD|TH)\b/g, (m) => m.toLowerCase()).replace(/(?<=\d-)(YEAR|MONTH|WEEK|DAY|HOUR|MILE|STOREY|BED|BEDROOM)\b/g, titleWord);
+      if (SHORT_FORM.test(bare)) return w;
+      if (bare.length === 2 && !/['’]/.test(w) && !small && !/^(IS|IT|BE|WE|HE|NO|SO|UP|US|MY|DO|GO|IF|CO|RE|ST|MR|DR)$/.test(bare)) return w;
+      if (/^\([A-Z]{2,5}\)[.,:;]?$/.test(w)) return w;
+      return i > 0 && small ? w.toLowerCase() : titleWord(w);
     })
     .join(" ");
 }

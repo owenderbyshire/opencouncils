@@ -1,13 +1,17 @@
 import "server-only";
+import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 import { sendOnce } from "@/data/billing-notices";
+import type { MonitorRow } from "@/data/monitors";
+import { getDb } from "@/db";
+import { subscribers } from "@/db/schema";
 import type { Locale } from "@/i18n/config";
 import { monitorMessages } from "@/i18n/messages/monitors";
 import { LIVE_COUNCILS, councilShort } from "@/lib/councils";
 import { sendEmail } from "@/lib/email/send";
 import { topicName } from "@/lib/topics";
 import { manageLink } from "./email";
-import { cancelEmail, creditEmail, welcomeEmail, type PlainEmail } from "./plan-email";
+import { cancelEmail, creditEmail, stillRunningEmail, welcomeEmail, type PlainEmail } from "./plan-email";
 import { monitorPlan } from "./plans";
 import { ukDay } from "./rights";
 import { stripe } from "./stripe";
@@ -74,6 +78,14 @@ export async function sendCancelled(sub: Stripe.Subscription, synced: Synced, ev
   if (!end) return;
   const e = cancelEmail(localeOf(sub.metadata), { plan: sub.metadata?.plan ?? "one", endsOn: ukDay(new Date(end * 1000)), manage: manageLink(synced.subscriberId) });
   await once(`cancel:${eventId}`, synced.email, e, sub.id);
+}
+
+/** To someone whose mail program stopped our emails: their plan runs on. Once a day at most, however often the button is pressed. */
+export async function sendStillRunning(monitor: MonitorRow & { stripeSubscriptionId: string }): Promise<void> {
+  const [reader] = await getDb().select({ email: subscribers.email }).from(subscribers).where(eq(subscribers.id, monitor.subscriberId));
+  if (!reader) return;
+  const e = stillRunningEmail("en", { plan: monitor.plan, manage: manageLink(monitor.subscriberId) });
+  await once(`stopped:${monitor.stripeSubscriptionId}:${ukDay(new Date())}`, reader.email, e, monitor.stripeSubscriptionId);
 }
 
 /** When the buyer paid: the charge's time, not when Stripe's page opened, which can be the day before. */

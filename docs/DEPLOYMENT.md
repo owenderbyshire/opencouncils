@@ -11,12 +11,14 @@ Actions secrets (Settings, Secrets and variables, Actions):
 - `DATABASE_URL_DIRECT`: the Neon direct (unpooled) connection string.
 - `REVALIDATE_SECRET`: any long random string; the same value as in Vercel.
 - `ANTHROPIC_API_KEY`: for meeting summaries. Without it the pipeline skips summaries.
-- `RESEND_API_KEY` (optional): emails the owner when the AI account runs out of credit.
+- `RESEND_API_KEY` (optional): emails the owner when the AI account runs out of credit, and readers who signed up for the email alerts.
+- `EMAIL_TOKEN_SECRET` (for the email alerts): any long random string; the same value as in Vercel. It signs the links in each email.
 
 Actions variables:
 
-- `SITE_URL`: the production URL, so the pipeline can refresh cached pages.
-- `ADMIN_EMAIL`, `ALERTS_FROM` (optional).
+- `SITE_URL`: the production URL, so the pipeline can refresh cached pages. It must be the address the site answers at (`https://www.opencouncils.com`), not one that sends people on to it: a mail program's stop button posts to it.
+- `ALERTS_FROM` (optional): the name and address emails come from, in place of `OpenCouncils <alerts@opencouncils.com>` (`src/lib/email/send.ts`). Its domain must be verified in Resend first.
+- `ADMIN_EMAIL` (optional).
 
 The `Data pipeline` workflow runs daily at 05:15 UTC and can be run by hand with a job and arguments, for example a backfill:
 
@@ -34,6 +36,13 @@ Environment variables:
 - `DATABASE_URL_DIRECT`: the unpooled string (Neon via Vercel provides it as `DATABASE_URL_UNPOOLED`; copy it across).
 - `NEXT_PUBLIC_SITE_URL`: the production URL.
 - `REVALIDATE_SECRET`: as above.
+- `RESEND_API_KEY` and `EMAIL_TOKEN_SECRET`: as above, for the email that confirms a sign-up. A change to either takes effect with the next production build.
+
+## Email alerts
+
+They go out once the settings above are in both GitHub and Vercel, and the sender's domain is verified in Resend. Each night the `checks` job asks the website whether it can save a sign-up, send the confirmation email and take a mail program's stop button, and fails with what is missing. It can't see whether Resend has verified the domain: a sign-up on `/follow` shows that.
+
+Resend's free plan sends 100 emails a day, shared by every site on the account. When a Saturday's weekly emails reach that, the rest go on Sunday and Monday.
 
 ## Neon
 

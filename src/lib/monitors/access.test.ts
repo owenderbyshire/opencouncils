@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monitorLive, monitoredCouncils, PAST_DUE_GRACE_DAYS } from "./access";
+import { chargedAgain, monitorLive, monitoredCouncils, PAST_DUE_GRACE_DAYS } from "./access";
 import { summaryOrder } from "../../../pipeline/jobs/summaries";
 
 const now = new Date("2026-12-01T12:00:00Z");
@@ -36,6 +36,18 @@ describe("monitorLive", () => {
   });
 });
 
+describe("chargedAgain", () => {
+  const paid = { status: "active", stripeSubscriptionId: "sub_1", cancelling: false };
+  it("holds for a plan paid through Stripe that nobody has cancelled", () => {
+    expect(chargedAgain(paid)).toBe(true);
+    expect(chargedAgain({ ...paid, status: "past_due" })).toBe(true);
+  });
+  it("does not for one that is ending or has ended, or that comes with an Edau UK plan", () => {
+    for (const m of [null, { ...paid, cancelling: true }, { ...paid, status: "cancelled" }, { ...paid, status: "granted" }, { ...paid, status: "granted", stripeSubscriptionId: null }])
+      expect(chargedAgain(m)).toBe(false);
+  });
+});
+
 describe("monitoredCouncils", () => {
   it("cuts the list to the plan's limit and drops repeats", () => {
     expect(monitoredCouncils({ plan: "one", status: "active", councils: ["kent", "kent", "leeds"], paidUntil: null }, now)).toEqual(["kent"]);
@@ -55,6 +67,16 @@ describe("summaryOrder", () => {
     const held = new Map([["a", 1], ["b", 50], ["c", 5], ["d", 0]]);
     expect(summaryOrder(councils, held, new Set()).map((c) => c.id)).toEqual(["d", "a", "c", "b"]);
     expect(summaryOrder(councils, held, new Set(["b"])).map((c) => c.id)).toEqual(["b", "d", "a", "c"]);
+  });
+});
+
+describe("what the sign-up says of same-day alerts", async () => {
+  const { alertsNeedMonitor } = await import("./access");
+  it("offers them free until monitors are on sale or the pipeline has begun to hold them back", () => {
+    expect(alertsNeedMonitor(false, false, true)).toBe(false);
+    expect(alertsNeedMonitor(true, false, false)).toBe(false);
+    expect(alertsNeedMonitor(true, true, false)).toBe(true);
+    expect(alertsNeedMonitor(true, false, true)).toBe(true);
   });
 });
 

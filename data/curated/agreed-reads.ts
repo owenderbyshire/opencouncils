@@ -56,6 +56,13 @@ export const AGREED_READS: readonly AgreedRead[] = [
     pages: RECORDS,
   },
   {
+    name: "King's Lynn and West Norfolk",
+    agreed: "Owen, 27 December 2026: go on reading it while we ask",
+    // Its robots file closes the data service alone. Documents and other pages are open to everyone.
+    hosts: sitesOf("kings-lynn-and-west-norfolk"),
+    pages: [/\/mgWebService\.asmx\//i],
+  },
+  {
     name: "councils on CMIS",
     agreed: "Owen, 24 December 2026: go on reading them while we ask, and nothing more than the nightly job reads",
     hosts: sitesOf("birmingham", "castle-point", "midlothian", "moray", "south-derbyshire", "west-dunbartonshire"),
@@ -89,3 +96,6 @@ export function agreementFor(url: string): AgreedRead | null {
   const page = `${u.pathname}${u.search}`;
   return AGREED_READS.find((a) => a.hosts.includes(u.host) && a.pages.some((p) => p.test(page))) ?? null;
 }
+
+/** Whether anything at a site is read by agreement. */
+export const agreedAt = (host: string): boolean => AGREED_READS.some((a) => a.hosts.includes(host));

@@ -16,7 +16,7 @@ The free Saturday email stays open to anyone. A paid monitor adds:
 
 One subject (a topic from `data/curated/topics.ts`) followed across every council, for £150 a month. No AI spend: it reads what the site already holds.
 
-- Same-day alerts when a decision on the subject is summarised at any council, whether or not the reader ticked same-day alerts.
+- Same-day alerts when a decision on the subject comes out at any council, whether or not the reader ticked same-day alerts.
 - In the Saturday email, every council's planned decisions on the subject due in the next eight weeks (up to 25), from forward plans tagged with the topic. Left out when there are none.
 - Stored in `monitors.topics` (migration 0022). The reader changes the subject from the panel on /follow.
 
@@ -54,6 +54,8 @@ Edau Legal's list for OpenSenedd, applied here in English (27 December 2026). Wo
 - Emails, each sent once (`billing_notices`, migration 0028) and retried by Stripe if sending fails, because the webhook then answers 500: welcome after buying a plan, a cancellation email within minutes, and the credits purchase email. The welcome and credits emails carry the full terms. Sent by `src/lib/monitors/plan-send.ts`, words in `plan-email.ts`.
 - Buying a council monitor turns on the reader's same-day alerts (`subscribers.instant`, in `src/lib/monitors/sync.ts`), because the alerts job sends them only to readers who asked. A topic watch sends its own.
 - Credits already paid for can be spent after the reader stops our emails (`holder` in the order route). The briefing panel's buying form is off for them.
+- Stopping our emails doesn't cancel a plan, so nobody who does it is left paying without being told (`src/lib/monitors/after-stop.ts`). Our own stop button leads to their page, which shows the plan with its Cancel button and any credits. A mail program's stop button shows no page, so they get one email with the link to cancel. A plan is called running only while Stripe will charge for it again (`chargedAgain` in `src/lib/monitors/access.ts`).
+- Old addresses are deleted within 30 days of a reader stopping (`pipeline/lib/expire-subscribers.ts`), but never while a plan is running, credits are unspent or a briefing is on its way. Payment records stay.
 - Stopping sales: `NEW_SALES_OFF=1` in Vercel stops new checkouts and hides the buying forms, and nothing else (`src/lib/sales.ts`). Once anyone has bought, never switch off `MONITORS_PAID` or `BRIEFINGS_PAID` or remove `STRIPE_WEBHOOK_SECRET` to stop selling: the first two stop topic watches and unspent credits, and the last stops the emails the law requires. The terms page shows once `STRIPE_SECRET_KEY` is set and stays up while it is.
 - Before the first sale: OpenCouncils' privacy notice must be live at `/privacy` (`PRIVACY_PATH` in the terms), and the free email alerts must be on.
 - Not built yet: the reminder about every six months that the facts box promises. It must be live before the first buyer's sixth payment, so by 20 June 2027 at the latest.
@@ -70,12 +72,14 @@ For briefing credits, refund the unused credits' share within 14 days and remove
 
 1. Stripe: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in Vercel. Webhook endpoint `https://<domain>/api/stripe/webhook` with checkout.session.completed, customer.subscription.updated and customer.subscription.deleted. Turn on the customer billing portal in Stripe's settings.
 2. Same Stripe account as OpenSenedd (Owen, 29 November 2026). OpenSenedd PR #42 makes its webhook ignore these payments: it must be merged first.
-3. `MONITORS_PAID=1` in Vercel and as a GitHub Actions variable (the pipeline reads it for summaries and alerts; `.github/workflows/pipeline.yml` passes it to the jobs).
-4. Email (`RESEND_API_KEY`, `ALERTS_FROM`, `EMAIL_TOKEN_SECRET`) must already be set for the weekly email.
+3. `MONITORS_PAID=1` in Vercel and as a GitHub Actions variable, and `BRIEFINGS_PAID=1` in both when briefings are sold (`.github/workflows/pipeline.yml` passes them to the jobs). Set GitHub's first: while they are off there, a topic watch sends nothing and no briefing is written. The nightly checks fail when the site sells what the jobs wouldn't send (`pipeline/lib/alerts-ready.ts`): run `checks` by hand once sales are open.
+4. Email (`RESEND_API_KEY`, `EMAIL_TOKEN_SECRET`) must already be set for the weekly email.
 
 ## Readers who already have same-day alerts
 
 Decided by Owen on 29 November 2026: they keep them free for three months. On its first run with the switch on, the alerts job records every reader who has same-day alerts at that moment, and the date three months on (pipeline_state `monitors:early-alerts`). Until then they keep getting alerts without a monitor. Anyone who turns alerts on later needs a monitor.
+
+The sign-up page and the confirmation email follow the same moment: they offer same-day alerts free until monitors are on sale or that record is made, then say they are part of a council monitor (`sameDayNeedsMonitor` in `src/data/monitors.ts`).
 
 Draft notice to those readers, for Owen to approve. It is not sent by anything in the code:
 

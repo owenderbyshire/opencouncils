@@ -16,7 +16,6 @@ import { CY_ORIGIN, EN_ORIGIN } from "@/i18n/config";
 import { councilRedirect } from "@/lib/council-address";
 import { isUnfilteredList } from "@/lib/lists";
 import { answerAt, PLANNING_HOST } from "@/lib/planning-host";
-import { rememberFirstSource } from "@/lib/remember-source";
 import { WALES_ONLY } from "@/lib/wales-only";
 
 const CY_HOST = CY_ORIGIN ? new URL(CY_ORIGIN).host : null;
@@ -33,12 +32,6 @@ function planningGuide(req: NextRequest): NextResponse {
 }
 
 export function proxy(req: NextRequest): NextResponse {
-  const res = route(req);
-  rememberFirstSource(req, res);
-  return res;
-}
-
-function route(req: NextRequest): NextResponse {
   const { pathname, search } = req.nextUrl;
   const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase();
   // The port is there only when this is tried out on a machine of our own.

@@ -23,6 +23,10 @@ function Snippet({ text }: { text: string }) {
 /**
  * One piece of council business: where and when, its plain headline (or the
  * agenda title), and what was decided. Used by search, topics and the home page.
+ *
+ * The headline and "Decided" come from the AI summary, the title and the minute
+ * from the council. Lists mix them, so a row that shows any of the AI's words
+ * says so.
  */
 export function ItemRowView({
   locale,
@@ -30,6 +34,7 @@ export function ItemRowView({
   showCouncil = true,
   showTopics = true,
   brief = false,
+  aiNoted = false,
   heading: Heading = "h3",
 }: {
   locale: Locale;
@@ -38,6 +43,8 @@ export function ItemRowView({
   showTopics?: boolean;
   /** Cut the decision to three lines, for lists where the row is a way in and the meeting page holds the rest. */
   brief?: boolean;
+  /** A line above the list already says that every row is an AI summary. */
+  aiNoted?: boolean;
   /** "h2" where the rows sit straight under the page's title, so no level is skipped. */
   heading?: "h2" | "h3";
 }) {
@@ -46,12 +53,18 @@ export function ItemRowView({
   const committee = committeeName(locale, row.committeeEn, row.committeeCy);
   const headline = pickText(locale, row.headlineEn, row.headlineCy);
   const decided = pickText(locale, row.decidedEn, row.decidedCy);
+  const byAi = headline.text || (row.snippet ? row.snippetByAi : decided.text);
   const link = href(locale, `/${row.councilId}/meetings/${row.meetingId}#item-${row.agendaItemId}`);
   return (
     <article className="py-4">
       <p className="text-meta text-ink-2">
         {showCouncil && c ? `${councilShort(locale, c)}, ` : ""}
         <span lang={committee.lang}>{committee.text}</span>, <time dateTime={row.date}>{formatDate(locale, row.date)}</time>
+        {byAi && !aiNoted ? (
+          <>
+            . <span className="whitespace-nowrap">{t.item.byAi}</span>
+          </>
+        ) : null}
       </p>
       <Heading className="mt-0.5 font-sans text-body font-semibold">
         {headline.text ? (

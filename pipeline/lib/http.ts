@@ -17,9 +17,9 @@
 import { createHash } from "node:crypto";
 import { appendFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { AgreedRead } from "../../data/curated/agreed-reads";
+import { agreedAt, type AgreedRead } from "../../data/curated/agreed-reads";
 import { OFFLINE, preferHttps, request, type RequestOptions } from "./request";
-import { verdict } from "./robots";
+import { robotsFor, verdict } from "./robots";
 
 export type FetchResult =
   /** `fetchedAt` is when the page was read from the source: now, or when the cached copy was saved. */
@@ -52,18 +52,32 @@ function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-async function acquire(host: string): Promise<() => void> {
+const LONGEST_PAUSE_MS = 10_000;
+
+/**
+ * How long to leave between two requests to a site. One whose robots.txt says no, and that we read because somebody
+ * agreed to it, gets the pause that file asks for, up to ten seconds.
+ */
+async function pauseFor(url: string): Promise<number> {
+  const { host, origin } = new URL(preferHttps(url));
+  if (!agreedAt(host)) return DEFAULT_SPACING_MS;
+  const { crawlDelay } = await robotsFor(origin);
+  return Math.max(DEFAULT_SPACING_MS, Math.min((crawlDelay ?? 0) * 1000, LONGEST_PAUSE_MS));
+}
+
+/** Waits for a turn at a site. One that asks for a longer pause is asked for one page at a time. */
+async function acquire(host: string, pause: number): Promise<() => void> {
   let st = hosts.get(host);
   if (!st) {
     st = { active: 0, queue: [], lastStart: 0 };
     hosts.set(host, st);
   }
   const state = st;
-  if (state.active >= DEFAULT_CONCURRENCY) {
+  if (state.active >= (pause > DEFAULT_SPACING_MS ? 1 : DEFAULT_CONCURRENCY)) {
     await new Promise<void>((resolve) => state.queue.push(resolve));
   }
   state.active++;
-  const wait = state.lastStart + DEFAULT_SPACING_MS - Date.now();
+  const wait = state.lastStart + pause - Date.now();
   if (wait > 0) await sleep(wait);
   state.lastStart = Date.now();
   return () => {
@@ -131,12 +145,13 @@ async function ask<T>(url: string, opts: FetchOptions, read: (res: Response) => 
     if (err instanceof ClosedByRobots) return closed(err);
     throw err;
   }
+  const pause = await pauseFor(url);
   const retries = opts.retries ?? 3;
   let lastError = "";
   let lastStatus: number | null = null;
 
   for (let attempt = 0; attempt <= retries; attempt++) {
-    const release = await acquire(host);
+    const release = await acquire(host, pause);
     const controller = new AbortController();
     const timer = setTimeout(
       () => controller.abort(),
