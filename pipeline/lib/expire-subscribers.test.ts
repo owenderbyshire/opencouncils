@@ -8,7 +8,7 @@ import type { Db } from "../../src/db/client";
 import * as schema from "../../src/db/schema";
 import { ukToday } from "../../src/i18n/format";
 import { expireSubscribersJob } from "../jobs/expire-subscribers";
-import { EXPIRY_STATE, type ExpiryState, promiseBroken, seenStopped, stoppedFor, tooMany } from "./expire-subscribers";
+import { EXPIRY_STATE, type ExpiryState, promiseBroken, promiseHolds, seenStopped, stoppedFor, tooMany } from "./expire-subscribers";
 import type { JobContext } from "./job";
 import { addDays } from "./util";
 
@@ -24,6 +24,24 @@ describe("when a reader stopped", () => {
   });
   it("is long enough ago from the last of the days we keep", () => {
     expect(stoppedFor({ a: "2026-12-01", b: "2026-12-02", c: "2026-12-03" }, 27, "2026-12-29")).toEqual(["a", "b"]);
+  });
+});
+
+describe("the 30 days in the privacy notice", () => {
+  const holds = (stopped: Record<string, string>, today: string, on: string | null = "2026-12-29") => promiseHolds({ on, since: null, stopped }, today);
+  it("hold at once when nobody had stopped before deleting was switched on", () => {
+    expect(holds({}, "2026-12-29")).toBe(true);
+    expect(holds({ later: "2026-12-30" }, "2026-12-30")).toBe(true);
+  });
+  it("wait for anybody who had, because nobody knows how long ago that was", () => {
+    expect(holds({ before: "2026-12-29", later: "2026-12-30" }, "2026-12-30")).toBe(false);
+    expect(holds({ before: "2026-12-29" }, "2027-01-24")).toBe(false);
+  });
+  it("hold after 27 days, when only someone owed something can be left", () => {
+    expect(holds({ owed: "2026-12-29" }, "2027-01-25")).toBe(true);
+  });
+  it("never hold while nothing is deleted", () => {
+    expect(holds({}, "2027-01-25", null)).toBe(false);
   });
 });
 
@@ -184,16 +202,18 @@ describe.skipIf(!url)("deleting old addresses", () => {
     expect(looked.counted).toEqual({ due: 1, held: 2 });
     expect(await left()).toEqual(["old", "stopped"]);
 
-    const first = await run(null, { on: true });
-    expect(first.state).toEqual({ on: today, since: today, stopped: { stopped: today } });
-    expect([...first.touched]).toEqual(["reference"]);
+    expect((await run(null, { on: true })).state).toEqual({ on: today, since: null, stopped: { stopped: today } });
     expect(await left()).toEqual(["stopped"]);
-    expect([...(await run(first.state)).touched]).toEqual([]);
-    expect(await oldAddressesDeletedSince()).toBe(today);
-    const off = await run(first.state, { off: true });
-    expect(off.state).toEqual({ on: null, since: null, stopped: { stopped: today } });
-    expect([...off.touched]).toEqual(["reference"]);
-    expect(await oldAddressesDeletedSince()).toBeNull();
+    expect((await run(await kept(), { off: true })).state).toEqual({ on: null, since: null, stopped: { stopped: today } });
+  });
+
+  it("does nothing when what it is told is misspelt", async () => {
+    await reader("old", { status: "pending", confirmSentAt: ago(60) });
+    for (const args of [{ "on:": true }, { "delete:": true }, { "dry:": true }] as Array<Record<string, true>>) {
+      const { state, said, counted } = await run(null, args);
+      expect([state, said, counted]).toEqual([null, "Switched off: nothing looked at.", {}]);
+    }
+    expect(await left()).toEqual(["old"]);
   });
 
   /** Sixty sign-ups that nobody confirmed, two months old: many more than on a normal night. */
@@ -209,6 +229,36 @@ describe.skipIf(!url)("deleting old addresses", () => {
     const done = await run(await kept(), { all: true });
     expect(done.state?.since).toBe(today);
     expect([...done.touched]).toEqual(["reference"]);
+    expect(await oldAddressesDeletedSince()).toBe(today);
+    expect([...(await run(done.state)).touched]).toEqual([]);
+
+    const off = await run(done.state, { off: true });
+    expect(off.state).toEqual({ on: null, since: null, stopped: {} });
+    expect([...off.touched]).toEqual(["reference"]);
+    expect(await oldAddressesDeletedSince()).toBeNull();
+  });
+
+  it("leaves the notice as it was while anyone is held who had stopped before it was switched on", async () => {
+    await reader("before");
+    const first = await run(null, { on: true });
+    expect(first.state).toEqual({ on: today, since: null, stopped: { before: today } });
+    expect([...first.touched]).toEqual([]);
+
+    const waiting = await run({ on: day(26), since: null, stopped: { before: day(26) } });
+    expect(await left()).toEqual(["before"]);
+    expect(waiting.state?.since).toBeNull();
+    expect(await oldAddressesDeletedSince()).toBeNull();
+
+    const done = await run({ on: day(27), since: null, stopped: { before: day(27) } });
+    expect(await left()).toEqual([]);
+    expect(done.state).toEqual({ on: day(27), since: today, stopped: {} });
+    expect([...done.touched]).toEqual(["reference"]);
+    expect(await oldAddressesDeletedSince()).toBe(today);
+  });
+
+  it("gives the notice its 30 days from the first run when nobody had stopped before", async () => {
+    await reader("reading", { status: "active" });
+    expect((await run(null, { on: true })).state).toEqual({ on: today, since: today, stopped: {} });
     expect(await oldAddressesDeletedSince()).toBe(today);
   });
 

@@ -4,9 +4,9 @@ import { cacheLife, cacheTag } from "next/cache";
 import { rows } from "./db";
 
 /**
- * The day we first deleted the addresses of people who had stopped the emails or never confirmed them, or null until that
- * has been done and while it is switched off (pipeline/jobs/expire-subscribers.ts). The privacy notice says how long we
- * keep an address, and Edau Legal allows it the 30 days only once the deletion has really run.
+ * The day from which every address of someone who stopped the emails, or never confirmed them, goes within 30 days, or
+ * null until that is so and while the deletion is switched off (pipeline/jobs/expire-subscribers.ts). The privacy notice
+ * says how long we keep an address, and Edau Legal allows it the 30 days only from then.
  */
 export async function oldAddressesDeletedSince(): Promise<string | null> {
   "use cache";

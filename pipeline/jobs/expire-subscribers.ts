@@ -9,11 +9,12 @@
  *   pnpm pipeline expire-subscribers --off     switches it off
  *   pnpm pipeline expire-subscribers --all     goes ahead when many more than usual are due
  *
- * The privacy notice gives the 30 days once a run has deleted what was due, right to its end, and stops when this is
- * switched off (src/data/privacy.ts). How many went is kept in `pipeline_runs` and never printed: the log is public.
+ * The privacy notice gives the 30 days once a run has deleted what was due, right to its end, and nobody is left who had
+ * stopped before this was switched on (`promiseHolds`). It takes them back when this is switched off (src/data/privacy.ts).
+ * How many went is kept in `pipeline_runs` and never printed: the log is public.
  */
 import { ukToday } from "../../src/i18n/format";
-import { countDue, EXPIRY_STATE, type ExpiryState, forget, KEPT_DAYS, seenStopped, stoppedFor, stoppedNow, tooMany } from "../lib/expire-subscribers";
+import { countDue, EXPIRY_STATE, type ExpiryState, forget, KEPT_DAYS, promiseHolds, seenStopped, stoppedFor, stoppedNow, tooMany } from "../lib/expire-subscribers";
 import type { Job } from "../lib/job";
 
 export const expireSubscribersJob: Job = {
@@ -47,7 +48,7 @@ export const expireSubscribersJob: Job = {
     const gone = await forget(ctx.db, ready, KEPT_DAYS);
     ctx.count("deleted", gone.length);
     for (const id of gone) delete state.stopped[id];
-    if (!state.since) {
+    if (!state.since && promiseHolds(state, today)) {
       state.since = today;
       ctx.touched.add("reference");
     }
