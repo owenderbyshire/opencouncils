@@ -58,17 +58,13 @@ describe("the lists typed in by hand", () => {
     }
   });
 
-  it("say what each survey's publisher allows, and leave out any that has to be asked and hasn't agreed", () => {
+  it("say what each survey's publisher allows", () => {
     const held = new Map(RESIDENTS_SURVEYS.map((s) => [s.council, s]));
     expect(Object.keys(WITHHELD).filter((c) => !held.has(c))).toEqual([]);
     for (const { council, terms } of RESIDENTS_SURVEYS) {
       expect(terms.url, council).toMatch(/^https:\/\/\S+$/);
       expect(terms.readOn, council).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(terms.says.length, council).toBeGreaterThan(10);
-      // "asked to stop" can be said of any of them, so only the two reasons that come from the terms are tied to them.
-      const why = WITHHELD[council];
-      if ((terms.reuse === "ask" || terms.reuse === "unread") && !terms.agreed) expect(why, council).toBeDefined();
-      if (why === "ask" || why === "unread") expect(why, council).toBe(terms.reuse);
     }
   });
 });
@@ -147,27 +143,30 @@ describe("what residents said", () => {
   });
 
   it("names an open licence only where the council gives one", () => {
-    expect(Object.fromEntries(rows.filter((r) => r.survey).map((r) => [r.council, r.survey!.licence]))).toEqual({
-      bridgend: "Open Government Licence v3.0",
-      carmarthenshire: "Open Government Licence v3.0",
-      ceredigion: null,
-      gwynedd: null,
-    });
+    const given = rows.filter((r) => r.survey);
+    expect(given.map((r) => r.council).sort()).toEqual(RESIDENTS_SURVEYS.map((x) => x.council).sort());
+    expect(given.filter((r) => r.survey!.licence).map((r) => [r.council, r.survey!.licence])).toEqual([
+      ["bridgend", "Open Government Licence v3.0"],
+      ["carmarthenshire", "Open Government Licence v3.0"],
+    ]);
   });
 
-  it("is left out where the council has to be asked first, with the reason and where to read it", () => {
-    for (const council of Object.keys(WITHHELD)) {
-      const r = of(council);
-      expect(r.survey, council).toBeNull();
-      expect(r.services.flatMap((s) => s.residents), council).toEqual([]);
-      expect(r.services.reduce((n, s) => n + s.answersLeftOut, 0), council).toBe(0);
+  it("is switched off by one line, with the reason and where to read it", () => {
+    expect(of("powys").survey).not.toBeNull();
+    WITHHELD.powys = "asked to stop";
+    try {
+      const r = councilServices(CURRENT_COUNCILS, state, undefined).find((x) => x.council === "powys")!;
+      expect(r.survey).toBeNull();
+      expect(r.services.flatMap((s) => s.residents)).toEqual([]);
+      expect(r.services.reduce((n, s) => n + s.answersLeftOut, 0)).toBe(0);
+      expect(r.noSurvey).toEqual({
+        text: "The council has published what residents told its own survey, 21 October to 13 December 2024. It has asked us not to show the answers.",
+        url: expect.stringContaining("powys.moderngov.co.uk"),
+        lookedOn: "2026-12-27",
+      });
+    } finally {
+      delete WITHHELD.powys;
     }
-    expect(of("powys").noSurvey).toEqual({
-      text: "The council has published what residents told its own survey, 21 October to 13 December 2024. Its terms ask for permission before anyone else publishes the answers, so we don't show them here.",
-      url: expect.stringContaining("powys.moderngov.co.uk"),
-      lookedOn: "2026-12-27",
-    });
-    expect(of("cardiff").noSurvey!.text).toContain("We haven't been able to read its terms");
   });
 
   it("says why there is none, and when we looked", () => {

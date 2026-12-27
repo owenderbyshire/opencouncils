@@ -10,12 +10,13 @@
  *
  * To add one: read the council's own report twice, take only what it prints (or the counts it prints), and give the
  * page a reader can check. A figure that two of the council's documents disagree on is left out, like the Vale of
- * Glamorgan's on trust. Read what the publisher says about reusing it as well, and put that in `terms`. Where it has
- * to be asked first, the council goes in `WITHHELD` until it says yes.
+ * Glamorgan's on trust. Read what the publisher says about reusing it as well, and put that in `terms`.
  *
- * We give at most five answers from each (`headlines` in src/lib/council-services.ts), all for the whole council and
- * never for a ward. This code is public, so it holds only the figures we give. List the report's other answers with
- * no figure (`NOT_GIVEN`), so that the page can say how many more there are.
+ * Some of these councils' sites ask for permission before anything on them is republished. Owen chose on 27 December
+ * 2026 to give a few headline answers from all ten, credited and linked, and to take a council's off the day it asks
+ * (`WITHHELD`). So we give at most five from each (`headlines` in src/lib/council-services.ts), all for the whole
+ * council and never for a ward. This code is public, so it holds only the figures we give. List the report's other
+ * answers with no figure (`NOT_GIVEN`), so that the page can say how many more there are.
  */
 import type { ServiceId } from "./service-figures";
 
@@ -262,18 +263,12 @@ export const RESIDENTS_SURVEYS: ResidentsSurvey[] = [
 export type WhyWithheld = "ask" | "unread" | "asked to stop";
 
 /**
- * The councils whose answers we don't give. One line here switches a council off, which is what to do the day one asks
- * us to stop, and taking the line out switches it back on once the council agrees (put the day in `agreed`, above).
- * The open list reads this and Edau UK copies the open list each night, so this is the only place to change.
+ * The councils whose answers we don't give: none today. One line here switches a council off, as `powys: "asked to
+ * stop"` would, and that is what to do the day a council asks. The open list reads this, so it is the only place to
+ * change. Edau UK copies the open list each night: once the change is live, ask for its `council-wards` job to be run,
+ * so that the answers come off there the same day.
  */
-export const WITHHELD: Record<string, WhyWithheld> = {
-  cardiff: "unread",
-  denbighshire: "ask",
-  monmouthshire: "ask",
-  "neath-port-talbot": "ask",
-  powys: "ask",
-  "vale-of-glamorgan": "ask",
-};
+export const WITHHELD: Record<string, WhyWithheld> = {};
 
 /** Welsh councils with no published results we could use, where there is something to say about why. The day we last looked goes with the rest. */
 export const SURVEYS_LOOKED_FOR = "2026-12-24";
