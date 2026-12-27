@@ -202,7 +202,7 @@ export function frontPage(page: string, css: string, facts: FrontFacts, places: 
       description,
       path: "/",
       css,
-      data: { "@context": "https://schema.org", "@type": "WebSite", name: "Planning guide", url: `${GUIDE_URL}/`, publisher: { "@type": "Organization", name: SITE.publisher.name, url: SITE.publisher.url } },
+      data: { "@context": "https://schema.org", "@type": "WebSite", name: "Planning guide", url: `${GUIDE_URL}/`, publisher: { "@type": "Organization", name: SITE.publisher.tradingName, legalName: SITE.publisher.legalName, url: SITE.publisher.url } },
     }),
     options: options(places),
     reading: n(reading.length),
