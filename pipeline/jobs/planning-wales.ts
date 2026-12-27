@@ -5,7 +5,7 @@
  *   pnpm pipeline planning-wales
  */
 import { PLANNING_AUTHORITIES } from "../../data/curated/planning-authorities";
-import { GUIDE_COUNCILS, GUIDE_FROM, WELSH_FEED } from "../../src/lib/planning-guide";
+import { GUIDE_COUNCILS, GUIDE_FROM } from "../../src/lib/planning-guide";
 import { fetchJson } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
 import { listReady, PLANNING_WATCHES } from "../lib/planning-ready";
@@ -22,7 +22,7 @@ export const fromFeed = (r: FeedRow): Application | null =>
   !r.reference || !r.authority
     ? null
     : {
-        name: `${WELSH_FEED}${r.authority}/${r.reference}`,
+        name: `opencouncil.wales/${r.authority}/${r.reference}`,
         authority: r.authority,
         reference: r.reference,
         address: r.address,

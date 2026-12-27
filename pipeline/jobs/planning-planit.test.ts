@@ -63,6 +63,12 @@ describe("an evening with PlanIt", () => {
     }
   });
 
+  it("never writes PlanIt's copy over a council's own register", async () => {
+    fake.reply = council(60);
+    expect(await evening("2026-12-24T18:01:00Z", { council: "fife,ashford" })).toMatch(/--compare$/);
+    expect(fake.asked).toEqual([]);
+  });
+
   it("asks 90 times a day at most, however often it is started, and carries on the next day", async () => {
     fake.reply = council(1);
     const councils = REGISTER.filter((c) => c.current && (c.nation === "Scotland" || c.nation === "Northern Ireland")).map((c) => [c.id, c.name]);

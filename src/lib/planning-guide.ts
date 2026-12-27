@@ -9,8 +9,6 @@ import { planningStatus, type PlanningStatus } from "./planning-status";
 /** The councils whose decisions and refusal reasons the guide reads. Cumberland is left out: its register covers part of its area. */
 export const GUIDE_COUNCILS = ["anglesey", "ashford", "bracknell-forest", "bromley", "burnley", "epping-forest", "erewash", "folkestone-and-hythe", "haringey", "havant", "manchester", "reading", "rochdale", "salford", "wrexham"] as const;
 export type GuideCouncil = (typeof GUIDE_COUNCILS)[number];
-/** How a record that came from opencouncil.wales begins its name. That site reads most of its own from UK PlanIt. */
-export const WELSH_FEED = "opencouncil.wales/";
 /** Applications received from this day on are held for every council in the guide. */
 export const GUIDE_FROM = "2026-06-15";
 

@@ -7,7 +7,7 @@ import { LIVE_COUNCILS, liveCouncil } from "@/lib/councils";
 import { CALENDAR_DAYS, changedMoment, cursorOf, cutPage, parseCursor } from "@/lib/meetings-export";
 import { meetingUrl } from "@/lib/official-urls";
 import { isCalendarDate } from "@/lib/params";
-import { WELSH_FEED } from "@/lib/planning-guide";
+import { GUIDE_COUNCILS } from "@/lib/planning-guide";
 import type { TopicBriefContent } from "@/lib/topic-brief";
 import { readableContent } from "@/lib/readable-digits";
 import { SITE } from "@/lib/site";
@@ -230,14 +230,16 @@ export async function apiDecisions(council: string | null, topic: string | null,
 }
 
 const PLANNING_NOTE =
-  `Only applications that OpenCouncils reads from an authority's own register: the authorities are listed here. The planning guide (${SITE.url}/planning) also shows applications gathered by UK PlanIt (https://www.planit.org.uk), which are not in this list.`;
+  `Only applications from the councils whose own registers OpenCouncils reads, listed here. The planning guide (${SITE.url}/planning) also shows applications gathered by UK PlanIt (https://www.planit.org.uk), which are not in this list.`;
 
 /**
  * Planning applications that we read from a council's own register. The planning guide shows others too, gathered by UK
  * PlanIt or passed on by opencouncil.wales, which reads most of its own from PlanIt. PlanIt doesn't give out its whole
- * collection, so it isn't ours to hand on: this list says so, and leaves them out.
+ * collection, so it isn't ours to hand on: this list says so, and leaves them out. It goes by council, because most of
+ * what came from PlanIt doesn't say so in its own row. These councils are the ones that neither job for the others reads
+ * (planning-planit and planning-wales).
  */
-const OWN_REGISTER = sql`p.planit_link is null and p.name not like ${`${WELSH_FEED}%`}`;
+const OWN_REGISTER = sql`p.planit_link is null and p.authority in (${sql.join(GUIDE_COUNCILS.map((id) => sql`${id}`), sql`, `)})`;
 
 export async function apiPlanning(authority: string | null, from: string | null, page: number, size = API_PAGE): Promise<ApiList> {
   "use cache";
