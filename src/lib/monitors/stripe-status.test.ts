@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { councilsFromMeta, paidUntilFrom, statusFromStripe } from "./stripe-status";
 import { MONITOR_PLANS } from "./plans";
+import { planPaymentMethods } from "./stripe";
 
 vi.mock("next/root-params", () => ({ lang: async () => "en" }));
+vi.mock("server-only", () => ({}));
 
 describe("stripe status", () => {
   it("maps Stripe's statuses onto a monitor's", () => {
@@ -42,5 +44,14 @@ describe("manage link", () => {
     process.env.EMAIL_TOKEN_SECRET = "test-secret";
     const { manageLink } = await import("./email");
     expect(manageLink("abc")).toMatch(/\/follow\?u=abc&t=[\w-]+#monitor/);
+  });
+});
+
+describe("card-only plans (Legal, 27 December 2026)", () => {
+  it("asks for the card-only setting and hides Link", () => {
+    expect(planPaymentMethods("pmc_test")).toEqual({ payment_method_configuration: "pmc_test", wallet_options: { link: { display: "never" } } });
+  });
+  it("sells no plan without the setting", () => {
+    expect(planPaymentMethods("")).toBeNull();
   });
 });

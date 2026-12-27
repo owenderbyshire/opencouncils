@@ -28,6 +28,20 @@ export const STRIPE_READY = Boolean(process.env.STRIPE_SECRET_KEY);
  */
 export const PORTAL_CONFIG = process.env.STRIPE_PORTAL_CONFIG || "bpc_1UrCfABYdfJUdJjjLAG2awzD";
 
+/**
+ * Stripe's payment method setting for monthly plans: cards typed in, with Apple Pay, Google Pay and Link off, so the
+ * last step is always Stripe's Subscribe button beside our line (Legal, 27 December 2026: from 1 January a plan sold
+ * to a person must end there, and a wallet button skips it). Shared with OpenSenedd's plans; no other checkout uses
+ * it. Not secret; STRIPE_PLAN_PAYMENT_CONFIG overrides it. Empty means no plan is sold.
+ */
+export const PLAN_PAYMENT_CONFIG = process.env.STRIPE_PLAN_PAYMENT_CONFIG || "";
+
+/** What a monthly plan's Checkout asks Stripe for: the card-only setting, and Link hidden on this page too. */
+export function planPaymentMethods(config = PLAN_PAYMENT_CONFIG) {
+  if (!config) return null;
+  return { payment_method_configuration: config, wallet_options: { link: { display: "never" as const } } };
+}
+
 /** Whether a subscription is set to stop: our button sets cancel_at_period_end, Stripe's billing page may set cancel_at. */
 export function isCancelling(sub: { cancel_at_period_end?: boolean | null; cancel_at?: number | null }): boolean {
   return Boolean(sub.cancel_at_period_end) || sub.cancel_at != null;

@@ -8,7 +8,7 @@ import { subscribers } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { monitorLive } from "@/lib/monitors/access";
 import { monitorPlan } from "@/lib/monitors/plans";
-import { MONITOR_PAYMENTS, stripe } from "@/lib/monitors/stripe";
+import { MONITOR_PAYMENTS, planPaymentMethods, stripe } from "@/lib/monitors/stripe";
 import { NEW_SALES_OFF } from "@/lib/sales";
 import { STRIPE_SITE } from "@/lib/monitors/sync";
 import { TOPICS } from "@/lib/topics";
@@ -24,7 +24,9 @@ import { monitorForm } from "../form";
  */
 export async function POST(req: Request) {
   const { form, locale, reader, back, councils } = await monitorForm(req);
-  if (!MONITOR_PAYMENTS || NEW_SALES_OFF) return back("payments");
+  // A plan is sold only through the card-only setting: never with a wallet button that skips Subscribe.
+  const methods = planPaymentMethods();
+  if (!MONITOR_PAYMENTS || NEW_SALES_OFF || !methods) return back("payments");
   if (!reader) return back();
   const plan = monitorPlan(form.get("plan"));
   if (!plan) return back("councils");
@@ -44,7 +46,7 @@ export async function POST(req: Request) {
   const line = saleTermsMessages[locale].stripeMonth.replace("{price}", formatMoney(locale, plan.pricePence / 100, plan.pricePence % 100 === 0 ? 0 : 2));
   const s = await stripe().checkout.sessions.create({
     mode: "subscription",
-    allowed_payment_method_types: ["card"],
+    ...methods,
     customer_email: row.email,
     client_reference_id: reader.id,
     metadata: meta,
