@@ -308,7 +308,8 @@ export const valeJob: Job = {
     // 3. Each meeting's page and minutes: new meetings, then recent ones and those still waiting for minutes, then the
     // rest that an earlier READER read, newest first.
     const recent = sql`date between ${addDays(now, -60)}::date and ${addDays(now, 30)}::date`;
-    const waiting = sql`(not minutes_published and (date >= ${addDays(now, -180)}::date or detail_fetched_at < now() - interval '30 days'))`;
+    // After six months without minutes a meeting is looked at every thirty days, by its number, so not all on one night.
+    const waiting = sql`(not minutes_published and (date >= ${addDays(now, -180)}::date or id % 30 = (${now}::date - date '2026-01-01') % 30))`;
     const todo = await ctx.db.execute<{ id: number; url: string; date: string; hash: string | null; minutes: boolean; agenda: boolean }>(sql`
       select id, source_url as url, date::text as date, detail_hash as hash, minutes_published as minutes, agenda_published as agenda
       from meetings
@@ -336,11 +337,6 @@ export const valeJob: Job = {
         } else failed.push(`${row.url.split("/agendas/")[1]} (${r.error})`);
         return;
       }
-      const hash = `${READER}-${sha1(r.text.replace(/<input[^>]*__VIEWSTATE[^>]*>/g, ""))}`;
-      if (hash === row.hash && row.minutes && ctx.args.force !== true) {
-        ctx.count("unchanged");
-        return;
-      }
       const m = parseValeMeeting(r.text);
       const kind = kindOf.get(row.id) ?? "other";
       const { byItem, before, attended, unread } = await readMinutes(ctx, row.url, m, people);
@@ -349,6 +345,9 @@ export const valeJob: Job = {
         ctx.count("keptAsHeld");
         return;
       }
+      const notice = decisionNotices.get(row.id);
+      // The page itself is never the same twice, so what was read from it, with its minutes, tells whether anything has changed.
+      const hash = `${READER}-${sha1(JSON.stringify([m, [...byItem], [...before], [...attended], notice ?? null]))}`;
 
       // Report text, for meetings that get a summary or a preview.
       const docText = new Map<number, { text: string; pages: number }>();
@@ -378,6 +377,14 @@ export const valeJob: Job = {
         }
       }
 
+      // Not stamped again: `detail_fetched_at` is when what we hold last changed, and the emails and the open data go by it.
+      if (hash === row.hash && !docText.size && ctx.args.force !== true) {
+        // Its committee's list gives its day anew each night, but its own page has the last word.
+        if (m.date && m.date !== row.date) await ctx.db.update(meetings).set({ date: m.date }).where(and(eq(meetings.councilId, COUNCIL), eq(meetings.id, row.id)));
+        ctx.count("unchanged");
+        return;
+      }
+
       const itemId = (key: string) => valeId(`${row.url}#${key}`);
       await ctx.db.transaction(async (tx) => {
         await tx.delete(agendaItems).where(and(eq(agendaItems.councilId, COUNCIL), eq(agendaItems.meetingId, row.id)));
@@ -401,9 +408,7 @@ export const valeJob: Job = {
           ),
           ...m.papers.map((d) => ({ id: valePaperId(d.url, row), agendaItemId: null, title: d.title || "Report", url: d.url })),
           ...(m.minutes ? [{ id: valeId(m.minutes), agendaItemId: null, title: "Minutes", url: m.minutes }] : []),
-          ...(decisionNotices.get(row.id)
-            ? [{ id: valeId(decisionNotices.get(row.id)!), agendaItemId: null, title: "Decision notice", url: decisionNotices.get(row.id)! }]
-            : []),
+          ...(notice ? [{ id: valeId(notice), agendaItemId: null, title: "Decision notice", url: notice }] : []),
         ].filter((d, i, all) => all.findIndex((x) => x.id === d.id) === i);
         const ids = docRows.map((d) => d.id);
         await tx
