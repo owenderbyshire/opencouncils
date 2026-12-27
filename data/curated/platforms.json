@@ -1393,7 +1393,7 @@
   },
   "kings-lynn-and-west-norfolk": {
    "platform": "moderngov",
-   "base": "https://www.west-norfolk.gov.uk/servicecheck?service=https://democracy.west-norfolk.gov.uk",
+   "base": "https://democracy.west-norfolk.gov.uk",
    "website": "http://www.west-norfolk.gov.uk",
    "feedOk": true,
    "checked": "2026-12-21"
