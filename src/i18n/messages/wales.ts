@@ -66,6 +66,8 @@ export const walesMessages = defineMessages({
       newest: "Newest first.",
       feed: "Follow this search",
       feedNote: "Get new matches in a feed reader or by email through a feed-to-email service.",
+      council: "Looking for the council itself? See [{name}](council).",
+      postcode: "Looking for your councillors? [Find who represents {postcode}](find).",
     },
     item: {
       decided: "Decided",
@@ -218,6 +220,8 @@ export const walesMessages = defineMessages({
       newest: "Y diweddaraf yn gyntaf.",
       feed: "Dilyn y chwiliad hwn",
       feedNote: "Cewch ganlyniadau newydd mewn darllenydd ffrydiau neu drwy e-bost drwy wasanaeth ffrwd-i-e-bost.",
+      council: "Chwilio am y cyngor ei hun? Gweler [{name}](council).",
+      postcode: "Chwilio am eich cynghorwyr? [Dewch o hyd i bwy sy'n cynrychioli {postcode}](find).",
     },
     item: {
       decided: "Penderfyniad",
