@@ -282,7 +282,7 @@ const en = {
     inWard: "{postcode} is in {ward}, {council}.",
     inCouncil: "{postcode} is in the area of {council}.",
     yourCouncillors: "Your councillors on {council}",
-    wardUnmatched: "The Office for National Statistics calls this area {ward}. We couldn't match that to one of the council's wards: see all its councillors.",
+    wardUnmatched: "The Office for National Statistics calls this area {ward}. We couldn't match that to one of the council's wards.",
     notLive: "We don't hold {council}'s councillors yet.",
     councilPage: "About {council}",
     source: "Postcode lookup by postcodes.io, using data from the Office for National Statistics.",

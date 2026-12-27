@@ -134,7 +134,7 @@ function rowsFor(id: string, value: CouncilWardResults, since: Map<string, WardR
 }
 
 /**
- * What each ward's own page adds to the names of its councillors, by the ward's name (factsKey): how it last voted, party
+ * What each ward's own page adds to the names of its councillors, by the ward's name (officialLetters): how it last voted, party
  * by party and without the names of those who stood, and what the census says about it. Reads one council's records and
  * no others, because ward pages are opened one at a time.
  */
@@ -169,6 +169,7 @@ export async function wardFacts(councilId: string): Promise<Record<string, WardF
   for (const { value: w } of contests) since.set(`${councilId}/${w.ward}`, [...(since.get(`${councilId}/${w.ward}`) ?? []), w]);
   const results = state ? rowsFor(councilId, state.value, since, { profiles: {}, areas: {} }) : [];
   return factsByWard({
+    council: councilId,
     wards: here.filter((w) => isWard(w.slug, councilId)).map((w) => w.name),
     results,
     mapFrom: state?.value.boundaries?.start ?? null,
