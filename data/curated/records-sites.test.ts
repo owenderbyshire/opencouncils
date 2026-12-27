@@ -6,7 +6,13 @@ import { CURRENT_COUNCILS, RECORD_COUNCILS, councilConfig, platformOf, registerE
 import { CLOSED_WEBSITES, RECORDS_SITES } from "./records-sites";
 
 /** Their addresses go by a name the register doesn't have: the supplier's short one, or a domain of their own beside their website's. */
-const OTHER_NAMES = ["babergh", "barnsley", "central-bedfordshire", "mid-suffolk", "derry-city-and-strabane", "kingston-upon-hull"];
+const OTHER_NAMES = [
+  "babergh", "barnsley", "central-bedfordshire", "mid-suffolk", "south-staffordshire", "derry-city-and-strabane", "kingston-upon-hull",
+  "armagh-city-banbridge-and-craigavon", "fermanagh-and-omagh",
+];
+
+/** Read before its site went silent, so it stays switched on: what we hold is shown, and each night asks again. */
+const WENT_SILENT = ["medway"];
 
 const sites = Object.entries(RECORDS_SITES);
 const read = new Set(RECORD_COUNCILS.map((c) => c.id));
@@ -19,8 +25,9 @@ describe("meetings sites settled by hand", () => {
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 
-  it("reads each one that answers, and none that said no or stayed silent", () => {
-    for (const [id, s] of sites) expect([id, read.has(id)]).toEqual([id, s.answer === "open" && s.system !== "other"]);
+  it("reads each one that answers, and none that said no or was silent from the first", () => {
+    for (const [id, s] of sites) expect([id, read.has(id)]).toEqual([id, WENT_SILENT.includes(id) || (s.answer === "open" && s.system !== "other")]);
+    for (const id of WENT_SILENT) expect(CLEAR_NO.has(RECORDS_SITES[id].answer)).toBe(false);
     for (const id of Object.keys(CLOSED_WEBSITES)) expect([id, read.has(id)]).toEqual([id, false]);
     for (const answer of Object.values(CLOSED_WEBSITES)) expect(CLEAR_NO.has(answer)).toBe(true);
   });
@@ -32,7 +39,7 @@ describe("meetings sites settled by hand", () => {
     expect(platformOf("west-northamptonshire")?.website).toBe("https://www.westnorthants.gov.uk");
   });
 
-  it("gives the roots of sites, each clearly the council's own but for six checked by hand", () => {
+  it("gives the roots of sites, each clearly the council's own but for nine checked by hand", () => {
     for (const [id, s] of sites) expect([id, s.url]).toEqual([id, expect.stringMatching(/^https:\/\/[a-z0-9.-]+(?:\/[A-Za-z0-9_-]+)*\/?$/)]);
     const other = sites.filter(([id, s]) => !isOwnAddress(s.url, platformOf(id)?.website ?? null, registerEntry(id)!)).map(([id]) => id);
     expect(other).toEqual(OTHER_NAMES);

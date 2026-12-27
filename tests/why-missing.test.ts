@@ -29,9 +29,10 @@ describe("why a council's records are missing", () => {
 
   it("leads to a council's own system, and to no address that has gone", () => {
     expect(line("canterbury")).toMatchObject({ text: expect.stringContaining("in a way of its own"), link: "https://www.canterbury.gov.uk/councillors-and-meetings" });
+    expect(line("highland")).toMatchObject({ text: expect.stringContaining("in a way of its own"), link: "https://www.highland.gov.uk/meetings" });
   });
 
   it("claims nothing about a council it knows nothing of", () => {
-    expect(whyMissing("orkney-islands")).toBeNull();
+    expect(whyMissing("east-staffordshire")).toBeNull();
   });
 });

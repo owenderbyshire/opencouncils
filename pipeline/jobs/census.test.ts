@@ -210,11 +210,10 @@ describe("sites settled by hand", () => {
   const down = (url: string) => ({ ok: false, status: null, url, error: "TypeError: fetch failed" });
   const site = { system: "moderngov" as const, url: "https://meetings.example.gov.uk", asked: "2026-12-27" };
 
-  it("asks nothing of one that said no, or of a system we can't read", async () => {
+  it("asks nothing of one that said no", async () => {
     const { askSettled, asked } = await load(down);
     for (const answer of ["robots", "bot-check", "forbidden"] as const)
       expect(await askSettled({ ...site, answer })).toMatchObject({ platform: "moderngov", base: site.url, feedOk: false, note: `said no (${answer})`, checked: "2026-12-27", via: "manual" });
-    expect(await askSettled({ ...site, system: "other", answer: "open" })).toMatchObject({ platform: "other", base: site.url, feedOk: false });
     expect(asked).toEqual([]);
   });
 
@@ -243,6 +242,18 @@ describe("sites settled by hand", () => {
     await run("essex");
     expect(asked).toEqual([]);
     expect(log.join()).toContain("1 councils whose own website turned us away");
+  });
+
+  it("goes on looking where a council has a system of its own", async () => {
+    const { censusJob, asked } = await load(down);
+    let kept: Record<string, unknown> = {};
+    await censusJob.run({
+      args: { council: "suffolk" }, stats: {}, count: () => {}, log: () => {}, warn: () => {}, getState: async () => ({}), setState: async (_: string, v: typeof kept) => void (kept = v),
+    } as never);
+    expect(asked.length).toBeGreaterThan(0);
+    // What stands in records-sites.ts is the page a reader is sent to, and not a site to ask for records.
+    expect(asked).not.toContain("https://committeeminutes.suffolk.gov.uk/mgWebService.asmx/GetCouncillorsByWard");
+    expect(kept).toMatchObject({ suffolk: { feedOk: false } });
   });
 });
 

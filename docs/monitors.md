@@ -8,7 +8,7 @@ Prices (Owen, 29 November 2026): £25 a month for one council, £50 a month for 
 
 The free Saturday email stays open to anyone. A paid monitor adds:
 
-1. Every meeting of the monitored councils summarised. The summaries job takes monitored councils first, inside the same monthly cap (`SUMMARY_MONTHLY_BUDGET_GBP`, £60). If monitors outgrow the cap, raising it is Owen's decision.
+1. Each meeting of the monitored councils once its minutes are out, usually with a short summary. The summaries job takes monitored councils first, inside the same monthly cap (`SUMMARY_MONTHLY_BUDGET_GBP`, £60). If monitors outgrow the cap, raising it is Owen's decision. A few minutes come without one: a meeting read without its reports gets no summary (Owen, 13 December 2026), so no page may promise one with every meeting.
 2. Same-day alerts (the `instant` choice on /follow). With the switch on they go only to readers with a live monitor.
 3. Decisions on the forward plan for the monitored councils, due in the next eight weeks, in the Saturday email. Left out when the plan has nothing, so a council whose plan isn't read never looks as if it plans nothing.
 
@@ -85,7 +85,7 @@ Draft notice to those readers, for Owen to approve. It is not sent by anything i
 
 > Subject: Your same-day alerts from OpenCouncils
 >
-> Thank you for using OpenCouncils. From today, same-day alerts are part of a paid council monitor: £25 a month for one council, or £50 for up to five. A monitor also gets a summary of every meeting at your councils and the decisions they plan to take.
+> Thank you for using OpenCouncils. From today, same-day alerts are part of a paid council monitor: £25 a month for one council, or £50 for up to five. A monitor also gets each meeting at your councils once its minutes are out, usually with a short summary, and the decisions they plan to take.
 >
 > You already had same-day alerts, so they stay free for you until [date three months on]. Your Saturday email stays free for good.
 >

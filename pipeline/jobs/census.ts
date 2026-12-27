@@ -198,11 +198,10 @@ async function looksLikeModernGov(base: string): Promise<boolean> {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** A site settled by hand: whether its records answer. Nothing is asked of one that said no, or that we have no reader for. */
+/** A ModernGov or CMIS site settled by hand: whether its records answer. Nothing is asked of one that said no. */
 export async function askSettled(site: RecordsSite, known?: CensusEntry): Promise<CensusEntry> {
   const entry = { platform: site.system, base: site.url, website: site.website ?? known?.website ?? null, via: "manual" };
   if (CLEAR_NO.has(site.answer)) return { ...entry, feedOk: false, note: `said no (${site.answer})`, checked: site.asked };
-  if (site.system === "other") return { ...entry, feedOk: false, note: null, checked: site.asked };
   const says = site.system === "moderngov" ? await feedAnswers(site.url, 1) : await listAnswers(listPage(site));
   return { ...entry, feedOk: says === "yes", note: says === "yes" ? null : says === "closed" ? KEPT_OUT : `not answering on ${today()}`, checked: today() };
 }
@@ -328,7 +327,7 @@ export const censusJob: Job = {
           const heldBy = new Map<string, string>();
           for (const [id, e] of Object.entries(state)) if (e.base && id !== c.id) heldBy.set(e.base, id);
           const settled = RECORDS_SITES[c.id];
-          state[c.id] = settled ? await askSettled(settled, state[c.id]) : await censusOne(c, state[c.id], heldBy);
+          state[c.id] = settled && settled.system !== "other" ? await askSettled(settled, state[c.id]) : await censusOne(c, state[c.id], heldBy);
           ctx.count(`platform ${state[c.id].platform}${state[c.id].feedOk ? " (feed ok)" : ""}`);
         } catch (err) {
           ctx.warn(`${c.id}: ${err instanceof Error ? err.message : String(err)}`);

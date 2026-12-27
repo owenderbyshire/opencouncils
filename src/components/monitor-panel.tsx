@@ -1,3 +1,4 @@
+import { readByAgreement } from "@data/curated/agreed-reads";
 import { CURRENT_COUNCILS } from "@/lib/register";
 import { papersHeld } from "@/data/council";
 import { forwardPlanCoverage } from "@/data/forward-plans";
@@ -78,13 +79,18 @@ export async function MonitorPanel({
       <input type="hidden" name="t" value={token} />
     </>
   );
+  /** Whether minutes that come out later than ninety days after a meeting are missed at a council (Edau Legal, 27 December 2026). */
+  const missesLateMinutes = (id: string) => LIVE_COUNCILS.some((c) => c.id === id && readByAgreement(c));
   /** Tick boxes, or one choice for the one-council plan. */
   const councilBoxes = (checked: readonly string[], single = false) => (
     <div className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
       {choosable.map((id) => (
-        <label key={id} className="flex items-center gap-2">
+        <label key={id} className="flex items-baseline gap-2">
           <input type={single ? "radio" : "checkbox"} name="council" value={id} required={single} defaultChecked={checked.includes(id)} />
-          {name(id)}
+          <span>
+            {name(id)}
+            {missesLateMinutes(id) ? <span className="block text-small text-ink-2">{m.ninetyDays}</span> : null}
+          </span>
         </label>
       ))}
     </div>
@@ -123,7 +129,9 @@ export async function MonitorPanel({
       <label htmlFor="monitor-topic" className="block font-semibold">
         {label}
       </label>
-      <p className="measure-62 text-small text-ink-2">{m.topicHint}</p>
+      <p className="measure-62 text-small text-ink-2">
+        {m.topicHint} {m.ninetyDaysFew}
+      </p>
       <select id="monitor-topic" name="topic" defaultValue={chosen ?? ""} className="mt-2 rounded border border-rule-strong bg-bg px-3 py-2">
         <option value="" disabled>
           {m.chooseTopic}

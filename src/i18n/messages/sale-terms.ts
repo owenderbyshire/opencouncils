@@ -45,7 +45,7 @@ const en = {
     {
       h: "What you're buying",
       p: [
-        "A monthly subscription that adds to the free Saturday email. A council monitor gives you a summary of each meeting at the councils you choose once its minutes are out, a preview of the main meetings from their reports, an email on the day we find a new agenda or decision that matches your choices, and the decisions your councils plan to take in the next eight weeks, where we can read their list. A topic watch gives you an alert on the day we find a decision on one subject at any council we read, and the decisions planned on it at councils whose lists we can read. A monitor can cover only councils whose meeting papers we read.",
+        "A monthly subscription that adds to the free Saturday email. A council monitor gives you each meeting at the councils you choose once its minutes are out, usually with a short summary, a preview of the main meetings from their reports, an email on the day we find a new agenda or decision that matches your choices, and the decisions your councils plan to take in the next eight weeks, where we can read their list. A topic watch gives you an alert on the day we find a decision on one subject at any council we read, and the decisions planned on it at councils whose lists we can read. A monitor can cover only councils whose meeting papers we read.",
         "Summaries are written by AI from the council's own documents and say so. Each one links to the documents it rests on.",
       ],
     },

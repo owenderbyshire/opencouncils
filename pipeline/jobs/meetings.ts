@@ -26,7 +26,7 @@
  * --most limits it to that many committees a council. It leaves out the councils read only by agreement.
  */
 import { and, eq, gte, inArray, lt, lte, notInArray, or, sql } from "drizzle-orm";
-import { agreementFor } from "../../data/curated/agreed-reads";
+import { readByAgreement } from "../../data/curated/agreed-reads";
 import {
   agendaItems,
   attendance,
@@ -91,7 +91,7 @@ export const meetingsJob: Job = {
     let failures = 0;
     let requests = 0;
     await eachCouncil(ctx, councilsFor(ctx), async (council) => {
-      const agreed = Boolean(agreementFor(webServiceUrl(council.moderngovBase, "GetMeetings", {})));
+      const agreed = readByAgreement(council);
       if (dry && agreed) return;
       const active = (
         await ctx.db
@@ -242,7 +242,7 @@ export const meetingDetailsJob: Job = {
         ),
       );
       // A council read only by agreement is asked for no more than when it was made.
-      const older = late && !agreementFor(webServiceUrl(council.moderngovBase, "GetMeeting", {})) ? late.turn : null;
+      const older = late && !readByAgreement(council) ? late.turn : null;
       // The history run read these without their reports, and they get no summary.
       const noReportsBefore = older === null ? null : await historyReadBefore(ctx, council.id);
       // Meetings in the window that haven't been settled: no minutes yet, or

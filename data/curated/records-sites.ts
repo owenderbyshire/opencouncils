@@ -4,7 +4,8 @@
  * The weekly census (pipeline/jobs/census.ts) looks for a council's meetings site by itself and writes what it finds to
  * platforms.json. It can't find every one, and it must not go on looking where a council has said no. So what stands here
  * goes before platforms.json: the census looks for no other address, asks nothing of a site that said no, and asks one
- * that didn't answer once a week.
+ * that didn't answer once a week. Only where a council has a system of its own does it go on looking, so that the nightly
+ * checks tell us when one moves to a system we can read.
  *
  * An answer is one of pipeline/lib/refusal.ts's. When a council gives us access, or a silent site starts to answer, change
  * its answer here and add its id to `active` in platforms.json. Every site was asked directly, under our own name: once, or
@@ -70,9 +71,12 @@ export const RECORDS_SITES: Record<string, RecordsSite> = {
   leeds: { system: "moderngov", url: "https://democracy.leeds.gov.uk", answer: "forbidden", asked: "2026-12-27" },
   newham: { system: "moderngov", url: "https://mgov.newham.gov.uk", answer: "robots", asked: "2026-12-22" },
   "north-ayrshire": { system: "cmis", url: "https://north-ayrshire.cmis.uk.com/north-ayrshire", answer: "robots", asked: "2026-12-27" },
+  "north-lanarkshire": { system: "cmis", url: "https://northlanarkshire.cmis.uk.com/northlanarkshire", answer: "robots", asked: "2026-12-27" },
   renfrewshire: { system: "cmis", url: "https://renfrewshire.cmis.uk.com/renfrewshire", answer: "robots", asked: "2026-12-27" },
   "richmond-upon-thames": { system: "moderngov", url: "https://cabnet.richmond.gov.uk", answer: "robots", asked: "2026-12-27" },
   sefton: { system: "moderngov", url: "https://modgov.sefton.gov.uk", answer: "forbidden", asked: "2026-12-27" },
+  "south-lanarkshire": { system: "cmis", url: "https://southlanarkshire.cmis.uk.com/southlanarkshire", answer: "robots", asked: "2026-12-27" },
+  "south-staffordshire": { system: "cmis", url: "https://southstaffs.cmis.uk.com", answer: "robots", asked: "2026-12-27" },
   surrey: { system: "moderngov", url: "https://mycouncil.surreycc.gov.uk", answer: "forbidden", asked: "2026-12-27" },
   tewkesbury: { system: "moderngov", url: "https://minutes.tewkesbury.gov.uk", answer: "bot-check", asked: "2026-12-27" },
   walsall: { system: "cmis", url: "https://cmispublic.walsall.gov.uk/cmis", answer: "robots", asked: "2026-12-27" },
@@ -94,13 +98,18 @@ export const RECORDS_SITES: Record<string, RecordsSite> = {
   "kingston-upon-hull": { system: "cmis", url: "https://cmis.hullcc.gov.uk/cmis", list: "CouncilanditsCommittees.aspx", answer: "no-answer", asked: "2026-12-27" },
   knowsley: { system: "moderngov", url: "https://councillors.knowsley.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   lambeth: { system: "moderngov", url: "https://moderngov.lambeth.gov.uk", answer: "no-answer", asked: "2026-12-27" },
+  // Read until 30 November 2026, when a census found it silent and took its site for one we can't read, and its pages went.
+  // It stays switched on, so what we hold is shown and each night asks again.
+  medway: { system: "moderngov", url: "https://democracy.medway.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   "mid-devon": { system: "moderngov", url: "https://democracy.middevon.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   "newark-and-sherwood": { system: "moderngov", url: "https://democracy.newark-sherwooddc.gov.uk", answer: "no-answer", asked: "2026-12-27" },
+  "newcastle-upon-tyne": { system: "moderngov", url: "https://democracy.newcastle.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   "north-devon": { system: "moderngov", url: "https://democracy.northdevon.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   "north-kesteven": { system: "moderngov", url: "https://democracy.n-kesteven.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   "north-norfolk": { system: "moderngov", url: "https://modgov.north-norfolk.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   "north-yorkshire": { system: "moderngov", url: "https://edemocracy.northyorks.gov.uk", answer: "no-answer", asked: "2026-12-27", website: "https://www.northyorks.gov.uk" },
   nottingham: { system: "moderngov", url: "https://committee.nottinghamcity.gov.uk", answer: "no-answer", asked: "2026-12-27" },
+  "oadby-and-wigston": { system: "moderngov", url: "https://moderngov.oadby-wigston.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   oxfordshire: { system: "moderngov", url: "https://mycouncil.oxfordshire.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   stevenage: { system: "moderngov", url: "https://democracy.stevenage.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   stockport: { system: "moderngov", url: "https://democracy.stockport.gov.uk", answer: "no-answer", asked: "2026-12-27" },
@@ -110,10 +119,42 @@ export const RECORDS_SITES: Record<string, RecordsSite> = {
   "west-suffolk": { system: "moderngov", url: "https://democracy.westsuffolk.gov.uk", answer: "no-answer", asked: "2026-12-27", website: "https://www.westsuffolk.gov.uk" },
   york: { system: "moderngov", url: "https://democracy.york.gov.uk", answer: "faulty", asked: "2026-12-27" },
 
-  // They publish in a way of their own. Canterbury's home page still leads to a ModernGov site that no longer exists.
+  // They publish in a way of their own, and each page was opened to see that it leads to their meetings. Canterbury's home
+  // page still leads to a ModernGov site that no longer exists.
+  "amber-valley": { system: "other", url: "https://www.ambervalley.gov.uk/council/committees-and-meetings", answer: "open", asked: "2026-12-27" },
+  "antrim-and-newtownabbey": { system: "other", url: "https://antrimandnewtownabbey.gov.uk/council/committees-meetings/", answer: "open", asked: "2026-12-27" },
+  "ards-and-north-down": { system: "other", url: "https://www.ardsandnorthdown.gov.uk/Council-Meetings", answer: "open", asked: "2026-12-27" },
+  "armagh-city-banbridge-and-craigavon": { system: "other", url: "https://abc.public-minutes.com/", answer: "open", asked: "2026-12-27" },
+  "cannock-chase": { system: "other", url: "https://www.cannockchasedc.gov.uk/council/council-and-committees-minutes-reports-and-agendas", answer: "open", asked: "2026-12-27" },
   canterbury: { system: "other", url: "https://www.canterbury.gov.uk/councillors-and-meetings", answer: "open", asked: "2026-12-27" },
+  "causeway-coast-and-glens": { system: "other", url: "https://www.causewaycoastandglens.gov.uk/council/minutes", answer: "open", asked: "2026-12-27" },
+  chelmsford: { system: "other", url: "https://www.chelmsford.gov.uk/committee-meetings/", answer: "open", asked: "2026-12-27" },
+  clackmannanshire: { system: "other", url: "https://www.clacks.gov.uk/council/meetings/", answer: "open", asked: "2026-12-27" },
+  "dundee-city": { system: "other", url: "https://www.dundeecity.gov.uk/reports/calendar", answer: "open", asked: "2026-12-27" },
+  "east-ayrshire": { system: "other", url: "https://www.east-ayrshire.gov.uk/MVC/Committees/Services/Index/0", answer: "open", asked: "2026-12-27" },
+  "east-lothian": { system: "other", url: "https://www.eastlothian.gov.uk/meetings", answer: "open", asked: "2026-12-27" },
+  "east-riding-of-yorkshire": { system: "other", url: "https://www.eastriding.gov.uk/council/committees/", answer: "open", asked: "2026-12-27" },
+  "eilean-siar": { system: "other", url: "https://www.cne-siar.gov.uk/council-and-committees/committees", answer: "open", asked: "2026-12-27" },
+  falkirk: { system: "other", url: "https://coins.falkirk.gov.uk/", answer: "open", asked: "2026-12-27" },
+  "fermanagh-and-omagh": { system: "other", url: "https://fermanaghomagh.public-minutes.com/", answer: "open", asked: "2026-12-27" },
   hartlepool: { system: "other", url: "https://www.hartlepool.gov.uk/meetings", answer: "open", asked: "2026-12-27" },
+  highland: { system: "other", url: "https://www.highland.gov.uk/meetings", answer: "open", asked: "2026-12-27" },
+  inverclyde: { system: "other", url: "https://www.inverclyde.gov.uk/meetings", answer: "open", asked: "2026-12-27" },
+  "lisburn-and-castlereagh": { system: "other", url: "https://www.lisburncastlereagh.gov.uk/council-and-performance/meetings-and-minutes", answer: "open", asked: "2026-12-27" },
+  "mid-and-east-antrim": { system: "other", url: "https://www.midandeastantrim.gov.uk/council/council-and-committee-meetings", answer: "open", asked: "2026-12-27" },
+  "mid-ulster": { system: "other", url: "https://www.midulstercouncil.org/your-council/council-committee-meetings", answer: "open", asked: "2026-12-27" },
+  "mole-valley": { system: "other", url: "https://www.molevalley.gov.uk/councillors-decision-making", answer: "open", asked: "2026-12-27" },
+  "north-east-lincolnshire": { system: "other", url: "https://www.nelincs.gov.uk/your-council/meetings", answer: "open", asked: "2026-12-27" },
+  "nuneaton-and-bedworth": { system: "other", url: "https://www.nuneatonandbedworth.gov.uk/meetings", answer: "open", asked: "2026-12-27" },
+  "orkney-islands": { system: "other", url: "https://www.orkney.gov.uk/council-and-democracy/meetings-and-events", answer: "open", asked: "2026-12-27" },
+  pendle: { system: "other", url: "https://www.pendle.gov.uk/meetings", answer: "open", asked: "2026-12-27" },
+  rossendale: { system: "other", url: "https://www.rossendale.gov.uk/meetings", answer: "open", asked: "2026-12-27" },
+  rugby: { system: "other", url: "https://www.rugby.gov.uk/committees-meetings", answer: "open", asked: "2026-12-27" },
+  "shetland-islands": { system: "other", url: "https://www.shetland.gov.uk/council-democracy/council/3", answer: "open", asked: "2026-12-27" },
+  stafford: { system: "other", url: "https://www.staffordbc.gov.uk/committee-meetings", answer: "open", asked: "2026-12-27" },
   suffolk: { system: "other", url: "https://committeeminutes.suffolk.gov.uk/", answer: "open", asked: "2026-12-27" },
+  "west-lothian": { system: "other", url: "https://coins.westlothian.gov.uk/", answer: "open", asked: "2026-12-27" },
+  "wyre-forest": { system: "other", url: "https://www.wyreforestdc.gov.uk/your-council/councillors-committees-and-meetings/", answer: "open", asked: "2026-12-27" },
 };
 
 /** The page of a CMIS site that lists its committees. */

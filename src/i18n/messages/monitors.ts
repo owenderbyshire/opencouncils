@@ -7,9 +7,9 @@ import { defineMessages } from "../server";
 
 const en = {
   title: "Council monitor or topic watch",
-  lede: "The Saturday email stays free. A council monitor adds a plain-English summary of each meeting at the councils you choose once its minutes are out, and an alert on the day we find something you follow.",
+  lede: "The Saturday email stays free. A council monitor adds each meeting at the councils you choose once its minutes are out, usually with a short summary in plain English, and an alert on the day we find something you follow.",
   gets: [
-    "A summary of each meeting at your monitored councils once its minutes are out, and a preview of the main meetings from their reports. Summaries are written by AI from the council's own documents and say so.",
+    "Each meeting at your monitored councils once its minutes are out, usually with a short summary, and a preview of the main meetings from their reports. Summaries are written by AI from the council's own documents and say so.",
     "An email on the day we find a new agenda or decision that matches your councils, subjects or words.",
   ],
   planOne: "One council, £25 a month",
@@ -27,6 +27,9 @@ const en = {
   saveTopic: "Save subject",
   councilsLegend: "Councils to monitor",
   councilsHint: "Choose from the councils you follow whose meeting papers we read, up to the number your plan covers. To add a council, tick it in your choices above and save first.",
+  /** Beside each council read only by agreement (readByAgreement in data/curated/agreed-reads.ts), and with the subjects. Edau Legal's words, 27 December 2026. */
+  ninetyDays: "For this council we only pick up minutes published within 90 days of the meeting.",
+  ninetyDaysFew: "For a few councils we only pick up minutes published within 90 days of the meeting.",
   noCouncils: "For a council plan, follow at least one council whose meeting papers we read, and save your choices first. A topic watch needs no councils.",
   activeLine: "Your monitor covers {councils}. Your next payment is due on {date}.",
   grantedLine: "Your monitor covers {councils}.",
