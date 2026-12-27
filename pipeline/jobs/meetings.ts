@@ -1,6 +1,6 @@
 /**
  * meetings: every meeting of every active committee in a window (by default
- *           the past four weeks and the next 200 days), from GetMeetings.
+ *           the past 165 days and the next 200), from GetMeetings.
  * meeting-details: each meeting's agenda, documents, minutes, attendance and
  *           recorded decisions, from GetMeeting. A meeting is fetched again
  *           until its minutes are published and for a while after, and is
@@ -62,13 +62,23 @@ export class StoppedForTime extends PartialFailure {
 }
 
 /**
- * How far ahead the nightly read looks. Until the end of 2026 it was 56 days, and a meeting further off kept the date and
- * status it had when first read. A longer window costs no more requests: one for each committee.
+ * How far back and ahead the nightly read of the calendar looks. A council is asked for a year at a time, so these two and
+ * today make one request for each committee, as a shorter window would. Until the end of 2026 it was 28 days back and 56
+ * ahead: a meeting further off kept the date and status it had when first read, and one held before start times were kept
+ * never got one.
  */
-const DAYS_AHEAD = 200;
+export const DAYS_BACK = 165;
+export const DAYS_AHEAD = 200;
 
 /** The councils read only by agreement (data/curated/agreed-reads.ts) are asked for no more than when it was made. */
+const DAYS_BACK_AGREED = 28;
 const DAYS_AHEAD_AGREED = 56;
+
+/** ModernGov answers a longer stretch of its calendar slowly. */
+export const CALENDAR_DAYS = 366;
+
+/** A meeting that the calendar has stopped listing is asked for by its own number, which costs a request, so only a recent one or one to come. */
+const DELETED_DAYS_BACK = 28;
 
 export const meetingsJob: Job = {
   name: "meetings",
@@ -80,7 +90,7 @@ export const meetingsJob: Job = {
   ],
   description: "Meetings of every active committee, from each council's ModernGov calendar",
   async run(ctx) {
-    const from = argString(ctx.args, "from") ?? addDays(today(), -28);
+    const asked = argString(ctx.args, "from");
     const dry = ctx.args.dry === true;
     const most = argNumber(ctx.args, "most");
     const seen = { "times read": new Map<string, number>(), "times not read": new Map<string, number>(), standing: new Map<string, number>() };
@@ -95,9 +105,10 @@ export const meetingsJob: Job = {
           .from(committees)
           .where(and(eq(committees.councilId, council.id), eq(committees.active, true)))
       ).slice(0, dry ? most : undefined);
+      const from = asked ?? addDays(today(), -(agreed ? DAYS_BACK_AGREED : DAYS_BACK));
       const to = argString(ctx.args, "to") ?? addDays(today(), agreed ? DAYS_AHEAD_AGREED : DAYS_AHEAD);
-      // ModernGov answers large date ranges slowly; ask a year at a time.
-      const windows = dateWindows(from, to, 366);
+      const deletedSince = asked ?? addDays(today(), -DELETED_DAYS_BACK);
+      const windows = dateWindows(from, to, CALENDAR_DAYS);
       await mapLimit(
         active.flatMap((c) => windows.map((w) => ({ c, w }))),
         2,
@@ -140,10 +151,12 @@ export const meetingsJob: Job = {
               .onConflictDoUpdate({
                 target: [meetings.councilId, meetings.id],
                 set: { committeeId: c.id, date: m.date, startTime: m.time, status: m.status || null, cancelled },
+                // Most meetings are as they were: only one that has changed is written.
+                setWhere: sql`(${meetings.committeeId}, ${meetings.date}, ${meetings.startTime}, ${meetings.status}, ${meetings.cancelled}) is distinct from (excluded.committee_id, excluded.date, excluded.start_time, excluded.status, excluded.cancelled)`,
               });
             ctx.count(cancelled ? "cancelled" : "meetings");
           }
-          await removeDeleted(ctx, council, c.id, w, listed.map((m) => m.meetingId));
+          await removeDeleted(ctx, council, c.id, [w[0] > deletedSince ? w[0] : deletedSince, w[1]], listed.map((m) => m.meetingId));
         },
       );
     });
