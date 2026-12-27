@@ -218,7 +218,7 @@ async function Recent({ locale }: { locale: Locale }) {
       </article>
       <div className="rows mt-4 border-t border-rule">
         {rest.map((r) => (
-          <ItemRowView key={`${r.councilId}-${r.agendaItemId}`} locale={locale} row={r} brief />
+          <ItemRowView key={`${r.councilId}-${r.agendaItemId}`} locale={locale} row={r} brief aiNoted />
         ))}
       </div>
     </>

@@ -35,6 +35,8 @@ export interface ItemRow {
   topics: string[];
   /** Matching words from the item, with matches between [[ and ]]. Search only. */
   snippet?: string | null;
+  /** Whether they come from the AI summary rather than the council's own record. */
+  snippetByAi?: boolean | null;
 }
 
 const ITEM_COLUMNS = sql`
@@ -205,14 +207,15 @@ async function countByCouncil(where: SQL): Promise<Array<{ councilId: string; n:
   return list.reduce((sum, c) => sum + c.n, 0) > SEARCH_CAP ? null : list;
 }
 
-/** The items named, in the order given. */
-async function itemsFor(keys: Key[], snippet: SQL = sql`null`): Promise<ItemRow[]> {
+/** The items named, in the order given. `words` picks a part of an item's text to show, and says whose it is. */
+async function itemsFor(keys: Key[], words: SQL = sql`select null::text as snippet, null::boolean as "snippetByAi"`): Promise<ItemRow[]> {
   if (!keys.length) return [];
   return rows<ItemRow>(sql`
-    select ${ITEM_COLUMNS}, ${snippet} as snippet
+    select ${ITEM_COLUMNS}, w.snippet, w."snippetByAi"
     from unnest(string_to_array(${keys.map((k) => k.councilId).join(",")}, ','), string_to_array(${keys.map((k) => k.agendaItemId).join(",")}, ',')::int[])
       with ordinality as k(council_id, agenda_item_id, n)
     join search_items i on i.council_id = k.council_id and i.agenda_item_id = k.agenda_item_id ${ITEM_JOINS}
+    left join lateral (${words}) w on true
     order by k.n
   `);
 }
@@ -224,13 +227,13 @@ function itemsWithWords(q: string, keys: Key[]): Promise<ItemRow[]> {
   const stems = sql`ts_headline('english', x.t, websearch_to_tsquery('english', ${q}), ${options})`;
   return itemsFor(
     keys,
-    sql`(
-      select ${typed ? sql`case when to_tsvector('simple', x.t) @@ to_tsquery('simple', ${typed}) then ts_headline('simple', x.t, to_tsquery('simple', ${typed}), ${options}) else ${stems} end` : stems}
+    sql`
+      select ${typed ? sql`case when to_tsvector('simple', x.t) @@ to_tsquery('simple', ${typed}) then ts_headline('simple', x.t, to_tsquery('simple', ${typed}), ${options}) else ${stems} end` : stems} as snippet,
+        x.n = 1 as "snippetByAi"
       from (values (1, i.decided_en), (2, i.decision), (3, i.body)) as x(n, t)
       where coalesce(x.t, '') <> ''
       order by to_tsvector('english', x.t) @@ websearch_to_tsquery('english', ${q}) desc, x.n
-      limit 1
-    )`,
+      limit 1`,
   );
 }
 
