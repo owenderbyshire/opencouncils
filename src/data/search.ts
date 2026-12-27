@@ -6,6 +6,7 @@ import { isRoutineItem, tidyTitle } from "@/lib/agenda";
 import { leadMeeting, mainMeeting } from "@/lib/main-committees";
 import { notAMeeting } from "@/lib/not-meetings";
 import { searchText } from "@/lib/params";
+import { cutLine } from "@/lib/search-cut";
 import { asked, leavesOut, typedQuery, typedWords } from "@/lib/search-words";
 import { SAYS_NONE_SQL } from "@/lib/summary";
 import { timelineMonths } from "@/lib/timeline";
@@ -33,7 +34,7 @@ export interface ItemRow {
   decidedCy: string | null;
   decision: string | null;
   topics: string[];
-  /** Matching words from the item, with matches between [[ and ]]. Search only. */
+  /** The words around a match in the item's text, with matches between [[ and ]] and "…" where it is cut. Search only. */
   snippet?: string | null;
   /** Whether they come from the AI summary rather than the council's own record. */
   snippetByAi?: boolean | null;
@@ -225,15 +226,17 @@ function itemsWithWords(q: string, keys: Key[]): Promise<ItemRow[]> {
   const typed = typedQuery(typedWords(q));
   const options = 'StartSel=[[, StopSel=]], MaxWords=32, MinWords=14, ShortWord=2, MaxFragments=1, FragmentDelimiter=" … "';
   const stems = sql`ts_headline('english', x.t, websearch_to_tsquery('english', ${q}), ${options})`;
+  const cut = typed ? sql`case when to_tsvector('simple', x.t) @@ to_tsquery('simple', ${typed}) then ts_headline('simple', x.t, to_tsquery('simple', ${typed}), ${options}) else ${stems} end` : stems;
   return itemsFor(
     keys,
     sql`
-      select ${typed ? sql`case when to_tsvector('simple', x.t) @@ to_tsquery('simple', ${typed}) then ts_headline('simple', x.t, to_tsquery('simple', ${typed}), ${options}) else ${stems} end` : stems} as snippet,
-        x.n = 1 as "snippetByAi"
-      from (values (1, i.decided_en), (2, i.decision), (3, i.body)) as x(n, t)
-      where coalesce(x.t, '') <> ''
-      order by to_tsvector('english', x.t) @@ websearch_to_tsquery('english', ${q}) desc, x.n
-      limit 1`,
+      select ${cutLine(sql`x.t`, cut)} as snippet, x.n = 1 as "snippetByAi"
+      from (
+        select p.n, p.t from (values (1, i.decided_en), (2, i.decision), (3, i.body)) as p(n, t)
+        where coalesce(p.t, '') <> ''
+        order by to_tsvector('english', p.t) @@ websearch_to_tsquery('english', ${q}) desc, p.n
+        limit 1
+      ) x`,
   );
 }
 
