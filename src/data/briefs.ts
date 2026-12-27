@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { ukToday } from "@/i18n/format";
-import { withoutPastWatch, type CouncilBriefContent } from "@/lib/council-brief";
+import { asOfToday, type CouncilBriefContent } from "@/lib/council-brief";
 import { readableContent } from "@/lib/readable-digits";
 import type { TopicBriefContent } from "@/lib/topic-brief";
 import { one, sql } from "./db";
@@ -26,5 +26,5 @@ export async function councilBrief(councilId: string): Promise<{ month: string; 
   const b = await one<{ month: string; createdAt: string; content: CouncilBriefContent }>(sql`
     select month, created_at::text as "createdAt", content from council_briefs
     where council_id = ${councilId} order by month desc limit 1`).catch(() => null);
-  return b ? { ...b, content: withoutPastWatch(readableContent(b.content), ukToday()) } : null;
+  return b ? { ...b, content: asOfToday(readableContent(b.content), ukToday(), b.createdAt.slice(0, 10)) } : null;
 }

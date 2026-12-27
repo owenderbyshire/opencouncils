@@ -1,5 +1,6 @@
 /** A monthly overview of one council, as stored by pipeline/jobs/council-briefs.ts and shown on its page. */
-import type { BriefPoint } from "./topic-brief";
+import { daysNamed } from "./days-named";
+import { withoutOrphans, type BriefPoint } from "./topic-brief";
 
 export type CouncilSourceKind = "fact" | "record" | "upcoming" | "consultation" | "web";
 
@@ -26,19 +27,22 @@ export interface CouncilBriefContent {
 export const COUNCIL_BRIEF_SECTIONS = ["priorities", "recent", "watch"] as const;
 
 /**
- * "What to watch for" without the points that rest only on agendas for days
- * that have passed. The overview is written once a month, so a point such as
- * "On 10 November, the committee is due to look at..." would otherwise still
- * read as coming up after the meeting has happened.
+ * An overview as it should read `today`. It can stand for weeks, so "On 14
+ * January, the Cabinet is due to decide on..." goes from "What to watch for"
+ * once the day has passed. A point's days are those of the agendas it cites and
+ * those its words name that were still to come when it was `written`. One with
+ * no such day stays.
  */
-export function withoutPastWatch(c: CouncilBriefContent, today: string): CouncilBriefContent {
-  const byId = new Map(c.sources.map((s) => [s.id, s]));
-  const watch = c.watch.filter((p) => {
-    const cited = p.sources.map((id) => byId.get(id)).filter((s) => s !== undefined);
-    const agendas = cited.filter((s) => s.kind === "upcoming" && s.date);
-    // Kept when it cites anything other than a dated agenda, or any agenda still to come.
-    if (!agendas.length || agendas.length < cited.length) return true;
-    return agendas.some((s) => s.date! >= today);
-  });
-  return watch.length === c.watch.length ? c : { ...c, watch };
+export function asOfToday(c: CouncilBriefContent, today: string, written: string): CouncilBriefContent {
+  const agendas = new Map(c.sources.flatMap((s) => (s.kind === "upcoming" && s.date ? [[s.id, s.date]] : [])));
+  const over = (p: BriefPoint) => {
+    const days = [...p.sources.flatMap((id) => agendas.get(id) ?? []), ...daysNamed(p.en, written).filter((d) => d >= written)];
+    return days.length > 0 && days.every((d) => d < today);
+  };
+  return {
+    ...c,
+    priorities: withoutOrphans(c.priorities),
+    recent: withoutOrphans(c.recent),
+    watch: withoutOrphans(c.watch.map((p) => (over(p) ? null : p))),
+  };
 }

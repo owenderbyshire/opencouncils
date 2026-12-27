@@ -22,9 +22,10 @@ import { z } from "zod";
 import { TOPICS } from "../../data/curated/topics";
 import { topicBriefs } from "../../src/db/schema";
 import { AI_MODEL, cachedSystem } from "../../src/lib/ai/config";
+import { speaksOfPastAsToCome } from "../../src/lib/days-named";
 import { leadMeeting, mainMeeting } from "../../src/lib/main-committees";
 import { readableDigits } from "../../src/lib/readable-digits";
-import { BRIEF_SECTIONS, type BriefPoint, type BriefSource, type TopicBriefContent } from "../../src/lib/topic-brief";
+import { BRIEF_SECTIONS, withoutOrphans, type BriefPoint, type BriefSource, type TopicBriefContent } from "../../src/lib/topic-brief";
 import { COUNCILS } from "../../data/curated/councils";
 import { BRIEFS_MONTHLY_BUDGET_GBP, briefRoom, callPence, recordBriefSpend } from "../lib/brief-budget";
 import { PartialFailure, type Job } from "../lib/job";
@@ -70,7 +71,7 @@ const SCHEMA = {
 const Point = z.object({ en: z.string(), sources: z.array(z.string()) });
 const Output = z.object({ summary: Point, happening: z.array(Point), issues: z.array(Point), policy: z.array(Point) });
 
-const SYSTEM = `You write a short monthly briefing on one topic across the UK's councils, for members of the public, journalists and officials. Plain language, British English. Neutral: report what the sources say, never judge, predict or recommend, and never say one council is doing better or worse than another. Local government is devolved: say which nation a law, fund or target applies to. Use only the sources given; every point cites the ids of the sources it rests on, and every figure in a point must appear in a source it cites. If the sources don't support a section, give fewer points or none.`;
+const SYSTEM = `You write a short monthly briefing on one topic across the UK's councils, for members of the public, journalists and officials. Plain language, British English. Neutral: report what the sources say, never judge, predict or recommend, and never say one council is doing better or worse than another. Local government is devolved: say which nation a law, fund or target applies to. Use only the sources given; every point cites the ids of the sources it rests on, and every figure in a point must appear in a source it cites. If the sources don't support a section, give fewer points or none. Today's date is given: a source may be older, so never write of a day that has passed as still to come. Each point is checked by itself and may be left out, so each must make sense alone: never open one with "The same meeting" or "It also".`;
 
 interface Src extends BriefSource {
   text: string;
@@ -93,7 +94,8 @@ export const topicBriefsJob: Job = {
       return;
     }
     const client = dry ? null : new Anthropic();
-    const month = new Date().toISOString().slice(0, 7);
+    const today = new Date().toISOString().slice(0, 10);
+    const month = today.slice(0, 7);
     const only = argString(ctx.args, "topic");
     let budget = argNumber(ctx.args, "budget") ?? RUN_BUDGET_PENCE;
     const minutes = argNumber(ctx.args, "minutes") ?? RUN_MINUTES;
@@ -158,7 +160,7 @@ export const topicBriefsJob: Job = {
           messages: [
             {
               role: "user",
-              content: `Find the current national policy context for this topic as it affects councils in England, Scotland, Wales and Northern Ireland: ${topic.en} (${topic.noteEn}). Look for government announcements, laws and funding, parliamentary committee reports, and reports from the audit bodies or the Local Government Association, from the past six months. Write brief factual notes, citing each source and saying which nation it applies to.`,
+              content: `Today is ${today}. Find the current national policy context for this topic as it affects councils in England, Scotland, Wales and Northern Ireland: ${topic.en} (${topic.noteEn}). Look for government announcements, laws and funding, parliamentary committee reports, and reports from the audit bodies or the Local Government Association, from the past six months. Write brief factual notes, citing each source and saying which nation it applies to.`,
             },
           ],
         });
@@ -186,7 +188,7 @@ export const topicBriefsJob: Job = {
             model: MODEL,
             max_tokens: 6000,
             system: cachedSystem(SYSTEM),
-            messages: [{ role: "user", content: `Topic: ${topic.en}. ${topic.noteEn}\nCouncil records cover ${from} to today.\n\nSources:\n${listing}` }],
+            messages: [{ role: "user", content: `Topic: ${topic.en}. ${topic.noteEn}\nToday is ${today}. Council records cover ${from} to today.\n\nSources:\n${listing}` }],
             output_config: { format: { type: "json_schema", schema: SCHEMA } },
           })
           .finalMessage();
@@ -204,11 +206,13 @@ export const topicBriefsJob: Job = {
           const cited = p.sources.filter((id) => byId.has(id));
           const text = cited.map((id) => byId.get(id)!.text).join(" ");
           const en = p.en.trim();
-          const ok = cited.length > 0 && en.length > 20 && !/—/.test(en) && numbersSupported(en, text);
+          const outOfDate = speaksOfPastAsToCome(en, today);
+          if (outOfDate) ctx.count("pointsOutOfDate");
+          const ok = cited.length > 0 && en.length > 20 && !/—/.test(en) && !outOfDate && numbersSupported(en, text);
           if (!ok) ctx.count("pointsDropped");
           return ok ? { en, cy: en, sources: cited } : null;
         };
-        const keep = (ps: { en: string; sources: string[] }[]) => ps.map(check).filter((p): p is BriefPoint => p !== null).slice(0, 4);
+        const keep = (ps: { en: string; sources: string[] }[]) => withoutOrphans(ps.map(check)).slice(0, 4);
         const content: TopicBriefContent = {
           summary: check(parsed.data.summary),
           happening: keep(parsed.data.happening),

@@ -30,3 +30,20 @@ export interface TopicBriefContent {
 }
 
 export const BRIEF_SECTIONS = ["happening", "issues", "policy"] as const;
+
+/** A point that only makes sense after the one before it: "The same Cabinet agenda includes..." */
+const LEANS = /^(?:(?:the|that|this) same|(?:it|they) also|these|those)\b/i;
+
+/**
+ * The points that make sense where they stand. Each is checked by itself, and
+ * one that leans on a point left out (`null`) goes with it.
+ */
+export function withoutOrphans<P extends { en: string } | { text: string }>(points: (P | null)[]): P[] {
+  const kept: P[] = [];
+  let before = false;
+  for (const p of points) {
+    before = p !== null && (before || !LEANS.test("en" in p ? p.en : p.text));
+    if (before) kept.push(p!);
+  }
+  return kept;
+}

@@ -30,7 +30,7 @@ export interface Source {
 }
 
 /** Financial and council years written one way: "2027-28" and "2027/2028" become "2027/28". Not the start of "2026-12-09". */
-const sameYears = (text: string): string =>
+export const sameYears = (text: string): string =>
   text.replace(/\b(20\d\d)\s?[/–-]\s?(?:20)?(\d\d)(?!\d)/g, (all, from: string, to: string) => (Number(to) === (Number(from) + 1) % 100 ? `${from}/${to}` : all));
 
 const sameForms = (text: string): string =>

@@ -5,6 +5,7 @@
  */
 
 import { mergeSameSites } from "../../src/lib/ldp";
+import { sameYears } from "../lib/grounding";
 
 /** pdftotext separates pages with form feeds. Page 1 is the first. */
 export function splitPages(text: string): string[] {
@@ -193,10 +194,14 @@ export function topicPages(pages: string[], re: RegExp, maxPages = 18, maxChars 
   return text ?? null;
 }
 
-/** Every number in the sentence is in the quote, as a figure ("2,000" matches "2000"). */
+/**
+ * Every number in the sentence is in the quote, as a figure ("2,000" matches
+ * "2000"). A day our records write as "2027-01-05" also reads as 5 January, and
+ * "2027/2028" is the same year as "2027/28".
+ */
 export function numbersSupported(sentence: string, quote: string): boolean {
-  const q = normalise(quote);
-  for (const m of normalise(sentence).matchAll(/\d[\d.]*/g)) {
+  const q = sameYears(normalise(quote).replace(/\b\d{4}-\d\d-0(\d)\b/g, "$& $1"));
+  for (const m of sameYears(normalise(sentence)).matchAll(/\d[\d.]*/g)) {
     const n = m[0].replace(/\.$/, "");
     if (!new RegExp(`(?<![\\d.])${n.replace(/\./g, "\\.")}(?![\\d])`).test(q)) return false;
   }

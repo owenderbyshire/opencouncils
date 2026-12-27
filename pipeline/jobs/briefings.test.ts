@@ -12,6 +12,9 @@ describe("briefing checks", () => {
   it("keeps a point whose figures appear in a record it cites", () => {
     expect(checkPoint({ text: "The Cabinet agreed savings of £4.2m.", sources: ["r1", "r1"] }, byId)).toEqual({ text: "The Cabinet agreed savings of £4.2m.", sources: ["r1"] });
   });
+  it("keeps a point about a meeting early in a month", () => {
+    expect(checkPoint({ text: "On 1 October the Cabinet agreed savings of £4.2m.", sources: ["r1"] }, byId)).not.toBeNull();
+  });
   it("drops invented figures, unknown records and em dashes", () => {
     expect(checkPoint({ text: "The Cabinet agreed savings of £5m.", sources: ["r1"] }, byId)).toBeNull();
     expect(checkPoint({ text: "The Cabinet agreed savings this autumn.", sources: ["x9"] }, byId)).toBeNull();
@@ -32,6 +35,19 @@ describe("briefing checks", () => {
     expect(c?.answer).toEqual([]);
     expect(c?.sources.map((s) => s.id)).toEqual(["u1", "r1"]);
     expect(c?.sources[0]).not.toHaveProperty("text");
+  });
+  it("drops a point that leans on one it has dropped", () => {
+    const c = assemble(
+      base,
+      {
+        summary: { text: "The council is setting council tax in December.", sources: ["u1"] },
+        decided: [{ text: "An invented point about 99 libraries.", sources: ["r2"] }, { text: "The same meeting reviewed libraries.", sources: ["r2"] }, { text: "The Cabinet agreed savings of £4.2m.", sources: ["r1"] }],
+        coming: [],
+        answer: [],
+      },
+      sources,
+    );
+    expect(c?.decided.map((p) => p.text)).toEqual(["The Cabinet agreed savings of £4.2m."]);
   });
   it("gives nothing when no decided or coming point survives", () => {
     expect(assemble(base, { summary: { text: "A summary that stands alone here.", sources: ["r1"] }, decided: [], coming: [], answer: [] }, sources)).toBeNull();

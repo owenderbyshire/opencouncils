@@ -30,7 +30,8 @@ import { electionFor } from "../../data/curated/elections";
 import { councilBriefs } from "../../src/db/schema";
 import { AI_MODEL, cachedSystem } from "../../src/lib/ai/config";
 import { COUNCIL_BRIEF_SECTIONS, type CouncilBriefContent, type CouncilBriefSource } from "../../src/lib/council-brief";
-import type { BriefPoint } from "../../src/lib/topic-brief";
+import { withoutOrphans, type BriefPoint } from "../../src/lib/topic-brief";
+import { speaksOfPastAsToCome } from "../../src/lib/days-named";
 import { balanceOf } from "../../src/lib/largest-group";
 import { mainMeeting } from "../../src/lib/main-committees";
 import { readableContent, readableDigits } from "../../src/lib/readable-digits";
@@ -100,7 +101,7 @@ const SCHEMA = {
 const Point = z.object({ en: z.string(), sources: z.array(z.string()) });
 const Output = z.object({ summary: Point, priorities: z.array(Point), recent: z.array(Point), watch: z.array(Point) });
 
-const SYSTEM = `You write a short monthly overview of one UK council for members of the public who know nothing about councils. Plain language, British English. Neutral: report what the sources say, never judge, predict or recommend, and never describe a party or councillor favourably or unfavourably, and never compare the council with another. Explain a term where you use it (Cabinet, scrutiny, call-in). Use only the sources given; every point cites the ids of the sources it rests on, and every figure in a point must appear in a source it cites. If the sources don't support a section, give fewer points or none.`;
+const SYSTEM = `You write a short monthly overview of one UK council for members of the public who know nothing about councils. Plain language, British English. Neutral: report what the sources say, never judge, predict or recommend, and never describe a party or councillor favourably or unfavourably, and never compare the council with another. Explain a term where you use it (Cabinet, scrutiny, call-in). Use only the sources given; every point cites the ids of the sources it rests on, and every figure in a point must appear in a source it cites. If the sources don't support a section, give fewer points or none. Today's date is given: a source may be older, so never write of a day that has passed as still to come. Each point is checked by itself and may be left out, so each must make sense alone: never open one with "The same meeting" or "It also".`;
 
 interface Src extends CouncilBriefSource {
   text: string;
@@ -318,7 +319,7 @@ export const councilBriefsJob: Job = {
               messages: [
                 {
                   role: "user",
-                  content: `Find, for ${c.nameEn}: its current corporate plan or council plan (its stated priorities); its budget position for this year and next, including any budget gap and council tax decisions; and anything ${official.names} has published about it in the past year. Write brief factual notes, citing each source.`,
+                  content: `Today is ${today}. Find, for ${c.nameEn}: its current corporate plan or council plan (its stated priorities); its budget position for this year and next, including any budget gap and council tax decisions; and anything ${official.names} has published about it in the past year. Write brief factual notes, citing each source.`,
                 },
               ],
             });
@@ -376,11 +377,13 @@ export const councilBriefsJob: Job = {
           const ids = p.sources.filter((x) => cited.has(x));
           const text = ids.map((x) => cited.get(x)!.text).join(" ");
           const en = p.en.trim();
-          const ok = ids.length > 0 && en.length > 20 && !/—/.test(en) && numbersSupported(en, text);
+          const outOfDate = speaksOfPastAsToCome(en, today);
+          if (outOfDate) ctx.count("pointsOutOfDate");
+          const ok = ids.length > 0 && en.length > 20 && !/—/.test(en) && !outOfDate && numbersSupported(en, text);
           if (!ok) ctx.count("pointsDropped");
           return ok ? { en, cy: en, sources: ids } : null;
         };
-        const keep = (ps: { en: string; sources: string[] }[]) => ps.map(check).filter((p): p is BriefPoint => p !== null).slice(0, 4);
+        const keep = (ps: { en: string; sources: string[] }[]) => withoutOrphans(ps.map(check)).slice(0, 4);
         const content: CouncilBriefContent = {
           summary: check(parsed.data.summary),
           priorities: keep(parsed.data.priorities),

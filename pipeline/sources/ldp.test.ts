@@ -61,6 +61,12 @@ describe("summary checks", () => {
     expect(numbersSupported("The plan aims for 2,500 affordable homes.", "a minimum of 2000 new affordable dwellings")).toBe(false);
     expect(numbersSupported("Policy H2 protects open space.", "Policy H2 open space")).toBe(true);
   });
+  it("reads a day as our records write it", () => {
+    const agenda = "On the agenda of Cabinet, 2027-01-05: Budget 2027/2028";
+    expect(numbersSupported("On 5 January 2027 the Cabinet looks at the 2027/28 budget.", agenda)).toBe(true);
+    expect(numbersSupported("On 6 January 2027 the Cabinet looks at the budget.", agenda)).toBe(false);
+    expect(numbersSupported("On 12 January 2027 the Cabinet meets.", "On the agenda of Cabinet, 2027-01-12: Budget")).toBe(true);
+  });
   it("picks pages about a topic", () => {
     const pages = ["Contents", "Welsh language: development must protect the Welsh language and linguistic character", "Transport"];
     expect(topicPages(pages, SUMMARY_TOPICS["welsh-language"])).toContain("=== Page 2 ===");
