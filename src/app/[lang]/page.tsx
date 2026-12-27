@@ -77,7 +77,7 @@ export default async function HomePage() {
       <div className="container-page">
         <Stats locale={locale} />
 
-        <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-x-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <Section id="fortnight" icon="latest" title={t.home.fortnightTitle} aside={<Link href={href(locale, "/topics")}>{t.home.topicsMore}</Link>}>
             <Fortnight locale={locale} />
           </Section>
@@ -87,7 +87,7 @@ export default async function HomePage() {
           </Section>
         </div>
 
-        <div className="grid gap-x-14 border-t border-rule lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-x-14 border-t border-rule lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <Section id="recent" icon="decisions" title={t.home.recentTitle} aside={<Link href={`${href(locale, "/latest")}?decided=1`}>{t.home.recentMore}</Link>}>
             <Recent locale={locale} />
           </Section>

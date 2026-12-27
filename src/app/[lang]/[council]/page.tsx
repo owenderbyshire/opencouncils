@@ -202,7 +202,7 @@ async function YearGlance({ locale, params }: { locale: Locale; params: Params }
   const max = Math.max(1, ...topics.map((x) => x.items));
   return (
     <Section id="year" icon="latest" title={a.fullYear ? t.yearTitle : t.yearTitlePart} className="border-t border-rule">
-      <div className="grid items-start gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Figures
           items={[
             { value: formatNumber(locale, a.meetings), label: t.yearMeetings },
@@ -265,7 +265,7 @@ async function WhoAndWhat({ locale, params }: { locale: Locale; params: Params }
   if (!hasCabinet && !hasPlan) return null;
   // Side by side only when both are there: one alone takes the full width.
   return (
-    <div className={hasCabinet && hasPlan ? "grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : undefined}>
+    <div className={hasCabinet && hasPlan ? "grid grid-cols-1 gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : undefined}>
       <CouncilCabinetBlock locale={locale} councilId={c.id} />
       <ComingToCabinetBlock locale={locale} councilId={c.id} />
     </div>
@@ -279,7 +279,7 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
   if (!(await hasMeetings(c.id))) return null;
   const [upcoming, recent] = await Promise.all([comingUp(c.id, 6), recentlyDecided(c.id, 6)]);
   return (
-    <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <Section id="recent" icon="decisions" title={t.recent} className="border-t border-rule">
         {recent.length ? (
           <div className="rows">

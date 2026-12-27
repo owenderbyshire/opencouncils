@@ -26,7 +26,8 @@ function Wordmark({ locale, large = false }: { locale: Locale; large?: boolean }
       aria-label={`${t.siteName}, ${t.nav.home}`}
     >
       <TileLogo size={large ? 36 : 28} />
-      <span className={`font-serif leading-none font-semibold tracking-[-0.01em] ${large ? "text-[24px]" : "text-[18px]"}`}>
+      {/* On a phone zoomed to twice its size there is room for the tile and the buttons only. The link still says the name. */}
+      <span className={`font-serif leading-none font-semibold tracking-[-0.01em] ${large ? "text-[24px]" : "text-[18px] max-[17em]:hidden"}`}>
         {t.siteName}
       </span>
     </NearLink>
