@@ -1,10 +1,15 @@
 /**
- * Whether the email alerts would work for someone who signs up today. The website has its own database login and its own
- * email settings, so it is asked: whether it can save a sign-up and send the link that confirms it, and what a mail
- * program's stop button gets. The nightly checks use this (pipeline/jobs/checks.ts).
+ * Whether the email alerts would work for someone who signs up today, and whether what the site sells would be sent. The
+ * website has its own database login and its own settings, so it is asked: whether it can save a sign-up and send the
+ * link that confirms it, what it sells, and what a mail program's stop button gets. The nightly checks use this
+ * (pipeline/jobs/checks.ts).
  */
+import { BRIEFINGS_PAID } from "../../src/lib/briefings/config";
 import { canSend, EMAIL_SETTINGS } from "../../src/lib/email/send";
+import { MONITORS_PAID } from "../../src/lib/monitors/access";
 import { stopLink } from "./letter";
+
+type Answer = { signUps?: { saves?: boolean; sends?: boolean }; sells?: { monitors?: boolean; briefings?: boolean } };
 
 /** No reader has this name, so stopping their emails changes nothing. */
 const NOBODY = "nightly-check";
@@ -29,12 +34,16 @@ export async function alertsProblems(): Promise<string[]> {
     headers: { "content-type": "application/json", authorization: `Bearer ${secret}` },
     body: JSON.stringify({ tags: [], signUps: true }),
   });
-  const said = res?.ok ? ((await res.json().catch(() => null)) as { signUps?: { saves?: boolean; sends?: boolean } } | null)?.signUps : undefined;
+  const answer = res?.ok ? ((await res.json().catch(() => null)) as Answer | null) : null;
+  const said = answer?.signUps;
   if (!said) problems.push(`the website didn't say whether it can take sign-ups (${res ? `answered ${res.status}` : "no answer"})`);
   else {
     if (!said.saves) problems.push("the website can't save a sign-up: its database login may not write");
     if (!said.sends) problems.push(`the website has no email settings (${EMAIL_SETTINGS})`);
   }
+  // The site and this job have settings of their own, and someone who pays gets nothing while this job's are off.
+  if (answer?.sells?.monitors && !MONITORS_PAID) problems.push("the website sells council monitors, and this job wouldn't send what they pay for (MONITORS_PAID is not set here)");
+  if (answer?.sells?.briefings && !BRIEFINGS_PAID) problems.push("the website sells briefings, and this job wouldn't write one (BRIEFINGS_PAID is not set here)");
 
   const stop = await ask(stopLink("en", NOBODY), { body: new URLSearchParams({ "List-Unsubscribe": "One-Click" }) });
   if (!stop) problems.push("a mail program's stop button gets no answer");

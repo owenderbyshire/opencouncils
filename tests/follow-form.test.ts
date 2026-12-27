@@ -72,11 +72,12 @@ describe("the site's answer to the nightly check", () => {
     return { status: res.status, body: await res.json() };
   };
 
-  it("says whether it can save a sign-up and send its email, to the nightly run alone", async () => {
-    expect((await ask({ tags: [], signUps: true })).body).toEqual({ revalidated: [], signUps: { saves: true, sends: true } });
+  it("says whether it can save a sign-up and send its email, and what it sells, to the nightly run alone", async () => {
+    const sells = { monitors: false, briefings: false };
+    expect((await ask({ tags: [], signUps: true })).body).toEqual({ revalidated: [], signUps: { saves: true, sends: true }, sells });
     state.answers = () => [{ ok: false }];
     vi.stubEnv("RESEND_API_KEY", "");
-    expect((await ask({ tags: [], signUps: true })).body).toEqual({ revalidated: [], signUps: { saves: false, sends: false } });
+    expect((await ask({ tags: [], signUps: true })).body).toEqual({ revalidated: [], signUps: { saves: false, sends: false }, sells });
     expect(await ask({ tags: [], signUps: true }, "guess")).toEqual({ status: 401, body: { error: "unauthorised" } });
   });
 

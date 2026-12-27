@@ -72,12 +72,14 @@ For briefing credits, refund the unused credits' share within 14 days and remove
 
 1. Stripe: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in Vercel. Webhook endpoint `https://<domain>/api/stripe/webhook` with checkout.session.completed, customer.subscription.updated and customer.subscription.deleted. Turn on the customer billing portal in Stripe's settings.
 2. Same Stripe account as OpenSenedd (Owen, 29 November 2026). OpenSenedd PR #42 makes its webhook ignore these payments: it must be merged first.
-3. `MONITORS_PAID=1` in Vercel and as a GitHub Actions variable (the pipeline reads it for summaries and alerts; `.github/workflows/pipeline.yml` passes it to the jobs).
+3. `MONITORS_PAID=1` in Vercel and as a GitHub Actions variable, and `BRIEFINGS_PAID=1` in both when briefings are sold (`.github/workflows/pipeline.yml` passes them to the jobs). Set GitHub's first: while they are off there, a topic watch sends nothing and no briefing is written. The nightly checks fail when the site sells what the jobs wouldn't send (`pipeline/lib/alerts-ready.ts`): run `checks` by hand once sales are open.
 4. Email (`RESEND_API_KEY`, `EMAIL_TOKEN_SECRET`) must already be set for the weekly email.
 
 ## Readers who already have same-day alerts
 
 Decided by Owen on 29 November 2026: they keep them free for three months. On its first run with the switch on, the alerts job records every reader who has same-day alerts at that moment, and the date three months on (pipeline_state `monitors:early-alerts`). Until then they keep getting alerts without a monitor. Anyone who turns alerts on later needs a monitor.
+
+The sign-up page and the confirmation email follow the same moment: they offer same-day alerts free until monitors are on sale or that record is made, then say they are part of a council monitor (`sameDayNeedsMonitor` in `src/data/monitors.ts`).
 
 Draft notice to those readers, for Owen to approve. It is not sent by anything in the code:
 

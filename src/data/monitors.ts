@@ -1,8 +1,12 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
+import { cacheLife, cacheTag } from "next/cache";
 import { getDb } from "@/db";
 import { monitors } from "@/db/schema";
-import type { MonitorState } from "@/lib/monitors/access";
+import { alertsNeedMonitor, EARLY_ALERTS_KEY, MONITORS_PAID, type MonitorState } from "@/lib/monitors/access";
+import { MONITOR_PAYMENTS } from "@/lib/monitors/stripe";
+import { NEW_SALES_OFF } from "@/lib/sales";
+import { rows } from "./db";
 
 export type MonitorRow = MonitorState & {
   subscriberId: string;
@@ -34,4 +38,18 @@ export async function getMonitor(subscriberId: string): Promise<MonitorRow | nul
     .from(monitors)
     .where(eq(monitors.subscriberId, subscriberId));
   return m ? { ...m, paidUntil: m.paidUntil ? m.paidUntil.toISOString() : null } : null;
+}
+
+/** Whether the pipeline has run with monitors switched on. */
+async function switchedOn(): Promise<boolean> {
+  "use cache";
+  cacheLife("pipeline");
+  cacheTag("reference");
+  const [state] = await rows<{ on: boolean }>(sql`select exists (select from pipeline_state where key = ${EARLY_ALERTS_KEY}) as "on"`);
+  return state.on;
+}
+
+/** Whether same-day alerts need a council monitor today, for what the sign-up says of them. */
+export async function sameDayNeedsMonitor(): Promise<boolean> {
+  return alertsNeedMonitor(MONITORS_PAID, MONITOR_PAYMENTS && !NEW_SALES_OFF, MONITORS_PAID && (await switchedOn()));
 }

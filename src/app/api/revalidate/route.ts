@@ -8,7 +8,7 @@
  *   { "tags": ["meetings", "meeting:cardiff:12345", "councillors"] }
  *
  * With "signUps": true the answer also says whether the site can take a sign-up for the email alerts: save it, and send
- * the link that confirms it (pipeline/lib/alerts-ready.ts).
+ * the link that confirms it. And it says which paid extras the site sells (pipeline/lib/alerts-ready.ts).
  */
 import { timingSafeEqual } from "node:crypto";
 import { revalidateTag } from "next/cache";
@@ -16,6 +16,9 @@ import type { NextRequest } from "next/server";
 import { getDb } from "@/db";
 import { canSave } from "@/lib/email/readers";
 import { canSend } from "@/lib/email/send";
+import { BRIEFING_PAYMENTS } from "@/lib/briefings/stripe";
+import { MONITOR_PAYMENTS } from "@/lib/monitors/stripe";
+import { NEW_SALES_OFF } from "@/lib/sales";
 
 const TAG =
   /^(meetings|councillors|committees|reference|planning|consultations|topics|councils|meeting:[a-z-]{2,40}:\d{1,10})$/;
@@ -46,6 +49,10 @@ export async function POST(request: NextRequest) {
       ].slice(0, 500)
     : [];
   for (const tag of tags) revalidateTag(tag, "max");
-  const signUps = body?.signUps === true ? { saves: await canSave(getDb()), sends: canSend() } : undefined;
-  return Response.json({ revalidated: tags, signUps });
+  if (body?.signUps !== true) return Response.json({ revalidated: tags });
+  return Response.json({
+    revalidated: tags,
+    signUps: { saves: await canSave(getDb()), sends: canSend() },
+    sells: { monitors: MONITOR_PAYMENTS && !NEW_SALES_OFF, briefings: BRIEFING_PAYMENTS && !NEW_SALES_OFF },
+  });
 }

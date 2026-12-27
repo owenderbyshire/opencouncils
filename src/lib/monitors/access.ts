@@ -88,6 +88,17 @@ export const EARLY_ALERTS_FREE_MONTHS = 3;
 
 export type EarlyAlerts = { from: string; until: string; ids: string[] };
 
+/** Where the pipeline keeps that record (pipeline_state). */
+export const EARLY_ALERTS_KEY = "monitors:early-alerts";
+
+/**
+ * Whether same-day alerts need a council monitor: once monitors are on sale, and from the pipeline's first run with
+ * them switched on, when it stops sending alerts to everyone who asks. Until then the sign-up offers them free.
+ */
+export function alertsNeedMonitor(on: boolean, onSale: boolean, recorded: boolean): boolean {
+  return on && (onSale || recorded);
+}
+
 /** The same day of the month, three months on (the month's last day where it is shorter). */
 export function earlyAlertsUntil(from: Date): Date {
   const y = from.getUTCFullYear();

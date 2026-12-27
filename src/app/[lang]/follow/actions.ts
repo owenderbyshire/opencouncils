@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { sameDayNeedsMonitor } from "@/data/monitors";
 import { getDb } from "@/db";
 import { href, isLocale, type Locale } from "@/i18n/config";
 import { followMessages } from "@/i18n/messages/follow";
@@ -58,7 +59,7 @@ export async function subscribeAction(_: FormError, form: FormData): Promise<For
   if (asked === "busy") return tell(form, "busy");
   if (asked === "failed") return tell(form, "save");
   if (asked === "sent already") redirect(sentPage);
-  const sent = await sendEmail({ to: email, ...confirmEmail(locale, asked.send, choices) });
+  const sent = await sendEmail({ to: email, ...confirmEmail(locale, asked.send, choices, choices.instant && (await sameDayNeedsMonitor())) });
   if (!sent.ok) {
     console.error(`confirmation email: ${sent.error}`);
     await linkNotSent(getDb(), asked.send);

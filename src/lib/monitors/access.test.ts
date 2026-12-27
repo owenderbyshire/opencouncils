@@ -70,6 +70,16 @@ describe("summaryOrder", () => {
   });
 });
 
+describe("what the sign-up says of same-day alerts", async () => {
+  const { alertsNeedMonitor } = await import("./access");
+  it("offers them free until monitors are on sale or the pipeline has begun to hold them back", () => {
+    expect(alertsNeedMonitor(false, false, true)).toBe(false);
+    expect(alertsNeedMonitor(true, false, false)).toBe(false);
+    expect(alertsNeedMonitor(true, true, false)).toBe(true);
+    expect(alertsNeedMonitor(true, false, true)).toBe(true);
+  });
+});
+
 describe("early same-day alerts", async () => {
   const { earlyAlertsUntil, earlyAlertsFree } = await import("./access");
   it("runs three calendar months", () => {

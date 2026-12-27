@@ -52,6 +52,17 @@ describe("whether the email alerts would work", () => {
     expect(await problems(well)).toEqual([expect.stringContaining("SITE_URL")]);
   });
 
+  it("says when the site sells what this job wouldn't send", async () => {
+    const selling = (monitors: boolean, briefings: boolean) => () => Response.json({ revalidated: [], signUps: { saves: true, sends: true }, sells: { monitors, briefings } });
+    vi.stubEnv("MONITORS_PAID", "");
+    vi.stubEnv("BRIEFINGS_PAID", "");
+    expect(await problems({ ...well, site: selling(true, true) })).toEqual([expect.stringContaining("MONITORS_PAID"), expect.stringContaining("BRIEFINGS_PAID")]);
+    expect(await problems({ ...well, site: selling(false, false) })).toEqual([]);
+    vi.stubEnv("MONITORS_PAID", "1");
+    vi.stubEnv("BRIEFINGS_PAID", "1");
+    expect(await problems({ ...well, site: selling(true, true) })).toEqual([]);
+  });
+
   it.each([
     [404, "doesn't accept links signed by this job"],
     [308, "sent on to another address"],

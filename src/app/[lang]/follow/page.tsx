@@ -10,7 +10,7 @@ import { KeepingForm } from "@/components/keeping-form";
 import { MonitorPanel } from "@/components/monitor-panel";
 import { getBriefingAccount } from "@/data/briefings";
 import { BRIEFING_PAYMENTS } from "@/lib/briefings/stripe";
-import { getMonitor } from "@/data/monitors";
+import { getMonitor, sameDayNeedsMonitor } from "@/data/monitors";
 import { papersHeld } from "@/data/council";
 import { getSubscriber } from "@/data/subscribers";
 import { href, type Locale } from "@/i18n/config";
@@ -24,15 +24,22 @@ import { param, type SearchParams } from "@/lib/params";
 import { TOPICS, topicName } from "@/lib/topics";
 import { monitorMessages } from "@/i18n/messages/monitors";
 import { saleTermsMessages } from "@/i18n/messages/sale-terms";
-import { chargedAgain, MONITORS_PAID, stripeRunning } from "@/lib/monitors/access";
+import { chargedAgain, stripeRunning } from "@/lib/monitors/access";
 import { planName } from "@/lib/monitors/plan-email";
 import { MONITOR_PAYMENTS, STRIPE_READY } from "@/lib/monitors/stripe";
+import { NEW_SALES_OFF } from "@/lib/sales";
 import { saveChoicesAction, subscribeAction } from "./actions";
+
+/** What the page says of same-day alerts: free, until they are part of a council monitor. */
+async function alertWords(locale: Locale): Promise<{ lede: string; instantHint: string }> {
+  if (!(await sameDayNeedsMonitor())) return followMessages[locale];
+  const m = monitorMessages[locale].signUp;
+  return { lede: m.lede, instantHint: NEW_SALES_OFF ? `${m.instantHint} ${m.notOnSale}` : m.instantHint };
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  const t = followMessages[locale];
-  return pageMetadata({ locale, path: "/follow", title: t.title, description: t.lede });
+  return pageMetadata({ locale, path: "/follow", title: followMessages[locale].title, description: (await alertWords(locale)).lede });
 }
 
 export default async function FollowPage({ searchParams }: PageProps<"/[lang]/follow">) {
@@ -40,7 +47,7 @@ export default async function FollowPage({ searchParams }: PageProps<"/[lang]/fo
   const t = followMessages[locale];
   return (
     <div className="container-page">
-      <PageHeader title={t.title} lede={t.lede} kicker={<FollowArt size={48} className="text-ink" />} />
+      <PageHeader title={t.title} lede={(await alertWords(locale)).lede} kicker={<FollowArt size={48} className="text-ink" />} />
       <Suspense fallback={<BlockSkeleton lines={8} label={common[locale].words.loading} />}>
         <Body locale={locale} searchParams={searchParams as Promise<SearchParams>} />
       </Suspense>
@@ -167,7 +174,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
               <input type="checkbox" name="instant" defaultChecked={current?.instant ?? false} className="mt-1.5" />
               {t.instant}
             </label>
-            <p className="ml-6 measure-62 text-small text-ink-2">{MONITORS_PAID ? monitorMessages[locale].instantHint : t.instantHint}</p>
+            <p className="ml-6 measure-62 text-small text-ink-2">{(await alertWords(locale)).instantHint}</p>
           </div>
         </KeepingForm>
       )}

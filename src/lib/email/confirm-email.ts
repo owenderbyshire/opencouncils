@@ -1,6 +1,7 @@
 /** The email that asks someone to confirm. It names what they chose, but never repeats the words they typed, so the form can't carry someone else's text into an inbox. */
 import { EN_ORIGIN, type Locale } from "@/i18n/config";
 import { followMessages } from "@/i18n/messages/follow";
+import { monitorMessages } from "@/i18n/messages/monitors";
 import { councilConfig, councilShort } from "@/lib/councils";
 import { topicName } from "@/lib/topics";
 import type { Choices } from "./choices";
@@ -8,14 +9,15 @@ import { emailToken } from "./token";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function confirmEmail(locale: Locale, id: string, { councils, topics, keywords, instant }: Choices) {
+/** `needsMonitor`: same-day alerts are part of a council monitor (sameDayNeedsMonitor in src/data/monitors.ts). */
+export function confirmEmail(locale: Locale, id: string, { councils, topics, keywords, instant }: Choices, needsMonitor: boolean) {
   const t = followMessages[locale].confirmEmail;
   const link = `${EN_ORIGIN}/api/email/confirm?u=${encodeURIComponent(id)}&t=${emailToken("confirm", id) ?? ""}&lang=${locale}`;
   const names = [
     ...councils.map((c) => councilShort(locale, councilConfig(c)!)),
     ...topics.map((s) => topicName(locale, s)),
     ...(keywords.length ? [t.keywordCount.replace("{n}", String(keywords.length))] : []),
-    ...(instant ? [t.instant] : []),
+    ...(instant ? [needsMonitor ? monitorMessages[locale].signUp.instant : t.instant] : []),
   ];
   const text = [t.intro, "", ...names.map((n) => `- ${n}`), "", `${t.button}: ${link}`, "", t.ignore].join("\n");
   const html = `<!doctype html><html lang="${locale}"><body style="margin:0;padding:24px 12px;background:#e9edf1;font-family:'IBM Plex Sans',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1c2630">
