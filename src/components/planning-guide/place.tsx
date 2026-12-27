@@ -24,7 +24,7 @@ const t = planningGuideMessages.en;
 const n = (x: number) => formatNumber("en", x);
 const day = (iso: string) => formatDate("en", iso);
 
-const COLUMNS = "grid gap-x-14 gap-y-10 lg:grid-cols-2";
+const COLUMNS = "grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-2";
 const NOTE = "mt-6 measure-66 text-small text-ink-2";
 const RULE = "border-t border-rule";
 
@@ -77,7 +77,7 @@ function Approval({ place, facts: { figures: f }, words }: { place: GuidePlace; 
       </th>
       {sum(x) ? (
         <>
-          <td className="text-right whitespace-nowrap">{fill(a.of, { yes: n(x[0]), all: n(sum(x)) })}</td>
+          <td className="text-right whitespace-nowrap max-[22em]:whitespace-normal">{fill(a.of, { yes: n(x[0]), all: n(sum(x)) })}</td>
           <td className="text-right font-semibold whitespace-nowrap">{approvedShare(x)}</td>
         </>
       ) : (
@@ -95,7 +95,7 @@ function Approval({ place, facts: { figures: f }, words }: { place: GuidePlace; 
           <Headline figure={approvedShare(own.all)}>{fill(a.share, { ...words, yes: n(own.all[0]), all: n(sum(own.all)), average: approvedShare(f.total.all) })}</Headline>
           <Outcomes yes={own.all[0]} no={own.all[1]} />
         </div>
-        <table className="data-table self-start">
+        <table className="data-table self-start max-[22em]:[&_:is(th,td)]:pr-2">
           <thead>
             <tr className="align-bottom">
               <th scope="col">{a.type}</th>
