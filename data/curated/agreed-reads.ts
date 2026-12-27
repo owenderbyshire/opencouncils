@@ -89,3 +89,6 @@ export function agreementFor(url: string): AgreedRead | null {
   const page = `${u.pathname}${u.search}`;
   return AGREED_READS.find((a) => a.hosts.includes(u.host) && a.pages.some((p) => p.test(page))) ?? null;
 }
+
+/** Whether anything at a site is read by agreement. */
+export const agreedAt = (host: string): boolean => AGREED_READS.some((a) => a.hosts.includes(host));

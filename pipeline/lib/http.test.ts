@@ -75,6 +75,22 @@ describe("asking a site for a page", () => {
     expect(asked).toEqual(["https://a.example/feed"]);
   });
 
+  it("leaves a site read by agreement the pause its robots.txt asks for, one page at a time", async () => {
+    const slow = "https://councillorsupport.bedford.gov.uk";
+    const page = (site: string, n: number) => `${site}/mgWebService.asmx/GetCommittees?${n}`;
+    const robots = { text: "User-agent: *\nCrawl-delay: 0.1\nDisallow: /mgWebService.asmx" };
+    sites = { [`${slow}/robots.txt`]: robots };
+    for (const n of [1, 2, 3]) for (const site of [slow, "https://quick.example"]) sites[page(site, n)] = { text: String(n) };
+    const { fetchText } = await afresh();
+    const took = async (site: string) => {
+      const from = Date.now();
+      expect(await Promise.all([1, 2, 3].map(async (n) => (await fetchText(page(site, n))).ok))).toEqual([true, true, true]);
+      return Date.now() - from;
+    };
+    expect(await took(slow)).toBeGreaterThanOrEqual(195);
+    expect(await took("https://quick.example")).toBeLessThan(90);
+  });
+
   it("asks again after a passing fault, and not after a refusal", async () => {
     sites = { "https://a.example/busy": { status: 503 }, "https://a.example/no": { status: 403, text: "<h1>Forbidden</h1>" } };
     const { fetchText } = await afresh();
