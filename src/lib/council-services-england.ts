@@ -145,7 +145,7 @@ export interface EnglandHeld {
 function serviceRow(s: (typeof SERVICES)[number], me: RegisterEntry, county: RegisterEntry | null, { services: state, planning: decided, regulators }: EnglandHeld): ServiceRow {
   const upper = county ?? (me.kind === "county" ? me : null);
   const tiers = upper && TWO_TIERS[s.id];
-  const row = { service: s.id, name: s.name, about: s.about, residents: [], remarks: upper && tiers?.other ? [tiers.other.replace("{county}", upper.name)] : [] };
+  const row = { service: s.id, name: s.name, about: s.about, residents: [], answersLeftOut: 0, remarks: upper && tiers?.other ? [tiers.other.replace("{county}", upper.name)] : [] };
   if (me.kind === "county" && tiers?.run === "district") return { ...row, runBy: null, judgements: [], surveys: [], figures: [], spending: [], gap: { text: `District councils run this service in ${me.short}.`, source: null } };
 
   const by = county && tiers?.run === "county" ? county : me;
