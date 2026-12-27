@@ -156,10 +156,13 @@ export async function wardFacts(councilId: string): Promise<Record<string, WardF
       with a as materialized (
         select value->'wardsNow'->${gss}::text as names, value->'wards' as wards, value->'councils'->${gss}::text as council
         from pipeline_state where key = 'census-areas'),
-      p as materialized (select value->'wards' as wards from pipeline_state where key = 'ward-profiles')
+      p as materialized (select value->'wards' as wards from pipeline_state where key = 'ward-profiles'),
+      k as (
+        select jsonb_object_keys(names) as code from a
+        union select c.value from pipeline_state s, jsonb_each_text(s.value->'codes') c where s.key = ${`ward-results:${councilId}`})
       select a.names, a.council,
-        (select jsonb_object_agg(k, p.wards->k) from p, jsonb_object_keys(a.names) k where p.wards ? k) as own,
-        (select jsonb_object_agg(k, a.wards->k) from jsonb_object_keys(a.names) k where a.wards ? k) as newer
+        (select jsonb_object_agg(k.code, p.wards->k.code) from p, k where p.wards ? k.code) as own,
+        (select jsonb_object_agg(k.code, a.wards->k.code) from k where a.wards ? k.code) as newer
       from a`).catch(() => null),
   ]);
   const since = new Map<string, WardResult[]>();

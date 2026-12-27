@@ -88,8 +88,10 @@ export function factsByWard({ wards, results, mapFrom, today, census }: {
   today: string;
   census: { names: Record<string, string>; own: CensusByWard; newer: CensusByWard; council: Record<string, number> };
 }): Record<string, WardFacts> {
-  const codes = wardsKept(Object.fromEntries(wards.map((w) => [factsKey(w), plainName(w)])), census.names);
   const coming = mapFrom && mapFrom > today ? mapFrom : null;
+  // The statistics office's list of wards has none of Scotland's: there the results give the codes, on the map in force.
+  const listed = Object.keys(census.names).length || coming ? census.names : Object.fromEntries(results.flatMap((r) => (r.gss ? [[r.gss, r.name]] : [])));
+  const codes = wardsKept(Object.fromEntries(wards.map((w) => [factsKey(w), plainName(w)])), listed);
   const held = new Map<string, WardRow | null>();
   // Two wards of one name can't be told apart.
   for (const r of results) held.set(wardKey(r.name), held.has(wardKey(r.name)) ? null : r);

@@ -65,6 +65,12 @@ describe("the census", () => {
   it("is joined by today's ward name", () => {
     expect(facts([], { census }).census).toEqual({ ward: { owned: 60 }, council: { owned: 55 }, bestFit: false });
   });
+  it("goes by the codes in the results where the list has none, as in Scotland, on the map in force", () => {
+    const own = { S1: { figures: { owned: 70 } } };
+    const at = (mapFrom: string | null) => facts([row({ gss: "S1" })], { mapFrom, census: { names: {}, own, newer: {}, council: {} } });
+    expect(at(null).census?.ward).toEqual({ owned: 70 });
+    expect(at("2027-05-06").census).toBeNull();
+  });
   it("is left out where the names mostly differ", () => {
     expect(factsByWard({ wards: ["Mill Hill", "Quay"], results: [], mapFrom: null, today: "2026-12-27", census })).toEqual({});
   });
