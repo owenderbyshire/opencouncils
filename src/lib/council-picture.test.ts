@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { absUrl } from "@/i18n/config";
 import { councilPicture } from "./council-picture";
 import { PARTY_COLOURS } from "./og/party-colours";
 import { partyBalance, type OwnLine } from "./party-balance";
@@ -75,10 +76,10 @@ describe("the picture a shared link shows", () => {
   };
 
   it("is the council's own on all its pages, a meeting's own on a meeting's, and the site's elsewhere", async () => {
-    expect(await pictureOf("/kent")).toMatchObject({ url: "https://www.opencouncils.com/kent/opengraph-image", alt: "Kent County Council: its seats by party" });
-    expect((await pictureOf("/kent/councillors/12")).url).toBe("https://www.opencouncils.com/kent/opengraph-image");
-    expect((await pictureOf("/councils/barnsley")).url).toBe("https://www.opencouncils.com/councils/barnsley/opengraph-image");
-    expect((await pictureOf("/kent/meetings/34", true)).url).toBe("https://www.opencouncils.com/kent/meetings/34/opengraph-image");
-    for (const p of ["/", "/councils", "/topics/housing", "/planning/kent", "/councils/not-a-council"]) expect((await pictureOf(p)).url).toBe("https://www.opencouncils.com/site-card");
+    expect(await pictureOf("/kent")).toMatchObject({ url: absUrl("en", "/kent/opengraph-image"), alt: "Kent County Council: its seats by party" });
+    expect((await pictureOf("/kent/councillors/12")).url).toBe(absUrl("en", "/kent/opengraph-image"));
+    expect((await pictureOf("/councils/barnsley")).url).toBe(absUrl("en", "/councils/barnsley/opengraph-image"));
+    expect((await pictureOf("/kent/meetings/34", true)).url).toBe(absUrl("en", "/kent/meetings/34/opengraph-image"));
+    for (const p of ["/", "/councils", "/topics/housing", "/planning/kent", "/councils/not-a-council"]) expect((await pictureOf(p)).url).toBe(absUrl("en", "/site-card"));
   });
 });
