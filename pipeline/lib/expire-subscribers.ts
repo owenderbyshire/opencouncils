@@ -20,10 +20,7 @@ export const EXPIRY_STATE = "expire-subscribers";
 export interface ExpiryState {
   /** The day deleting was switched on, or null while it is off. */
   on: string | null;
-  /**
-   * The day a run first deleted what was due, right to its end, or null until one has. The privacy notice gives its 30
-   * days from then on and never before (src/data/privacy.ts), so a first run that fails or refuses leaves it as it was.
-   */
+  /** The day from which the privacy notice gives its 30 days (src/data/privacy.ts), or null until it can (`promiseHolds`). */
   since: string | null;
   /** The day each reader who had stopped was first seen, by their random id: the table doesn't keep when someone stopped. */
   stopped: Record<string, string>;
@@ -38,6 +35,17 @@ export function seenStopped(before: Record<string, string>, now: readonly string
 export function stoppedFor(stopped: Record<string, string>, days: number, today: string): string[] {
   const last = addDays(today, -days);
   return Object.keys(stopped).filter((id) => stopped[id] <= last);
+}
+
+/**
+ * Whether the notice can give its 30 days, asked after a run has deleted what was due, right to its end. Someone who had
+ * already stopped when deleting was switched on may have done so months before. Nobody knows, so their days are counted
+ * from the switch, and the notice waits until they have gone. After `KEPT_DAYS` whoever is left of them is owed something
+ * or has asked to start again (Edau Legal, 27 December 2026).
+ */
+export function promiseHolds({ on, stopped }: ExpiryState, today: string): boolean {
+  if (!on) return false;
+  return today >= addDays(on, KEPT_DAYS) || !Object.values(stopped).some((seen) => seen <= on);
 }
 
 /** Many more than a normal night's: more likely a fault than a change of mind, so a person looks first. */
