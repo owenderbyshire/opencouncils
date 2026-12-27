@@ -1,7 +1,10 @@
+import { CURRENT_COUNCILS } from "@/lib/register";
 import { papersHeld } from "@/data/council";
+import { forwardPlanCoverage } from "@/data/forward-plans";
+import { Rich } from "@/i18n/rich";
 import type { MonitorRow } from "@/data/monitors";
 import type { Locale } from "@/i18n/config";
-import { formatDate, formatList } from "@/i18n/format";
+import { formatDate, formatList, formatNumber } from "@/i18n/format";
 import { monitorMessages } from "@/i18n/messages/monitors";
 import { LIVE_COUNCILS, councilShort } from "@/lib/councils";
 import { monitorLive, monitoredCouncils, watchedTopics } from "@/lib/monitors/access";
@@ -58,9 +61,16 @@ export async function MonitorPanel({
     const c = LIVE_COUNCILS.find((x) => x.id === id);
     return c ? councilShort(locale, c) : id;
   };
-  // Only councils whose agendas we hold can be monitored (papersHeld, worked out each night).
-  const held = await papersHeld();
-  const choosable = following.filter((id) => LIVE_COUNCILS.some((c) => c.id === id) && held[id]?.agendas);
+  // Only councils whose agendas and minutes we hold can be monitored (papersHeld, worked out each night).
+  const [held, plans] = await Promise.all([papersHeld(), forwardPlanCoverage()]);
+  const readable = (id: string) => Boolean(held[id]?.agendas && held[id]?.minutes);
+  const choosable = following.filter((id) => LIVE_COUNCILS.some((c) => c.id === id) && readable(id));
+  /** How many councils we read, for the line under what a monitor gives (Edau Legal, 27 December 2026). */
+  const reach = {
+    n: formatNumber(locale, CURRENT_COUNCILS.filter((c) => readable(c.id)).length),
+    total: formatNumber(locale, CURRENT_COUNCILS.length),
+    k: formatNumber(locale, plans.filter((p) => p.shown).length),
+  };
   const note = status && Object.hasOwn(m.status, status) ? m.status[status as Status] : null;
   const hidden = (
     <>
@@ -172,6 +182,9 @@ export async function MonitorPanel({
           <li key={g}>{g}</li>
         ))}
       </ul>
+      <p className="mt-3 measure-62 text-small text-ink-2">
+        <Rich text={st.reach} values={reach} links={{ councils: href(locale, "/councils"), plans: href(locale, "/forward-plans") }} />
+      </p>
       {note ? (
         <p role="status" className="mt-6 measure-62 rounded border border-rule bg-surface p-4 font-semibold">
           {note}

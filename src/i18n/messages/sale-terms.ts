@@ -136,6 +136,8 @@ const en = {
     "About every six months we'll email you a reminder, between three and seven days before a payment.",
     "You also have a legal right to cancel within 14 days of buying the plan and get back what you've paid. The [terms of sale](terms) explain how.",
   ],
+  /** Under what a monitor gives, with live counts: {n} councils whose agendas and minutes we hold, of {total}; {k} whose planned decisions we read. */
+  reach: "We read the agendas and minutes of [{n} of the UK's {total} councils](councils), and the lists of planned decisions of [{k}](plans).",
   tickMonth: "I agree to the [terms of sale](terms). I understand I'll have to pay {price} today and every month until I cancel.",
   stripeMonth: "By pressing this button you agree to pay {price} today and every month until you cancel.",
   pay: "Go to payment",

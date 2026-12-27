@@ -26,9 +26,9 @@ export async function monitorForm(req: Request, area: "monitor" | "briefing" = "
   const back = (status?: string) => NextResponse.redirect(ok && status ? `${page}&${area}=${status}#${anchor}` : `${page}#${anchor}`, 303);
   const reader = ok ? await getSubscriber(u) : null;
   const active = reader?.status === "active" ? reader : null;
-  /** Ticked councils the reader follows and whose agendas we hold, in the order ticked: nobody pays for a council we can't read. */
+  /** Ticked councils the reader follows and whose agendas and minutes we hold, in the order ticked: nobody pays for a council we can't read. */
   const held = await papersHeld();
-  const councils = [...new Set(form.getAll("council").map(String))].filter((c) => LIVE.has(c) && held[c]?.agendas && (active?.councils ?? []).includes(c));
+  const councils = [...new Set(form.getAll("council").map(String))].filter((c) => LIVE.has(c) && held[c]?.agendas && held[c]?.minutes && (active?.councils ?? []).includes(c));
   /** Anyone with a valid link, active or not: cancelling and the billing page must work after they stop our emails. */
   return { form, locale, origin, reader: active, holder: reader, back, councils };
 }
