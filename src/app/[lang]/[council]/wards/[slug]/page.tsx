@@ -6,10 +6,14 @@ import { NextElection } from "@/components/next-election";
 import { PageHeader } from "@/components/page-header";
 import { Phone } from "@/components/phone";
 import { BlockSkeleton } from "@/components/skeleton";
+import { WardFactsView } from "@/components/ward-facts";
 import { getWard } from "@/data/council";
+import { wardFacts } from "@/data/wards";
 import { href, type Locale } from "@/i18n/config";
+import { formatDate } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
+import { wardFactsMessages } from "@/i18n/messages/ward-facts";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
 import { softMutate } from "@/i18n/welsh";
@@ -17,6 +21,7 @@ import { councilInText, councilName, hasDivisions, inAreas, liveCouncil, type Co
 import { pageMetadata } from "@/lib/metadata";
 import { partyColour, partyName } from "@/lib/parties";
 import { councilFrom } from "@/lib/route";
+import { factsKey, type WardFacts } from "@/lib/ward-facts";
 
 type Params = Promise<{ council: string; slug: string }>;
 
@@ -40,7 +45,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
     locale,
     path: `/${c.id}/wards/${w.slug}`,
     title: `${wardTitle(locale, c.id, ward)}, ${councilName(locale, c)}`,
-    description: wardLede(locale, c, ward),
+    description: wardAbout(locale, c, ward, (await wardFacts(c.id))[factsKey(w.nameEn)]),
   });
 }
 
@@ -49,6 +54,17 @@ function wardLede(locale: Locale, c: CouncilConfig, ward: string): string {
   // "ar Gyngor Caerdydd": the council's name takes a soft mutation after "ar".
   const council = locale === "cy" ? softMutate(councilName(locale, c)) : councilInText(locale, c);
   return councilMessages[locale].ward.lede.replace("{ward}", ward).replace("{name}", council);
+}
+
+/** What a search result says of the page: only what is on it. */
+function wardAbout(locale: Locale, c: CouncilConfig, ward: string, facts: WardFacts | undefined): string {
+  const t = wardFactsMessages[locale];
+  const line = facts?.last ? (facts.census ? t.aboutVote : t.aboutVoteOnly) : facts?.census ? t.aboutCensus : null;
+  if (!line) return wardLede(locale, c, ward);
+  return line
+    .replace("{date}", facts?.last ? formatDate(locale, facts.last.date, "long") : "")
+    .replace("{name}", councilInText(locale, c))
+    .replace("{ward}", ward);
 }
 
 export default async function WardPage({ params }: PageProps<"/[lang]/[council]/wards/[slug]">) {
@@ -66,8 +82,9 @@ async function Ward({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
   const { slug } = await params;
   if (!isSlug(slug)) notFound();
-  const w = await getWard(c.id, slug);
+  const [w, facts] = await Promise.all([getWard(c.id, slug), wardFacts(c.id)]);
   if (!w) notFound();
+  const here = facts[factsKey(w.nameEn)];
   const t = councilMessages[locale].ward;
   const ward = pickText(locale, w.nameEn, w.nameCy);
   return (
@@ -109,6 +126,7 @@ async function Ward({ locale, params }: { locale: Locale; params: Params }) {
       <p className="mt-5 text-small">
         <Link href={href(locale, `/${c.id}/councillors`)}>{t.all.replace("{name}", councilInText(locale, c))}</Link>
       </p>
+      {here ? <WardFactsView locale={locale} c={c} facts={here} /> : null}
     </>
   );
 }
