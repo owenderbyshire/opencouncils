@@ -9,4 +9,4 @@
  * among them.
  */
 export const WALES_ONLY =
-  /^\/(consultations|performance|issues)(\/|$)|^\/planning\/(application|league|map|plans)(\/|$)|^\/api\/planning\/live(\/|$)|^\/elections\/|^\/compare\/[^/]+|^\/(?!topics\/|planning\/)[a-z0-9-]+\/(planning|performance|money|area|issues)(\/|$)/;
+  /^\/(consultations|performance|issues)(\/|$)|^\/planning\/(application|league|map|plans)(\/|$)|^\/api\/planning\/live(\/|$)|^\/elections\/|^\/compare\/[^/]+|^\/(?!api\/|topics\/|planning\/)[a-z0-9-]+\/(planning|performance|money|area|issues)(\/|$)/;

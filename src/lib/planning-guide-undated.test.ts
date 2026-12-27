@@ -62,10 +62,10 @@ describe("answers filed as permissions", () => {
   // As the councils worded them, December 2026. PlanIt or the register gave each the state "Permitted" or "Conditions".
   const said = (decision: string, state = "Permitted") => outcome({ state, decided: "2026-08-20", decision });
   it("keeps real permissions", () => {
-    for (const d of ["Application Permitted", "Approve with Conditions", "Prior Approval Not Required", "Telecom PA NOT Required", "Not Required", "PRIOR APPROVAL IS REQUIRED AND GRANTED", "Prior Approval Required and Approved", "Z10 Prior Approval Required/Approved", "Planning permission not required", "Part Discharged"]) expect([d, said(d)]).toEqual([d, "approved"]);
+    for (const d of ["Application Permitted", "Approve with Conditions", "Prior Approval Not Required", "Telecom PA NOT Required", "Not Required", "PRIOR APPROVAL IS REQUIRED AND GRANTED", "Prior Approval Required and Approved", "Z10 Prior Approval Required/Approved", "Planning permission not required", "Part Discharged", "NO PRIOR APPROVAL REQUIRED", "PRIOR APPROVAL REQUIRED AND TO APPROVE WITH CONDITIONS", "Prior Approval Required and Given"]) expect([d, said(d)]).toEqual([d, "approved"]);
   });
   it("sets aside answers that permit nothing", () => {
-    for (const d of ["Prior Approval IS required", "AGR Planning Permission Required", "No Objection", "Raise No Objection", "Screening Application EIA not required", "Z20 EIA-Development not requiring ES", "Scoping Opinion", "Advice Given", "Fringe Comments", "Response sent", "Response Issued", "Opinion Issued", "Scope agreed", "LPA resp. to Notification - No Comment", "National Park Call In", "Cancelled", "No observations (OBS)"]) expect([d, said(d)]).toEqual([d, "answered"]);
+    for (const d of ["Prior Approval IS required", "AGR Planning Permission Required", "No Objection", "Raise No Objection", "Screening Application EIA not required", "Z20 EIA-Development not requiring ES", "Scoping Opinion", "Advice Given", "Fringe Comments", "Response sent", "Response Issued", "Opinion Issued", "Scope agreed", "LPA resp. to Notification - No Comment", "National Park Call In", "Cancelled", "No observations (OBS)", "INSUFFICIENT INFORMATION - PRIOR APPROVAL CRITERIA NOT MET"]) expect([d, said(d)]).toEqual([d, "answered"]);
   });
   it("keeps Manchester's go-ahead for a larger home extension, which it words as no objection", () => {
     const answer = (description: string) => outcome({ state: "Permitted", decided: "2026-08-20", decision: "No Objection", description });
