@@ -180,19 +180,6 @@ export async function applicationsNear(lat: number, lng: number, opts: NearOptio
   `);
 }
 
-/** The most recent applications named on a planning committee's agenda. Developments of National Significance are left out: the council only comments on them. */
-export async function recentAtCommittee(limit = 8): Promise<Array<ApplicationRow & { meetingDate: string }>> {
-  "use cache";
-  cacheLife("pipeline");
-  cacheTag("planning");
-  return rows<ApplicationRow & { meetingDate: string }>(sql`
-    select ${ROW}, m.date::text as "meetingDate"
-    from planning_applications p join meetings m on m.council_id = p.council_id and m.id = p.meeting_id
-    where not ${DNS}
-    order by m.date desc, p.id desc limit ${limit}
-  `).catch(() => []);
-}
-
 export interface ApplicationDetail extends ApplicationRow {
   name: string;
   postcode: string | null;

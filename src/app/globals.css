@@ -511,6 +511,14 @@
     }
   }
 
+  /*
+   * A page of the planning guide opened at some figures (/planning/ashford#home/loft) keeps its summary out of sight
+   * until they are there. The page's own script says so before anything shows, and takes it back after five seconds.
+   */
+  html[data-figures] .planning-summary {
+    visibility: hidden;
+  }
+
   /* Lists of records separated by rules (sittings, votes, questions). */
   .rows > * + * {
     border-top: 1px solid var(--rule);

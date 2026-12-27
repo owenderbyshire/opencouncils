@@ -20,7 +20,8 @@ function hasPage(p: string): boolean {
 
 describe("sections kept from opencouncil.wales", () => {
   it("are not served, but every topic page is", () => {
-    for (const p of ["/planning", "/planning/map", "/cardiff/planning", "/cardiff/money", "/elections/2027", "/compare/x"]) expect(WALES_ONLY.test(p)).toBe(true);
+    for (const p of ["/planning/map", "/planning/application/1", "/api/planning/live", "/api/planning/live/1", "/cardiff/planning", "/cardiff/money", "/elections/2027", "/compare/x"]) expect(WALES_ONLY.test(p), p).toBe(true);
+    for (const p of ["/planning", "/planning/cardiff", "/planning/dartmoor-national-park", "/api/planning/cardiff"]) expect(WALES_ONLY.test(p), p).toBe(false);
     expect(TOPICS.map((t) => `/topics/${t.slug}`).filter((p) => WALES_ONLY.test(p))).toEqual([]);
   });
 });

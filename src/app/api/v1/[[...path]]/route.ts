@@ -11,7 +11,7 @@
  *   /api/v1/meetings                          ?council=&from=&to=&changedSince=&after=&size=   every meeting in full, for copying the lot
  *   /api/v1/coverage                          what is held for each council: meetings, from when, councillors
  *   /api/v1/decisions                         ?council=&topic=&from=&page=
- *   /api/v1/planning                          ?authority=&from=&page=
+ *   /api/v1/planning                          ?authority=&from=&page=   applications read from councils' own registers
  *   /api/v1/consultations
  *   /api/v1/cabinets                          ?council=&topic=   who holds what: leaders, Cabinet members, committee chairs
  *   /api/v1/planned-decisions                 ?council=&topic=&from=&executive=1&page=   decisions councils plan to take
@@ -69,7 +69,8 @@ const ELECTION_LISTS = {
   "council-services": { read: apiCouncilServices, licence: COUNCIL_SERVICES_LICENCE },
 };
 
-const LICENCE = "Open Government Licence v3.0 (council records); summaries by OpenCouncils, free to reuse with attribution; planning applications (collected by UK PlanIt): All rights reserved, as no licence is stated";
+const LICENCE =
+  "Open Government Licence v3.0 (council records); summaries by OpenCouncils, free to reuse with attribution; planning applications: no licence stated. These records come from councils' own planning registers. Check the original register before reusing them.";
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body, null, 1), {
@@ -123,6 +124,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
           page: data.page,
           pageSize: data.pageSize,
           next: data.page * data.pageSize < data.total ? `${req.nextUrl.pathname}?${new URLSearchParams({ ...Object.fromEntries(q), page: String(data.page + 1) })}` : null,
+          ...(data.coverage ? { coverage: data.coverage } : {}),
           rows: data.rows,
         });
 
