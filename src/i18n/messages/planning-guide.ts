@@ -23,9 +23,9 @@ const en = {
   others: "Everything else",
   front: {
     metaTitle: "What gets planning permission near you, and what gets refused",
-    description: "See what your council approves and refuses, how long it takes and why it says no. Official planning figures for {official} councils and national parks, with fees and steps for England.",
+    description: "See how often your council says yes and how long it takes, and at {reading} councils why it says no. Official planning figures for {official} councils and national parks, with fees and steps for England.",
     title: "What gets planning permission near you, and what gets turned down",
-    lede: "Before you build, extend or convert, you usually need the council's permission. This guide shows what councils decide, how long they take and the reasons they give when they say no. Use it before you pay for drawings or buy a site.",
+    lede: "Before you build, extend or convert, you may need the council's permission. This guide shows what councils decide, how long they take and, where we could read them, their reasons for saying no. Use it before you pay for drawings or buy a site.",
     none: "The planning guide has no records to show at the moment. Please try again later.",
     choose: "Your council or national park",
     chooseFirst: "Choose from the list",
@@ -72,7 +72,7 @@ const en = {
     },
     places: {
       title: "Every council and national park",
-      lede: "Each has a page of its own, with what it approves and how long it takes. They are listed by name, never ranked.",
+      lede: "Each has a page of its own, with what it approves and, for most, how long it takes. They are listed by name, never ranked.",
     },
   },
   place: {

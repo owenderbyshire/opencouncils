@@ -12,7 +12,8 @@ import { guidePath } from "@/lib/planning-projects";
 export async function generateMetadata(): Promise<Metadata> {
   const [locale, places] = await Promise.all([getLocale(), planningPlaces()]);
   const t = planningGuideMessages[locale].front;
-  return pageMetadata({ locale, path: guidePath(), title: t.metaTitle, description: fill(t.description, { official: formatNumber(locale, places.filter((p) => p.official).length) }) });
+  const count = (has: "official" | "reasons") => formatNumber(locale, places.filter((p) => p[has]).length);
+  return pageMetadata({ locale, path: guidePath(), title: t.metaTitle, description: fill(t.description, { official: count("official"), reading: count("reasons") }) });
 }
 
 /** The planning guide: national figures, and the way to each council's own page (./[place]). */
