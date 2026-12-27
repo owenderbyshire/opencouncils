@@ -31,7 +31,7 @@ export function FilterFields({
   const topics = [...TOPICS].sort((a, b) => a[locale].localeCompare(b[locale], locale));
   const box = compact ? "min-w-0 flex-1" : undefined;
   const label = compact ? "visually-hidden" : "mb-1 block text-small font-semibold";
-  const select = compact ? "field h-full px-1.5 sm:px-3" : "field min-w-[14rem]";
+  const select = compact ? "field h-full px-1.5 sm:px-3" : "field min-w-[min(14rem,100%)]";
   return (
     <>
       <div className={box}>

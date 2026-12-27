@@ -74,7 +74,7 @@ export function SharePicture({
   }
 
   return (
-    <figure className={`flex items-center gap-4 ${className}`}>
+    <figure className={`flex items-center gap-4 max-[17em]:flex-wrap ${className}`}>
       <a href={picture} target="_blank" rel="noopener" className="shrink-0">
         {/* eslint-disable-next-line @next/next/no-img-element -- a generated PNG from this site */}
         <img

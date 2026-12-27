@@ -4,7 +4,7 @@ import { justCancelled, sendCancelled, sendCreditEmail, sendWelcome } from "@/li
 import { getDb } from "@/db";
 import { briefingCredits } from "@/db/schema";
 import { purchaseOf } from "@/lib/briefings/stripe";
-import { recordStep, sourceOfMetadata } from "@/data/acquisition";
+import { recordStep } from "@/data/acquisition";
 import { sendConversion } from "@/lib/conversion-events";
 
 /**
@@ -45,12 +45,9 @@ export async function POST(req: Request) {
         const synced: Synced | null = await syncSubscription(sub);
         if (synced) await sendWelcome(sub, synced);
       }
-      // Where the buyer first came from (the `src` the Checkout carried). One row per session, so Stripe's retries add nothing.
+      // One row per session, so Stripe's retries add nothing.
       const product = bought ? "briefings" : s.mode === "subscription" && s.metadata?.site === STRIPE_SITE ? "monitor" : null;
-      if (product && s.payment_status !== "unpaid") {
-        const source = sourceOfMetadata(s.metadata);
-        if (await recordStep("paid", product, s.id, source)) await sendConversion("Paid", source, null);
-      }
+      if (product && s.payment_status !== "unpaid" && (await recordStep("paid", product, s.id))) await sendConversion("Paid", null);
     } else if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
       const sub = event.data.object;
       const synced = await syncSubscription(sub);

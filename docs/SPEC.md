@@ -8,7 +8,7 @@ OpenCouncils (opencouncils.com) does for every principal council in the UK what 
 
 Wales has 22 councils. The UK has around 370, and that number is moving because of English reorganisation. Covering every council in full would cost about 17 times as much as the Welsh site to run. The agreed approach:
 
-- **Standalone site**, "Published by DC Group", seller Datblygu Cyf trading as DC Group, English only. No Edau feed at launch.
+- **Standalone site**, "Published by Datblygu Cyf, trading as Datblygu Cymru", the seller too, English only. No Edau feed at launch.
 - **opencouncil.wales stays standalone.** OpenCouncils reuses its Welsh data.
 - **Two levels of coverage.** Structured data for every council from launch. AI summaries only for monitored councils and the largest councils, capped at £60 a month.
 - **Launch before the May 2027 elections**, with a reorganisation tracker as the second hook.
@@ -20,11 +20,11 @@ Wales has 22 councils. The UK has around 370, and that number is moving because 
 |---|---|
 | 1 | Name OpenCouncils, domain opencouncils.com |
 | 2 | opencouncil.wales stays standalone; OpenCouncils uses its data for Wales |
-| 3 | Standalone, "Published by DC Group", no Edau feed at launch |
+| 3 | Standalone, "Published by Datblygu Cyf, trading as Datblygu Cymru", no Edau feed at launch |
 | 4 | Structured data for every council; AI summaries for monitored and largest councils only |
 | 5 | UK summary cap £60 a month |
 | 6 | Launch before the May 2027 elections |
-| 7 | Combined and strategic authorities in phase two; planning and parish councils out for now |
+| 7 | Combined and strategic authorities in phase two; planning and parish councils out for now. Changed on 27 December 2026: the planning guide moves here, to /planning |
 | 8 | No approach to Open Council Data UK. Their free files are used for party balance (agreed 22 November 2026), credited, and the derived figures shared on the same terms |
 | 9 | Monitoring and briefing prices match the rest of the suite |
 | 10 | Yellow accent colour |
@@ -54,7 +54,7 @@ For the build, the data model treats councils as things that are created, merged
 
 ## Product shape
 
-**Brand.** OpenCouncils, one word, in the family style. "Published by DC Group" linking to datblygu.cymru. Uses the shared Open site design with the pop-out sidebar. Accent colour is yellow (decided 13 November 2026). Yellow text on a light background is hard to read, so bright yellow is used for fills, map shading, chart highlights and the logo, with a deeper amber for links and text accents. Both are checked for contrast in light and dark modes.
+**Brand.** OpenCouncils, one word, in the family style. "Published by Datblygu Cyf, trading as Datblygu Cymru" linking to datblygu.cymru. Uses the shared Open site design with the pop-out sidebar. Accent colour is yellow (decided 13 November 2026). Yellow text on a light background is hard to read, so bright yellow is used for fills, map shading, chart highlights and the logo, with a deeper amber for links and text accents. Both are checked for contrast in light and dark modes.
 
 **Relationship to opencouncil.wales.** Two separate sites. opencouncil.wales remains the Welsh product: bilingual, Edau-fed, with the five Welsh enrichments. OpenCouncils reads Welsh council data from it, so Wales is never collected twice. Light cross-links between the two.
 
@@ -88,7 +88,7 @@ For the build, the data model treats councils as things that are created, merged
 **Out of scope for now**
 
 - Parish, town and community councils
-- Planning applications (link out instead)
+- Pages for single planning applications (link out instead). The planning guide at /planning shows what councils decide, how long they take and why they refuse
 - Fire, police and national park authorities
 
 ## Data sources

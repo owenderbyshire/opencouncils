@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { recordStep, requestSource, sourceMetadata } from "@/data/acquisition";
+import { recordStep } from "@/data/acquisition";
 import { afterResponse } from "@/lib/after-response";
 import { sendConversion } from "@/lib/conversion-events";
 import { getMonitor } from "@/data/monitors";
@@ -39,9 +39,8 @@ export async function POST(req: Request) {
 
   const [row] = await getDb().select({ email: subscribers.email }).from(subscribers).where(eq(subscribers.id, reader.id));
   if (!row) return back();
-  const source = await requestSource();
   const ua = req.headers.get("user-agent");
-  const meta = { ...sourceMetadata(source), site: STRIPE_SITE, lang: locale, subscriberId: reader.id, plan: plan.id, councils: plan.topics ? "" : councils.join(","), topics: topics.join(",") };
+  const meta = { site: STRIPE_SITE, lang: locale, subscriberId: reader.id, plan: plan.id, councils: plan.topics ? "" : councils.join(","), topics: topics.join(",") };
   const page = back().headers.get("location")!.replace(/#monitor$/, "");
   const line = saleTermsMessages[locale].stripeMonth.replace("{price}", formatMoney(locale, plan.pricePence / 100, plan.pricePence % 100 === 0 ? 0 : 2));
   const s = await stripe().checkout.sessions.create({
@@ -73,7 +72,7 @@ export async function POST(req: Request) {
     cancel_url: `${page}&monitor=stopped#monitor`,
   });
   afterResponse(async () => {
-    if (await recordStep("checkout", "monitor", s.id, source)) await sendConversion("Checkout", source, ua);
+    if (await recordStep("checkout", "monitor", s.id)) await sendConversion("Checkout", ua);
   });
   return NextResponse.redirect(s.url!, 303);
 }

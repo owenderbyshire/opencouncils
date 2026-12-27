@@ -1,6 +1,6 @@
 /**
  * The councils, national parks and development corporations in the planning guide: each has a page of its own at
- * planning.edau.uk/<id>. A council joins by itself once the guide holds official figures or fit records for it.
+ * /planning/<id>. A council joins by itself once the guide holds official figures or fit records for it.
  */
 import type { PlanningFigures } from "../../pipeline/jobs/planning-figures";
 import { PLANNING_AUTHORITIES } from "../../data/curated/planning-authorities";
@@ -30,7 +30,7 @@ export type GuidePlace = {
 };
 
 export const PARKS = "National parks";
-export const CORPORATIONS = "Development corporations";
+const CORPORATIONS = "Development corporations";
 
 /** Rough middles of the authorities that aren't councils, used only to choose the links to places nearby. */
 const MIDDLES: Record<string, [number, number]> = {
@@ -73,8 +73,17 @@ export function whereName(name: string): string {
   return `${/^Isles? of |^Anglesey$/.test(name) ? "on" : "in"} ${theName(name)}`;
 }
 
-/** What its page calls an authority that isn't a council, in place of "the council". */
-export const bodyName = (p: GuidePlace): string | null => (p.group === CORPORATIONS ? "corporation" : p.group !== PARKS ? null : p.name === "The Broads" ? "Broads Authority" : "park authority");
+/** The words of the guide's sentences that differ from place to place: src/i18n/messages/planning-guide.ts says what each stands for. */
+export type PlaceWords = { council: string; the: string; The: string; where: string; Where: string; nation: Nation };
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export function placeWords(p: Pick<GuidePlace, "name" | "group" | "nation">): PlaceWords {
+  const [the, where] = [theName(p.name), whereName(p.name)];
+  // An authority that isn't a council is called what it is.
+  const council = p.group === CORPORATIONS ? "corporation" : p.group !== PARKS ? "council" : p.name === "The Broads" ? "Broads Authority" : "park authority";
+  return { council, the, The: capital(the), where, Where: capital(where), nation: NATION_NAMES[p.nation] };
+}
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.replace(/^The /, "").localeCompare(b.name.replace(/^The /, ""));
 

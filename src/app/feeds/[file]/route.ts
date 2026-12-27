@@ -19,8 +19,9 @@ import { latestItems, newestMatches, upcomingAcrossWales, type ItemRow } from "@
 import { absUrl, type Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
 import { forwardPlanMessages } from "@/i18n/messages/forward-plans";
+import { walesMessages } from "@/i18n/messages/wales";
 import { pickText } from "@/i18n/pick";
-import { opening, tidyMinute } from "@/lib/agenda";
+import { opening, tidyMinute, tidyTitle } from "@/lib/agenda";
 import { committeeName } from "@/lib/committees";
 import { councilConfig, councilName, councilShort, liveCouncil } from "@/lib/councils";
 import { meetingUrl } from "@/lib/official-urls";
@@ -36,8 +37,10 @@ function rss(locale: Locale, title: string, link: string, items: ItemRow[]): Res
     .map((r) => {
       const c = councilConfig(r.councilId);
       const committee = committeeName(locale, r.committeeEn, r.committeeCy).text;
-      const headline = pickText(locale, r.headlineEn, r.headlineCy).text || r.title;
-      const decided = pickText(locale, r.decidedEn, r.decidedCy).text || opening(tidyMinute(r.decision ?? ""), 1000);
+      const written = pickText(locale, r.decidedEn, r.decidedCy).text;
+      // The AI's headline goes only with its account of the decision, which says whose words they are.
+      const headline = (written && pickText(locale, r.headlineEn, r.headlineCy).text) || tidyTitle(r.title);
+      const decided = written ? `${walesMessages[locale].item.byAi}: ${written}` : opening(tidyMinute(r.decision ?? ""), 1000);
       const url = `${absUrl(locale, `/${r.councilId}/meetings/${r.meetingId}`)}#item-${r.agendaItemId}`;
       const where = [c ? councilName(locale, c) : r.councilId, committee].join(", ");
       return `<item>

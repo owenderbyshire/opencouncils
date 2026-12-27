@@ -35,7 +35,7 @@ const PARKS: Record<string, string> = { "bannau-brycheiniog": "Bannau Brycheinio
 
 export const planningFiguresJob: Job = {
   name: "planning-figures",
-  watches: [{ tags: ["planning"], sources: [{ table: "pipeline_state", where: "key = 'planning-figures'", expr: "value::text" }] }],
+  watches: [{ tags: ["reference"], sources: [{ table: "pipeline_state", where: "key = 'planning-figures'", expr: "value::text" }] }],
   description: "Planning decisions by authority in England, Wales and Northern Ireland, from official open figures",
   async run(ctx) {
     const next: PlanningFigures = (await ctx.getState<PlanningFigures>("planning-figures")) ?? {};

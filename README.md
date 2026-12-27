@@ -1,6 +1,6 @@
 # OpenCouncils
 
-Every council in the UK in one place: who runs it, what it is deciding and what the watchdogs say. English only. Published by DC Group. Brief: `docs/SPEC.md`.
+Every council in the UK in one place: who runs it, what it is deciding and what the watchdogs say. English only. Published by Datblygu Cyf, trading as Datblygu Cymru. Brief: `docs/SPEC.md`.
 
 Copied from [OpenCouncil](https://opencouncil.wales) (Welsh councils, owenderbyshire/localrecord) and widened to the UK. Separate repository, Vercel project and database.
 

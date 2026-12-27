@@ -3,7 +3,7 @@
  * empty sets while MONITORS_PAID is off, so jobs behave as before.
  */
 import { monitors } from "../../src/db/schema";
-import { earlyAlertsUntil, MONITORS_PAID, monitorLive, monitoredCouncils, watchedTopics, type EarlyAlerts, type MonitorState } from "../../src/lib/monitors/access";
+import { EARLY_ALERTS_KEY, earlyAlertsUntil, MONITORS_PAID, monitorLive, monitoredCouncils, watchedTopics, type EarlyAlerts, type MonitorState } from "../../src/lib/monitors/access";
 import type { JobContext } from "./job";
 
 async function states(ctx: JobContext): Promise<Array<MonitorState & { subscriberId: string }>> {
@@ -43,8 +43,6 @@ export async function monitorCouncilsByReader(ctx: JobContext, now = new Date())
   return out;
 }
 
-const EARLY_KEY = "monitors:early-alerts";
-
 /**
  * The readers who had same-day alerts when monitors were switched on, and
  * until when they keep them free. Recorded once, on the first call with the
@@ -52,11 +50,13 @@ const EARLY_KEY = "monitors:early-alerts";
  */
 export async function earlyAlerts(ctx: JobContext, askedNow: string[], now = new Date()): Promise<EarlyAlerts | null> {
   if (!MONITORS_PAID) return null;
-  const held = await ctx.getState<EarlyAlerts>(EARLY_KEY);
+  const held = await ctx.getState<EarlyAlerts>(EARLY_ALERTS_KEY);
   if (held) return held;
   const early: EarlyAlerts = { from: now.toISOString(), until: earlyAlertsUntil(now).toISOString(), ids: [...new Set(askedNow)] };
-  await ctx.setState(EARLY_KEY, early);
-  ctx.log(`monitors switched on: ${early.ids.length} readers keep same-day alerts free until ${early.until.slice(0, 10)}`);
+  await ctx.setState(EARLY_ALERTS_KEY, early);
+  // The sign-up page stops offering same-day alerts free (src/data/monitors.ts).
+  ctx.touched.add("reference");
+  ctx.log(`monitors switched on: readers who had same-day alerts keep them free until ${early.until.slice(0, 10)}`);
   return early;
 }
 

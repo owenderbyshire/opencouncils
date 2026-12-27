@@ -14,8 +14,8 @@ export const EDAU_UK_WEEK_SIGNUP = `${EDAU_UK_URL}/api/week-email/subscribe`;
 /** Edau UK's page for teams: the plans behind it start from there. */
 export const EDAU_UK_TEAMS = `${EDAU_UK_URL}/for-teams`;
 
-/** The privacy notice for the email: Datblygu Cymru's, which covers Edau UK too. */
-export const EDAU_UK_PRIVACY = "https://edau.wales/about/privacy";
+/** The privacy notice for that email: Edau UK's own. */
+export const EDAU_UK_PRIVACY = `${EDAU_UK_URL}/privacy`;
 
 /**
  * A council area's page on Edau UK: who runs what there, from the UK Government to the council, and who represents

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader, Section } from "@/components/page-header";
 import { pipelineStatus } from "@/data/council";
-import type { Locale } from "@/i18n/config";
+import { href, type Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import { aboutMessages } from "@/i18n/messages/about";
 import { Rich } from "@/i18n/rich";
@@ -35,16 +35,10 @@ export default async function AboutPage() {
         <p className="-mt-1 mb-4 text-small text-ink-2">{t.statusLede}</p>
         <Status locale={locale} />
       </Section>
-      <Section id="source" title={t.sourceTitle} className="border-t border-rule">
-        <div className="prose-read">
-          {t.sourceBody.map((p, j) => (
-            <p key={j}>{p}</p>
-          ))}
-          <p>
-            {/* A plain link: the opt-out sets a cookie and answers with its own short page. */}
-            <a href={`/api/site/no-source?lang=${locale}`}>{t.sourceOptOut}</a>
-          </p>
-        </div>
+      <Section id="privacy" title={t.privacyTitle} className="border-t border-rule">
+        <p className="prose-read">
+          <Rich text={t.privacyBody} links={{ privacy: href(locale, "/privacy") }} />
+        </p>
       </Section>
       <Section id="contact" title={t.contactTitle} className="border-t border-rule">
         <p className="prose-read">

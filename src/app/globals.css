@@ -232,6 +232,8 @@
     background: var(--bg);
     color: var(--ink);
     font-feature-settings: "kern";
+    /* A word longer than its line breaks, so that a phone zoomed to twice its size needs no scrolling sideways. */
+    overflow-wrap: break-word;
   }
 
   h1,
@@ -511,6 +513,14 @@
     }
   }
 
+  /*
+   * A page of the planning guide opened at some figures (/planning/ashford#home/loft) keeps its summary out of sight
+   * until they are there. The page's own script says so before anything shows, and takes it back after five seconds.
+   */
+  html[data-figures] .planning-summary {
+    visibility: hidden;
+  }
+
   /* Lists of records separated by rules (sittings, votes, questions). */
   .rows > * + * {
     border-top: 1px solid var(--rule);
@@ -593,4 +603,20 @@ a:hover .control-hex polygon,
 a:focus-visible .control-hex polygon {
   stroke: var(--ink);
   stroke-width: 3;
+}
+
+/*
+ * A phone zoomed to twice its size: a page's heading gives up some of its own size, so that its longest word fits.
+ * Outside the layers, because the size comes from a class.
+ */
+@media (width < 17em) {
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  h1,
+  h2,
+  h3 {
+    hyphens: auto;
+  }
 }

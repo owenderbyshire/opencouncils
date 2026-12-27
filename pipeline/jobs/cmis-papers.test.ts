@@ -1,5 +1,18 @@
-import { describe, expect, it } from "vitest";
-import { areMinutes, cmisDecision, giveIds, itemKeys, meetingOf, placeOnAgenda, replaces, toldBefore, type SameDay } from "./cmis-papers";
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as schema from "../../src/db/schema";
+import { formatDate } from "../../src/i18n/format";
+import { nights } from "../lib/nights.fixture";
+import { addDays, today } from "../lib/util";
+import { areMinutes, cmisDecision, cmisPapersJob, giveIds, itemKeys, meetingOf, placeOnAgenda, replaces, toldBefore, type SameDay } from "./cmis-papers";
+
+/** What the council's site answers: its pages, and the words of its papers, by address. Anything else can't be read. */
+const site = vi.hoisted(() => new Map<string, string>());
+vi.mock("../lib/http", () => ({
+  fetchText: async (url: string) => (site.has(url) ? { ok: true, status: 200, url, text: site.get(url) } : { ok: false, status: 500, url, error: "HTTP 500" }),
+  fetchBytes: async (url: string) => (site.has(url) ? { ok: true, status: 200, url, bytes: Buffer.from(`%PDF${url}`) } : { ok: false, status: 500, url, error: "HTTP 500" }),
+}));
+vi.mock("../lib/pdf", () => ({ pdfText: async (bytes: Buffer) => site.get(bytes.toString().slice(4)) ?? "" }));
 
 describe("ids for items and papers", () => {
   it("numbers a meeting's own thousand from 1", () => {
@@ -104,5 +117,64 @@ describe("minutes and decisions", () => {
     expect(toldBefore(park, "Resolved that the works at Example Park be approved.")).toBeNull();
     expect(toldBefore({ ...park, minutes: null }, "The recommendations in the report were approved.")).toBe("The recommendations in the report were approved.");
     expect(toldBefore(park, undefined)).toBeNull();
+  });
+});
+
+// Runs where a test database is given (TEST_DATABASE_URL), as in the checks on GitHub. Made-up meetings throughout.
+describe.skipIf(!process.env.TEST_DATABASE_URL)("a meeting's record counts as changed", () => {
+  const FIRST = { id: 1800, date: addDays(today(), -45) };
+  const NEXT = { id: 1801, date: addDays(today(), -10) };
+  const address = (id: number) => `https://cmis.norwich.gov.uk/live/Meetingscalendar/tabid/70/ctl/ViewMeetingPublic/mid/397/Meeting/${id}/Committee/1/Default.aspx`;
+  const paper = (key: string) => `https://cmis.norwich.gov.uk/live/Document.ashx?czJKcaeAi5tUFL1DTL2UE4zNRBcoShgo=${key}`;
+  const { db, clear, changedBy } = nights("cmis_papers_test");
+  const night = () => changedBy(cmisPapersJob, { council: "norwich" });
+
+  /** Puts up a meeting's page: its items, each with the papers under it. */
+  function page(meeting: typeof FIRST, items: Array<[title: string, papers?: Array<[key: string, title: string]>]>): void {
+    const listed = (papers: Array<[string, string]>) => papers.map(([key, title]) => `<li class="DocumentListItem"><a class="TitleLink" href="${paper(key)}">${title}</a></li>`).join("");
+    const rows = items.map(
+      ([title, papers = []], n) =>
+        `<div class="Item"><div class="Title"><span class="Number">${n + 1}</span>${title}</div><div class="Details"></div><div class="Reports"><div class="CmisDocumentList"><ol class="DocumentList">${listed(papers)}</ol></div></div></div>`,
+    );
+    site.set(
+      address(meeting.id),
+      `<html><body><div class="SummaryPanel"><div class="Value Committee">Cabinet</div><div class="Value DateTime">${formatDate("en", meeting.date)} - 18:30</div></div>
+       <div class="rmpView DocumentsTab"><h2>Documents</h2><div class="Preview"><div class="Agenda"><div class="Sections"><div class="Section"><div class="Name">Items</div><div class="Items">${rows.join("")}</div></div></div></div></div></div></body></html>`,
+    );
+  }
+
+  beforeEach(async () => {
+    site.clear();
+    await clear();
+    await db().insert(schema.committees).values({ councilId: "norwich", id: 1, nameEn: "Cabinet", kind: "cabinet" });
+    await db().insert(schema.meetings).values([FIRST, NEXT].map((m) => ({ councilId: "norwich", committeeId: 1, sourceUrl: address(m.id), ...m })));
+    page(FIRST, [["Apologies"], ["Example strategy", [["strategy", "Example strategy"]]]]);
+    page(NEXT, [["Apologies"], ["Minutes"]]);
+    site.set(paper("strategy"), "The strategy for the next four years.");
+  });
+
+  it("when its page is first read, and not when it is read again with nothing new on it", async () => {
+    expect(await night()).toEqual([FIRST.id, NEXT.id]);
+    expect(await night()).toEqual([]);
+  });
+
+  it("when its minutes come out, weeks later, among another meeting's papers", async () => {
+    await night();
+    page(NEXT, [["Apologies"], ["Minutes", [["minutes", `Minutes of Cabinet meeting held on ${formatDate("en", FIRST.date)}`]]]]);
+    site.set(
+      paper("minutes"),
+      ["Cabinet", `18:30 to 19:45     ${formatDate("en", FIRST.date)}`, "Present:     Councillor Example", "  1.      Apologies", "  1.1 There were none.", "  2.      Example strategy", "  2.1 RESOLVED, to approve the strategy."].join("\n\n"),
+    );
+    expect(await night()).toEqual([FIRST.id, NEXT.id]);
+    expect(await db().select({ text: schema.decisions.text }).from(schema.decisions).where(eq(schema.decisions.meetingId, FIRST.id))).toEqual([{ text: "RESOLVED, to approve the strategy." }]);
+    expect(await night()).toEqual([]);
+  });
+
+  it("when a report that couldn't be read before can be", async () => {
+    site.delete(paper("strategy"));
+    await night();
+    expect(await night()).toEqual([]);
+    site.set(paper("strategy"), "The strategy for the next four years.");
+    expect(await night()).toEqual([FIRST.id]);
   });
 });

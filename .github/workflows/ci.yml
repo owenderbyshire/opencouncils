@@ -29,6 +29,8 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/localrecord
+      # Tests that need a real database make their own here and drop it.
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/localrecord
       NEXT_PUBLIC_SITE_URL: https://localrecord.vercel.app
       NEXT_TELEMETRY_DISABLED: "1"
     steps:

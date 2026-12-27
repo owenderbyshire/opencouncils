@@ -19,6 +19,7 @@ export function GET(): Response {
     `- [Councils](${page("/councils")}): every principal council, with a page for each`,
     `- [Topics](${page("/topics")}): what councils are deciding, by subject`,
     `- [Latest](${page("/latest")}): recent meetings and decisions`,
+    `- [Planning guide](${page("/planning")}): what gets planning permission and what gets refused, with a page for each council and national park`,
     `- [Compare](${page("/compare")}): councils side by side`,
     `- [Search](${page("/search")}): search council papers`,
     `- [How councils work](${page("/guide")}): a plain guide to councils, cabinets and committees`,

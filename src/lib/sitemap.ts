@@ -40,9 +40,11 @@ export function pagesPaths(): string[] {
     "/compare",
     "/elections",
     "/inspections",
+    "/planning",
     "/find",
     "/follow",
     "/data",
+    "/privacy",
   ];
 }
 

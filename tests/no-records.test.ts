@@ -9,6 +9,7 @@ vi.mock("next/root-params", () => ({ lang: async () => "en" }));
 
 const held = vi.hoisted(() => ({ paths: { meetings: [] as number[], committees: [] as number[], councillors: [] as number[], wards: [] as string[] } }));
 vi.mock("@/data/sitemap", () => ({ councilSitemapPaths: async () => held.paths }));
+vi.mock("@/data/planning-guide", () => ({ planningPlaces: async () => [] }));
 
 const PAGES: RecordsPage[] = ["meetings", "councillors", "committees", "cabinet"];
 const bridgend = liveCouncil("bridgend")!;
@@ -33,6 +34,10 @@ describe("a page of records we don't hold", () => {
 
   it("sends anyone else to the council alone", () => {
     expect(links("kent", "meetings")).toEqual([[liveCouncil("kent")!.recordsUrl, "The council's own meetings website"]]);
+  });
+
+  it("opens Norwich's list of committees, because the front page of its site gives an error", () => {
+    expect(links("norwich", "meetings")).toEqual([["https://cmis.norwich.gov.uk/live/Committees.aspx", "The council's own meetings website"]]);
   });
 });
 

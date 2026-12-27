@@ -31,7 +31,7 @@ import { Figures } from "@/components/figures";
 import { TOPIC_BY_SLUG, topicName } from "@/lib/topics";
 import { forwardPlanCoverage } from "@/data/forward-plans";
 import { href, type Locale } from "@/i18n/config";
-import { formatDate, formatList, formatNumber, formatPercent } from "@/i18n/format";
+import { formatDate, formatNumber, formatPercent } from "@/i18n/format";
 import { cabinetMessages } from "@/i18n/messages/cabinets";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
@@ -44,8 +44,10 @@ import { graphicsMessages } from "@/i18n/messages/graphics";
 import { seatsNow } from "@/data/elections";
 import { electionFor } from "@data/curated/elections";
 import { ReorgLine } from "@/components/reorg-line";
-import { balanceOf, type Balance } from "@/lib/largest-group";
-import { atStart, partyColour, partySubject } from "@/lib/parties";
+import { balanceWords } from "@/lib/balance-words";
+import { balanceOf } from "@/lib/largest-group";
+import { meetingsSiteUrl } from "@/lib/official-urls";
+import { atStart, partyColour } from "@/lib/parties";
 import { ukMessages } from "@/i18n/messages/uk";
 
 type Params = Promise<{ council: string }>;
@@ -148,18 +150,6 @@ async function Seats({ locale, params }: { locale: Locale; params: Params }) {
   );
 }
 
-/** Who has the most seats, in a sentence. */
-function balanceWords(locale: Locale, b: Balance): string {
-  const t = ukMessages[locale].council;
-  const words = () => {
-    if (b.kind === "unrecorded") return t.unrecorded;
-    if (b.kind === "level") return t.groupsLevel.replace("{parties}", atStart(formatList(locale, b.groups.map((g) => partySubject(g.partyId, g.label).name))));
-    const party = partySubject(b.partyId, b.label);
-    return (b.majority ? t.groupMajority : t.groupLargest)[party.plural ? "many" : "one"].replace("{party}", atStart(party.name));
-  };
-  return words().replace("{n}", formatNumber(locale, b.seats)).replace("{total}", formatNumber(locale, b.total));
-}
-
 /**
  * Who runs the council, in a line: the largest group among its current
  * councillors and whether it has a majority, then the leader, then whether it
@@ -213,7 +203,7 @@ async function YearGlance({ locale, params }: { locale: Locale; params: Params }
   const max = Math.max(1, ...topics.map((x) => x.items));
   return (
     <Section id="year" icon="latest" title={a.fullYear ? t.yearTitle : t.yearTitlePart} className="border-t border-rule">
-      <div className="grid items-start gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Figures
           items={[
             { value: formatNumber(locale, a.meetings), label: t.yearMeetings },
@@ -245,8 +235,9 @@ async function YearGlance({ locale, params }: { locale: Locale; params: Params }
 }
 
 function OfficialLink({ c, text }: { c: CouncilConfig; text: string }) {
-  return c.recordsUrl ? (
-    <a href={c.recordsUrl} rel="noopener">
+  const url = meetingsSiteUrl(c);
+  return url ? (
+    <a href={url} rel="noopener">
       {text}
     </a>
   ) : null;
@@ -276,7 +267,7 @@ async function WhoAndWhat({ locale, params }: { locale: Locale; params: Params }
   if (!hasCabinet && !hasPlan) return null;
   // Side by side only when both are there: one alone takes the full width.
   return (
-    <div className={hasCabinet && hasPlan ? "grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : undefined}>
+    <div className={hasCabinet && hasPlan ? "grid grid-cols-1 gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : undefined}>
       <CouncilCabinetBlock locale={locale} councilId={c.id} />
       <ComingToCabinetBlock locale={locale} councilId={c.id} />
     </div>
@@ -290,7 +281,7 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
   if (!(await hasMeetings(c.id))) return null;
   const [upcoming, recent] = await Promise.all([comingUp(c.id, 6), recentlyDecided(c.id, 6)]);
   return (
-    <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <Section id="recent" icon="decisions" title={t.recent} className="border-t border-rule">
         {recent.length ? (
           <div className="rows">

@@ -7,7 +7,7 @@ import { Fragment } from "react";
  *
  *   "Members have spoken **{words}** words. [See the Record](record)"
  *
- * `**text**` becomes <strong>; `[text](key)` becomes a link to links[key].
+ * `**text**` becomes <strong>; `[text](key)` becomes a link to links[key], and `[text](https://address)` one to that address.
  * `{name}` placeholders are filled from `values` before parsing.
  */
 function parse(
@@ -17,7 +17,7 @@ function parse(
   keyPrefix: string,
 ): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
-  const re = /\[(.+?)\]\((\w+)\)|\*\*(.+?)\*\*/g;
+  const re = /\[(.+?)\]\((\w+|https:\/\/[^\s)]+)\)|\*\*(.+?)\*\*/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let i = 0;
@@ -30,7 +30,7 @@ function parse(
       );
     if (m[1] !== undefined) {
       const inner = parse(m[1], links, strongClassName, `${keyPrefix}${i}-`);
-      const url = links[m[2]];
+      const url = m[2].startsWith("https://") ? m[2] : links[m[2]];
       parts.push(
         url ? (
           <Link key={`${keyPrefix}${i++}`} href={url}>

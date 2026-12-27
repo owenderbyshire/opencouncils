@@ -32,6 +32,8 @@ export interface Job {
    * job adds to `ctx.touched` itself are sent as they are.
    */
   watches?: Watch[];
+  /** Keeps the job's counts out of the log, which is public. They are still saved in `pipeline_runs`. For jobs that write to readers. */
+  quiet?: boolean;
   run: (ctx: JobContext) => Promise<void>;
 }
 
@@ -151,7 +153,7 @@ export async function runJob(
     .update(pipelineRuns)
     .set({ finishedAt: new Date(), status, stats, error })
     .where(eq(pipelineRuns.id, run.id));
-  const counted = publicLine(JSON.stringify(stats));
+  const counted = job.quiet ? "" : publicLine(JSON.stringify(stats));
   console.log(`[${stamp()}] ${job.name}: ${status}`, counted);
   // On GitHub Actions, each job's outcome also shows as an annotation on the run's summary page.
   if (process.env.GITHUB_ACTIONS) {

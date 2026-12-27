@@ -35,6 +35,8 @@ export const DAILY_SEQUENCE = [
   "alerts",
   "digest",
   "briefings",
+  // Does nothing until it is switched on.
+  "expire-subscribers",
   // The written overviews, a few each night under one monthly cap (pipeline/lib/brief-budget.ts).
   "topic-briefs",
   "council-briefs",
