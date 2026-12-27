@@ -3,6 +3,7 @@
  * with capitals ("/Sheffield"), by the name people use ("/bristol"), or a council's page that is at the other of the two
  * places a council can have one. Councils we hold records for are at /<id>, the others at /councils/<id>.
  */
+import { guidePath } from "./planning-projects";
 import { REGISTER, councilPath, registerEntry } from "./register";
 
 const slug = (s: string) =>
@@ -44,8 +45,15 @@ export function councilRedirect(pathname: string): CouncilRedirect | null {
     const to = councilPath(id);
     return to === pathname ? null : { to, permanent: false };
   }
+  // So does a place in the planning guide. Those that aren't councils, such as national parks, are left to its own page.
+  if (first === "planning") {
+    if (!second || rest.length) return null;
+    const to = guidePath(councilId(second) ?? second.toLowerCase());
+    return to === pathname ? null : { to, permanent: true };
+  }
   const id = councilId(first);
   if (!id) return null;
+  if (second?.toLowerCase() === "planning" && !rest.length) return { to: guidePath(id), permanent: false };
   const home = councilPath(id);
   if (home !== `/${id}`) return { to: home, permanent: false };
   const to = ["", id, ...(second === undefined ? [] : [second.toLowerCase()]), ...rest].join("/");

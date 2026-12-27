@@ -1,0 +1,95 @@
+/**
+ * Strings for the planning guide's check of whether a home project needs permission. England's rules only. Read in the
+ * browser, as planning-figures.ts is. {council} is whoever decides, as in planning-guide.ts.
+ */
+const en = {
+  title: "Does your home project need permission?",
+  lede: "Many small home projects are allowed without an application. These are called permitted development rights. Answer a few questions for a first idea. The rules are the same across England unless local limits apply.",
+  house: "Your home",
+  houses: { detached: "Detached house", semi: "Semi-detached house", terraced: "Terraced house", flat: "Flat or maisonette" },
+  work: "What you want to build",
+  works: {
+    rear: "Rear extension, one storey",
+    "rear-two": "Rear extension, two storeys",
+    side: "Side extension, one storey",
+    loft: "Loft extension or dormer",
+    outbuilding: "Garden building or garage",
+  },
+  sizes: {
+    depth: "How far back it goes, in metres",
+    back: "Gap left to the back boundary, in metres",
+    width: "Its width as a share of the original house (%)",
+    volume: "Roof space added, in cubic metres",
+    height: "Highest point, in metres",
+  },
+  ticks: {
+    near: "Part of it is within 2 metres of a boundary",
+    front: "It is at the front, or faces a road at the front",
+    protected: "In a conservation area, national park or national landscape",
+    listed: "A listed building, or in its grounds",
+    removed: "The {council} has removed these rights, or I am not sure",
+  },
+  answers: {
+    sizes: { title: "Fill in the sizes", text: "Enter a number in each box to see an answer." },
+    permission: { title: "You will probably need permission", text: "You would make a householder application, or a full application for a flat." },
+    neighbours: {
+      title: "You need a neighbour check first",
+      text: "It is over {n} metres, so you must tell the {council} before you start. It asks your neighbours and answers within 42 days. The fee is £310.",
+    },
+    listed: { title: "Speak to the {council} first", text: "The size is within the main limits, but the building is protected." },
+    free: { title: "You probably don't need permission", text: "It is within the main limits. A lawful development certificate from the {council} would confirm it." },
+  },
+  /** Why it needs permission. */
+  why: {
+    flat: "These rights are for houses. Flats and maisonettes need permission.",
+    removed: "Where the {council} has removed these rights, you need permission. Ask it to confirm.",
+    front: "Building in front of the house needs permission.",
+    frontLoft: "A roof extension facing the road at the front needs permission.",
+    frontSide: "A side extension that comes forward of the house, or faces a road, needs permission.",
+    deep: "It goes back more than {n} metres.",
+    deepProtected: "In a protected area the limit is {n} metres.",
+    high: "It is higher than 4 metres.",
+    highNear: "Within 2 metres of a boundary it can be no higher than 2.5 metres.",
+    back: "It leaves less than 7 metres to the back boundary.",
+    twoProtected: "In a protected area a two-storey extension needs permission.",
+    wide: "It is wider than half the original house.",
+    sideProtected: "In a protected area a side extension needs permission.",
+    volume: "It adds more than {n} cubic metres.",
+    loftProtected: "In a protected area a roof extension needs permission.",
+    listedGrounds: "In the grounds of a listed building it needs permission.",
+  },
+  /** What else applies when it is within the main limits. */
+  also: {
+    eaves: "Within 2 metres of a boundary, the eaves can be no higher than 3 metres.",
+    sideWindowsUpper: "Upper side windows must be obscured glass and fixed shut below 1.7 metres.",
+    roofSlope: "The roof slope should match the house as far as possible.",
+    earlierRoof: "Earlier roof extensions count towards the limit.",
+    setBack: "Keep it at least 20 centimetres back from the eaves where you can.",
+    sideWindows: "Side windows must be obscured glass and fixed shut below 1.7 metres.",
+    roofHeight: "It can't be higher than the existing roof, and can't have a balcony.",
+    twoSlopes: "Over 3 metres high is only allowed with a roof that slopes two ways. That can go up to 4 metres.",
+    atTheSide: "In a protected area, a building at the side of the house needs permission.",
+    farFromHouse: "In a national landscape or national park, buildings more than 20 metres from the house can cover only 10 square metres in all.",
+    oneStorey: "The eaves can be no higher than 2.5 metres, and it must have one storey.",
+    notAHome: "It can't be a separate home.",
+    halfTheLand: "All extensions and garden buildings together can cover no more than half the land around the original house.",
+    listedConsent: "A listed building usually needs listed building consent as well. Speak to the {council} before any work.",
+    materials: "Materials should look similar to the house.",
+    regulations: "Building regulations and any shared wall rules are separate. You may need them even when you don't need permission.",
+  },
+  plan: {
+    title: "Plan of an example plot with the project drawn on it. {answer}.",
+    note: "An example plot, seen from above. Rear and side extensions are drawn at the size you enter. The heavy line is the edge of the plot.",
+    house: "Your home",
+    garden: "Back garden",
+    road: "Road",
+    limit: "{n} m limit",
+    metres: "{n} m",
+    half: "Half the width",
+    roof: "Roof seen from above",
+    building: "Garden building",
+  },
+  source: "From the Government's [technical guidance on home extensions](https://www.gov.uk/government/publications/permitted-development-rights-for-householders-technical-guidance/permitted-development-rights-for-householders-technical-guidance) and the [Planning Portal](https://planningportal.co.uk/permission/common-projects/extensions). “Original house” means as first built, or as it stood on 1 July 1948, so earlier extensions count. This is a first check of the main limits. There are others.",
+};
+
+export const permissionCheckMessages = { en, cy: en };

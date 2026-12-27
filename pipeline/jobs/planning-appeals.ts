@@ -57,7 +57,7 @@ export type PlanningAppeals = { readAt: string; from: string; to: string; page: 
 
 export const planningAppealsJob: Job = {
   name: "planning-appeals",
-  watches: [{ tags: ["planning"], sources: [{ table: "pipeline_state", where: "key = 'planning-appeals'", expr: "value::text" }] }],
+  watches: [{ tags: ["reference"], sources: [{ table: "pipeline_state", where: "key = 'planning-appeals'", expr: "value::text" }] }],
   description: "Planning appeals allowed and dismissed by council in England, from the Planning Inspectorate",
   async run(ctx) {
     const file = await fetchBytes(DATABASE);
