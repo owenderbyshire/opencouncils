@@ -498,7 +498,7 @@ export const monitors = pgTable(
 
 /**
  * Checkouts opened and payments made, one row for each (src/data/acquisition.ts): `ref` is the Stripe Checkout session's
- * id. Until 29 December 2026 it also had a row for each sign-up to the emails (`ref` is the subscriber's id), and every
+ * id. Until 27 December 2026 it also had a row for each sign-up to the emails (`ref` is the subscriber's id), and every
  * row said which advert or site had sent the person, from a cookie that is gone. Nothing fills those columns now, and a
  * sign-up's row is deleted with its reader (pipeline/jobs/expire-subscribers.ts).
  */
@@ -506,7 +506,7 @@ export const acquisition = pgTable(
   "acquisition",
   {
     id: serial("id").primaryKey(),
-    /** checkout (a Checkout opened), paid; signup (the weekly email) in rows from before 29 December 2026. */
+    /** checkout (a Checkout opened), paid; signup (the weekly email) in rows from before 27 December 2026. */
     stage: text("stage").notNull(),
     /** weekly, monitor, briefings. */
     product: text("product").notNull(),

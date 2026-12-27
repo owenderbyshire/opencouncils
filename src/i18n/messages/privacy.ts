@@ -6,7 +6,7 @@
 import { defineMessages } from "../server";
 
 /** The day the notice was published, or its words last changed. */
-export const NOTICE_WRITTEN = "2026-12-29";
+export const NOTICE_WRITTEN = "2026-12-27";
 
 export const NOTICE_LINKS = {
   email: "mailto:edau@datblygu.cymru",

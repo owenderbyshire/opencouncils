@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 
 /**
  * Counts each Checkout opened and each payment Stripe confirms, once. Nothing says where the buyer came from: the cookie
- * that did went on 29 December 2026 (Owen, on Edau Legal's advice; the privacy notice at /privacy). Rows from before then
+ * that did went on 27 December 2026 (Owen, on Edau Legal's advice; the privacy notice at /privacy). Rows from before then
  * still hold it. Nothing here is cached. A failure is logged and swallowed: bookkeeping never stops a payment.
  */
 

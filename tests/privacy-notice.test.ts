@@ -27,7 +27,7 @@ describe("the privacy notice", () => {
     const said = await words();
     expect(said).toContain("OpenCouncils is run by Datblygu Cyf, trading as Datblygu Cymru, which is the data controller.");
     expect(said).toContain("Email edau@datblygu.cymru or phone 0800 955 1282.");
-    expect(said).toContain("Last updated: 29 December 2026");
+    expect(said).toContain("Last updated: 27 December 2026");
   });
 
   it("says that addresses are kept until we're asked, while the job that deletes them is off", async () => {
