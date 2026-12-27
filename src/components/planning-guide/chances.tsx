@@ -57,7 +57,7 @@ export function Approval({ recent, words, nation, project, kind, home, figures, 
       <h2 className="mb-3 text-h3">{x.title}</h2>
       <Headline figure={figure}>{about}</Headline>
       {pair && all ? <Outcomes yes={pair[0]} no={pair[1]} waiting={recent ? mine?.waiting : 0} /> : null}
-      {more ? <p className="mt-4 measure-62">{more}</p> : null}
+      {more ? <p className="mt-4 measure-62 text-pretty">{more}</p> : null}
     </div>
   );
 }
@@ -85,7 +85,7 @@ export function Time({ words, nation, project, kind, figures, decisions }: Shown
       {time && all ? (
         <>
           <Timing time={time} />
-          <p className="mt-4 measure-62">{fill(x.bar, { ...words, n: n(all), share: shareOf(time[1], all) })}</p>
+          <p className="mt-4 measure-62 text-pretty">{fill(x.bar, { ...words, n: n(all), share: shareOf(time[1], all) })}</p>
         </>
       ) : null}
     </div>

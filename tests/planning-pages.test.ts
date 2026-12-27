@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Approval, Time } from "@/components/planning-guide/chances";
 import { GuideFront } from "@/components/planning-guide/front";
+import Figures from "@/components/planning-guide/figures";
 import { Elsewhere, PlanAndAppeal, Steps } from "@/components/planning-guide/next-steps";
 import { figuresFor, PlaceGuide } from "@/components/planning-guide/place";
 import { HomeWhy, RecentDecisions, SchemesWhy, Search, Themes } from "@/components/planning-guide/refusals";
@@ -182,6 +183,13 @@ describe("the figures a reader opens on a council's page", () => {
           expect(text, `${p.id} ${project}`).not.toMatch(/undefined|NaN|null|[{}]\w|\]\(/);
           if (p.nation !== "england") expect(text, p.id).not.toContain("£");
         }
+  });
+  it("calls a park or a corporation what it is there too", () => {
+    const opened = (id: string, audience: "home" | "devel") => words(html(createElement(Figures, { ...figuresFor(place(id), facts(id), places), asked: { audience } })));
+    expect(opened("peak-district-national-park", "home")).toContain("will the park authority say yes?");
+    for (const id of ["peak-district-national-park", "ebbsfleet-development-corporation"])
+      for (const audience of ["home", "devel"] as const) expect(opened(id, audience), id).not.toMatch(/\b([Tt]he|[Tt]his) council\b/);
+    expect(opened("dover", "home")).toContain("will the council say yes?");
   });
 });
 

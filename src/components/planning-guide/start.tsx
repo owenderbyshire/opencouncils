@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { PlaceGroup } from "@/lib/planning-pages";
 import { askedFor, type Audience, guidePath } from "@/lib/planning-projects";
+import { Field, FIELD } from "./field";
 
 /** The list of councils and parks, in its groups. */
 export function PlaceOptions({ groups }: { groups: PlaceGroup[] }) {
@@ -42,13 +43,12 @@ export function Start({ groups, words, ways }: { groups: PlaceGroup[]; words: { 
 
   return (
     <div className="js-only mt-8">
-      <label className="block max-w-[26rem]">
-        <span className="mb-1.5 block text-small font-semibold">{words.choose}</span>
-        <select ref={select} className="field" defaultValue="" aria-describedby="place-asked" aria-invalid={asked} onChange={() => setAsked(false)}>
+      <Field label={words.choose} className="max-w-[26rem]">
+        <select ref={select} className={FIELD} defaultValue="" aria-describedby="place-asked" aria-invalid={asked} onChange={() => setAsked(false)}>
           <option value="">{words.first}</option>
           <PlaceOptions groups={groups} />
         </select>
-      </label>
+      </Field>
       <p id="place-asked" role="alert" className="mt-1.5 min-h-[1.45em] text-small font-semibold">
         {asked ? words.asked : ""}
       </p>

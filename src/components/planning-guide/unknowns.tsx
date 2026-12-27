@@ -40,7 +40,7 @@ export function Unknowns({ words, nation, held, register, reasons, reading, type
         </ul>
         <h3 className="mt-8 text-h4">{t.peopleTitle}</h3>
         <p className="mt-2">
-          <Rich text={t.people} values={{ email: SITE.contactEmail }} links={{ email: GUIDE_MAIL }} />
+          <Rich text={t.people} values={{ ...words, email: SITE.contactEmail }} links={{ email: GUIDE_MAIL }} />
         </p>
         <h3 className="mt-8 text-h4">{t.sourcesTitle}</h3>
         <ul className="mt-2 list-disc space-y-1.5 pl-5">

@@ -30,7 +30,7 @@ export type GuidePlace = {
 };
 
 export const PARKS = "National parks";
-export const CORPORATIONS = "Development corporations";
+const CORPORATIONS = "Development corporations";
 
 /** Rough middles of the authorities that aren't councils, used only to choose the links to places nearby. */
 const MIDDLES: Record<string, [number, number]> = {

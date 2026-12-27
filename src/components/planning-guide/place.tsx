@@ -32,7 +32,7 @@ const RULE = "border-t border-rule";
 const FEW = 30;
 
 /** The advice given for a place: typed in from its own pages, or what holds for most councils. England's alone. */
-export const guidanceFor = (place: GuidePlace) => (place.nation === "england" ? (GUIDANCE[place.id] ?? GENERAL) : null);
+const guidanceFor = (place: GuidePlace) => (place.nation === "england" ? (GUIDANCE[place.id] ?? GENERAL) : null);
 
 /** The two ways into a council's figures. */
 function Ways({ place, facts: { decisions: d } }: { place: GuidePlace; facts: PlaceFacts }) {

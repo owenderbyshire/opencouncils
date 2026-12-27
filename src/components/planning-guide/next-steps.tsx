@@ -10,6 +10,7 @@ import { fill } from "@/lib/fill";
 import { applicationFee } from "@/lib/permission-check";
 import { CHECK } from "@/lib/planning-projects";
 import { approvedShare, FEE_TABLE, spanOf, sum } from "@/lib/planning-sums";
+import { Field, FIELD } from "./field";
 import { PartLink } from "./part-link";
 import { Headline } from "./parts";
 import { FEW, wordsFor, type Shown } from "./shown";
@@ -29,10 +30,9 @@ export function Fee() {
   return (
     <Section title={x.title} className={RULE}>
       <p className="measure-66">{x.lede}</p>
-      <label className="mt-5 block max-w-[15rem]">
-        <span className="mb-1.5 block text-small font-semibold">{x.homes}</span>
-        <input type="number" className="field" min={1} max={5000} step={1} inputMode="numeric" value={typed} onChange={(e) => setTyped(e.target.value)} />
-      </label>
+      <Field label={x.homes} className="mt-5 max-w-[15rem]">
+        <input type="number" className={FIELD} min={1} max={5000} step={1} inputMode="numeric" value={typed} onChange={(e) => setTyped(e.target.value)} />
+      </Field>
       <div aria-live="polite" className="mt-6">
         {figures ? (
           <dl className="flex flex-wrap gap-x-12 gap-y-5">

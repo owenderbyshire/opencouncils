@@ -7,6 +7,7 @@ import { planningFiguresMessages } from "@/i18n/messages/planning-figures";
 import { fill } from "@/lib/fill";
 import type { Shown as Decision, ShownRefusal } from "@/lib/planning-guide";
 import type { PlaceWords } from "@/lib/planning-places";
+import { Field, FIELD } from "./field";
 import { Bars, reasonBars } from "./parts";
 import { wordsFor, type Shown } from "./shown";
 
@@ -105,17 +106,10 @@ function Record({ decision: q, words, reasons = [], days }: { decision: Decision
   );
 }
 
-const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <label className="block">
-    <span className="mb-1.5 block text-small font-semibold">{label}</span>
-    {children}
-  </label>
-);
-
 function Choice({ label, any, options, value, choose }: { label: string; any: string; options: [string, string][]; value: string; choose: (value: string) => void }) {
   return (
     <Field label={label}>
-      <select className="field" value={value} onChange={(e) => choose(e.target.value)}>
+      <select className={FIELD} value={value} onChange={(e) => choose(e.target.value)}>
         <option value="">{any}</option>
         {options.map(([key, text]) => (
           <option key={key} value={key}>
@@ -144,7 +138,7 @@ export function Search({ decisions: d, words }: Shown) {
         <Choice label={x.type} any={x.anyType} options={options(tally(d.refusals.map((q) => [q.t])), t.themes.names)} value={chosen.type} choose={(type) => choose({ type })} />
         {d.why ? <Choice label={x.reason} any={x.anyReason} options={options(tally(d.refusals.map((q) => q.k)), t.reasonNames)} value={chosen.reason} choose={(reason) => choose({ reason })} /> : null}
         <Field label={d.why ? x.policyOrWord : x.word}>
-          <input type="search" className="field" value={chosen.word} placeholder={d.why ? x.policyExample : x.wordExample} onChange={(e) => choose({ word: e.target.value })} />
+          <input type="search" className={FIELD} value={chosen.word} placeholder={d.why ? x.policyExample : x.wordExample} onChange={(e) => choose({ word: e.target.value })} />
         </Field>
       </div>
       <p className="mt-5 text-small font-semibold" aria-live="polite">

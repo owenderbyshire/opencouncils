@@ -15,6 +15,7 @@ import { type askedFor, type Audience, guidePath, partOf, type ProjectId, projec
 import { spanOf, type FiguresNation } from "@/lib/planning-sums";
 import { Approval, Time } from "./chances";
 import { PermissionCheck } from "./check";
+import { Field, FIELD } from "./field";
 import { Elsewhere, Fee, PlanAndAppeal, Steps } from "./next-steps";
 import { PartLink } from "./part-link";
 import { HomeWhy, RecentDecisions, SchemesWhy, Search, Themes } from "./refusals";
@@ -64,12 +65,11 @@ function PlaceSelect({ id, name, part }: { id: string; name: string; part: strin
     };
   }, []);
   return (
-    <label className="block max-w-[26rem]">
-      <span className="mb-1.5 block text-small font-semibold">{t.place}</span>
-      <select className="field" value={id} onChange={(e) => router.push(`${guidePath(e.target.value)}${part}`)}>
+    <Field label={t.place} className="max-w-[26rem]">
+      <select className={FIELD} value={id} onChange={(e) => router.push(`${guidePath(e.target.value)}${part}`)}>
         {groups ? <PlaceOptions groups={groups} /> : <option value={id}>{name}</option>}
       </select>
-    </label>
+    </Field>
   );
 }
 
@@ -79,7 +79,7 @@ const AUDIENCES: { to: Audience; name: string; says: string }[] = [
 ];
 
 /** Who is asking, which council and what kind of project. `last` is what was chosen for each last time. */
-function Choices({ id, name, nation, audience, project, last }: Pick<Shown, "id" | "name" | "nation" | "project"> & { audience: Audience; last: Record<Audience, ProjectId> }) {
+function Choices({ id, name, nation, words, audience, project, last }: Pick<Shown, "id" | "name" | "nation" | "words" | "project"> & { audience: Audience; last: Record<Audience, ProjectId> }) {
   return (
     <>
       <nav aria-label={t.audience} className="mb-8 grid max-w-[40rem] grid-cols-2 gap-x-6">
@@ -96,7 +96,7 @@ function Choices({ id, name, nation, audience, project, last }: Pick<Shown, "id"
           </PartLink>
         ))}
       </nav>
-      <h1 className="max-w-[13.64em] text-h1 sm:text-display">{audience === "home" ? t.homeTitle : t.develTitle}</h1>
+      <h1 className="max-w-[13.64em] text-h1 sm:text-display">{audience === "home" ? fill(t.homeTitle, words) : t.develTitle}</h1>
       <p className="mt-4 measure-62 text-body text-ink-2 sm:text-read">{audience === "home" ? t.homeLede : t.develLede}</p>
       <div className="mt-6 grid gap-x-14 gap-y-5 lg:grid-cols-2">
         <PlaceSelect id={id} name={name} part={partOf(project)} />
@@ -175,7 +175,7 @@ export default function Figures({ asked, ...place }: FiguresProps & { asked: Non
           <nav aria-label={t.crumbs} className="mb-6 text-small text-ink-2">
             <NearLink href={guidePath()}>{t.guide}</NearLink> <span aria-hidden="true">/</span> <PartLink href={guidePath(place.id)}>{place.name}</PartLink>
           </nav>
-          <Choices id={place.id} name={place.name} nation={place.nation} audience={audience} project={project} last={last} />
+          <Choices id={place.id} name={place.name} nation={place.nation} words={place.words} audience={audience} project={project} last={last} />
           {loading ? null : <Coverage words={place.words} held={place.held} decisions={decisions} official={!!place.figures?.own} again={again} />}
         </div>
       </div>

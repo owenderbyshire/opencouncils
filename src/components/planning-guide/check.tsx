@@ -7,6 +7,7 @@ import { Rich } from "@/i18n/rich";
 import { fill } from "@/lib/fill";
 import { ASKED, permissionCheck, type House, type Project, type Size, type Tick, type Work } from "@/lib/permission-check";
 import { CHECK } from "@/lib/planning-projects";
+import { Field, FIELD } from "./field";
 import { Plot } from "./plot";
 
 const t = permissionCheckMessages.en;
@@ -39,32 +40,28 @@ export function PermissionCheck({ council, park }: { council: string; park: bool
 
   const project: Project = { house, work, ...each(sizes, (k) => parseFloat(typed[k])), ...ticks };
   const answer = permissionCheck(project, council);
-  const label = "mb-1.5 block text-small font-semibold";
   return (
     <Section id={CHECK} title={t.title} className="border-t border-rule">
       <p className="mb-6 measure-66">{t.lede}</p>
       <div className="grid gap-x-14 gap-y-8 lg:grid-cols-2">
         <div>
           <div className="grid items-end gap-x-6 gap-y-4 sm:grid-cols-2">
-            <label className="block">
-              <span className={label}>{t.house}</span>
-              <select className="field" value={house} onChange={(e) => setHouse(e.target.value as House)}>
+            <Field label={t.house} className="sm:col-span-2">
+              <select className={FIELD} value={house} onChange={(e) => setHouse(e.target.value as House)}>
                 {options(t.houses)}
               </select>
-            </label>
-            <label className="block">
-              <span className={label}>{t.work}</span>
-              <select className="field" value={work} onChange={(e) => setWork(e.target.value as Work)}>
+            </Field>
+            <Field label={t.work} className="sm:col-span-2">
+              <select className={FIELD} value={work} onChange={(e) => setWork(e.target.value as Work)}>
                 {options(t.works)}
               </select>
-            </label>
+            </Field>
             {sizes
               .filter((k) => ASKED[k].includes(work))
               .map((k) => (
-                <label key={k} className="block">
-                  <span className={label}>{t.sizes[k]}</span>
-                  <input type="number" className="field" min={SIZES[k].min} max={SIZES[k].max} step={SIZES[k].step} inputMode="decimal" value={typed[k]} onChange={(e) => setTyped({ ...typed, [k]: e.target.value })} />
-                </label>
+                <Field key={k} label={t.sizes[k]}>
+                  <input type="number" className={FIELD} min={SIZES[k].min} max={SIZES[k].max} step={SIZES[k].step} inputMode="decimal" value={typed[k]} onChange={(e) => setTyped({ ...typed, [k]: e.target.value })} />
+                </Field>
               ))}
           </div>
           <div className="mt-4">

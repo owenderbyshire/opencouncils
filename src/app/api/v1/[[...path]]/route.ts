@@ -69,7 +69,8 @@ const ELECTION_LISTS = {
   "council-services": { read: apiCouncilServices, licence: COUNCIL_SERVICES_LICENCE },
 };
 
-const LICENCE = "Open Government Licence v3.0 (council records); summaries by OpenCouncils, free to reuse with attribution; planning applications (from councils' own registers): All rights reserved, as no licence is stated";
+const LICENCE =
+  "Open Government Licence v3.0 (council records); summaries by OpenCouncils, free to reuse with attribution; planning applications: no licence stated. These records come from councils' own planning registers. Check the original register before reusing them.";
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body, null, 1), {
