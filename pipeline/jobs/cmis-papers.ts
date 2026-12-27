@@ -9,7 +9,7 @@
  *   pnpm pipeline cmis-papers [--council norwich] [--from 2022-05-01] [--limit 150] [--force]
  *   pnpm pipeline cmis-papers --dry [--council norwich] [--limit 40]   # reads the latest meetings, says in counts what it found and stores nothing
  */
-import { and, eq, ne, notInArray, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
 import { CMIS_COUNCILS } from "../../data/curated/councils";
 import { agendaItems, attendance, councillors, decisions, documents, meetings } from "../../src/db/schema";
 import { decisionOf } from "../lib/decided";
@@ -288,9 +288,8 @@ async function readPages(ctx: JobContext, council: string, from: string, limit: 
       return;
     }
     answered = true;
-    const itsRow = and(eq(meetings.councilId, council), eq(meetings.id, row.id));
     if (read === "unchanged") {
-      await ctx.db.update(meetings).set({ detailFetchedAt: new Date() }).where(itsRow);
+      // Not stamped again: `detail_fetched_at` is when what we hold last changed, and the emails and the open data go by it.
       ctx.count("unchanged");
       return;
     }
@@ -391,7 +390,7 @@ async function readMinutes(ctx: JobContext, council: string, state: State): Prom
       if (decided.length) await tx.insert(decisions).values(decided);
       const minutes = { councilId: council, id: id * BLOCK, meetingId: id, agendaItemId: null, title: "Minutes", url: p.url };
       await tx.insert(documents).values(minutes).onConflictDoUpdate({ target: [documents.councilId, documents.id], set: { url: p.url } });
-      await tx.update(meetings).set({ minutesPublished: true }).where(and(eq(meetings.councilId, council), eq(meetings.id, id)));
+      await tx.update(meetings).set({ minutesPublished: true, detailFetchedAt: new Date() }).where(and(eq(meetings.councilId, council), eq(meetings.id, id)));
     });
     for (const m of Object.values(state.minutes)) if (m.of === id) delete m.held;
     state.minutes[p.id].held = p.date;
@@ -404,8 +403,8 @@ async function readMinutes(ctx: JobContext, council: string, state: State): Prom
 /** 3. The words of the reports, for the meetings that get a summary or a preview. Each item's own report comes before its appendices. */
 async function readReports(ctx: JobContext, council: string, state: State, reportsFrom: string): Promise<void> {
   const now = today();
-  const todo = await ctx.db.execute<{ id: number; url: string }>(sql`
-    select id, url from (
+  const todo = await ctx.db.execute<{ id: number; url: string; meeting: number }>(sql`
+    select id, url, meeting from (
       select d.id, d.url, d.text, m.date, m.id as meeting, row_number() over (partition by m.id order by d.title ~* '^appendi', a.seq, d.id) as place
       from documents d
       join agenda_items a on a.council_id = d.council_id and a.id = d.agenda_item_id
@@ -414,6 +413,7 @@ async function readReports(ctx: JobContext, council: string, state: State, repor
       where d.council_id = ${council} and not m.cancelled and c.kind in ${[...SUMMARISED_KINDS]} and d.title !~* ${MINUTES}
         and m.date between ${reportsFrom}::date and ${addDays(now, 30)}::date and (m.minutes_published or m.date >= ${addDays(now, -60)}::date)
     ) x where place <= ${MAX_DOCS_PER_MEETING} and text is null order by date desc, meeting, place`);
+  const grew = new Set<number>();
   await mapLimit([...todo].filter((d) => !state.wordless.includes(d.id)).slice(0, REPORTS_A_NIGHT), 2, async (d) => {
     const text = (await readPdf(d.url))?.trim();
     if (text === undefined) {
@@ -428,8 +428,11 @@ async function readReports(ctx: JobContext, council: string, state: State, repor
       .update(documents)
       .set({ text: text.slice(0, MAX_DOC_CHARS), pages: (text.match(/\f/g)?.length ?? 0) + 1 })
       .where(and(eq(documents.councilId, council), eq(documents.id, d.id)));
+    grew.add(d.meeting);
     ctx.count("reportsRead");
   });
+  // A report can be read nights after its meeting's page, and only now can a summary or an alert use its words.
+  if (grew.size) await ctx.db.update(meetings).set({ detailFetchedAt: new Date() }).where(and(eq(meetings.councilId, council), inArray(meetings.id, [...grew])));
 }
 
 /** Reads the latest meetings and says what it found. Counts only, never a title or a name: the log is public. */

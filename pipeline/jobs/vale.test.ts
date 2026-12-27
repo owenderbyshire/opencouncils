@@ -1,5 +1,19 @@
-import { describe, expect, it } from "vitest";
-import { valeId, valePaperId } from "./vale";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import * as schema from "../../src/db/schema";
+import { nights } from "../lib/nights.fixture";
+import { VALE_AGENDAS } from "../sources/vale";
+import { valeId, valeJob, valePaperId } from "./vale";
+
+/** What the council's site answers: its pages, and the words of its minutes, by address. Anything else can't be read. */
+const site = vi.hoisted(() => new Map<string, string>());
+vi.mock("../lib/http", () => ({
+  fetchText: async (url: string) => (site.has(url) ? { ok: true, status: 200, url, text: site.get(url) } : { ok: false, status: 500, url, error: "HTTP 500" }),
+  fetchBytes: async (url: string) => (site.has(url) ? { ok: true, status: 200, url, bytes: Buffer.from(url) } : { ok: false, status: 500, url, error: "HTTP 500" }),
+}));
+vi.mock("../lib/pdf", () => ({ pdfText: async (bytes: Buffer) => site.get(bytes.toString()) ?? "" }));
 
 describe("the IDs of the Vale's papers", () => {
   const meeting = { url: "https://www.valeofglamorgan.gov.uk/agendas/cabinet/2026/26-11-19.aspx", date: "2026-11-19" };
@@ -15,5 +29,38 @@ describe("the IDs of the Vale's papers", () => {
     expect(valePaperId(url, scrutiny)).toBe(valeId(url));
     expect(valePaperId(url, meeting)).not.toBe(valeId(url));
     expect(valePaperId(url, meeting)).toBe(valePaperId(url, { ...meeting }));
+  });
+});
+
+// Runs where a test database is given (TEST_DATABASE_URL), as in the checks on GitHub.
+describe.skipIf(!process.env.TEST_DATABASE_URL)("a meeting's record counts as changed", () => {
+  const sample = (name: string) => readFileSync(path.join(import.meta.dirname, "../fixtures/vale", name), "utf8");
+  const MEETING = `${VALE_AGENDAS}/agendas/council/2026/26-10-05.aspx`;
+  const ID = valeId(MEETING);
+  const { db, clear, changedBy } = nights("vale_test");
+  /** The council's site puts something new in the code of its pages each time. */
+  const night = (n: number) => {
+    site.set(MEETING, sample("meeting-council-26-10-05.html").replace("</body>", `<!-- ${n} --></body>`));
+    return changedBy(valeJob);
+  };
+
+  beforeAll(() => void vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-10T12:00:00Z") }));
+  afterAll(() => void vi.useRealTimers());
+  beforeEach(async () => {
+    await clear();
+    site.clear();
+    site.set(`${VALE_AGENDAS}/minutes,_agendas_and_reports.aspx`, sample("index.html"));
+    site.set(`${VALE_AGENDAS}/agendas/council/council.aspx`, sample("committee-council.html"));
+  });
+
+  it("when its minutes come out, and not when it is read again with nothing new on its page", async () => {
+    expect(await night(1)).toEqual([ID]);
+    expect(await night(2)).toEqual([]);
+    const [minutes] = await db().select({ url: schema.documents.url }).from(schema.documents).where(eq(schema.documents.title, "Minutes"));
+    site.set(minutes.url, sample("minutes-council-26-10-05.txt"));
+    expect(await night(3)).toEqual([ID]);
+    expect(await night(4)).toEqual([]);
+    const [held] = await db().select({ minutes: schema.meetings.minutesPublished }).from(schema.meetings).where(eq(schema.meetings.id, ID));
+    expect(held.minutes).toBe(true);
   });
 });
