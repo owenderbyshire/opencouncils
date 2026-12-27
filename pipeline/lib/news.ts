@@ -7,6 +7,7 @@ import { TOPIC_BY_SLUG } from "../../data/curated/topics";
 import { formatNumber, formatTime, ukToday } from "../../src/i18n/format";
 import { opening, tidyMinute, tidyTitle } from "../../src/lib/agenda";
 import { committeeName } from "../../src/lib/committees";
+import { isListedDecision } from "../../src/lib/meeting-record";
 import { standingOf, typeOfMeeting } from "../../src/lib/meeting-status";
 import { isNotAMeeting } from "../../src/lib/not-meetings";
 import { agendasHeld, comingMeetings, decidedMeetings, detailsOf, idOf, isNews, itemKey, itemsMentioning, itemsOnTopic, jsPattern, meetingKey, nearestFirst, wordKey, type ComingMeeting, type Item, type ItemDetail } from "./alerts";
@@ -110,7 +111,8 @@ export function itemEntry(lang: Lang, i: Item, d: ItemDetail, today: string, nam
   const [headline, sentence] = lang === "cy" ? [d.headlineCy, d.decidedCy] : [d.headlineEn, d.decidedEn];
   // Before the minutes are out there is nothing to report, whatever a summary of the agenda expects.
   const reported = i.stage !== "agenda" && sentence ? firstSentences(sentence, 320) : null;
-  const stage = i.stage === "agenda" ? (i.date >= today ? l.agenda : l.wasOnAgenda) : l[i.stage];
+  // Agreeing the last minutes is a decision only on paper, and the pages don't list it as one.
+  const stage = i.stage === "agenda" ? (i.date >= today ? l.agenda : l.wasOnAgenda) : l[isListedDecision(d.title) ? i.stage : "minutes"];
   const where = d.paper ? l.inPaper(d.paper, d.found) : d.found;
   // The council's own words stand in until there is a summary, unless the line about the word already quotes them.
   const own = i.stage === "decided" && !reported && !where && d.decision ? opening(tidyMinute(d.decision).replace(/\s+/g, " "), 220) : null;

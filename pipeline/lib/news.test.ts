@@ -33,6 +33,7 @@ describe("an agenda item in an email", () => {
     expect(entry({ date: "2026-12-17" }, {}).label).toBe("Was on the agenda: Oldham, Cabinet, 17 December");
     expect(entry({ date: "2026-11-03", stage: "minutes" }, {}).label).toBe("Minutes published: Oldham, Cabinet, 3 November");
     expect(entry({ date: "2026-11-03", stage: "decided" }, {}).label).toBe("Decided: Oldham, Cabinet, 3 November");
+    expect(entry({ date: "2026-11-03", stage: "decided" }, { title: "Minutes of the last meeting" }).label).toBe("Minutes published: Oldham, Cabinet, 3 November");
     expect(entry({}, {}).url).toMatch(/\/oldham\/meetings\/101#item-1$/);
     expect(entry({}, { title: "Item 5" }).head).toBe("Item 5");
   });
