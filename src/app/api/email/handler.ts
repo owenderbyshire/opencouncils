@@ -6,8 +6,10 @@
 import type { NextRequest } from "next/server";
 import { getDb } from "@/db";
 import { followMessages } from "@/i18n/messages/follow";
+import { afterResponse } from "@/lib/after-response";
 import { confirmReader, stopReader } from "@/lib/email/readers";
 import { checkEmailToken } from "@/lib/email/token";
+import { pageAfterStop, tellAfterOneClick } from "@/lib/monitors/after-stop";
 
 type Purpose = "confirm" | "digest";
 
@@ -31,10 +33,11 @@ export async function act(request: NextRequest, purpose: Purpose): Promise<Respo
   const saved = !ok ? "unknown" : purpose === "confirm" ? await confirmReader(getDb(), id) : await stopReader(getDb(), id);
   if (oneClick) {
     if (saved === "failed") return new Response("Not stopped. Please try again.", { status: 503 });
+    if (saved === "saved") afterResponse(() => tellAfterOneClick(id));
     return ok ? new Response("Stopped.") : new Response("That link didn't work.", { status: 404 });
   }
   // A reader we no longer hold gets no emails, so for them the emails have stopped.
-  const outcome = saved === "failed" ? "error=save" : purpose === "digest" && ok ? "stopped=1" : saved === "saved" ? "confirmed=1" : "error=link";
+  const outcome = saved === "failed" ? "error=save" : purpose === "digest" && ok ? await pageAfterStop(id) : saved === "saved" ? "confirmed=1" : "error=link";
   return Response.redirect(new URL(`${lang === "cy" ? "/cy/follow" : "/follow"}?${outcome}`, request.nextUrl.origin), 303);
 }
 

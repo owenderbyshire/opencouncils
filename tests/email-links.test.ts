@@ -6,6 +6,9 @@ vi.mock("next/root-params", () => ({ lang: async () => "en" }));
 vi.mock("@/db", () => ({ getDb: () => "the database" }));
 const readers = vi.hoisted(() => ({ confirmReader: vi.fn(), stopReader: vi.fn() }));
 vi.mock("@/lib/email/readers", () => readers);
+const after = vi.hoisted(() => ({ pageAfterStop: vi.fn(), tellAfterOneClick: vi.fn() }));
+vi.mock("@/lib/monitors/after-stop", () => after);
+vi.mock("@/lib/after-response", () => ({ afterResponse: (work: () => Promise<void>) => void work() }));
 
 const env = { ...process.env };
 process.env.EMAIL_TOKEN_SECRET = "s".repeat(40);
@@ -15,6 +18,8 @@ afterAll(() => {
 beforeEach(() => {
   readers.confirmReader.mockReset().mockResolvedValue("saved");
   readers.stopReader.mockReset().mockResolvedValue("saved");
+  after.pageAfterStop.mockReset().mockResolvedValue("stopped=1");
+  after.tellAfterOneClick.mockReset().mockResolvedValue(undefined);
 });
 
 const { emailToken } = await import("@/lib/email/token");
@@ -52,6 +57,23 @@ describe("a link in an email", () => {
     readers.stopReader.mockResolvedValue("unknown");
     expect(goesTo(await stop.POST(press(link("stop"))))).toBe("303 ?stopped=1");
     expect(goesTo(await confirm.POST(press(link("confirm"))))).toBe("303 ?error=link");
+  });
+});
+
+describe("someone who pays for a plan", () => {
+  it("is shown it after our stop button, and written to after a mail program's", async () => {
+    after.pageAfterStop.mockResolvedValue("u=r1&t=x&stopped=1");
+    expect(goesTo(await stop.POST(press(link("stop"))))).toBe("303 ?u=r1&t=x&stopped=1");
+    expect(after.tellAfterOneClick).not.toHaveBeenCalled();
+    await stop.POST(mailProgram(link("stop")));
+    expect(after.tellAfterOneClick).toHaveBeenCalledWith("r1");
+  });
+  it("is told nothing when the emails haven't stopped", async () => {
+    readers.stopReader.mockResolvedValue("failed");
+    await stop.POST(mailProgram(link("stop")));
+    expect(goesTo(await stop.POST(press(link("stop"))))).toBe("303 ?error=save");
+    expect(after.pageAfterStop).not.toHaveBeenCalled();
+    expect(after.tellAfterOneClick).not.toHaveBeenCalled();
   });
 });
 

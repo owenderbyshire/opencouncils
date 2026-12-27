@@ -41,7 +41,10 @@ export function tooMany(due: number, all: number): boolean {
 }
 
 const OWED = sql`(
-  exists (select 1 from monitors m where m.subscriber_id = s.id and m.stripe_subscription_id is not null and m.status not in ('cancelled', 'granted'))
+  exists (
+    select 1 from monitors m
+    where m.subscriber_id = s.id and m.stripe_subscription_id is not null and m.status <> 'granted' and (m.status <> 'cancelled' or m.paid_until > now())
+  )
   or coalesce((select sum(c.delta) from briefing_credits c where c.subscriber_id = s.id), 0) > 0
   or exists (select 1 from briefing_orders o where o.subscriber_id = s.id and (o.status in ('queued', 'running') or (o.status = 'done' and o.emailed_at is null)))
 )`;

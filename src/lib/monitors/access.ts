@@ -52,6 +52,11 @@ export function monitorLive(m: MonitorState, now: Date): boolean {
   }
 }
 
+/** Whether Stripe still takes payment for this monitor, even past its grace days: a subscription it hasn't ended, not one given for free. */
+export function stripeRunning<M extends { status: string; stripeSubscriptionId: string | null }>(m: M | null): m is M & { stripeSubscriptionId: string } {
+  return Boolean(m?.stripeSubscriptionId && m.status !== "cancelled" && m.status !== "granted");
+}
+
 /** The subjects a live topic watch follows across every council, cut to its plan's limit. */
 export function watchedTopics(m: MonitorState, now: Date): string[] {
   const plan = monitorPlan(m.plan);

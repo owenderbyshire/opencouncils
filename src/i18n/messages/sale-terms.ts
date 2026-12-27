@@ -173,6 +173,15 @@ const en = {
     "Until then everything works as it does now. If you change your mind, you can keep your plan from your page before that day: {manage}",
     "If you didn't ask for this, email feedback@datblygu.cymru.",
   ],
+
+  /** For someone who has stopped our emails while they pay for a plan: on the page that says so, and in the one email sent when no page did. */
+  runningPage: "Your {plan} is still running and being paid for. You can cancel it below.",
+  runningSubject: "Your OpenCouncils {plan} is still running",
+  runningBody: [
+    "You've stopped the emails from OpenCouncils. That doesn't cancel your {plan}: it is still running and being paid for. To cancel it, use this link: {manage}",
+    "If you don't cancel it, you can start the emails again from the same link.",
+  ],
+
   planOne: "council monitor",
   planFive: "council monitor",
   planTopic: "topic watch",

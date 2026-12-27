@@ -44,6 +44,8 @@ export const followMessages = defineMessages({
     },
     manageTitle: "Change your email alerts",
     manageLede: "Change which councils, subjects and words you hear about.",
+    restartTitle: "Start your email alerts again",
+    restartLede: "You've stopped these emails. Save your choices to start them again.",
     stopLink: "Stop all emails",
     confirmEmail: {
       subject: "Confirm your email alerts from OpenCouncils",
@@ -102,6 +104,8 @@ export const followMessages = defineMessages({
     },
     manageTitle: "Newid eich rhybuddion e-bost",
     manageLede: "Newidiwch pa gynghorau, pynciau a geiriau rydych chi'n clywed amdanyn nhw.",
+    restartTitle: "Dechrau eich rhybuddion e-bost eto",
+    restartLede: "Rydych chi wedi stopio'r negeseuon hyn. Cadwch eich dewisiadau i'w dechrau eto.",
     stopLink: "Stopio pob e-bost",
     confirmEmail: {
       subject: "Cadarnhewch eich rhybuddion e-bost gan OpenCouncils",

@@ -23,8 +23,10 @@ import { pageMetadata } from "@/lib/metadata";
 import { param, type SearchParams } from "@/lib/params";
 import { TOPICS, topicName } from "@/lib/topics";
 import { monitorMessages } from "@/i18n/messages/monitors";
-import { MONITORS_PAID } from "@/lib/monitors/access";
-import { MONITOR_PAYMENTS } from "@/lib/monitors/stripe";
+import { saleTermsMessages } from "@/i18n/messages/sale-terms";
+import { MONITORS_PAID, stripeRunning } from "@/lib/monitors/access";
+import { planName } from "@/lib/monitors/plan-email";
+import { MONITOR_PAYMENTS, STRIPE_READY } from "@/lib/monitors/stripe";
 import { saveChoicesAction, subscribeAction } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -68,16 +70,22 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
   const councils = LIVE_COUNCILS.filter((c) => held[c.id]);
   const datesOnly = councils.filter((c) => !held[c.id].agendas).length;
   const chosenTopics = new Set(current?.topics ?? []);
-  const monitor = MONITOR_PAYMENTS && current?.status === "active" ? await getMonitor(u) : null;
-  const briefings = BRIEFING_PAYMENTS && current?.status === "active" ? await getBriefingAccount(u) : null;
-  const stop = current ? `/api/email/stop?u=${encodeURIComponent(u)}&t=${emailToken("digest", u)}&lang=${locale}` : null;
+  // Someone who has stopped our emails still sees what they pay for or have paid for, to cancel or to use, with nothing for
+  // sale (Edau Legal, 27 December 2026).
+  const active = current?.status === "active";
+  const monitor = current && STRIPE_READY ? await getMonitor(u) : null;
+  const paying = stripeRunning(monitor);
+  const account = current && BRIEFING_PAYMENTS ? await getBriefingAccount(u) : null;
+  const briefings = active || account?.credits || account?.orders.length ? account : null;
+  const stop = active ? `/api/email/stop?u=${encodeURIComponent(u)}&t=${emailToken("digest", u)}&lang=${locale}` : null;
 
   return (
     <div className="border-t border-rule pt-6">
       {status ? (
-        <p role="status" className="mb-6 measure-62 rounded border border-rule bg-surface p-4 font-semibold">
-          {t[status]}
-        </p>
+        <div role="status" className="mb-6 measure-62 space-y-2 rounded border border-rule bg-surface p-4">
+          <p className="font-semibold">{t[status]}</p>
+          {status === "stopped" && paying && !monitor.cancelling ? <p>{saleTermsMessages[locale].runningPage.replace("{plan}", planName(locale, monitor.plan))}</p> : null}
+        </div>
       ) : null}
       {errorText ? (
         <p role="alert" className="mb-6 measure-62 rounded border border-rule bg-surface p-4">
@@ -92,8 +100,8 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
               <input type="hidden" name="u" value={u} />
               <input type="hidden" name="t" value={tok} />
               <div>
-                <h2 className="text-h3">{t.manageTitle}</h2>
-                <p className="mt-1 text-ink-2">{t.manageLede}</p>
+                <h2 className="text-h3">{active ? t.manageTitle : t.restartTitle}</h2>
+                <p className="mt-1 text-ink-2">{active ? t.manageLede : t.restartLede}</p>
               </div>
             </>
           ) : (
@@ -175,11 +183,11 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
           ) : null}
         </div>
       )}
-      {MONITOR_PAYMENTS && current?.status === "active" && !status ? (
-        <MonitorPanel locale={locale} u={u} t={tok} following={current.councils} monitor={monitor} status={param(sp, "monitor")} />
+      {current && ((MONITOR_PAYMENTS && active) || paying) ? (
+        <MonitorPanel locale={locale} u={u} t={tok} following={current.councils} monitor={monitor} status={param(sp, "monitor")} selling={MONITOR_PAYMENTS && active} canChange={active} />
       ) : null}
-      {briefings && current?.status === "active" && !status ? (
-        <BriefingPanel locale={locale} u={u} t={tok} following={current.councils} account={briefings} soon={Boolean(process.env.GITHUB_DISPATCH_TOKEN)} status={param(sp, "briefing")} />
+      {current && briefings ? (
+        <BriefingPanel locale={locale} u={u} t={tok} following={current.councils} account={briefings} soon={Boolean(process.env.GITHUB_DISPATCH_TOKEN)} status={param(sp, "briefing")} selling={active} />
       ) : null}
     </div>
   );

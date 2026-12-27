@@ -104,10 +104,12 @@ describe.skipIf(!url)("deleting old addresses", () => {
   });
 
   it("keeps anyone still owed what they paid for", async () => {
-    for (const id of ["paying", "card-failed", "credit-left", "being-written", "not-sent"]) await reader(id);
+    const owed = ["being-written", "card-failed", "credit-left", "not-sent", "paid-to-month-end", "paying"];
+    for (const id of owed) await reader(id);
     await db.insert(schema.monitors).values([
       { subscriberId: "paying", plan: "one", status: "active", stripeSubscriptionId: "sub_1" },
       { subscriberId: "card-failed", plan: "one", status: "past_due", stripeSubscriptionId: "sub_2" },
+      { subscriberId: "paid-to-month-end", plan: "one", status: "cancelled", stripeSubscriptionId: "sub_3", paidUntil: ago(-5) },
     ]);
     await db.insert(schema.briefingCredits).values([
       { subscriberId: "credit-left", delta: 6, reason: "purchase", stripeSession: "cs_1" },
@@ -119,14 +121,14 @@ describe.skipIf(!url)("deleting old addresses", () => {
       { id: "B2", subscriberId: "being-written", kind: "council", subject: "leeds", status: "queued" },
       { id: "B3", subscriberId: "not-sent", kind: "council", subject: "leeds", status: "done" },
     ]);
-    await run(night("paying", "card-failed", "credit-left", "being-written", "not-sent"));
-    expect(await left()).toEqual(["being-written", "card-failed", "credit-left", "not-sent", "paying"]);
+    await run(night(...owed));
+    expect(await left()).toEqual(owed);
   });
 
   it("deletes what we kept about a reader with them, and leaves the record of what they paid", async () => {
     await reader("gone");
     await reader("reading", { status: "active" });
-    await db.insert(schema.monitors).values({ subscriberId: "gone", plan: "one", status: "cancelled", stripeSubscriptionId: "sub_1" });
+    await db.insert(schema.monitors).values({ subscriberId: "gone", plan: "one", status: "cancelled", stripeSubscriptionId: "sub_1", paidUntil: ago(60) });
     await db.insert(schema.briefingCredits).values([
       { subscriberId: "gone", delta: 1, reason: "purchase", stripeSession: "cs_1" },
       { subscriberId: "gone", delta: -1, reason: "order", orderId: "B1" },
