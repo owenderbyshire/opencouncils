@@ -1,6 +1,16 @@
 import type { Metadata } from "next";
 import { absUrl, type Locale } from "@/i18n/config";
+import { shareMessages } from "@/i18n/messages/share";
+import { liveCouncil } from "./councils";
+import { councilPath, registerEntry, type RegisterEntry } from "./register";
 import { SITE } from "./site";
+
+/** The council a page is about, from its address: "/kent/meetings", or "/councils/barnsley" for one whose records we don't read. All its pages share its picture. */
+function councilOf(path: string): RegisterEntry | undefined {
+  const [first, second] = path.split("/").slice(1);
+  const c = registerEntry(first === "councils" ? second : first);
+  return c?.current && (first === "councils" || liveCouncil(c.id)) ? c : undefined;
+}
 
 /**
  * Metadata for one page: its title and description, the canonical URL, and
@@ -25,9 +35,17 @@ export function pageMetadata({
   const canonical = absUrl(locale, path);
   // A page's own opengraph-image file does not replace an images list set
   // here (checked on OpenCouncil Wales, 7 December 2026), so name it outright.
-  const image = shareImage
-    ? { url: `${canonical}/opengraph-image`, width: 1200, height: 630, type: "image/png", alt: title ?? SITE.name }
-    : { url: absUrl(locale, "/site-card"), width: 1200, height: 630, type: "image/png", alt: SITE.name };
+  const council = councilOf(path);
+  const image = {
+    ...(shareImage
+      ? { url: `${canonical}/opengraph-image`, alt: title ?? SITE.name }
+      : council
+        ? { url: `${absUrl(locale, councilPath(council.id))}/opengraph-image`, alt: shareMessages[locale].councilPictureAlt.replace("{council}", council.name) }
+        : { url: absUrl(locale, "/site-card"), alt: SITE.name }),
+    width: 1200,
+    height: 630,
+    type: "image/png",
+  };
   return {
     // Leave the key out when there is no title: Next.js reads `title: undefined`
     // as an empty title and drops the layout's default, so the page has no <title>.

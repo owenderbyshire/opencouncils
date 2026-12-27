@@ -31,7 +31,7 @@ import { Figures } from "@/components/figures";
 import { TOPIC_BY_SLUG, topicName } from "@/lib/topics";
 import { forwardPlanCoverage } from "@/data/forward-plans";
 import { href, type Locale } from "@/i18n/config";
-import { formatDate, formatList, formatNumber, formatPercent } from "@/i18n/format";
+import { formatDate, formatNumber, formatPercent } from "@/i18n/format";
 import { cabinetMessages } from "@/i18n/messages/cabinets";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
@@ -44,8 +44,9 @@ import { graphicsMessages } from "@/i18n/messages/graphics";
 import { seatsNow } from "@/data/elections";
 import { electionFor } from "@data/curated/elections";
 import { ReorgLine } from "@/components/reorg-line";
-import { balanceOf, type Balance } from "@/lib/largest-group";
-import { atStart, partyColour, partySubject } from "@/lib/parties";
+import { balanceWords } from "@/lib/balance-words";
+import { balanceOf } from "@/lib/largest-group";
+import { atStart, partyColour } from "@/lib/parties";
 import { ukMessages } from "@/i18n/messages/uk";
 
 type Params = Promise<{ council: string }>;
@@ -146,18 +147,6 @@ async function Seats({ locale, params }: { locale: Locale; params: Params }) {
       <Chamber locale={locale} name={atStart(councilInText(locale, c))} groups={groups} />
     </Section>
   );
-}
-
-/** Who has the most seats, in a sentence. */
-function balanceWords(locale: Locale, b: Balance): string {
-  const t = ukMessages[locale].council;
-  const words = () => {
-    if (b.kind === "unrecorded") return t.unrecorded;
-    if (b.kind === "level") return t.groupsLevel.replace("{parties}", atStart(formatList(locale, b.groups.map((g) => partySubject(g.partyId, g.label).name))));
-    const party = partySubject(b.partyId, b.label);
-    return (b.majority ? t.groupMajority : t.groupLargest)[party.plural ? "many" : "one"].replace("{party}", atStart(party.name));
-  };
-  return words().replace("{n}", formatNumber(locale, b.seats)).replace("{total}", formatNumber(locale, b.total));
 }
 
 /**

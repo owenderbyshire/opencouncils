@@ -22,6 +22,12 @@ const en = {
   meetingCta: "See what was decided",
   meetingPicture: "A picture of what was decided to share",
   meetingPictureAlt: "{committee}, {council}, {date}: what was decided.",
+  councilPicture: "A picture of the council's seats by party",
+  councilPictureAlt: "{council}: its seats by party",
+  councilSource: "Seats: the council's own list, read on {date}",
+  councilSourceYearly: "Seats: Open Council Data UK, after the May {year} elections",
+  councilOtherGroups: "{n} other groups",
+  councilNotGiven: "Empty or unknown",
 };
 
 export const shareMessages = defineMessages({ en, cy: en });
