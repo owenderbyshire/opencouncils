@@ -153,6 +153,9 @@ describe("agenda items", () => {
     );
     expect(tidyTitle("BRING YOUR OWN DEVICE (BYOD) POLICY")).toBe("Bring Your Own Device (BYOD) Policy");
     expect(tidyTitle("APPOINTMENT OF LA GOVERNORS")).toBe("Appointment of LA Governors");
+    expect(tidyTitle("NHS DENTISTRY IN ST EXAMPLE'S WARD")).toBe("NHS Dentistry in St Example's Ward");
+    expect(tidyTitle("HMO LICENSING AND THE SEND STRATEGY: EXAMPLE LETTINGS LTD")).toBe("HMO Licensing and the SEND Strategy: Example Lettings Ltd");
+    expect(tidyTitle("EXAMPLETON (OAK ROAD AND BURY LANE) (PROHIBITION OF WAITING) ORDER 2025")).toBe("Exampleton (Oak Road and Bury Lane) (Prohibition of Waiting) Order 2025");
     expect(tidyTitle("MODERNISING EDUCATION PROGRAMME - TO CONSIDER A CONSULTATION DOCUMENT ON YSGOL BLAENAU")).toBe(
       "Modernising Education Programme - to Consider a Consultation Document on Ysgol Blaenau",
     );
@@ -169,6 +172,50 @@ describe("agenda items", () => {
     expect(tidyTitle("7 - Budget update")).toBe("Budget update");
     expect(tidyTitle("Report of the Director, Children's Services etc.")).toBe("Report of the Director, Children's Services etc");
     expect(tidyTitle("Update from U.K.")).toBe("Update from U.K.");
+  });
+
+  it("takes off an item's place on the agenda, where the council marks it as one", () => {
+    for (const t of ["4. Budget update", "4.Budget update", "4: Budget update", "4) Budget update", "4a) Budget update", "4(a) Budget update", "4.10 Budget update", "4.1 - Budget update", "4.1Budget update", "7 - Budget update", "Item 4 Budget update", "Item 4: Budget update", "Agenda Item 9 -Budget update", "ITEM 12b – Budget update"])
+      expect(tidyTitle(t), t).toBe("Budget update");
+    expect(tidyTitle("Item 4 15-17 Example Street - New premises licence")).toBe("15-17 Example Street - New premises licence");
+    expect(tidyTitle("2.1 - 26/500000/FULL - Land at Example Farm")).toBe("26/500000/FULL - Land at Example Farm");
+    expect(tidyTitle("9. 21st Century Schools")).toBe("21st Century Schools");
+    // Nothing else to show.
+    for (const t of ["5.1", "Item 4", "7."]) expect(tidyTitle(t).length, t).toBeGreaterThan(0);
+  });
+
+  it("keeps a number that belongs to the title", () => {
+    for (const t of [
+      "16 Example Terrace, Exampleton",
+      "15A Example Street, Exampleton",
+      "2F1, 12 Example Road - Change of use",
+      "27, 27a Example Street",
+      "10 - 12 Example Street",
+      "694 - Example Wood",
+      "30 September 2026",
+      "28 December - 1 January 2027 - Temporary Event Notice",
+      "02.12.2026 Amendment Sheet",
+      "2nd Quarter Finance Update",
+      "50th Anniversary of the Example Bus Company",
+      "20mph Speed Limit Policy",
+      "5G masts",
+      "3 Year Plan",
+      "5-Year Monitor",
+      "6 Month Review of Seats on Committees",
+      "16+ Supported Accommodation",
+      "9.40 am",
+      "10:45 AM",
+      "6.30 - 7.30pm - Informal marketplace",
+      "7.5 tonne weight limit, Example Bridge",
+      "Item 9 and 10 - Question responses",
+    ])
+      expect(tidyTitle(t), t).toBe(t);
+    expect(tidyTitle("22ND OCTOBER, 2026")).toBe("22nd October, 2026");
+    expect(tidyTitle("10-YEAR VISION DEVELOPMENT")).toBe("10-Year Vision Development");
+    expect(tidyTitle("1A EXAMPLE HIGH STREET, LONDON")).toBe("1A Example High Street, London");
+    expect(tidyTitle("BUDGET MONITORING (AS AT 30TH NOVEMBER 2026)")).toBe("Budget Monitoring (as at 30th November 2026)");
+    // The kind of item is still told from its words.
+    expect(isRoutineItem("5 Apologies for absence")).toBe(true);
   });
 
   it("takes off a council's own report number, and never a planning application's", () => {
