@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader, Section } from "@/components/page-header";
+import { Phone } from "@/components/phone";
 import { BlockSkeleton } from "@/components/skeleton";
 import { getCouncillor, type CouncillorDetail } from "@/data/council";
 import { href, type Locale } from "@/i18n/config";
@@ -13,7 +14,8 @@ import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
 import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
-import { councilConfig, councilInText, councilName, liveCouncil } from "@/lib/councils";
+import { opening, tidyTitle } from "@/lib/agenda";
+import { councilConfig, councilInText, councilName, inAreas, liveCouncil } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { councillorAbout } from "@/lib/page-titles";
 import { councillorUrl } from "@/lib/official-urls";
@@ -49,6 +51,17 @@ export default async function CouncillorPage({ params }: PageProps<"/[lang]/[cou
       </Suspense>
     </div>
   );
+}
+
+/** Several questions under one item of an agenda stand together, below its title. */
+function byItem(mentions: CouncillorDetail["mentions"]) {
+  const items: Array<CouncillorDetail["mentions"][number] & { said: string[] }> = [];
+  for (const m of mentions) {
+    const last = items[items.length - 1];
+    if (last?.itemId === m.itemId && last.kind === m.kind) last.said.push(...(m.words ? [m.words] : []));
+    else items.push({ ...m, said: m.words ? [m.words] : [] });
+  }
+  return items;
 }
 
 async function Councillor({ locale, params }: { locale: Locale; params: Params }) {
@@ -109,7 +122,7 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
           ) : null}
           {p.wardSlug && ward.text ? (
             <>
-              <dt className="text-ink-2">{t.councillor.wardLabel}</dt>
+              <dt className="text-ink-2">{inAreas((neighbour ?? c).id, t.councillor.wardLabel)}</dt>
               <dd>
                 <Link href={href(locale, `/${(neighbour ?? c).id}/wards/${p.wardSlug}`)} lang={ward.lang}>
                   {ward.text}
@@ -146,7 +159,7 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
             <>
               <dt className="text-ink-2">{t.councillor.phone}</dt>
               <dd>
-                <a href={`tel:${p.phone.replace(/\s+/g, "")}`}>{p.phone}</a>
+                <Phone text={p.phone} />
               </dd>
             </>
           ) : null}
@@ -229,8 +242,9 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
           <p className="text-ink-2">{t.councillor.mentionsAmbiguous}</p>
         ) : p.mentions.length ? (
           <ul className="rows measure-72">
-            {p.mentions.map((m, i) => {
+            {byItem(p.mentions).map((m, i) => {
               const committee = committeeName(locale, m.committeeEn, m.committeeCy);
+              const council = locale === "cy" ? "en" : undefined;
               return (
                 <li key={i} className="py-3">
                   <p className="text-meta text-ink-2">
@@ -241,10 +255,15 @@ async function Councillor({ locale, params }: { locale: Locale; params: Params }
                     <time dateTime={m.date}>{formatDate(locale, m.date)}</time>
                   </p>
                   <p>
-                    <Link href={href(locale, `/${c.id}/meetings/${m.meetingId}`)} lang={locale === "cy" ? "en" : undefined}>
-                      {m.detail ?? m.title}
+                    <Link href={href(locale, `/${c.id}/meetings/${m.meetingId}#item-${m.itemId}`)} lang={council}>
+                      {opening(tidyTitle(m.title), 220)}
                     </Link>
                   </p>
+                  {m.said.map((words, j) => (
+                    <p key={j} className="mt-1 text-small text-ink-2" lang={council}>
+                      {words}
+                    </p>
+                  ))}
                 </li>
               );
             })}

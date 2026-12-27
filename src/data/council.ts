@@ -3,11 +3,12 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { AttendanceStatus, CommitteeKind } from "@/db/schema";
 import type { MeetingSummaryContent } from "@/lib/summary";
 import { ukToday } from "@/i18n/format";
-import { officeHolderName } from "@/lib/cabinet";
+import { DIED, officeInName, personName } from "@/lib/cabinet";
 import { addDays } from "@/lib/forward-plan";
 import { leadMeeting, mainMeeting, policyCommittee, shownKind, shownKinds, type ShownKind } from "@/lib/main-committees";
 import { AWAITED_DAYS, decidedSomething } from "@/lib/meeting-record";
-import { REMOVED_STATUS } from "@/lib/meeting-status";
+import { REMOVED_STATUS, standingOf } from "@/lib/meeting-status";
+import { mentionsIn, nameParts, namePattern, type MentionKind } from "@/lib/mentions";
 import { isTestEntry, notAMeeting, testEntry, whatItHolds, type Holds } from "@/lib/not-meetings";
 import { HOLDS_SEAT, IS_ELECTED_MAYOR } from "@/lib/seats-query";
 import { isWard } from "@/lib/whole-area";
@@ -39,6 +40,8 @@ export interface MeetingRow {
   cancelled: boolean;
   /** The council has deleted it from its own calendar. */
   removed: boolean;
+  /** The council's own word for its status, and any note after it: "Confirmed; Budget Meeting" (src/lib/meeting-status.ts). */
+  councilStatus: string | null;
   minutesPublished: boolean;
   committeeId: number;
   committeeEn: string;
@@ -75,6 +78,7 @@ const meetingColumns = (today: string) => sql`
 
 const MEETING_COLUMNS = sql`
   m.council_id as "councilId", m.id, m.date::text as date, m.start_time as "startTime", m.cancelled, (m.status is not distinct from ${REMOVED_STATUS}) as removed,
+  m.status as "councilStatus",
   m.minutes_published as "minutesPublished", c.id as "committeeId", c.name_en as "committeeEn",
   c.name_cy as "committeeCy", c.kind,
   s.content->>'overviewEn' as "overviewEn", s.content->>'overviewCy' as "overviewCy",
@@ -291,6 +295,8 @@ export interface MeetingDetail extends MeetingRow {
   daysAgo: number;
   /** Its committee has met again since, and approves the last meeting's minutes when it does. */
   metSince: boolean;
+  /** The same committee's meeting on the day the council says this one has moved to, where we hold it. */
+  movedTo: { id: number; cancelled: boolean } | null;
 }
 
 export async function getMeeting(councilId: string, id: number): Promise<MeetingDetail | null> {
@@ -309,7 +315,13 @@ export async function getMeeting(councilId: string, id: number): Promise<Meeting
     where m.council_id = ${councilId} and m.id = ${id}
   `);
   if (!m) return null;
-  const [summary, items, attendance, declarations, papers] = await Promise.all([
+  const moved = standingOf(m.councilStatus, m.date);
+  const [movedTo, summary, items, attendance, declarations, papers] = await Promise.all([
+    moved.kind !== "moved-to" || !moved.day ? Promise.resolve(null) : one<{ id: number; cancelled: boolean }>(sql`
+      select id, cancelled from meetings
+      where council_id = ${councilId} and committee_id = ${m.committeeId} and date = ${moved.day}::date and id <> ${id} and status is distinct from ${REMOVED_STATUS}
+      order by cancelled, id desc limit 1
+    `),
     one<{ content: MeetingSummaryContent; model: string }>(sql`
       select content, model from summaries where council_id = ${councilId} and meeting_id = ${id}
       order by created_at desc limit 1
@@ -354,10 +366,11 @@ export async function getMeeting(councilId: string, id: number): Promise<Meeting
     summary: summary?.content ?? null,
     summaryModel: summary?.model ?? null,
     items,
-    attendance,
-    declarations,
+    attendance: attendance.map((a) => ({ ...a, name: personName(a.name) })),
+    declarations: declarations.map((d) => ({ ...d, name: personName(d.name) })),
     papers,
     hasDeclarationsMinute,
+    movedTo,
   };
 }
 
@@ -400,6 +413,10 @@ export interface CommitteeDetail {
   kind: CommitteeKind;
   sourceUrl: string | null;
   members: Array<{ id: number; name: string; role: string; roleRaw: string | null; partyId: string | null; partyLabel: string | null }>;
+  /** The council marks it as one that no longer meets. */
+  closed: boolean;
+  /** We hold neither a meeting nor a member of it, so its page has nothing to find. */
+  empty: boolean;
   /** Where the council has set this committee up again under the same name: the one it has now. */
   now: number | null;
   /** Earlier ones of the same name, with the day each last met, latest first. */
@@ -409,12 +426,14 @@ export interface CommitteeDetail {
 export async function getCommittee(councilId: string, id: number): Promise<CommitteeDetail | null> {
   "use cache";
   cacheLife("pipeline");
-  cacheTag("committees", "councillors");
-  const c = await one<Omit<CommitteeDetail, "members" | "now" | "before"> & { active: boolean }>(sql`
-    select id, name_en as "nameEn", name_cy as "nameCy", kind, source_url as "sourceUrl", active from committees where council_id = ${councilId} and id = ${id}
+  cacheTag("committees", "councillors", "meetings");
+  const c = await one<Omit<CommitteeDetail, "members" | "closed" | "empty" | "now" | "before"> & { active: boolean; met: boolean }>(sql`
+    select c.id, c.name_en as "nameEn", c.name_cy as "nameCy", c.kind, c.source_url as "sourceUrl", c.active,
+      exists (select 1 from meetings m where m.council_id = c.council_id and m.committee_id = c.id and m.status is distinct from ${REMOVED_STATUS}) as met
+    from committees c where c.council_id = ${councilId} and c.id = ${id}
   `);
   if (!c) return null;
-  const { active, ...committee } = c;
+  const { active, met, ...committee } = c;
   const [members, namesakes] = await Promise.all([
     rows<CommitteeDetail["members"][number]>(sql`
       select p.id, p.name, x.role, x.role_raw as "roleRaw", p.party_id as "partyId", p.party_label as "partyLabel"
@@ -429,7 +448,7 @@ export async function getCommittee(councilId: string, id: number): Promise<Commi
       group by 1 order by 2 desc
     `),
   ]);
-  return { ...committee, members, now: active ? null : (namesakes[0]?.id ?? null), before: active ? namesakes : [] };
+  return { ...committee, members: members.map((m) => ({ ...m, name: personName(m.name) })), closed: !active, empty: !met && !members.length, now: active ? null : (namesakes[0]?.id ?? null), before: active ? namesakes : [] };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -458,16 +477,22 @@ const councillorColumns = (councilId: string) => sql`
   w.name_en as "wardEn", w.name_cy as "wardCy", p.current, ${IS_ELECTED_MAYOR} as mayor, p.key_posts as "keyPosts", ${electedTo(councilId)} as "electedTo"
 `;
 
-const DIED = /\s*\(deceased\)\s*$/i;
+/** An office the council writes with their name belongs with their posts, unless one of those says it already. */
+function postsOf(p: CouncillorRow): string[] {
+  const office = officeInName(p.name)?.toLowerCase();
+  const said = !office || p.mayor || p.keyPosts.some((k) => office.includes(k.toLowerCase()) || k.toLowerCase().includes(office));
+  return said ? p.keyPosts : [officeInName(p.name)!, ...p.keyPosts];
+}
 
 /**
- * A councillor as the pages show them: no ward where the council's word for it isn't one ("No Ward"), a mayor's name
- * without the title, which stands beside it, and someone the council marks as having died among those who served.
+ * A councillor as the pages show them: no ward where the council's word for it isn't one ("No Ward"), their name alone,
+ * first name first, and someone the council marks as having died among those who served.
  */
 const shown = <T extends CouncillorRow>(councilId: string, p: T): T => ({
   ...p,
   ...(isWard(p.wardSlug, councilId) ? {} : { wardSlug: null, wardEn: null, wardCy: null }),
-  name: p.mayor ? officeHolderName(p.name) : p.name.replace(DIED, ""),
+  name: personName(p.name),
+  keyPosts: postsOf(p),
   current: p.current && !DIED.test(p.name),
 });
 
@@ -511,18 +536,20 @@ export interface CouncillorDetail extends CouncillorRow {
   attendanceMiddle: { of: number; median: number } | null;
   /** How many were found in all, where the lists below stop at the latest few dozen. Null when the papers can't tell this councillor from another. */
   found: { declarations: number; mentions: number | null; questions: number | null; motions: number | null };
-  /** Agenda items that name them, the latest 40. */
+  /** Questions, motions and other agenda items that name them, the latest 40. */
   mentions: Array<{
     meetingId: number;
     date: string;
     committeeEn: string;
     committeeCy: string | null;
+    itemId: number;
+    /** The agenda item's. */
     title: string;
-    /** The line of the agenda that names them, when it isn't the title. */
-    detail: string | null;
-    kind: "question" | "motion" | "other";
+    /** What the agenda says beside their name, where that adds something to the title. */
+    words: string | null;
+    kind: MentionKind;
   }>;
-  /** No mentions are shown because another current councillor has the same surname and first initial. */
+  /** No mentions are shown because another councillor has the same surname and first initial. */
   mentionsAmbiguous: boolean;
   /** Declarations come from summarised meetings only: the latest 50. */
   declarations: Array<{
@@ -604,7 +631,7 @@ export async function getCouncillor(councilId: string, id: number): Promise<Coun
       select count(*)::int as of, (percentile_cont(0.5) within group (order by rate))::float8 as median
       from eligible having bool_or(id = ${id})
     `),
-    mentionsOf(councilId, officeHolderName(p.name.replace(DIED, "")), id, p.mayor),
+    mentionsOf(councilId, personName(p.name), id, p.mayor),
   ]);
   return {
     ...shown(councilId, p),
@@ -635,29 +662,13 @@ export async function getCouncillor(councilId: string, id: number): Promise<Coun
   };
 }
 
-/** Honours and titles that follow or precede a councillor's name and aren't part of it. */
-const NAME_EXTRAS = /^(cbe|obe|mbe|bem|jp|dl|ms|am|mp|kc|qc|dr|cllr|councillor|cynghorydd|mr|mrs|ms|miss|mx|prof|professor|rev|sir|dame)\.?$/i;
-
-/** First name and surname from a stored name: "Peter Black CBE", "Baynham, Beverley", "Gareth D Jones". */
-export function nameParts(name: string): { first: string; surname: string } | null {
-  const clean = name.replace(/\([^)]*\)/g, " ").trim();
-  let words: string[];
-  if (clean.includes(",")) {
-    const [last, rest] = clean.split(",", 2);
-    words = [...rest.split(/\s+/), ...last.split(/\s+/)];
-  } else words = clean.split(/\s+/);
-  words = words.map((w) => w.replace(/[^\p{L}\p{M}'-]/gu, "")).filter((w) => w && !NAME_EXTRAS.test(w));
-  if (words.length < 2) return null;
-  return { first: words[0], surname: words[words.length - 1] };
-}
+/** The longest run of plain letters in a surname: a quick test for whether a text can hold it, whatever is done with an apostrophe or accent. */
+const plainest = (surname: string) => surname.split(/[^a-z]+/i).reduce((a, b) => (b.length > a.length ? b : a), "");
 
 /**
- * Agenda items that name a councillor as "Councillor Surname" (with their
- * first name or initial when another current councillor shares the surname),
- * in item titles and agenda text, newest first. Null when another current
- * councillor has the same surname and first initial, so a match could be either.
- * "Question" and "motion" are used only when the text says they asked or moved it.
- * The counts are of every such item, and the items the latest 40.
+ * What agendas say of a councillor, newest first: questions they asked, motions they put or seconded, and other items that
+ * name them (src/lib/mentions.ts). Null when another councillor has the same surname and first initial, so a match could
+ * be either of them. The counts are of everything found, and the items the latest 40.
  */
 async function mentionsOf(
   councilId: string,
@@ -665,71 +676,45 @@ async function mentionsOf(
   id: number,
   mayor: boolean,
 ): Promise<{ total: number; questions: number; motions: number; items: CouncillorDetail["mentions"] } | null> {
-  const none = { total: 0, questions: 0, motions: 0, items: [] };
-  const parts = nameParts(name);
-  if (!parts) return none;
-  const { first, surname } = parts;
-  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const others = await rows<{ name: string }>(sql`
-    select name from councillors where council_id = ${councilId} and current and id <> ${id}
+  const who = nameParts(name);
+  if (!who) return { total: 0, questions: 0, motions: 0, items: [] };
+  const others = await rows<{ name: string; current: boolean }>(sql`
+    select name, current from councillors where council_id = ${councilId} and id <> ${id}
   `);
-  const same = others.map((o) => nameParts(o.name)).filter((o) => o && o.surname.toLowerCase() === surname.toLowerCase());
-  if (same.some((o) => o!.first[0].toLowerCase() === first[0].toLowerCase())) return null;
-  // Papers call an elected mayor "Mayor Ann Example", never a councillor.
-  const title = `${mayor ? "mayor,?" : "(councillor|councillors|cllr\\.?|cynghorydd|y cynghorydd)"}\\s+(dr\\.?\\s+)?`;
-  const pattern = same.length
-    ? `${title}(${esc(first)}|${esc(first[0])}\\.?(\\s*[a-z]\\.)*)\\s*${esc(surname)}\\M`
-    : `${title}(${esc(first)}\\s+|([a-z]\\.\\s*)+)?${esc(surname)}\\M`;
-  const asked = `(question|cwestiwn)[^\n]{0,60}(from|by|gan)\\s+${pattern}`;
-  const moved = `(motion|cynnig)[^\n]{0,80}(proposed|moved|submitted|cyflwynwyd|gan)[^\n]{0,20}${pattern}`;
-  const words = sql`(a.title || ' ' || left(coalesce(a.agenda_text, ''), 4000))`;
-  const found = await rows<CouncillorDetail["mentions"][number] & { total: number; questions: number; motions: number }>(sql`
-    with named as materialized (
-      select a.id, a.meeting_id, a.seq, m.date, c.name_en, c.name_cy,
-        case when ${words} ~* ${asked} then 'question' when ${words} ~* ${moved} then 'motion' else 'other' end as kind
-      from agenda_items a
-      join meetings m on m.council_id = a.council_id and m.id = a.meeting_id
-      join committees c on c.council_id = m.council_id and c.id = m.committee_id
-      where a.council_id = ${councilId}
-        and (a.title ~* ${pattern} or left(coalesce(a.agenda_text, ''), 4000) ~* ${pattern})
-    ), counts as (
-      select count(*)::int as total, count(*) filter (where kind = 'question')::int as questions,
-        count(*) filter (where kind = 'motion')::int as motions
-      from named
-    )
-    select counts.*, n.meeting_id as "meetingId", n.date::text as date, n.name_en as "committeeEn", n.name_cy as "committeeCy", a.title,
-      case when a.title ~* ${pattern} then null
-        else left((regexp_match(coalesce(a.agenda_text, ''), ${`([^\n]*(?:${pattern})[^\n]*)`}, 'i'))[1], 300) end as detail,
-      n.kind
-    from (select * from named order by date desc, seq limit 40) n
-    join agenda_items a on a.council_id = ${councilId} and a.id = n.id
-    cross join counts
-    order by n.date desc, n.seq
+  const fold = (x: string) => x.toLowerCase();
+  const same = others
+    .map((o) => ({ name: personName(o.name), current: o.current }))
+    // Someone held twice under one name, once as a former councillor, is the same person.
+    .filter((o) => o.current || fold(o.name) !== fold(name))
+    .map((o) => nameParts(o.name))
+    .filter((o) => o && fold(o.surname) === fold(who.surname));
+  if (same.some((o) => fold(o!.given[0][0]) === fold(who.given[0][0]))) return null;
+  const pattern = namePattern({ ...who, mayor, shared: same.length > 0 });
+  const named = `(?:${pattern})\\M`;
+  const agenda = sql`left(coalesce(a.agenda_text, ''), 4000)`;
+  const holds = `%${plainest(who.surname)}%`;
+  const found = await rows<{ id: number; meetingId: number; date: string; committeeEn: string; committeeCy: string | null; title: string; lines: string[] }>(sql`
+    select a.id, a.meeting_id as "meetingId", m.date::text as date, c.name_en as "committeeEn", c.name_cy as "committeeCy", a.title,
+      array(select left(x.line[1], 700) from regexp_matches(${agenda}, ${`([^\n]*${named}[^\n]*(?:\n+[^\n]+)?)`}, 'gi') as x(line)) as lines
+    from agenda_items a
+    join meetings m on m.council_id = a.council_id and m.id = a.meeting_id
+    join committees c on c.council_id = m.council_id and c.id = m.committee_id
+    where a.council_id = ${councilId} and not a.is_restricted and not m.cancelled and m.status is distinct from ${REMOVED_STATUS}
+      and ((a.title ilike ${holds} and a.title ~* ${named}) or (a.agenda_text ilike ${holds} and ${agenda} ~* ${named}))
+    order by m.date desc, m.id, a.seq
   `);
-  if (!found.length) return none;
-  const [{ total, questions, motions }] = found;
-  return {
-    total,
-    questions,
-    motions,
-    items: found.map((r) => ({
-      meetingId: r.meetingId,
-      date: r.date,
-      committeeEn: r.committeeEn,
-      committeeCy: r.committeeCy,
-      title: r.title,
-      detail: r.detail,
-      kind: r.kind,
-    })),
-  };
+  const inItem = new RegExp(pattern, "iu");
+  const all = found.flatMap(({ lines, title, id: itemId, ...r }) => mentionsIn({ title, lines }, inItem).map((m) => ({ ...r, ...m, itemId, title })));
+  const count = (kind: MentionKind) => all.filter((m) => m.kind === kind).length;
+  return { total: all.length, questions: count("question"), motions: count("motion"), items: all.slice(0, 40) };
 }
 
 export interface WardDetail {
   slug: string;
   nameEn: string;
   nameCy: string | null;
-  seats: number | null;
-  councillors: CouncillorRow[];
+  /** Those the council lists for it now: an empty seat isn't on its list, so this doesn't say how many seats there are. */
+  councillors: Array<CouncillorRow & Pick<CouncillorDetail, "email" | "phone">>;
 }
 
 export async function getWard(councilId: string, slug: string): Promise<WardDetail | null> {
@@ -738,17 +723,17 @@ export async function getWard(councilId: string, slug: string): Promise<WardDeta
   cacheTag("councillors");
   if (!isWard(slug, councilId)) return null;
   const w = await one<Omit<WardDetail, "councillors">>(sql`
-    select w.slug, w.name_en as "nameEn", w.name_cy as "nameCy", w.seats from wards w
+    select w.slug, w.name_en as "nameEn", w.name_cy as "nameCy" from wards w
     where w.council_id = ${councilId} and w.slug = ${slug} and not ${neighbourWard(councilId)}
   `);
   if (!w) return null;
-  const councillors = await rows<CouncillorRow>(sql`
-    select ${councillorColumns(councilId)}
+  const councillors = await rows<WardDetail["councillors"][number]>(sql`
+    select ${councillorColumns(councilId)}, p.email, p.phone
     from councillors p left join wards w on w.council_id = p.council_id and w.slug = p.ward_slug
     where p.council_id = ${councilId} and p.ward_slug = ${slug} and p.current
     order by p.name
   `);
-  return { ...w, councillors };
+  return { ...w, councillors: councillors.map((p) => shown(councilId, p)).filter((p) => p.current && !p.mayor) };
 }
 
 /** How many councillors hold a seat, and how many wards they were elected in. */

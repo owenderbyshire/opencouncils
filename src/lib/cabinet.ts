@@ -194,6 +194,30 @@ function mayorInName(name: string): string[] {
   return [title, after].filter((x): x is string => Boolean(x));
 }
 
+const CIVIC_OFFICE = "(?:the\\s+)?(?:(?:statutory|deputy|lord|vice)\\s+)*(?:mayor|high\\s+sheriff|provost)(?:\\s+of\\s+[\\p{L}' -]+?)?";
+const BEFORE_NAME = new RegExp(`^(${CIVIC_OFFICE})(?:\\s*,\\s*(.+)|\\s*\\((.+)\\))$`, "iu");
+const AFTER_NAME = new RegExp(`^(\\S+\\s.*?)\\s*,\\s*(${CIVIC_OFFICE})$`, "iu");
+
+/**
+ * The office a council writes beside a councillor's name, and the name alone: "The Mayor, Councillor Ann Example", "The
+ * Mayor of Sample (Councillor Ann Example)", "Ann Example, Statutory Deputy Mayor". Mayor is a surname too, so "Mayor,
+ * Ann" is a name.
+ */
+function besideName(name: string): { name: string; office: string | null } {
+  const s = clean(name);
+  const before = s.match(BEFORE_NAME);
+  const rest = before?.[2] ?? before?.[3];
+  if (before && rest && (/^the\s/i.test(s) || /^(?:councillor|cllr|alderman|alderwoman)\b/i.test(rest))) return { name: rest, office: before[1] };
+  const after = s.match(AFTER_NAME);
+  return after ? { name: after[1], office: after[2] } : { name: s, office: null };
+}
+
+/** The office written with a councillor's name, as one of their posts: "Lord Mayor", "Leader". Null where the name is only a name. */
+export function officeInName(name: string): string | null {
+  const office = besideName(name).office?.replace(/^the\s+/i, "") ?? roleInName(name);
+  return office && office[0].toUpperCase() + office.slice(1);
+}
+
 /** Honours, offices and degrees written as letters after a name. */
 const LETTERS = new Set(
   "GBE KBE DBE CBE OBE MBE BEM CB CMG CVO LVO MVO CH OM GC GM KG LG DSO DSC MC DFC AFC QGM KPM QPM KFSM QFSM KAM QAM TD VR VD RD JP DL KC QC MP MS MSP MLA MEP AM FRSA FRS FRSE FRGS FRICS MRICS RIBA FCA ACA FCCA FRCP FRCS FRCN RGN RN PHD DPHIL MD EDD MPHIL MSC MA MBA MED BA BSC BED BENG LLB LLM PGCE PHCM HONS".split(" "),
@@ -203,7 +227,7 @@ const isLetters = (s: string) =>
   s.split(/[\s()]+/).filter(Boolean).every((w) => {
     const bare = w.replace(/\./g, "");
     // "DBE (Alderwoman)": the City of London writes the office after the letters.
-    return /^Alder(?:man|woman|person)$/.test(bare) || (LETTERS.has(bare.toUpperCase()) && (/[A-Z].*[A-Z]/.test(bare) || bare === "Hons"));
+    return /^(?:Alder(?:man|woman|person)|Hons|Ed)$/.test(bare) || (LETTERS.has(bare.toUpperCase()) && /[A-Z].*[A-Z]/.test(bare));
   });
 
 /**
@@ -214,7 +238,7 @@ const isLetters = (s: string) =>
  * mayor's title goes too: the page says beside the name what they are.
  */
 export function officeHolderName(name: string): string {
-  let s = roleInName(name) ? name.replace(/\([^)]*\)\s*$/, "") : name;
+  let s = besideName(roleInName(name) ? name.replace(/\([^)]*\)\s*$/, "") : name).name;
   s = clean(s)
     .replace(/^(?:County Borough Councillor|County Councillor|Councillor|Cllr\.?|Y Cynghorydd|Cynghorydd)\s+/i, "")
     .replace(/^(?:(?:the|elected|executive|city)\s+)*mayor\s+(?=\p{L})/iu, "")
@@ -226,6 +250,12 @@ export function officeHolderName(name: string): string {
   const whole = parts.length === 2 ? `${parts[1]} ${parts[0]}` : parts.join(", ");
   return clean([whole, ...letters].join(" "));
 }
+
+/** What some councils write after the name of a councillor who has died. */
+export const DIED = /\s*\(deceased\)\s*$/i;
+
+/** A councillor's name as every page shows it. The open data and Edau keep the council's own form. */
+export const personName = (name: string) => officeHolderName(name.replace(DIED, ""));
 
 /* -------------------------------------------------------------------------- */
 /* The Cabinet                                                                 */

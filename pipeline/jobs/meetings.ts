@@ -1,12 +1,12 @@
 /**
  * meetings: every meeting of every active committee in a window (by default
- *           the past four weeks and the next eight), from GetMeetings.
+ *           the past four weeks and the next 200 days), from GetMeetings.
  * meeting-details: each meeting's agenda, documents, minutes, attendance and
  *           recorded decisions, from GetMeeting. A meeting is fetched again
  *           until its minutes are published and for a while after, and is
  *           skipped when its record hasn't changed.
  *
- *   pnpm pipeline meetings [--council cardiff] [--from 2022-05-01 --to 2026-10-31]
+ *   pnpm pipeline meetings [--council cardiff] [--from 2022-05-01 --to 2026-10-31] [--dry [--most 3]]
  *   pnpm pipeline meeting-details [--council cardiff] [--from ...] [--to ...] [--meeting 12345,12346] [--skip-reports] [--force]
  *
  * --force reads every meeting in the window again, with settled and unchanged ones.
@@ -19,8 +19,12 @@
  *
  * For a backfill, run `meetings` with a wide window first, then
  * `meeting-details` with the same window.
+ *
+ * meetings --dry reads the calendars, says in what words councils give a meeting's time and status, and stores nothing.
+ * --most limits it to that many committees a council. It leaves out the councils read only by agreement.
  */
 import { and, eq, gte, inArray, lte, notInArray, sql } from "drizzle-orm";
+import { agreementFor } from "../../data/curated/agreed-reads";
 import {
   agendaItems,
   attendance,
@@ -31,7 +35,7 @@ import {
   meetings,
 } from "../../src/db/schema";
 import { isPolicyCommittee } from "../../src/lib/main-committees";
-import { REMOVED_STATUS } from "../../src/lib/meeting-status";
+import { goesAhead, REMOVED_STATUS, standingOf, typeOfMeeting } from "../../src/lib/meeting-status";
 import { webServiceUrl } from "../../src/lib/official-urls";
 import { councilsFor } from "../lib/councils";
 import { decisionOf } from "../lib/decided";
@@ -57,6 +61,15 @@ export class StoppedForTime extends PartialFailure {
   }
 }
 
+/**
+ * How far ahead the nightly read looks. Until the end of 2026 it was 56 days, and a meeting further off kept the date and
+ * status it had when first read. A longer window costs no more requests: one for each committee.
+ */
+const DAYS_AHEAD = 200;
+
+/** The councils read only by agreement (data/curated/agreed-reads.ts) are asked for no more than when it was made. */
+const DAYS_AHEAD_AGREED = 56;
+
 export const meetingsJob: Job = {
   name: "meetings",
   watches: [
@@ -68,14 +81,21 @@ export const meetingsJob: Job = {
   description: "Meetings of every active committee, from each council's ModernGov calendar",
   async run(ctx) {
     const from = argString(ctx.args, "from") ?? addDays(today(), -28);
-    const to = argString(ctx.args, "to") ?? addDays(today(), 56);
+    const dry = ctx.args.dry === true;
+    const most = argNumber(ctx.args, "most");
+    const seen = { "times read": new Map<string, number>(), "times not read": new Map<string, number>(), standing: new Map<string, number>() };
     let failures = 0;
     let requests = 0;
     await eachCouncil(ctx, councilsFor(ctx), async (council) => {
-      const active = await ctx.db
-        .select({ id: committees.id })
-        .from(committees)
-        .where(and(eq(committees.councilId, council.id), eq(committees.active, true)));
+      const agreed = Boolean(agreementFor(webServiceUrl(council.moderngovBase, "GetMeetings", {})));
+      if (dry && agreed) return;
+      const active = (
+        await ctx.db
+          .select({ id: committees.id })
+          .from(committees)
+          .where(and(eq(committees.councilId, council.id), eq(committees.active, true)))
+      ).slice(0, dry ? most : undefined);
+      const to = argString(ctx.args, "to") ?? addDays(today(), agreed ? DAYS_AHEAD_AGREED : DAYS_AHEAD);
       // ModernGov answers large date ranges slowly; ask a year at a time.
       const windows = dateWindows(from, to, 366);
       await mapLimit(
@@ -96,8 +116,16 @@ export const meetingsJob: Job = {
             return;
           }
           const listed = parseMeetings(r.text);
+          if (dry) {
+            for (const m of listed) {
+              tally(seen[m.time ? "times read" : "times not read"], timeForm(m.timeWords));
+              tally(seen.standing, [standingOf(m.status, m.date).kind, typeOfMeeting(m.status, "")].filter(Boolean).join(", "));
+              ctx.count(m.time ? "withTime" : "withNoTime");
+            }
+            return;
+          }
           for (const m of listed) {
-            const cancelled = /cancel|postpon/i.test(m.status);
+            const cancelled = !goesAhead(m.status, m.date);
             await ctx.db
               .insert(meetings)
               .values({
@@ -119,8 +147,18 @@ export const meetingsJob: Job = {
         },
       );
     });
+    if (dry)
+      for (const [name, tallied] of Object.entries(seen)) ctx.log(`${name}: ${[...tallied].sort((a, b) => b[1] - a[1]).map(([kind, n]) => `${kind} ${n}`).join("; ")}`);
     if (failures > requests / 4) throw new PartialFailure(`${failures} of ${requests} calendars could not be fetched`);
   },
+};
+
+const tally = (counts: Map<string, number>, what: string) => counts.set(what, (counts.get(what) ?? 0) + 1);
+
+/** How a time is written, its digits masked: "99.99 am". A log is public, so anything a council writes there in words is only counted. */
+const timeForm = (words: string) => {
+  const form = words.trim().replace(/\d/g, "9");
+  return !form ? "none given" : /^[9.:\s-]+(?:[ap]\.?\s?m\.?)?$/i.test(form) ? form : "in words";
 };
 
 /** Marks a meeting the council has deleted. A meeting whose minutes we hold is left as it is: it happened, and its record stays. */

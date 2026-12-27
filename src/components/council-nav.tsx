@@ -34,7 +34,9 @@ function Tabs({ label, items, current }: Props & { current?: string | null }) {
 }
 
 function MarkedTabs(props: Props) {
-  return <Tabs {...props} current={useSelectedLayoutSegment()} />;
+  const segment = useSelectedLayoutSegment();
+  // A ward's page has no tab of its own: it lists some of the councillors.
+  return <Tabs {...props} current={segment === "wards" ? "councillors" : segment} />;
 }
 
 /** Tabs for a council's pages. The current tab is marked from the URL. They wrap onto a second line on narrow screens, so none is hidden off the edge; each is 44px tall. */
