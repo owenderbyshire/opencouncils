@@ -11,7 +11,7 @@ export const NOTICE_WRITTEN = "2026-12-27";
 export const NOTICE_LINKS = {
   email: "mailto:edau@datblygu.cymru",
   phone: "tel:+448009551282",
-  planning: "https://planning.edau.uk",
+  planning: "/planning",
   ico: "https://ico.org.uk",
   icoPhone: "tel:+443031231113",
 };
@@ -34,7 +34,7 @@ function notice(alertsKept: string): Array<{ id: string; title: string; body: Bl
       id: "who",
       title: "Who we are",
       body: [
-        "OpenCouncils is run by Datblygu Cyf, trading as Datblygu Cymru, which is the data controller. It is registered in England and Wales, number 08107845, at Wild Meadow Cottage, Bonvilston, Vale of Glamorgan, CF5 6TQ. Email [edau@datblygu.cymru](email) or phone [0800 955 1282](phone). This notice covers opencouncils.com, the planning guide at [planning.edau.uk](planning) and OpenCouncils' emails.",
+        "OpenCouncils is run by Datblygu Cyf, trading as Datblygu Cymru, which is the data controller. It is registered in England and Wales, number 08107845, at Wild Meadow Cottage, Bonvilston, Vale of Glamorgan, CF5 6TQ. Email [edau@datblygu.cymru](email) or phone [0800 955 1282](phone). This notice covers opencouncils.com, the planning guide at [opencouncils.com/planning](planning) and OpenCouncils' emails.",
       ],
     },
     {

@@ -224,7 +224,7 @@ const en = {
   rely: {
     title: "Before you rely on it",
     advice: "This is general information, not legal or professional advice, and the {council}'s own answer always comes first.",
-    who: "DC Group publishes this guide. To report a mistake, write to [{email}](email).",
+    who: "This guide is published by {publisher}. Our [privacy notice](privacy) says how we use personal information. To report a mistake, write to [{email}](email).",
   },
 };
 
