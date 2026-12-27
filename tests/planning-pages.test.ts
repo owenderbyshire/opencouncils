@@ -185,7 +185,7 @@ describe("the figures a reader opens on a council's page", () => {
         }
   });
   it("calls a park or a corporation what it is there too", () => {
-    const opened = (id: string, audience: "home" | "devel") => words(html(createElement(Figures, { ...figuresFor(place(id), facts(id), places), asked: { audience } })));
+    const opened = (id: string, audience: "home" | "devel") => words(html(createElement(Figures, { ...figuresFor(place(id), facts(id), places), asked: { audience, project: null } })));
     expect(opened("peak-district-national-park", "home")).toContain("will the park authority say yes?");
     for (const id of ["peak-district-national-park", "ebbsfleet-development-corporation"])
       for (const audience of ["home", "devel"] as const) expect(opened(id, audience), id).not.toMatch(/\b([Tt]he|[Tt]his) council\b/);

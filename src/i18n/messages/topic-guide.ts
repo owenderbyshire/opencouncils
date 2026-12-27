@@ -112,6 +112,7 @@ export const topicGuide = defineMessages<{
         what: "Mae cynghorau'n penderfynu ar geisiadau cynllunio ar gyfer adeiladau newydd, estyniadau a newidiadau defnydd, ac yn ysgrifennu'r cynllun datblygu lleol sy'n dweud ble gall cartrefi a swyddi newydd fynd. Mae parciau cenedlaethol yn penderfynu ar geisiadau o fewn eu ffiniau.",
         who: "Swyddogion cynllunio sy'n penderfynu ar y rhan fwyaf o geisiadau. Mae rhai mwy neu ddadleuol yn mynd i bwyllgor cynllunio'r cynghorwyr, sy'n cyfarfod yn gyhoeddus.",
         say: "Gall unrhyw un roi sylwadau ar gais tra ei fod ar agor, fel arfer am 21 diwrnod. Cadwch at faterion cynllunio fel traffig, dyluniad, sŵn ac edrych dros eiddo.",
+        guide: "Yn meddwl am adeiladu neu addasu rhywbeth? Mae ein [canllaw cynllunio](guide) yn dangos beth mae eich cyngor yn ei gymeradwyo a'i wrthod, faint o amser mae'n ei gymryd a pham mae'n gwrthod.",
       },
       "social-care": {
         what: "Mae cynghorau'n trefnu gofal a chymorth i bobl hŷn, oedolion anabl a gofalwyr, yn amddiffyn plant ac oedolion sydd mewn perygl, ac yn gofalu am blant mewn gofal. Mae llawer o ofal yn cael ei ddarparu gan ddarparwyr preifat ac elusennol y mae'r cyngor yn eu talu.",
