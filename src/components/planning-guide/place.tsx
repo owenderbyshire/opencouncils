@@ -27,6 +27,8 @@ const day = (iso: string) => formatDate("en", iso);
 const COLUMNS = "grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-2";
 const NOTE = "mt-6 measure-66 text-small text-ink-2";
 const RULE = "border-t border-rule";
+/** On the very smallest phones a table's columns stand closer together, and what is in them may take a second line. */
+const TABLE = "data-table max-[22em]:[&_:is(th,td)]:pr-2 max-[22em]:[&_:is(th,td)]:whitespace-normal!";
 
 /** Under this many decisions a share says little. */
 const FEW = 30;
@@ -77,7 +79,7 @@ function Approval({ place, facts: { figures: f }, words }: { place: GuidePlace; 
       </th>
       {sum(x) ? (
         <>
-          <td className="text-right whitespace-nowrap max-[22em]:whitespace-normal">{fill(a.of, { yes: n(x[0]), all: n(sum(x)) })}</td>
+          <td className="text-right whitespace-nowrap">{fill(a.of, { yes: n(x[0]), all: n(sum(x)) })}</td>
           <td className="text-right font-semibold whitespace-nowrap">{approvedShare(x)}</td>
         </>
       ) : (
@@ -95,7 +97,7 @@ function Approval({ place, facts: { figures: f }, words }: { place: GuidePlace; 
           <Headline figure={approvedShare(own.all)}>{fill(a.share, { ...words, yes: n(own.all[0]), all: n(sum(own.all)), average: approvedShare(f.total.all) })}</Headline>
           <Outcomes yes={own.all[0]} no={own.all[1]} />
         </div>
-        <table className="data-table self-start max-[22em]:[&_:is(th,td)]:pr-2">
+        <table className={`${TABLE} self-start`}>
           <thead>
             <tr className="align-bottom">
               <th scope="col">{a.type}</th>
@@ -155,7 +157,7 @@ function Recent({ place, decisions: d, words }: { place: GuidePlace; decisions: 
   return (
     <div>
       <h2 className="text-h3">{x.title}</h2>
-      <table className="data-table mt-3">
+      <table className={`${TABLE} mt-3`}>
         <thead>
           <tr className="align-bottom">
             <th scope="col">{x.project}</th>
