@@ -60,7 +60,9 @@ export function BriefingPanel({
       <h2 id="briefings-title" className="text-h3">
         {m.title}
       </h2>
-      <p className="mt-1 measure-62 text-ink-2">{m.lede}</p>
+      <p className="mt-1 measure-62 text-ink-2">
+        {m.lede} {m.late}
+      </p>
       <p className="mt-2 measure-62 text-ink-2">
         {m.price} {soon ? m.soon : m.later} {m.how}
       </p>

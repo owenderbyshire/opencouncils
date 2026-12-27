@@ -8,6 +8,8 @@ import { defineMessages } from "../server";
 const en = {
   title: "Briefings",
   lede: "A written briefing on one council, or one subject across every council we read. It says what was decided in the past three months and what is coming up in the next eight weeks, and answers your question where the council records do.",
+  /** In Edau Legal's words. It has to come before the order button. */
+  late: "Minutes often come out weeks after a meeting, so a very recent decision may not be in it yet.",
   price: "£10 for one briefing, or £50 for six.",
   soon: "Sent by email, usually within the hour.",
   later: "Sent by email the next morning.",

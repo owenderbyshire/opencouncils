@@ -36,6 +36,8 @@ export function nights(name: string) {
 
   return {
     db: () => db,
+    /** What the job keeps from one night to the next, by key. */
+    state,
     /** Empties the meetings and all that belongs to them, and what the job keeps. */
     async clear(): Promise<void> {
       state.clear();

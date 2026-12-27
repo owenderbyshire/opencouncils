@@ -124,8 +124,8 @@ export const alertsJob: Job = {
         if (shown.length) await ctx.db.insert(alertLog).values(shown.map((key) => ({ subscriberId: r.id, key, sentAt: started }))).onConflictDoNothing();
       },
     );
-    // Forget what was sent long ago: nothing that old is news again.
-    if (mode === "send") await ctx.db.delete(alertLog).where(sql`${alertLog.sentAt} < now() - interval '120 days'`);
+    // Forget what was sent long ago. An item can be news again until the meeting is a year old (LATE_DAYS), when its minutes come.
+    if (mode === "send") await ctx.db.delete(alertLog).where(sql`${alertLog.sentAt} < now() - interval '400 days'`);
     if (problems.length) throw new PartialFailure(`Some alerts were not sent: ${problems.join("; ")}`);
   },
 };

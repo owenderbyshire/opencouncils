@@ -4,7 +4,9 @@
  * meeting-details: each meeting's agenda, documents, minutes, attendance and
  *           recorded decisions, from GetMeeting. A meeting is fetched again
  *           until its minutes are published and for a while after, and is
- *           skipped when its record hasn't changed.
+ *           skipped when its record hasn't changed. The nightly run asks for
+ *           those without minutes each night for ninety days, then once a
+ *           week until a year after they met (pipeline/lib/late-minutes.ts).
  *
  *   pnpm pipeline meetings [--council cardiff] [--from 2022-05-01 --to 2026-10-31] [--dry [--most 3]]
  *   pnpm pipeline meeting-details [--council cardiff] [--from ...] [--to ...] [--meeting 12345,12346] [--skip-reports] [--force]
@@ -23,7 +25,7 @@
  * meetings --dry reads the calendars, says in what words councils give a meeting's time and status, and stores nothing.
  * --most limits it to that many committees a council. It leaves out the councils read only by agreement.
  */
-import { and, eq, gte, inArray, lte, notInArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, lte, notInArray, or, sql } from "drizzle-orm";
 import { agreementFor } from "../../data/curated/agreed-reads";
 import {
   agendaItems,
@@ -39,9 +41,11 @@ import { goesAhead, REMOVED_STATUS, standingOf, typeOfMeeting } from "../../src/
 import { webServiceUrl } from "../../src/lib/official-urls";
 import { councilsFor } from "../lib/councils";
 import { decisionOf } from "../lib/decided";
+import { historyReadBefore } from "../lib/history-marks";
 import { fetchBytes, fetchText } from "../lib/http";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { eachCouncil } from "../lib/each-council";
+import { LATE_DAYS, lateMinutes, NIGHTLY_DAYS } from "../lib/late-minutes";
 import { pdfText } from "../lib/pdf";
 import { addDays, argNumber, argString, dateWindows, mapLimit, sha1, today } from "../lib/util";
 import {
@@ -219,11 +223,13 @@ export const meetingDetailsJob: Job = {
   description: "Agenda, documents, minutes, decisions and attendance for each meeting",
   async run(ctx) {
     const to = argString(ctx.args, "to") ?? today();
-    const from = argString(ctx.args, "from") ?? addDays(to, -90);
+    const from = argString(ctx.args, "from") ?? addDays(to, -NIGHTLY_DAYS);
     const only = argString(ctx.args, "meeting")?.split(",").map(Number).filter(Number.isInteger);
     const skipReports = ctx.args["skip-reports"] === true;
     const force = ctx.args.force === true;
     const stopAt = argNumber(ctx.args, "stop-at");
+    // Older meetings are looked at again by the ordinary nightly run alone, not by one that says what to read.
+    const late = ["council", "from", "to", "meeting", "force"].some((a) => ctx.args[a] !== undefined) ? null : await lateMinutes(ctx);
     let notReached = 0;
     let failures = 0;
     let total = 0;
@@ -235,10 +241,14 @@ export const meetingDetailsJob: Job = {
           (c) => c.id,
         ),
       );
+      // A council read only by agreement is asked for no more than when it was made.
+      const older = late && !agreementFor(webServiceUrl(council.moderngovBase, "GetMeeting", {})) ? late.turn : null;
+      // The history run read these without their reports, and they get no summary.
+      const noReportsBefore = older === null ? null : await historyReadBefore(ctx, council.id);
       // Meetings in the window that haven't been settled: no minutes yet, or
       // minutes published within the last fortnight (councils correct them).
       const todo = await ctx.db
-        .select({ id: meetings.id, kind: committees.kind, committee: committees.nameEn, hash: meetings.detailHash })
+        .select({ id: meetings.id, date: meetings.date, kind: committees.kind, committee: committees.nameEn, hash: meetings.detailHash })
         .from(meetings)
         .innerJoin(committees, and(eq(committees.councilId, meetings.councilId), eq(committees.id, meetings.committeeId)))
         .where(
@@ -247,10 +257,15 @@ export const meetingDetailsJob: Job = {
             eq(meetings.cancelled, false),
             only
               ? inArray(meetings.id, only)
-              : and(
-                  gte(meetings.date, from),
-                  lte(meetings.date, addDays(to, 21)),
-                  force ? undefined : sql`(${meetings.minutesPublished} = false or ${meetings.detailFetchedAt} is null or ${meetings.date} >= ${addDays(today(), -SETTLED_DAYS)})`,
+              : or(
+                  and(
+                    gte(meetings.date, from),
+                    lte(meetings.date, addDays(to, 21)),
+                    force ? undefined : sql`(${meetings.minutesPublished} = false or ${meetings.detailFetchedAt} is null or ${meetings.date} >= ${addDays(today(), -SETTLED_DAYS)})`,
+                  ),
+                  older === null
+                    ? undefined
+                    : and(lt(meetings.date, from), gte(meetings.date, addDays(to, -LATE_DAYS)), eq(meetings.minutesPublished, false), sql`${meetings.id} % 7 = ${older}`),
                 ),
           ),
         );
@@ -292,7 +307,8 @@ export const meetingDetailsJob: Job = {
 
         // Text of agenda reports, for meetings that get a summary once their minutes are out.
         const docText = new Map<number, { text: string; pages: number }>();
-        if (summarised && !skipReports && (m.minutesPublished || m.decisionsPublished)) {
+        const withReports = !skipReports && !(noReportsBefore && row.date < from && row.date < noReportsBefore);
+        if (summarised && withReports && (m.minutesPublished || m.decisionsPublished)) {
           const existing = new Set(
             (
               await ctx.db
@@ -442,10 +458,14 @@ export const meetingDetailsJob: Job = {
             .where(and(eq(meetings.councilId, council.id), eq(meetings.id, row.id)));
         });
         ctx.count("meetings");
+        if (late && row.date < from) ctx.count(m.minutesPublished ? "lateMinutes" : "olderChanged");
+        // One read for the first time hasn't changed.
+        if (row.hash) await late?.changed(council.id, row);
         ctx.count("attendance", attendees.length);
         ctx.touched.add(`meeting:${council.id}:${row.id}`);
       });
     });
+    await late?.done();
     if (ctx.stats.meetings) {
       ctx.touched.add("meetings");
       ctx.touched.add("councillors");
