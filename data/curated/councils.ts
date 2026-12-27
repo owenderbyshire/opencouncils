@@ -42,7 +42,6 @@ export interface RegisterEntry {
   endDate: string | null;
   replacedBy: string[];
   county: string | null;
-  combinedAuthority: string | null;
   population: number | null;
   lat: number | null;
   lng: number | null;

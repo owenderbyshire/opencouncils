@@ -45,7 +45,7 @@ const planning = {
   authorities: [{ id: "ashfield", name: "Ashfield", all: [84, 16], time: [60, 34, 6] }],
 } as unknown as NationFigures;
 const regulators: RegulatorsState = {
-  cqc: { readAt: "2026-12-24T12:00:00.000Z", councils: { kent: { rating: "requires improvement", url: "https://www.cqc.org.uk/kent" }, slough: { rating: "good", url: "https://www.cqc.org.uk/slough" } } },
+  cqc: { readAt: "2026-12-24T12:00:00.000Z", councils: { kent: { rating: "requires improvement", url: "https://www.cqc.org.uk/kent", published: "2025-05-16", seen: "2026-12-20" }, slough: { rating: "good", url: "https://www.cqc.org.uk/slough" } } },
   ofsted: { readAt: "2026-12-24T12:00:00.000Z", asAt: "2026-03-31", page: "https://www.gov.uk/ofsted", councils: { slough: { judgement: "Requires improvement to be good", rating: "requires improvement", inspected: "2025-01-14", published: null, url: null } } },
   bestValue: { readAt: "2026-12-24T12:00:00.000Z", councils: { ashfield: [{ title: "Ashfield District Council: Best Value Notice", url: "https://www.gov.uk/ashfield", updated: "2026-12-09" }] } },
   interventions: { readAt: "2026-12-24T12:00:00.000Z", councils: { nottinghamshire: { kind: "inspection", title: "Inspection", url: "https://www.gov.uk/nottinghamshire", updated: "2026-11-02" }, croydon: { kind: "intervention", title: "Croydon", url: "https://www.gov.uk/croydon", updated: "2026-11-25" } } },
@@ -80,7 +80,7 @@ describe("an English council's services", () => {
     const [care, roads, housing, schools] = ["social-care", "roads", "housing", "schools"].map((id) => service("ashford", id));
     expect(care.runBy).toEqual({ council: "kent", councilName: "Kent County Council" });
     expect(care.surveys[0]).toMatchObject({ value: 64, nation: 52, beside: "England", margin: 5 });
-    expect(care.judgements[0]).toMatchObject({ by: "Care Quality Commission", words: "Requires improvement", url: "https://www.cqc.org.uk/kent" });
+    expect(care.judgements[0]).toMatchObject({ by: "Care Quality Commission", words: "Requires improvement", when: "Latest assessment published 16 May 2025.", url: "https://www.cqc.org.uk/kent" });
     expect(care.spending[0]).toMatchObject({ beside: "All county councils" });
     expect(roads.runBy?.council).toBe("kent");
     expect(schools.runBy?.council).toBe("kent");
@@ -154,7 +154,7 @@ describe("spending", () => {
 describe("what the inspectors and the Government say", () => {
   it("is in their words, beside how many councils have each rating", () => {
     const [adults, children] = service("slough", "social-care").judgements;
-    expect(adults).toMatchObject({ words: "Good", when: "On the Commission's list on 24 December 2026." });
+    expect(adults).toMatchObject({ words: "Good", when: "On the Commission's site on 24 December 2026." });
     expect(adults.councils).toEqual([
       { words: "Outstanding", councils: 0 },
       { words: "Good", councils: 1 },
@@ -166,7 +166,7 @@ describe("what the inspectors and the Government say", () => {
 
   it("says so where a council hasn't been rated", () => {
     const [adults, children] = service("barnsley", "social-care").judgements;
-    expect(adults).toMatchObject({ words: null, url: "https://www.cqc.org.uk/search/content/7263" });
+    expect(adults).toMatchObject({ words: null, when: "No report found on the Commission's site, last checked on 24 December 2026.", url: "https://www.cqc.org.uk/search/content/7263" });
     expect(children).toMatchObject({ words: null, when: "Not on Ofsted's list of 31 March 2026." });
   });
 

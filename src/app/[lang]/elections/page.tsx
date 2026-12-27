@@ -1,21 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ElectionDots } from "@/components/election-dots";
 import { PageHeader, Section } from "@/components/page-header";
 import { partsFrom, SeatsBar, type SeatPart } from "@/components/seats";
-import { BlockSkeleton } from "@/components/skeleton";
 import { electionDay } from "@/data/election-day";
 import { daysToElection } from "@/data/elections";
 import { listCompositions } from "@/data/outside";
 import { ELECTION_DAY } from "@data/curated/elections";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber } from "@/i18n/format";
-import { common } from "@/i18n/messages/common";
 import { electionDayMessages } from "@/i18n/messages/election-day";
 import { getLocale } from "@/i18n/server";
 import { leadOf } from "@/lib/composition";
+import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
+import { oneOf, type SearchParams } from "@/lib/params";
 import { isNationalParty, partyColour, partyName } from "@/lib/parties";
 import { councilPath, CURRENT_COUNCILS, NATION_SLUGS, NATIONS, nationSlug } from "@/lib/register";
 import { going, REORG_AREAS } from "@/lib/reorganisation";
@@ -26,7 +25,6 @@ import { going, REORG_AREAS } from "@/lib/reorganisation";
  * is Democracy Club's (pipeline/jobs/election-day.ts).
  */
 
-type SearchParams = { nation?: string };
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -43,23 +41,23 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default async function ElectionsPage({ searchParams }: PageProps<"/[lang]/elections">) {
+// With a filter chosen, made when it is asked for (src/lib/lists.ts).
+export const instant = false;
+
+export default async function ElectionsPage({ searchParams, unfiltered }: PageProps<"/[lang]/elections"> & Unfiltered) {
   const locale = await getLocale();
-  const loading = common[locale].words.loading;
   return (
     <div className="container-page">
-      <Suspense fallback={<BlockSkeleton lines={4} label={loading} />}>
-        <Body locale={locale} searchParams={searchParams as Promise<SearchParams>} />
-      </Suspense>
+      <Body locale={locale} filters={unfiltered ? {} : await searchParams} />
     </div>
   );
 }
 
 const byCount = (parts: SeatPart[]) => [...parts].sort((a, b) => Number(a.key === "other") - Number(b.key === "other") || b.seats - a.seats);
 
-async function Body({ locale, searchParams }: { locale: Locale; searchParams: Promise<SearchParams> }) {
+async function Body({ locale, filters }: { locale: Locale; filters: SearchParams }) {
   const t = electionDayMessages[locale];
-  const [sp, day, compositions, days] = await Promise.all([searchParams, electionDay(), listCompositions(), daysToElection()]);
+  const [day, compositions, days] = await Promise.all([electionDay(), listCompositions(), daysToElection()]);
   const date = formatDate(locale, ELECTION_DAY);
   if (!day || day.date !== ELECTION_DAY) {
     return <PageHeader title={fill(t.title, { date })} lede={t.notYet} />;
@@ -69,7 +67,8 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
   const comp = new Map(compositions.map((c) => [c.councilId, c]));
   const lead = (c: (typeof voting)[number]) => (c.nation === "Northern Ireland" ? null : comp.get(c.id) ? leadOf(comp.get(c.id)!) : null);
   const year = compositions.reduce((y, c) => Math.max(y, c.year), 0);
-  const nation = sp.nation ? (NATION_SLUGS[sp.nation] ?? null) : null;
+  const nationKey = oneOf(filters, "nation", Object.keys(NATION_SLUGS));
+  const nation = nationKey ? NATION_SLUGS[nationKey] : null;
   const shown = voting.filter((c) => !nation || c.nation === nation).sort((a, b) => a.short.localeCompare(b.short));
   const systems = { fptp: 0, stv: 0 };
   for (const c of voting) {

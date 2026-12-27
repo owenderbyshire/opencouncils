@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { grounded, groundedPair, prepareSource, sentences, withStandAloneOpening } from "./grounding";
+import { grounded, groundedPair, prepareSource, sentences, unsupported, withStandAloneOpening } from "./grounding";
 
 const src = prepareSource("The Cabinet approved a budget of £2,523,285 and a 4.9 per cent rise. Councillor Jane Smith moved the motion. Three members voted against.");
 
@@ -43,6 +43,59 @@ describe("grounding: sentence openings", () => {
   it("still removes names the papers don't have", () => {
     expect(grounded("The committee heard from Councillor Jane Smith.", planning, true).removed).toBe(1);
     expect(grounded("The Planning Committee met with Welsh Water.", planning, true).removed).toBe(1);
+  });
+});
+
+describe("grounding: one thing written in two ways", () => {
+  const papers = prepareSource(`Meeting: Cabinet, London Borough of Sampleton, 2026-12-09
+
+Item 5: Housing Revenue Account (HRA) and PSPOs
+Minute:
+Cllr O'Sample moved the report on the 2027-28 HRA budget and the St Sample & Mockford scheme. Cllrs Testwell and Example-Jones voted against. The PSPO at Sampleton-on-Sea was renewed.`);
+  const kept = (s: string) => expect(unsupported(s, papers, true), s).toBeNull();
+  const gone = (s: string, why: "number" | "name") => expect(unsupported(s, papers, true), s).toBe(why);
+
+  it("takes a financial year in any of its forms, and no other year for it", () => {
+    kept("Cabinet approved the budget for 2027/28.");
+    kept("Cabinet approved the budget for 2027/2028.");
+    gone("Cabinet approved the budget for 2028/29.", "number");
+    // Not a year and the next: a date, or two years compared.
+    gone("Cabinet compared the budgets for 2027/30.", "number");
+  });
+  it("knows the meeting's own date in words, and only that one", () => {
+    kept("Cabinet met on 9 December 2026.");
+    gone("Cabinet met on 10 December 2026.", "number");
+  });
+  it("takes “and” for “&”, and a hyphen for a space", () => {
+    kept("Cabinet discussed the St Sample and Mockford scheme.");
+    kept("The order covers Sampleton on Sea.");
+  });
+  it("takes one title for another before a name, never one name for another", () => {
+    kept("Councillor O'Sample moved the report.");
+    kept("Councillors Testwell and Example-Jones voted against.");
+    gone("Councillors Testwell and Mockworth voted against.", "name");
+    // Part of another name isn't the name.
+    gone("Councillor Mock moved the report.", "name");
+  });
+  it("knows a council by its everyday name", () => {
+    kept("Sampleton Council's Cabinet approved the budget.");
+    kept("Sampleton Borough Council approved the budget.");
+    gone("Mocktown Council approved the budget.", "name");
+  });
+  it("takes a term written out where the papers have its initials", () => {
+    kept("A Public Spaces Protection Order lets the council ban something in one place.");
+    gone("A Community Protection Notice was served.", "name");
+  });
+  it("doesn't take a holiday for a person", () => {
+    kept("Collections will not run on Boxing Day.");
+    gone("Collections will be run by Boxing Limited.", "name");
+  });
+  it("says whether a number or a name was the reason", () => {
+    const text = "Cabinet approved the budget. It cost £3 million. Mockworth Limited will run it. Councillor Mockworth spoke.";
+    const why = { number: 0, name: 0 };
+    expect(grounded(text, papers, true, why)).toEqual({ text: "Cabinet approved the budget.", removed: 3 });
+    expect(why).toEqual({ number: 1, name: 2 });
+    expect(groundedPair(text, text, papers).why).toEqual(why);
   });
 });
 

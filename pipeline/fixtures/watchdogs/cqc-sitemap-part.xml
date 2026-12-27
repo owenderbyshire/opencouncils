@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<url><loc>https://cqc.org.uk/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+<url><loc>https://cqc.org.uk/news/first-local-authority-assessment-reports-published</loc><lastmod>2025-01-13</lastmod><changefreq>yearly</changefreq></url>
+<url><loc>https://cqc.org.uk/care-services/local-authority-assessment-reports/wirral-council</loc><lastmod>2026-11-04</lastmod><changefreq>monthly</changefreq></url>
+<url><loc>https://cqc.org.uk/unpublished/care-services/local-authority-assessment-reports/northumberland-council</loc><lastmod>2026-09-10</lastmod><changefreq>yearly</changefreq></url>
+<url><loc>https://cqc.org.uk/care-services/local-authority-assessment-reports/wiltshire-council</loc><lastmod>2026-09-10</lastmod><changefreq>yearly</changefreq></url>
+<url><loc>https://cqc.org.uk/care-services/local-authority-assessment-reports/bath-north-east-somerset</loc><lastmod>2026-09-10</lastmod><changefreq>yearly</changefreq></url>
+</urlset>

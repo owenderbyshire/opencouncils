@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { leadOf, listCompositions } from "@/data/outside";
 import { href, type Locale } from "@/i18n/config";
 import { ukMessages } from "@/i18n/messages/uk";
 import { partyColour, partySubject } from "@/lib/parties";
 import { councilPath, CURRENT_COUNCILS } from "@/lib/register";
 import layout from "@data/curated/council-dots.json";
+import { NearLink } from "./near-link";
 
 const DOTS = layout.dots as unknown as Record<string, [number, number]>;
 const NATIONAL = new Set(["lab", "con", "ld", "reform", "green", "snp", "pc"]);
@@ -33,14 +33,14 @@ export async function ControlDots({ locale }: { locale: Locale }) {
           const party = lead ? (NATIONAL.has(lead.partyId) ? partySubject(lead.partyId, null) : { name: t.otherGroups, plural: true }) : null;
           const says = !party ? c.short : `${c.short}: ${(lead!.majority ? t.majority : t.largest)[party.plural ? "many" : "one"].replace("{party}", party.name)}`;
           return (
-            <Link key={c.id} href={href(locale, councilPath(c.id))} tabIndex={-1} aria-hidden="true">
+            <NearLink key={c.id} href={href(locale, councilPath(c.id))} tabIndex={-1} aria-hidden="true">
               <title>{says}</title>
               {lead?.majority ? (
                 <circle cx={at[0]} cy={at[1]} r={r} fill={colour} />
               ) : (
                 <circle cx={at[0]} cy={at[1]} r={r - 1} fill="var(--bg)" stroke={colour} strokeWidth={2} />
               )}
-            </Link>
+            </NearLink>
           );
         })}
       </svg>

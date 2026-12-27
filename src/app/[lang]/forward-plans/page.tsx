@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Fragment, Suspense } from "react";
+import { Fragment } from "react";
 import { Figures } from "@/components/figures";
 import { FilterForm } from "@/components/filter-form";
 import { PageHeader, Section } from "@/components/page-header";
 import { FilterGroup, Pagination, queryString } from "@/components/pagination";
 import { isSoon, PlannedRow } from "@/components/planned";
-import { ListSkeleton } from "@/components/skeleton";
 import { PAGE_SIZE } from "@/data/db";
 import { forwardPlanCoverage, plannedDecisions, type ForwardPlanCoverage, type ForwardPlanGap, type PlannedDecision } from "@/data/forward-plans";
 import { FORWARD_PLAN_PAGES } from "@data/curated/forward-plan-pages";
 import { EN_ORIGIN, href, type Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber } from "@/i18n/format";
-import { common } from "@/i18n/messages/common";
 import { forwardPlanMessages } from "@/i18n/messages/forward-plans";
 import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
@@ -20,6 +18,7 @@ import { ynPlace } from "@/i18n/welsh";
 import { tidyTitle } from "@/lib/agenda";
 import { councilConfig, councilShort, liveCouncil } from "@/lib/councils";
 import { partsOnPage } from "@/lib/forward-plan";
+import type { Unfiltered } from "@/lib/lists";
 import { runByCommittees } from "@/lib/main-committees";
 import { pageMetadata } from "@/lib/metadata";
 import { oneOf, pageParam, param, type SearchParams } from "@/lib/params";
@@ -48,15 +47,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({ locale, path: "/forward-plans", title: t.title, description: t.description });
 }
 
-export default async function ForwardPlansPage({ searchParams }: PageProps<"/[lang]/forward-plans">) {
+// With a filter chosen, made when it is asked for (src/lib/lists.ts).
+export const instant = false;
+
+export default async function ForwardPlansPage({ searchParams, unfiltered }: PageProps<"/[lang]/forward-plans"> & Unfiltered) {
   const locale = await getLocale();
   const t = forwardPlanMessages[locale];
   return (
     <div className="container-page">
       <PageHeader title={t.title} lede={t.lede} />
-      <Suspense fallback={<ListSkeleton rows={6} label={common[locale].words.loading} />}>
-        <Body locale={locale} searchParams={searchParams as Promise<SearchParams>} />
-      </Suspense>
+      <Body locale={locale} filters={unfiltered ? {} : await searchParams} />
     </div>
   );
 }
@@ -66,8 +66,7 @@ const name = (locale: Locale, id: string) => {
   return c ? councilShort(locale, c) : id;
 };
 
-async function Body({ locale, searchParams }: { locale: Locale; searchParams: Promise<SearchParams> }) {
-  const sp = await searchParams;
+async function Body({ locale, filters: sp }: { locale: Locale; filters: SearchParams }) {
   const t = forwardPlanMessages[locale];
   const councilRaw = param(sp, "council");
   const council = councilRaw && liveCouncil(councilRaw) ? councilRaw : undefined;

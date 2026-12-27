@@ -11,4 +11,6 @@ const run = (cmd, args) => {
 if (process.env.VERCEL_ENV === "production" && (process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL_UNPOOLED || process.env.STORAGE_DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || process.env.STORAGE_DATABASE_URL)) {
   run("pnpm", ["exec", "tsx", "pipeline/migrate.ts"]);
 }
+// Stops the build on an entry of RESULTS_HELD_BACK that matches no result held (scripts/held-back-check.ts).
+run("pnpm", ["exec", "tsx", "scripts/held-back-check.ts"]);
 run("pnpm", ["exec", "next", "build"]);

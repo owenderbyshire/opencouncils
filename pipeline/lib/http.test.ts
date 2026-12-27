@@ -1,13 +1,85 @@
-import { describe, expect, it } from "vitest";
-import { preferHttps } from "./http";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-describe("preferHttps", () => {
-  it("reads council ModernGov links over HTTPS", () => {
-    expect(preferHttps("http://democracy.merthyr.gov.uk/documents/s1/x.pdf")).toBe("https://democracy.merthyr.gov.uk/documents/s1/x.pdf");
-    expect(preferHttps("http://democracy.npt.gov.uk/mgConvert2PDF.aspx?ID=1")).toBe("https://democracy.npt.gov.uk/mgConvert2PDF.aspx?ID=1");
+const CLOSED = "User-agent: *\nDisallow: /";
+/** Made-up sites, and what each gives for an address. Anything else isn't found. */
+let sites: Record<string, { status?: number; text?: string; to?: string }>;
+const asked: string[] = [];
+
+/** The module afresh, as each run of the pipeline has it: no robots.txt read yet, nothing counted. */
+async function afresh() {
+  vi.resetModules();
+  return import("./http");
+}
+
+beforeEach(() => {
+  asked.length = 0;
+  vi.stubEnv("PIPELINE_HOST_SPACING_MS", "0");
+  vi.stubGlobal("fetch", async (url: string) => {
+    asked.push(url);
+    const { status, text, to } = sites[url] ?? { status: 404 };
+    return new Response(text ?? "", { status: to ? 302 : (status ?? 200), headers: to ? { location: to } : {} });
   });
-  it("leaves other links alone", () => {
-    expect(preferHttps("http://example.com/a")).toBe("http://example.com/a");
-    expect(preferHttps("https://democracy.merthyr.gov.uk/a")).toBe("https://democracy.merthyr.gov.uk/a");
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe("asking a site for a page", () => {
+  it("asks its robots.txt first, once a run, and stays out of what that closes", async () => {
+    sites = { "https://a.example/robots.txt": { text: "User-agent: *\nDisallow: /private" }, "https://a.example/open": { text: "hello" }, "https://a.example/data.json": { text: '{"n":1}' } };
+    const { fetchText, fetchJson, fetchBytes, readingReport } = await afresh();
+    expect(await fetchText("https://a.example/open")).toMatchObject({ ok: true, text: "hello" });
+    expect(await fetchJson("https://a.example/data.json")).toEqual({ ok: true, data: { n: 1 } });
+    expect(await fetchText("https://a.example/private/1")).toEqual({ ok: false, status: null, url: "https://a.example/private/1", error: "closed by the robots.txt of a.example", closed: true });
+    expect(await fetchBytes("https://a.example/private/2.pdf")).toEqual({ ok: false, error: "closed by the robots.txt of a.example" });
+    expect(asked).toEqual(["https://a.example/robots.txt", "https://a.example/open", "https://a.example/data.json"]);
+    expect(readingReport()).toEqual({ agreed: [], closed: ["a.example: 2 pages"] });
+  });
+
+  it("doesn't follow a page to somewhere closed, on the same site or another", async () => {
+    sites = {
+      "https://a.example/robots.txt": { text: "User-agent: *\nDisallow: /private" },
+      "https://a.example/moved": { to: "/private/1" },
+      "https://a.example/elsewhere": { to: "https://b.example/page" },
+      "https://b.example/robots.txt": { text: CLOSED },
+    };
+    const { fetchText } = await afresh();
+    expect(await fetchText("https://a.example/moved")).toMatchObject({ ok: false, closed: true, error: "closed by the robots.txt of a.example" });
+    expect(await fetchText("https://a.example/elsewhere")).toMatchObject({ ok: false, closed: true, error: "closed by the robots.txt of b.example" });
+    expect(asked.filter((u) => /private|page/.test(u))).toEqual([]);
+  });
+
+  it("goes on where the robots.txt is missing or can't be read, which is not a no", async () => {
+    sites = { "https://none.example/page": { text: "one" }, "https://broken.example/robots.txt": { status: 503 }, "https://broken.example/page": { text: "two" } };
+    const { fetchText } = await afresh();
+    expect(await fetchText("https://none.example/page")).toMatchObject({ ok: true, text: "one" });
+    expect(await fetchText("https://broken.example/page")).toMatchObject({ ok: true, text: "two" });
+  });
+
+  it("reads what was agreed at a closed site, nothing else there, and says how much", async () => {
+    const at = "https://councillorsupport.bedford.gov.uk";
+    const page = `${at}/mgWebService.asmx/GetCommittees`;
+    sites = { [`${at}/robots.txt`]: { text: CLOSED }, [page]: { text: "<committees/>" } };
+    const { fetchText, readingReport } = await afresh();
+    expect(await fetchText(page)).toMatchObject({ ok: true });
+    expect(await fetchText(page)).toMatchObject({ ok: true });
+    expect(await fetchText(`${at}/mgListCommittees.aspx`)).toMatchObject({ ok: false, closed: true });
+    expect(readingReport()).toEqual({ agreed: ["councils read while we ask for access: 2 pages at 1 site"], closed: ["councillorsupport.bedford.gov.uk: 1 page"] });
+  });
+
+  it("needs no robots.txt to agree where the site gave us a key", async () => {
+    sites = { "https://a.example/robots.txt": { text: CLOSED }, "https://a.example/feed": { text: "[]" } };
+    const { fetchJson } = await afresh();
+    expect(await fetchJson("https://a.example/feed", { headers: { Authorization: "Bearer made-up" } })).toEqual({ ok: true, data: [] });
+    expect(asked).toEqual(["https://a.example/feed"]);
+  });
+
+  it("asks again after a passing fault, and not after a refusal", async () => {
+    sites = { "https://a.example/busy": { status: 503 }, "https://a.example/no": { status: 403, text: "<h1>Forbidden</h1>" } };
+    const { fetchText } = await afresh();
+    expect(await fetchText("https://a.example/no")).toEqual({ ok: false, status: 403, url: "https://a.example/no", error: "HTTP 403: Forbidden" });
+    expect(await fetchText("https://a.example/busy", { retries: 1 })).toMatchObject({ ok: false, status: 503, error: "HTTP 503" });
+    expect(asked.map((u) => u.replace("https://a.example", ""))).toEqual(["/robots.txt", "/no", "/busy", "/busy"]);
   });
 });

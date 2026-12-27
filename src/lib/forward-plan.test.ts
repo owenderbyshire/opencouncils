@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { isExecutiveMaker, partsOnPage } from "./forward-plan";
+import { isExecutiveMaker, partsOnPage, withoutAddress } from "./forward-plan";
+
+describe("the lead member's name and post", () => {
+  it.each([
+    ["Councillor A. N. Other, Cabinet Member for Housing a.other@example.gov.uk", "Councillor A. N. Other, Cabinet Member for Housing"],
+    ["Cllr One, Leader one@example.gov.uk, Cllr Two, Schools and Libraries cllr.two@example.gov.uk", "Cllr One, Leader, Cllr Two, Schools and Libraries"],
+    ["Leader of the Council (Email: leader@example.gov.uk)", "Leader of the Council"],
+    ["Cabinet Member for Finance and Strategic Planning", "Cabinet Member for Finance and Strategic Planning"],
+    ["someone@example.gov.uk", ""],
+  ])("keeps no email address: %s", (stored, shown) => expect(withoutAddress(stored)).toBe(shown));
+});
 
 /* Decision makers as Swansea, Carmarthenshire, Conwy and Gwynedd publish them. */
 describe("whether a decision is the Cabinet's", () => {

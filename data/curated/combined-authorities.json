@@ -1,0 +1,33 @@
+{
+  "note": "England's combined authorities and the councils that make up each one. mySociety's register is behind on these: it still has North of Tyne, which ended on 7 May 2024. Add one when the order or regulations that set it up are in force. The Greater London Authority is in the same official list but isn't made up of councils.",
+  "asOf": "2026-10-28",
+  "sources": [
+    { "title": "The Government's list of strategic authorities, 28 October 2026", "url": "https://www.gov.uk/government/publications/regional-co-operative-development-programme/regional-co-operative-development-programme-list-of-eligible-strategic-authorities" },
+    { "title": "The Government's factsheets on each area, with the councils in it", "url": "https://www.gov.uk/government/publications/english-devolution-area-factsheets/english-devolution-area-factsheets" },
+    { "title": "The Cumbria Combined Authority Order 2026", "url": "https://www.legislation.gov.uk/uksi/2026/158" },
+    { "title": "The Cheshire and Warrington Combined Authority Order 2026", "url": "https://www.legislation.gov.uk/uksi/2026/159" },
+    { "title": "The Sussex and Brighton Combined County Authority Regulations 2026", "url": "https://www.legislation.gov.uk/uksi/2026/362" },
+    { "title": "The Hampshire and the Solent Combined County Authority Regulations 2026", "url": "https://www.legislation.gov.uk/uksi/2026/595" }
+  ],
+  "authorities": [
+    { "name": "Cambridgeshire and Peterborough Combined Authority", "councils": ["cambridge", "cambridgeshire", "east-cambridgeshire", "fenland", "huntingdonshire", "peterborough", "south-cambridgeshire"] },
+    { "name": "Cheshire and Warrington Combined Authority", "councils": ["cheshire-east", "cheshire-west-and-chester", "warrington"] },
+    { "name": "Cumbria Combined Authority", "councils": ["cumberland", "westmorland-and-furness"] },
+    { "name": "Devon and Torbay Combined County Authority", "councils": ["devon", "torbay"] },
+    { "name": "East Midlands Combined County Authority", "councils": ["derby", "derbyshire", "nottingham", "nottinghamshire"] },
+    { "name": "Greater Lincolnshire Combined County Authority", "councils": ["lincolnshire", "north-east-lincolnshire", "north-lincolnshire"] },
+    { "name": "Greater Manchester Combined Authority", "councils": ["bolton", "bury", "manchester", "oldham", "rochdale", "salford", "stockport", "tameside", "trafford", "wigan"] },
+    { "name": "Hampshire and the Solent Combined County Authority", "councils": ["hampshire", "isle-of-wight", "portsmouth", "southampton"] },
+    { "name": "Hull and East Yorkshire Combined Authority", "councils": ["east-riding-of-yorkshire", "kingston-upon-hull"] },
+    { "name": "Lancashire Combined County Authority", "councils": ["blackburn-with-darwen", "blackpool", "lancashire"] },
+    { "name": "Liverpool City Region Combined Authority", "councils": ["halton", "knowsley", "liverpool", "sefton", "st-helens", "wirral"] },
+    { "name": "North East Combined Authority", "councils": ["county-durham", "gateshead", "newcastle-upon-tyne", "north-tyneside", "northumberland", "south-tyneside", "sunderland"] },
+    { "name": "South Yorkshire Mayoral Combined Authority", "councils": ["barnsley", "doncaster", "rotherham", "sheffield"] },
+    { "name": "Sussex and Brighton Combined County Authority", "councils": ["brighton-and-hove", "east-sussex", "west-sussex"] },
+    { "name": "Tees Valley Combined Authority", "councils": ["darlington", "hartlepool", "middlesbrough", "redcar-and-cleveland", "stockton-on-tees"] },
+    { "name": "West Midlands Combined Authority", "councils": ["birmingham", "coventry", "dudley", "sandwell", "solihull", "walsall", "wolverhampton"] },
+    { "name": "West of England Combined Authority", "councils": ["bath-and-north-east-somerset", "city-of-bristol", "south-gloucestershire"] },
+    { "name": "West Yorkshire Combined Authority", "councils": ["bradford", "calderdale", "kirklees", "leeds", "wakefield"] },
+    { "name": "York and North Yorkshire Combined Authority", "councils": ["north-yorkshire", "york"] }
+  ]
+}

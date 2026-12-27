@@ -103,15 +103,28 @@ export function parseCmisMeetings(html: string, pageUrl: string): CmisMeeting[] 
   return [...out.values()];
 }
 
-/** Links to the next pages of a paged table (`...ChangePage=5`), for the committee meeting grid. */
-export function cmisPageLinks(html: string, pageUrl: string): string[] {
-  const out = new Set<string>();
-  for (const a of anchors(html)) {
-    if (!/gridMeetingsChangePage=\d+/i.test(a.href)) continue;
-    const url = absolute(a.href, pageUrl);
-    if (url) out.add(url);
+export interface CmisMeetingPages {
+  /** Which page of the table this is, the oldest meetings being on the first. Null when there is only one, or the page doesn't say. */
+  at: number | null;
+  /** The addresses of the others it links to, by their number: those near it, and one either side of those. */
+  others: Map<number, string>;
+}
+
+/** The pages of a committee's table of meetings, ten to a page. It opens at the page with the next meeting, or at the last one. */
+export function cmisMeetingPages(html: string, pageUrl: string): CmisMeetingPages {
+  const others = new Map<number, string>();
+  let at: number | null = null;
+  for (const a of parse(html).querySelectorAll("a")) {
+    const href = a.getAttribute("href") ?? "";
+    const page = Number(href.match(/gridMeetingsChangePage=(\d+)/i)?.[1]);
+    const url = page ? absolute(href, pageUrl) : null;
+    if (!url) continue;
+    others.set(page, url);
+    // The page we are on is marked in the same table as the links to the others. The tables of members mark theirs too.
+    at ??= Number(plain(a.closest("table")?.querySelector(".rgCurrentPage")?.innerHTML ?? "")) || null;
   }
-  return [...out];
+  if (at !== null) others.delete(at);
+  return { at, others };
 }
 
 export interface CmisMember {

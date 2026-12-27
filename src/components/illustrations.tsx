@@ -132,12 +132,8 @@ export function ExplainedStep(p: Props) {
       <path d="M6 12h24a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H16l-6 5v-5H6a3 3 0 0 1-3-3V15a3 3 0 0 1 3-3z" style={soft} />
       <path d="M6 12h24a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H16l-6 5v-5H6a3 3 0 0 1-3-3V15a3 3 0 0 1 3-3z" />
       <path d="M50 24H28a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h12l6 5v-5h4a3 3 0 0 0 3-3V27a3 3 0 0 0-3-3z" style={accent} />
-      <text x="11" y="24.5" fontSize="9" fontWeight="700" fill="currentColor" stroke="none" fontFamily="var(--font-sans)">
-        EN
-      </text>
-      <text x="33" y="36.5" fontSize="9" fontWeight="700" fill="var(--accent-ink)" stroke="none" fontFamily="var(--font-sans)">
-        CY
-      </text>
+      <path d="M9 18h18M9 23h9" />
+      <path d="M31 30h16M31 35h10" stroke="var(--accent-ink)" />
     </Frame>
   );
 }

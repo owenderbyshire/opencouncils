@@ -2,16 +2,21 @@
 
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
+import { Suspense } from "react";
 
-/** Tabs for a council's pages. The current tab is marked from the URL. They wrap onto a second line on narrow screens, so none is hidden off the edge; each is 44px tall. */
-export function CouncilNav({
-  label,
-  items,
-}: {
+interface Tab {
+  segment: string | null;
+  href: string;
+  text: string;
+}
+
+interface Props {
   label: string;
-  items: Array<{ segment: string | null; href: string; text: string }>;
-}) {
-  const current = useSelectedLayoutSegment();
+  items: Tab[];
+}
+
+/** The tabs, with the one for `current` marked. While the URL is not yet known, none is. */
+function Tabs({ label, items, current }: Props & { current?: string | null }) {
   return (
     <nav aria-label={label} className="flex flex-wrap gap-x-5 sm:gap-x-6">
       {items.map((i) => (
@@ -25,5 +30,18 @@ export function CouncilNav({
         </Link>
       ))}
     </nav>
+  );
+}
+
+function MarkedTabs(props: Props) {
+  return <Tabs {...props} current={useSelectedLayoutSegment()} />;
+}
+
+/** Tabs for a council's pages. The current tab is marked from the URL. They wrap onto a second line on narrow screens, so none is hidden off the edge; each is 44px tall. */
+export function CouncilNav(props: Props) {
+  return (
+    <Suspense fallback={<Tabs {...props} />}>
+      <MarkedTabs {...props} />
+    </Suspense>
   );
 }

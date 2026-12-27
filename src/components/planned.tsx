@@ -43,7 +43,8 @@ const en = (locale: Locale) => (locale === "cy" ? "en" : undefined);
 /**
  * One planned decision: when, what (linked to the council's own page for it),
  * who decides, and what the council says about it. `compact` leaves out the
- * description and the lines beneath, for short lists inside other pages.
+ * description and the lines beneath, for short lists inside other pages. The
+ * date stands beside the rest where the list is wide enough for both.
  */
 export function PlannedRow({ locale, d, showCouncil = true, compact = false, filters = {} }: { locale: Locale; d: PlannedDecision; showCouncil?: boolean; compact?: boolean; filters?: { council?: string; topic?: string; makers?: string } }) {
   const t = forwardPlanMessages[locale];
@@ -55,57 +56,59 @@ export function PlannedRow({ locale, d, showCouncil = true, compact = false, fil
     d.finalDue ? fill(t.finalDue, { date: formatDate(locale, d.finalDue) }) : null,
   ].filter(Boolean);
   return (
-    <li className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
-      <p className="text-small text-ink-2">{d.when ? <time dateTime={d.monthOnly ? d.when.slice(0, 7) : d.when}>{whenText(locale, d)}</time> : whenText(locale, d) || (compact ? t.noDate : null)}</p>
-      <div>
-        <h3 className="font-sans text-body font-semibold">
-          <a href={d.url} rel="noopener" lang={en(locale)}>
-            {tidyTitle(d.title)}
-          </a>
-        </h3>
-        <p className="mt-0.5 text-small text-ink-2">
-          {showCouncil && c ? (
-            <>
-              <Link href={link({ council: d.councilId })} scroll={false}>
-                {councilShort(locale, c)}
-              </Link>
-              {", "}
-            </>
-          ) : null}
-          <span lang={en(locale)}>{d.makers}</span>
-        </p>
-        {!compact && d.purpose ? (
-          <p className="mt-1 line-clamp-2 measure-72 text-small" lang={en(locale)}>
-            {opening(d.purpose)}
-          </p>
-        ) : null}
-        {!compact && (notes.length || d.leadMember) ? (
-          <p className="mt-1 measure-72 text-small text-ink-2">
-            {notes.join(". ")}
-            {notes.length ? ". " : ""}
-            {d.leadMember ? (
+    <li className="@container">
+      <div className="grid gap-x-6 gap-y-1 py-4 @2xl:grid-cols-[13.5rem_minmax(0,1fr)]">
+        <p className="text-small text-ink-2">{d.when ? <time dateTime={d.monthOnly ? d.when.slice(0, 7) : d.when}>{whenText(locale, d)}</time> : whenText(locale, d) || (compact ? t.noDate : null)}</p>
+        <div>
+          <h3 className="font-sans text-body font-semibold">
+            <a href={d.url} rel="noopener" lang={en(locale)}>
+              {tidyTitle(d.title)}
+            </a>
+          </h3>
+          <p className="mt-0.5 text-small text-ink-2">
+            {showCouncil && c ? (
               <>
-                {t.leadMember}: <span lang={en(locale)}>{d.leadMember}</span>.
+                <Link href={link({ council: d.councilId })} scroll={false}>
+                  {councilShort(locale, c)}
+                </Link>
+                {", "}
               </>
             ) : null}
+            <span lang={en(locale)}>{d.makers}</span>
           </p>
-        ) : null}
-        {!compact && d.topics.length ? (
-          <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-meta">
-            {d.topics.map((s) => (
-              <Link key={s} href={link({ topic: s })} className="text-ink-2" scroll={false}>
-                {topicName(locale, s)}
+          {!compact && d.purpose ? (
+            <p className="mt-1 line-clamp-2 measure-72 text-small" lang={en(locale)}>
+              {opening(d.purpose)}
+            </p>
+          ) : null}
+          {!compact && (notes.length || d.leadMember) ? (
+            <p className="mt-1 measure-72 text-small text-ink-2">
+              {notes.join(". ")}
+              {notes.length ? ". " : ""}
+              {d.leadMember ? (
+                <>
+                  {t.leadMember}: <span lang={en(locale)}>{d.leadMember}</span>.
+                </>
+              ) : null}
+            </p>
+          ) : null}
+          {!compact && d.topics.length ? (
+            <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-meta">
+              {d.topics.map((s) => (
+                <Link key={s} href={link({ topic: s })} className="text-ink-2" scroll={false}>
+                  {topicName(locale, s)}
+                </Link>
+              ))}
+            </p>
+          ) : null}
+          {d.takenMeetingId ? (
+            <p className="mt-1 text-small">
+              <Link href={href(locale, `/${d.councilId}/meetings/${d.takenMeetingId}${d.takenItemId ? `#item-${d.takenItemId}` : ""}`)}>
+                {fill(t.onAgenda, { date: d.when ? formatDate(locale, d.when) : "" })}
               </Link>
-            ))}
-          </p>
-        ) : null}
-        {d.takenMeetingId ? (
-          <p className="mt-1 text-small">
-            <Link href={href(locale, `/${d.councilId}/meetings/${d.takenMeetingId}${d.takenItemId ? `#item-${d.takenItemId}` : ""}`)}>
-              {fill(t.onAgenda, { date: d.when ? formatDate(locale, d.when) : "" })}
-            </Link>
-          </p>
-        ) : null}
+            </p>
+          ) : null}
+        </div>
       </div>
     </li>
   );

@@ -72,7 +72,10 @@ describe("the line on a council's page", () => {
 
   it("says what replaces it, when, and how settled that is", async () => {
     expect(await line("woking")).toMatch(/^West Surrey Council will replace this council on 1 April 2027\./);
-    expect(await line("lewes")).toMatch(/^The government proposes to replace this council with East Sussex Council and Brighton and Hove Council in April 2029\. It has not made a final decision\./);
+    expect(await line("lewes")).toMatch(/^The government proposes to replace this council with 2 new councils, East Sussex Council and Brighton and Hove Council, in April 2029\. It has not made a final decision\./);
+    // The new council can have the old one's name.
+    expect(await line("brighton-and-hove")).toContain("replace this council with a new Brighton and Hove Council in April 2029.");
+    expect(await line("gloucestershire")).toContain("replace this council with a new Gloucestershire Council in April 2029.");
     expect(await line("harlow")).toContain("a single council for West Essex");
     expect(await line("essex")).toContain("5 new councils");
     expect(await line("isle-of-wight")).toMatch(/would leave this council as it is\./);

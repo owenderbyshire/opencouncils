@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cmisCategoryLinks, cmisPageLinks, cmisPeopleLinks, cmisRoot, isPlainName, parseCmisCommittees, parseCmisMeetings, parseCmisMembers, parseCmisPeople, parseCmisProfile, parseCmisWhen } from "./cmis";
+import { cmisCategoryLinks, cmisMeetingPages, cmisPeopleLinks, cmisRoot, isPlainName, parseCmisCommittees, parseCmisMeetings, parseCmisMembers, parseCmisPeople, parseCmisProfile, parseCmisWhen } from "./cmis";
 
 const N = "https://cmis.norwich.gov.uk/live/Committees.aspx";
 
@@ -45,10 +45,15 @@ describe("cmis parsers", () => {
     expect(rows[1]).toMatchObject({ id: 1699, date: "2026-07-15", cancelled: true });
   });
 
-  it("finds the next pages of the meeting grid", () => {
-    const html = `<a href="/live/Committees/tabid/62/ctl/ViewCMIS_CommitteeDetails/mid/381/id/1/Default.aspx?dnn_ctr381_ViewCommitteeDetails_gridMeetingsChangePage=6">6</a>
-      <a href="javascript:__doPostBack('x','')">14</a>`;
-    expect(cmisPageLinks(html, N)).toHaveLength(1);
+  it("finds the other pages of a committee's meetings, and which one this is", () => {
+    const link = (n: number) => `<a href="/live/Committees/tabid/62/ctl/ViewCMIS_CommitteeDetails/mid/381/id/1/Default.aspx?dnn_ctr381_ViewCommitteeDetails_gridMeetingsChangePage=${n}"><span>${n}</span></a>`;
+    const here = (n: number) => `<a class="rgCurrentPage" href="javascript:__doPostBack('x','')"><span>${n}</span></a>`;
+    const members = `<table><tr class="rgPager"><td>${here(1)}<a href="Default.aspx?gridMembersElectedChangePage=2">2</a></td></tr></table>`;
+    const html = `<div>${members}<table><tr class="rgPager"><td><div class="rgNumPart">${link(5)}${here(6)}${link(7)}</div></td></tr></table></div>`;
+    const found = cmisMeetingPages(html, N);
+    expect([found.at, [...found.others.keys()]]).toEqual([6, [5, 7]]);
+    expect(found.others.get(7)).toBe("https://cmis.norwich.gov.uk/live/Committees/tabid/62/ctl/ViewCMIS_CommitteeDetails/mid/381/id/1/Default.aspx?dnn_ctr381_ViewCommitteeDetails_gridMeetingsChangePage=7");
+    expect(cmisMeetingPages(members, N)).toEqual({ at: null, others: new Map() });
   });
 
   it("reads councillors and strips the title", () => {

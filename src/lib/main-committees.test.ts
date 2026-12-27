@@ -86,6 +86,14 @@ describe("councils run by committees", () => {
     expect(shownKinds("sheffield")).toEqual(["council", "policy", "scrutiny", "planning", "regulatory", "other"]);
     expect(shownKinds("leeds")).toEqual(["council", "cabinet", "scrutiny", "planning", "regulatory", "other"]);
   });
+  it("puts what isn't a meeting on its own, whatever kind the council files it under", () => {
+    expect(shownKind("leeds", "cabinet", "Individual Cabinet Member Decisions")).toBe("papers");
+    expect(shownKind("leeds", "council", "Constitution of the Council")).toBe("papers");
+    expect(shownKind("sheffield", "other", "Officer Decisions")).toBe("papers");
+    expect(shownKind("leeds", "cabinet", "Cabinet")).toBe("cabinet");
+    // Listed last, and only where the council has any.
+    expect(shownKinds("leeds", true)).toEqual([...shownKinds("leeds"), "papers"]);
+  });
   it("puts the one that sets overall policy first, then goes by name", () => {
     const sorted = (names: string[]) => names.map((nameEn) => ({ nameEn })).sort(byWeight).map((n) => n.nameEn);
     expect(sorted(["Transport Policy Committee", "Housing Policy Committee", "Strategy and Resources Policy Committee"])).toEqual(["Strategy and Resources Policy Committee", "Housing Policy Committee", "Transport Policy Committee"]);

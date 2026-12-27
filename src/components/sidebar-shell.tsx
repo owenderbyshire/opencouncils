@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { MenuOpen } from "./near-link";
 
 const WIDE = "(min-width: 64rem)";
 const noop = () => () => {};
@@ -112,7 +113,7 @@ export function SidebarShell({
             </svg>
           </button>
         ) : null}
-        {sidebar}
+        <MenuOpen value={open}>{sidebar}</MenuOpen>
       </aside>
       {open ? <div aria-hidden="true" onClick={close} className="fixed inset-0 z-40 bg-black/60 lg:hidden" /> : null}
 

@@ -5,7 +5,7 @@ import { formatDate, formatNumber } from "@/i18n/format";
 import { watchdogsMessages } from "@/i18n/messages/watchdogs";
 import { softMutate } from "@/i18n/welsh";
 import type { CouncilConfig } from "@data/curated/councils";
-import { councilName } from "@/lib/councils";
+import { councilInText, councilName } from "@/lib/councils";
 import { SITE } from "@/lib/site";
 
 /*
@@ -99,7 +99,7 @@ export async function WatchdogsSection({ locale, council }: { locale: Locale; co
       {reports.length ? (
         <div className="mt-6">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-            <h3 className="font-serif text-h4">{fill(t.auditTitle, { name: locale === "cy" ? softMutate(name) : name })}</h3>
+            <h3 className="font-serif text-h4">{fill(t.auditTitle, { name: locale === "cy" ? softMutate(name) : councilInText(locale, council) })}</h3>
             <span className="text-small text-ink-2">{plural(locale, t.auditCount, reports.length)}</span>
           </div>
           <p className="mt-1 measure-62 text-small text-ink-2">{t.auditHelp}</p>

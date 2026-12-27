@@ -15,6 +15,7 @@ import { XMLParser } from "fast-xml-parser";
 import { parse } from "node-html-parser";
 import type { AttendanceStatus, CommitteeKind } from "../../src/db/schema";
 import { withoutOwnName, type OwnName } from "../../src/lib/own-name";
+import { tidyParty } from "../../src/lib/parties";
 import { decodeEntities, htmlToText, slugify } from "../lib/text";
 
 const parser = new XMLParser({
@@ -58,7 +59,7 @@ function time(v: unknown): string | null {
  * Local groups and anything unrecognised return null and keep their own label.
  */
 export function partyIdFor(label: string | null | undefined): string | null {
-  const t = (label ?? "").toLowerCase().replace(/&/g, " and ").replace(/\s+/g, " ").trim();
+  const t = tidyParty(label ?? "").toLowerCase().replace(/&/g, " and ").replace(/\s+/g, " ").trim();
   if (!t) return null;
   // "Plaid Werdd" is the Green Party in Welsh: test for the Greens first. Joint Plaid and Green groups keep their own label.
   // Whole words, so a local group such as the Guildford Greenbelt Group is not taken for the Greens.
@@ -144,7 +145,7 @@ export function parseCouncillorsByWard(xml: string): CouncillorRow[] {
         honorific,
         ward,
         wardSlug: slugify(ward),
-        partyLabel: str(c.politicalpartytitle),
+        partyLabel: tidyParty(str(c.politicalpartytitle)),
         partyId: partyIdFor(str(c.politicalpartytitle)),
         groupLabel: str(c.politicalgrouptitle),
         photoUrl: str(c.photobigurl) || null,
@@ -349,6 +350,9 @@ export interface MeetingDetail {
   attendees: MeetingAttendee[];
 }
 
+/** A document's address with the slash after the site's name, which Hyndburn's service leaves out ("https://democracy.hyndburnbc.gov.ukmgConvert2PDF.aspx?ID=1"). */
+const withSlash = (url: string) => url.replace(/^(https?:\/\/[^/?#]+?)((?:mg|ie)[a-z0-9]*\.aspx)/i, "$1/$2");
+
 function docs(a: Record<string, unknown>): MeetingDocument[] {
   const linked = (a?.linkeddocuments as Record<string, unknown> | undefined)?.linkeddoc;
   return arr(linked as Record<string, unknown> | Record<string, unknown>[])
@@ -356,7 +360,7 @@ function docs(a: Record<string, unknown>): MeetingDocument[] {
     .map((d) => ({
       id: int(d.attachmentid) ?? 0,
       title: str(d.title).replace(/\s+/g, " "),
-      url: str(d.url),
+      url: withSlash(str(d.url)),
       published: ukDate(d.publicationdate),
       isDecisionAttachment: bool(d.isdecisionattachment),
     }))

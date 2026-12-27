@@ -562,7 +562,7 @@
   }
 }
 
-/* A contribution reached from a link (search, briefs) is marked briefly. */
+/* One item of a list that a link names is marked briefly (src/components/named-part.tsx). */
 [data-target] {
   background: var(--surface);
   box-shadow:

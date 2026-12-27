@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader, Section } from "@/components/page-header";
+import { papersHeld } from "@/data/council";
 import { dataMessages } from "@/i18n/messages/data";
 import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
@@ -7,7 +8,7 @@ import { councilShort, LIVE_COUNCILS } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { SITE } from "@/lib/site";
 
-/* Open data: downloads, the API and the terms. Static apart from the council list. */
+/* Open data: downloads, the API and the terms. Static apart from the list of councils whose records we hold. */
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -26,11 +27,11 @@ export default async function DataPage() {
     ["/api/v1/councils?format=csv", t.downloads.councils],
     ["/api/v1/decisions?format=csv&size=1000", t.downloads.decisions],
     ["/api/v1/planning?format=csv&size=1000", t.downloads.planning],
-    ["/api/v1/consultations?format=csv", t.downloads.consultations],
     ["/api/v1/cabinets?format=csv", t.downloads.cabinets],
     ["/api/v1/planned-decisions?format=csv&size=1000", t.downloads.planned],
   ] as const;
-  const councils = [...LIVE_COUNCILS].sort((a, b) => councilShort(locale, a).localeCompare(councilShort(locale, b), locale));
+  const held = await papersHeld();
+  const councils = LIVE_COUNCILS.filter((c) => held[c.id]).sort((a, b) => councilShort(locale, a).localeCompare(councilShort(locale, b), locale));
   return (
     <div className="container-page">
       <PageHeader title={t.title} lede={t.lede} />

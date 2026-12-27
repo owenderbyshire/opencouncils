@@ -17,9 +17,8 @@ export default async function sitemap(props: { id: Promise<string> }): Promise<M
   const base = `/${c.id}`;
   return entries([
     base,
-    `${base}/meetings`,
-    `${base}/committees`,
-    `${base}/councillors`,
+    // A list we hold nothing for only says so, and sends its reader elsewhere: no use to a search engine.
+    ...(["meetings", "committees", "councillors"] as const).filter((list) => p[list].length).map((list) => `${base}/${list}`),
     ...p.committees.map((n) => `${base}/committees/${n}`),
     ...p.councillors.map((n) => `${base}/councillors/${n}`),
     ...p.wards.map((s) => `${base}/wards/${encodeURIComponent(s)}`),

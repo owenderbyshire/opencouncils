@@ -14,6 +14,7 @@ import { common } from "@/i18n/messages/common";
 import { walesMessages } from "@/i18n/messages/wales";
 import { getLocale } from "@/i18n/server";
 import { liveCouncil } from "@/lib/councils";
+import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { pageParam, param, searchText, type SearchParams } from "@/lib/params";
 import { TOPIC_BY_SLUG } from "@/lib/topics";
@@ -24,21 +25,25 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({ locale, path: "/search", title: t.title, description: t.lede, noindex: true });
 }
 
-export default async function SearchPage({ searchParams }: PageProps<"/[lang]/search">) {
+export default async function SearchPage({ searchParams, unfiltered }: PageProps<"/[lang]/search"> & Unfiltered) {
   const locale = await getLocale();
   const t = walesMessages[locale].search;
   return (
     <div className="container-page">
       <PageHeader title={t.title} lede={t.lede} />
-      <Suspense fallback={<ListSkeleton label={common[locale].words.loading} />}>
-        <Results locale={locale} searchParams={searchParams as Promise<SearchParams>} />
-      </Suspense>
+      {unfiltered ? (
+        <Results locale={locale} />
+      ) : (
+        <Suspense fallback={<ListSkeleton label={common[locale].words.loading} />}>
+          <Results locale={locale} searchParams={searchParams} />
+        </Suspense>
+      )}
     </div>
   );
 }
 
-async function Results({ locale, searchParams }: { locale: Locale; searchParams: Promise<SearchParams> }) {
-  const sp = await searchParams;
+async function Results({ locale, searchParams }: { locale: Locale; searchParams?: Promise<SearchParams> }) {
+  const sp = searchParams ? await searchParams : {};
   const t = walesMessages[locale].search;
   // Control characters out and spaces collapsed; a query with nothing left shows the search form.
   const q = searchText(param(sp, "q"));

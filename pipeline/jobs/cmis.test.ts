@@ -5,7 +5,7 @@ const fetchText = vi.fn();
 vi.mock("../lib/robots", () => ({ permission: (url: string) => permission(url) }));
 vi.mock("../lib/http", () => ({ fetchText: (url: string) => fetchText(url) }));
 
-const { listedTwice, readMembers, setUpAgain, wrongWards } = await import("./cmis");
+const { listedTwice, readMeetings, readMembers, setUpAgain, wrongWards } = await import("./cmis");
 
 // The places and addresses below are made up: this repository is public.
 const LISTED = ["example-quay", "example-quay-north", "bishop-s-example", "ward-1-example"];
@@ -88,5 +88,62 @@ describe("readMembers", () => {
   it("still reads a table that fits on the page already read", async () => {
     permission.mockResolvedValue("closed");
     expect((await readMembers(page([1, 2])))?.map((m) => m.id)).toEqual([1, 2]);
+  });
+});
+
+describe("readMeetings", () => {
+  const url = "https://council.example/cmis/Committees/tabid/62/ctl/ViewCMIS_CommitteeDetails/mid/381/id/9/Default.aspx";
+  /** Twelve pages of a committee that meets each month: page 1 starts in January 2018, and its ten meetings are the first of each month. */
+  const LAST = 12;
+  const day = (n: number) => `1 ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][n % 12]} ${2018 + Math.floor(n / 12)}`;
+  /** A page as the site gives it: ten meetings, and links to the others of its set of five and to the one either side of the set. */
+  const page = (at: number, says = true) => {
+    const rows = Array.from({ length: 10 }, (_, i) => (at - 1) * 10 + i).map((n) => `<tr class="rgRow"><td><a href="/cmis/Meetings/tabid/70/ctl/ViewMeetingPublic/mid/397/Meeting/${n + 1}/Committee/9/Default.aspx">${day(n)} - 10:00 : TBC</a></td><td>Scheduled</td></tr>`);
+    const start = Math.floor((at - 1) / 5) * 5 + 1;
+    const links = Array.from({ length: 7 }, (_, i) => start - 1 + i).filter((n) => n >= 1 && n <= LAST).map((n) => (n === at ? (says ? `<a class="rgCurrentPage" href="javascript:__doPostBack('x','')"><span>${n}</span></a>` : "") : `<a href="${url}?gridMeetingsChangePage=${n}"><span>${n < start || n > start + 4 ? "..." : n}</span></a>`));
+    return { ok: true, url, text: `<table id="gridMembersElected_ctl00"><tr class="rgPager"><td><a class="rgCurrentPage" href="#"><span>1</span></a></td></tr></table><table id="gridMeetings_ctl00">${rows.join("")}<tr class="rgPager"><td>${links.join("")}</td></tr></table>` };
+  };
+  const asked = () => fetchText.mock.calls.map(([u]) => Number(String(u).match(/ChangePage=(\d+)/)?.[1]));
+  beforeEach(() => {
+    fetchText.mockReset().mockImplementation(async (u: string) => page(Number(u.match(/ChangePage=(\d+)/)?.[1])));
+  });
+
+  it("reads the meetings to come, and none before the page the table opens at", async () => {
+    // Page 10 runs from July 2025 to April 2026.
+    const read = await readMeetings(page(10), { from: "2022-05-01", back: "2026-02-15" });
+    expect(asked()).toEqual([11, 12]);
+    expect(read).toMatchObject({ pages: 3, error: null });
+    expect(read.meetings.map((m) => m.id)).toEqual(Array.from({ length: 30 }, (_, i) => 91 + i));
+  });
+
+  it("turns back a page while the past fortnight may be on it", async () => {
+    // The table has just moved on to page 11, which starts in May 2026: April's meeting is on the page before.
+    await readMeetings(page(11), { from: "2022-05-01", back: "2026-04-20" });
+    expect(asked()).toEqual([12, 10]);
+  });
+
+  it("goes back to the start of the record on the committee's own night, and no further", async () => {
+    const read = await readMeetings(page(10), { from: "2022-05-01", back: "2022-05-01" });
+    // Page 6 starts in March 2022, before the record does.
+    expect(asked()).toEqual([11, 12, 9, 8, 7, 6]);
+    expect(read.meetings.map((m) => m.date).sort()[0]).toBe("2022-05-01");
+    expect(read.meetings).toHaveLength(68);
+  });
+
+  it("reads every page where the table doesn't say which one this is", async () => {
+    await readMeetings(page(10, false), { from: "2022-05-01", back: "2026-02-15" });
+    expect([...asked()].sort((a, b) => a - b)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+  });
+
+  it("keeps what was read when a page fails", async () => {
+    fetchText.mockResolvedValue({ ok: false, error: "HTTP 500" });
+    const read = await readMeetings(page(10), { from: "2022-05-01", back: "2026-02-15" });
+    expect([read.meetings.length, read.error]).toEqual([10, "HTTP 500"]);
+  });
+
+  it("asks for no more where all the meetings are on one page", async () => {
+    const one = { url, text: page(1).text.replace(/<tr class="rgPager">[\s\S]*?<\/tr>/g, "") };
+    expect(await readMeetings(one, { from: "2018-01-01", back: "2018-01-01" })).toMatchObject({ pages: 1, error: null });
+    expect(fetchText).not.toHaveBeenCalled();
   });
 });

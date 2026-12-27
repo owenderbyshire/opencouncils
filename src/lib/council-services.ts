@@ -52,7 +52,7 @@ export interface Judgement {
   explain: string;
   /** Null where the inspector hasn't published a rating of this council. */
   words: string | null;
-  /** When it inspected the council, or the day we read its list. */
+  /** When it inspected the council or published its report, or the day we last saw the rating there. */
   when: string;
   /** How many councils have each rating, best first, so that one council's isn't read on its own. */
   councils: { words: string; councils: number }[];

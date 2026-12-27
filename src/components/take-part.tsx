@@ -12,9 +12,11 @@ import { adviceAfter, adviceBefore } from "@/lib/meeting-record";
  * meeting itself (attend, speak, ask a question); afterwards it is about what
  * can still be done (call-in, correcting the minutes, following up).
  */
-export function TakePart({ locale, m, official }: { locale: Locale; m: MeetingDetail; official: string | null }) {
+export function TakePart({ locale, m, official, outside = false }: { locale: Locale; m: MeetingDetail; official: string | null; outside?: boolean }) {
   const t = engageMessages[locale];
-  const lines: string[] = m.status === "upcoming" ? adviceBefore(m.kind).map((k) => t.upcoming[k]) : adviceAfter(m).map((k) => t.past[k]);
+  // One person's decision has no committee to approve its minutes.
+  const after = adviceAfter(outside ? { ...m, minutesPublished: false } : m);
+  const lines: string[] = m.status === "upcoming" ? adviceBefore(m.kind).map((k) => t.upcoming[k]) : after.map((k) => t.past[k]);
   return (
     <div className="grid gap-x-12 gap-y-6 md:grid-cols-[minmax(0,1fr)_16rem]">
       <ul className="measure-62 space-y-3">
@@ -32,7 +34,7 @@ export function TakePart({ locale, m, official }: { locale: Locale; m: MeetingDe
         </li>
         {official ? (
           <li>
-            <a href={official}>{t.officialPage}</a>
+            <a href={official}>{outside ? councilMessages[locale].meeting.outside.officialPage : t.officialPage}</a>
           </li>
         ) : null}
         <li>
@@ -76,7 +78,8 @@ export function OtherServices({ locale, postcode }: { locale: Locale; postcode?:
   );
 }
 
-const KIND_GUIDE: Record<string, string> = {
+/** Where the guide explains each kind. It has nothing on what isn't a meeting. */
+const KIND_GUIDE: Partial<Record<string, string>> = {
   council: "#term-full-council",
   cabinet: "#term-cabinet",
   policy: "#who",
@@ -94,8 +97,10 @@ export function kindNote(locale: Locale, councilId: string, kind: ShownKind): st
 
 /** A short link from a committee type to where the guide explains it. */
 export function KindGuideLink({ locale, kind }: { locale: Locale; kind: string }) {
+  const part = KIND_GUIDE[kind];
+  if (!part) return null;
   return (
-    <Link href={href(locale, `/guide${KIND_GUIDE[kind] ?? ""}`)} className="whitespace-nowrap">
+    <Link href={href(locale, `/guide${part}`)} className="whitespace-nowrap">
       {engageMessages[locale].guideLink}
     </Link>
   );

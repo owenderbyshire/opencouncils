@@ -13,7 +13,7 @@ import {
   type Candidate,
 } from "./election-results";
 
-// The first ten candidates of Gwynedd's reply for its 2022 council election (id 9), as published.
+// The first ten candidates of Gwynedd's reply for its 2022 council election (id 9), as published but for their names.
 const xml = readFileSync(new URL("../fixtures/moderngov/mg-election-results-gwynedd-2022.xml", import.meta.url), "utf8");
 
 describe("parseElectionResults", () => {
@@ -24,7 +24,7 @@ describe("parseElectionResults", () => {
     expect(r.candidates[2]).toEqual({
       ward: "Yr Eifl",
       areaId: 282,
-      name: "Jina Gwyrfai",
+      name: "Candidate 3",
       partyLabel: "Plaid Cymru",
       partyId: "pc",
       votes: 198,
@@ -57,7 +57,7 @@ describe("wards, checks and margins", () => {
   it("passes a council only when the councillors elected match the seats filled", () => {
     expect(checkResults(wards, 4)).toEqual([]);
     expect(checkResults(wards, 69)).toEqual(["4 elected, but 69 seats were filled in 2022"]);
-    const wrong = wards.map((w) => (w.ward === "Yr Eifl" ? { ...w, candidates: w.candidates.map((c) => ({ ...c, elected: c.name === "Lois Fychan" })) } : w));
+    const wrong = wards.map((w) => (w.ward === "Yr Eifl" ? { ...w, candidates: w.candidates.map((c) => ({ ...c, elected: c.name === "Candidate 4" })) } : w));
     expect(checkResults(wrong, 4)[0]).toMatch(/Yr Eifl: a candidate not elected has more votes/);
   });
   it("measures each contested ward's margin between the last elected and the first not elected", () => {
@@ -68,7 +68,7 @@ describe("wards, checks and margins", () => {
       ["Gogledd Pwllheli", 62],
       ["Pen draw Llyn", 494],
     ]);
-    expect(m[0].firstNotElected.name).toBe("Cian Ireland");
+    expect(m[0].firstNotElected.name).toBe("Candidate 5");
   });
   it("leaves out a ward where everyone standing was elected", () => {
     const solo = wardsOf([{ ward: "A", areaId: null, name: "X", partyLabel: "", partyId: null, votes: 0, elected: true, declared: null }]);

@@ -11,13 +11,15 @@
  * SITE_URL and REVALIDATE_SECRET are set).
  */
 import "dotenv/config";
+import { readingReport } from "./lib/http";
 import { closePipelineDb, runJob, type Job } from "./lib/job";
+import { forPublicLog } from "./lib/public-log";
 import { seedJob } from "./jobs/seed";
 import { committeesJob } from "./jobs/committees";
 import { councillorsJob } from "./jobs/councillors";
 import { meetingDetailsJob, meetingsJob } from "./jobs/meetings";
 import { summariesJob } from "./jobs/summaries";
-import { ldpFindJob, ldpJob, ldpPeekJob, ldpReportJob } from "./jobs/ldp";
+import { ldpFindJob, ldpJob, ldpReportJob } from "./jobs/ldp";
 import { ldpAreasJob } from "./jobs/ldp-areas";
 import { ldpWatchJob } from "./jobs/ldp-watch";
 import { planningHistoryJob } from "./jobs/planning-history";
@@ -42,7 +44,6 @@ import { probeJob } from "./jobs/probe";
 import { refusalReportJob } from "./jobs/refusal-report";
 import { recordsReportJob } from "./jobs/records-report";
 import { misplacedRecordsJob } from "./jobs/misplaced-records";
-import { peekJob } from "./jobs/peek";
 import { compositionsJob } from "./jobs/compositions";
 import { climateJob } from "./jobs/climate";
 import { wdtkJob } from "./jobs/wdtk";
@@ -61,6 +62,8 @@ import { electionResultsJob } from "./jobs/election-results";
 import { electionDayJob } from "./jobs/election-day";
 import { wardByElectionsJob } from "./jobs/ward-by-elections";
 import { wardResultsJob } from "./jobs/ward-results";
+import { peopleStoredJob } from "./jobs/people-stored";
+import { withheldNamesJob } from "./jobs/withheld-names";
 import { pastResultsJob } from "./jobs/past-results";
 import { wardProfilesJob } from "./jobs/ward-profiles";
 import { censusAreasJob } from "./jobs/census-areas";
@@ -70,7 +73,6 @@ import { councilServicesEnglandJob } from "./jobs/council-services-england";
 import { councilTaxJob } from "./jobs/council-tax";
 import { ombudsmanJob } from "./jobs/ombudsman";
 import { ombudsmanWalesJob } from "./jobs/ombudsman-wales";
-import { browserProbeJob } from "./jobs/browser-probe";
 import { idoxProbeJob } from "./jobs/idox-probe";
 import { idoxJob } from "./jobs/idox";
 import { planningRegisterJob } from "./jobs/planning-register";
@@ -89,7 +91,7 @@ import { forwardPlansJob } from "./jobs/forward-plans";
 import { watchdogsJob } from "./jobs/watchdogs";
 import { censusJob } from "./jobs/census";
 import { censusProbeJob } from "./jobs/census-probe";
-import { cmisProbeJob } from "./jobs/cmis-probe";
+import { pageOutlineJob } from "./jobs/page-outline";
 
 const JOBS: Record<string, Job> = {
   seed: seedJob,
@@ -101,7 +103,6 @@ const JOBS: Record<string, Job> = {
   ldp: ldpJob,
   "ldp-report": ldpReportJob,
   "ldp-find": ldpFindJob,
-  "ldp-peek": ldpPeekJob,
   "ldp-areas": ldpAreasJob,
   "ldp-watch": ldpWatchJob,
   "planning-history": planningHistoryJob,
@@ -126,7 +127,6 @@ const JOBS: Record<string, Job> = {
   "refusal-report": refusalReportJob,
   "records-report": recordsReportJob,
   "misplaced-records": misplacedRecordsJob,
-  peek: peekJob,
   compositions: compositionsJob,
   climate: climateJob,
   wdtk: wdtkJob,
@@ -144,6 +144,8 @@ const JOBS: Record<string, Job> = {
   "ward-results": wardResultsJob,
   "past-results": pastResultsJob,
   "ward-by-elections": wardByElectionsJob,
+  "withheld-names": withheldNamesJob,
+  "people-stored": peopleStoredJob,
   "ward-profiles": wardProfilesJob,
   "census-areas": censusAreasJob,
   regulators: regulatorsJob,
@@ -152,7 +154,6 @@ const JOBS: Record<string, Job> = {
   "council-tax": councilTaxJob,
   ombudsman: ombudsmanJob,
   "ombudsman-wales": ombudsmanWalesJob,
-  "browser-probe": browserProbeJob,
   "idox-probe": idoxProbeJob,
   idox: idoxJob,
   "planning-register": planningRegisterJob,
@@ -171,7 +172,7 @@ const JOBS: Record<string, Job> = {
   watchdogs: watchdogsJob,
   census: censusJob,
   "census-probe": censusProbeJob,
-  "cmis-probe": cmisProbeJob,
+  "page-outline": pageOutlineJob,
 };
 
 const SEQUENCES: Record<string, string[]> = {
@@ -236,14 +237,22 @@ async function main() {
     // A failed step doesn't stop a sequence: later steps work from whatever
     // data is already in the database, and each failure is recorded.
   }
+  // Pages a robots.txt closes: those read because someone agreed to it, and those left alone.
+  const { agreed, closed } = readingReport();
+  for (const line of agreed) console.log(`read by agreement, ${line}`);
+  if (closed.length) console.warn(`${process.env.GITHUB_ACTIONS ? "::warning title=robots.txt::" : ""}not asked for, as the site's robots.txt closes it: ${closed.join("; ")}`);
   if (touched.size && args["no-revalidate"] !== true)
     await revalidateSite([...touched]);
   await closePipelineDb();
   if (worst === "failed") process.exitCode = 1;
 }
 
-main().catch(async (err) => {
-  console.error(err);
+/** Anything that got past a job. Printed whole, an error would show the values of the query that failed. */
+async function stop(err: unknown) {
+  console.error(forPublicLog(err));
   await closePipelineDb().catch(() => {});
   process.exit(1);
-});
+}
+process.on("unhandledRejection", stop);
+process.on("uncaughtException", stop);
+main().catch(stop);

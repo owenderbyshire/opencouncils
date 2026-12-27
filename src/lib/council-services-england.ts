@@ -89,12 +89,13 @@ function judgements(council: string, r: RegulatorsState | null): Judgement[] {
   const found: Judgement[] = [];
   if (r?.cqc) {
     const mine = r.cqc.councils[council];
+    const checked = day(r.cqc.readAt.slice(0, 10));
     found.push({
       by: "Care Quality Commission",
       about: "Care for adults",
       explain: "The Commission checks how each council meets its duties to adults who need care and support. It gives one of four ratings: outstanding, good, requires improvement or inadequate.",
       words: mine ? CQC_WORDS[mine.rating] : null,
-      when: `On the Commission's list on ${day(r.cqc.readAt.slice(0, 10))}.`,
+      when: !mine ? `No report found on the Commission's site, last checked on ${checked}.` : mine.published ? `Latest assessment published ${day(mine.published)}.` : `On the Commission's site on ${mine.seen ? day(mine.seen) : checked}.`,
       councils: spread(r.cqc.councils, CQC_WORDS),
       url: mine?.url ?? "https://www.cqc.org.uk/search/content/7263",
     });

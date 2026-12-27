@@ -1,5 +1,7 @@
 import type { MeetingDetail, PapersHeld } from "@/data/council";
-import { agreesMinutes } from "@/lib/agenda";
+import { agreesMinutes, isRoutineItem } from "@/lib/agenda";
+import { businessMinuted, isBlankForm } from "@/lib/minuted";
+import { saysNone } from "@/lib/summary";
 
 /*
  * What a meeting's page shows where part of its record is missing.
@@ -12,14 +14,37 @@ import { agreesMinutes } from "@/lib/agenda";
 /** Minutes usually come one to six weeks after a meeting. Past four months, a page no longer says they are on their way. */
 export const AWAITED_DAYS = 120;
 
-/** Minutes held word for word, under the items of the agenda. */
-export const minutesHeld = (m: Pick<MeetingDetail, "items">) => m.items.some((i) => i.minutes);
+/** Minutes of the meeting's business held word for word, under the items of the agenda. */
+export const minutesHeld = (m: Pick<MeetingDetail, "items">): boolean => businessMinuted(m.items);
 
 /**
  * An item with its decision held word for word: from the minutes, or as the council published it before its minutes.
  * Agreeing the last meeting's minutes is one too, but not one to list as what was decided. It stays under the agenda.
  */
 export const decidedOn = (i: Pick<MeetingDetail["items"][number], "title" | "decision">): boolean => Boolean(i.decision) && !agreesMinutes(i.title);
+
+/**
+ * What a line of an AI summary of the minutes can say was decided:
+ * - "written": the summary's own words.
+ * - "recorded": it has none, and we hold the council's decision, which the page gives word for word.
+ * - "notFound": we hold the item's minute, and found no decision in it.
+ * - "noMinute": we hold no minute for the item, so we can't say.
+ */
+export type LineOutcome = "written" | "recorded" | "notFound" | "noMinute";
+
+export function lineOutcome(decided: string, item: Pick<MeetingDetail["items"][number], "title" | "decision" | "minutes"> | undefined): LineOutcome {
+  if (decided) return "written";
+  if (item && decidedOn(item)) return "recorded";
+  return item?.minutes && !isBlankForm(item.minutes) ? "notFound" : "noMinute";
+}
+
+/**
+ * Whether a meeting decided something: what the lines of its summary say was decided, and the titles of the items with
+ * a decision in the council's own words. Agreeing the last minutes, or going into private, isn't one to list it for.
+ */
+export function decidedSomething(written: ReadonlyArray<string | null>, recorded: readonly string[]): boolean {
+  return written.some((d) => d && !saysNone(d)) || recorded.some((title) => !agreesMinutes(title) && !isRoutineItem(title));
+}
 
 /** We hold none of the council's papers, and nothing for this meeting: one sentence stands for its agenda and its minutes. */
 export function papersUnread(m: Pick<MeetingDetail, "items" | "summary">, held: PapersHeld): boolean {

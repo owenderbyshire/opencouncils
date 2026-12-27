@@ -37,6 +37,13 @@ describe("balanceOf", () => {
     });
   });
 
+  it("never takes councillors in no group for one", () => {
+    // Pembrokeshire lists 15 as "Not affiliated to any group": were they more than any group, they still wouldn't be the largest.
+    expect(balanceOf([row("ind", 18), row(null, 25, "Not affiliated to any group"), row("con", 13)])).toMatchObject({ kind: "largest", partyId: "ind", seats: 18, total: 56 });
+    expect(balanceOf([row("con", 7), row("lab", 7), row(null, 9, "Non-aligned")])).toMatchObject({ kind: "level", seats: 7, total: 23 });
+    expect(balanceOf([row(null, 9, "Ungrouped")])).toBeNull();
+  });
+
   it("names the groups that are level at the top", () => {
     // Barnet, December 2026.
     expect(balanceOf([row("lab", 31), row("green", 1), row("con", 31)])).toEqual({

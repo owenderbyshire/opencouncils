@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseRobots, ROBOTS_OVERRIDE_HOSTS, rulesFromReply } from "./robots";
+import { parseRobots, rulesFromReply } from "./robots";
 
 /* Councils' own robots.txt files, as their ModernGov sites served them on 11 November 2026. */
 const fixture = (name: string) => readFileSync(path.join(import.meta.dirname, "../fixtures/robots", `${name}.txt`), "utf8");
@@ -60,17 +60,13 @@ describe("robots.txt", () => {
     expect(parseRobots("# nothing here").allows("/anything")).toBe(true);
   });
 
-  it("is overridden only for the two hosts the owner agreed", () => {
-    expect([...ROBOTS_OVERRIDE_HOSTS].sort()).toEqual(["democracy.merthyr.gov.uk", "modgovpub-eng.secure.conwy.gov.uk"]);
-  });
-
   it("tells a site that closes a page from one whose robots.txt could not be read", () => {
     // No file at all closes nothing.
     expect(rulesFromReply({ ok: false, status: 404 }).allows("/mgListExecPosts.aspx")).toBe(true);
     expect(rulesFromReply({ ok: false, status: 404 }).unknown).toBeUndefined();
     // A web page where the file should be is no file either.
     expect(rulesFromReply({ ok: true, text: "<!doctype html><title>Not found</title>" }).allows("/anything")).toBe(true);
-    // No answer, or a server error (Bridgend gave 504 on 11 November 2026): nothing is read, and nothing is said about its robots.txt.
+    // No answer, or a server error (Bridgend gave 504 on 11 November 2026): nothing is said about its robots.txt.
     for (const status of [null, 500, 504]) {
       const r = rulesFromReply({ ok: false, status });
       expect(r.allows("/mgListExecPosts.aspx")).toBe(false);

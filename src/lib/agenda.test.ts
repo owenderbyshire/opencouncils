@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agreesMinutes, inTwo, isNotAMeeting, isRoutineItem, opening, tidyMinute, tidyTitle } from "./agenda";
+import { agreesMinutes, inTwo, isRoutineItem, opening, tidyMinute, tidyTitle } from "./agenda";
 
 describe("agenda items", () => {
   it("leaves out routine items", () => {
@@ -48,6 +48,29 @@ describe("agenda items", () => {
       "QUESTION FROM COUNCILLOR TYSSUL EVANS TO COUNCILLOR LINDA EVANS, LEADER OF THE COUNCIL",
       "Renewal of a Sexual Entertainment Venue Licence - Playhouse Gentlemen's Club, 32 St Mary Street",
     ])
+      expect(isRoutineItem(t), t).toBe(false);
+  });
+
+  it("leaves out the routine items that other councils name in their own way, as whole titles only", () => {
+    for (const t of [
+      "Petitions",
+      "Deputations and Petitions",
+      "Members’ Questions",
+      "Public Participation (15 minutes)",
+      "Questions from Councillors",
+      "Order of Business",
+      "Dates of Future Meetings",
+      "Thought for the Day",
+      "Prayers",
+      "Appointment of a Chair",
+      "Lord Mayor's Announcements",
+      "Leader's Announcements",
+      "Scrutiny Work Plan",
+      "Committee Work Programme",
+      "To receive apologies for absence",
+    ])
+      expect(isRoutineItem(t), t).toBe(true);
+    for (const t of ["Petition: a crossing for Sample Lane", "Questions and answers on the leisure contract", "Appointment of Chairs and Deputy Chairs of the area panels", "Work Plan for Sample Park", "Deputation from Friends of Sample Wood"])
       expect(isRoutineItem(t), t).toBe(false);
   });
 
@@ -103,11 +126,6 @@ describe("agenda items", () => {
   it("joins letters spaced out for emphasis", () => {
     expect(tidyMinute("RESOLVED – (1) T H A T the report be noted")).toBe("RESOLVED – (1) THAT the report be noted");
     expect(tidyMinute("Item A and B were noted")).toBe("Item A and B were noted");
-  });
-
-  it("knows calendar entries that aren't meetings", () => {
-    for (const t of ["Weekly Planning Lists", "Delegated Decisions", "Individual Cabinet Member Decisions"]) expect(isNotAMeeting(t), t).toBe(true);
-    for (const t of ["Planning Committee", "Council", "Cabinet", "Planning, Taxi Licensing and Rights of Way Committee"]) expect(isNotAMeeting(t), t).toBe(false);
   });
 });
 

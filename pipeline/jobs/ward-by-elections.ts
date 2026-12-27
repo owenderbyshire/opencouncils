@@ -16,14 +16,14 @@
  *   pnpm pipeline ward-by-elections [--force] [--all] [--dry]   (--all reads every day again; --dry stores nothing)
  */
 import { REGISTER } from "../../data/curated/councils";
+import { BY_ELECTIONS_FROM } from "../../src/lib/by-elections";
+import { readHeldBack, toStore } from "../../src/lib/held-back";
 import { PartialFailure, type Job } from "../lib/job";
 import { ballotParts, parseByElectionsCsv, parsePutOffCsv, readExport, withRefusal, type WardByElectionsState } from "../sources/dc-results";
 import { readLaterBallots } from "../sources/every-election";
 import { slugOf } from "./ward-results";
 import type { ElectionDayState } from "./election-day";
 
-/** The day after the first ordinary results held (dc-results.ts). */
-export const BY_ELECTIONS_FROM = "2022-05-06";
 const RECENT_DAYS = 60;
 /** Days read in one run, and the wait between them. */
 const DAYS_A_RUN = 20;
@@ -70,6 +70,7 @@ export const wardByElectionsJob: Job = {
   description: "Council by-elections across the UK since May 2022, from Democracy Club",
   async run(ctx) {
     const dry = ctx.args.dry === true;
+    const heldBack = readHeldBack(process.env.RESULTS_HELD_BACK);
     const held = await ctx.getState<WardByElectionsState>("ward-by-elections");
     const wait = ctx.args.force === true ? null : reasonToWait(held, Date.now());
     if (wait) {
@@ -117,7 +118,7 @@ export const wardByElectionsJob: Job = {
       for (const [slug, wards] of [...parseByElectionsCsv(r.text), ...(putOff.length ? parsePutOffCsv(r.text) : [])]) {
         const council = ids.get(slug);
         if (!council) unknown.add(slug);
-        else for (const w of wards.values()) results.push({ council, ...w });
+        else for (const w of wards.values()) results.push(toStore({ council, ...w }, council, heldBack));
       }
       // Results are added to, not taken away: a much shorter reply is a fault at the source.
       if (days[d] && results.length < days[d].results.length) {
@@ -137,7 +138,8 @@ export const wardByElectionsJob: Job = {
     ctx.count("votes put off, with a result", putOff.length);
     if (unknown.size) ctx.log(`councils not in our register (abolished, or under another name): ${[...unknown].sort().join(", ")}`);
     if (!results.length && !refusedAt) throw new Error("no by-election results found: the source may have changed");
-    if (!dry) await ctx.setState("ward-by-elections", { readAt: new Date().toISOString(), left: unread(listed, days, today).length, refusedAt, days } satisfies WardByElectionsState);
+    const still = unread(listed, days, today).sort();
+    if (!dry) await ctx.setState("ward-by-elections", { readAt: new Date().toISOString(), left: still.length, newestUnread: still.at(-1), refusedAt, days } satisfies WardByElectionsState);
     if (problems.length) throw new PartialFailure(problems.join("; "));
   },
 };

@@ -15,7 +15,7 @@ import { common } from "@/i18n/messages/common";
 import { electionMessages } from "@/i18n/messages/elections";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
-import { councilConfig, councilName, liveCouncil } from "@/lib/councils";
+import { councilConfig, councilInText, councilName, liveCouncil } from "@/lib/councils";
 import { controlText } from "@/lib/elections";
 import { pageMetadata } from "@/lib/metadata";
 import { partyColour, partyName } from "@/lib/parties";
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/elections/
     locale,
     path: `/elections/${c.id}`,
     title: t.councilTitle.replace("{name}", name),
-    description: t.councilLede.replace("{name}", name),
+    description: t.councilLede.replace("{name}", councilInText(locale, c)),
   });
 }
 
@@ -75,7 +75,7 @@ async function CouncilElection({ locale, params }: { locale: Locale; params: Par
       <p className="mb-2 text-small">
         <Link href={href(locale, "/elections")}>{t.allCouncils}</Link>
       </p>
-      <PageHeader title={t.councilTitle.replace("{name}", name)} lede={t.councilLede.replace("{name}", name)} />
+      <PageHeader title={t.councilTitle.replace("{name}", name)} lede={t.councilLede.replace("{name}", councilInText(locale, c))} />
 
       <Section id="control" title={t.councilTitleOne} className="border-t border-rule">
         <dl className="grid max-w-[44rem] gap-x-8 gap-y-3 sm:grid-cols-[12rem_1fr]">

@@ -10,6 +10,7 @@
  * is what its mover asked for and may have been voted down.
  */
 import { agreesMinutes } from "../../src/lib/agenda";
+import { isBlankForm } from "../../src/lib/minuted";
 import { isProceduralItem, resolvedText, type MeetingItem } from "../sources/moderngov";
 
 /** White space within a line: some, or none. No more than a few, so that a line of nothing but spaces can't hold the reading up. */
@@ -131,10 +132,12 @@ const NOTHING =
  */
 export function decisionOf(item: Pick<MeetingItem, "title" | "minutes" | "decision">): string | null {
   if (isProceduralItem(item.title)) return null;
-  const resolved = resolvedText(item.minutes);
+  // The council's form with nobody's name in it yet: "RESOLVED that XXXX be appointed".
+  const minutes = item.minutes && isBlankForm(item.minutes) ? null : item.minutes;
+  const resolved = resolvedText(minutes);
   if (resolved) return resolved;
   if (agreesMinutes(item.title) || EVERY_MEETING.test(item.title)) return null;
   const published = item.decision?.trim();
   if (published && !INTO_PRIVATE.test(published) && !NOTHING.test(published)) return published;
-  return decidedText(item.minutes, item.title);
+  return decidedText(minutes, item.title);
 }

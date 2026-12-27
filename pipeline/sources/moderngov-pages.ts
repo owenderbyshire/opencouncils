@@ -12,6 +12,7 @@
  * and contact details taken out).
  */
 import { parse, type HTMLElement } from "node-html-parser";
+import { withoutAddress } from "../../src/lib/forward-plan";
 import { decodeEntities, htmlToText } from "../lib/text";
 import { ukDate } from "./moderngov";
 
@@ -312,7 +313,7 @@ export function parseIssue(html: string): IssuePage | null {
     decisionType: get("decision type"),
     status: get("decision status"),
     stages,
-    leadMember: get("lead member"),
+    leadMember: withoutAddress(get("lead member") ?? "") || null,
     leadDirector: officerPost(get("lead director")),
     agendaItems,
   };

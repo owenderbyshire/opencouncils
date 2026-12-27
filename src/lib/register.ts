@@ -1,5 +1,7 @@
 import { CURRENT_COUNCILS, REGISTER, SHADOW_COUNCILS, registerEntry, type CouncilKind, type Nation, type RegisterEntry } from "@data/curated/councils";
+import combined from "@data/curated/combined-authorities.json";
 import { liveCouncil } from "./councils";
+import { REORG_AREAS } from "./reorganisation";
 
 export { CURRENT_COUNCILS, REGISTER, SHADOW_COUNCILS, registerEntry, type CouncilKind, type Nation, type RegisterEntry };
 
@@ -17,6 +19,25 @@ export function councilPath(id: string): string {
 
 export function councilsIn(nation?: Nation, kind?: CouncilKind): RegisterEntry[] {
   return CURRENT_COUNCILS.filter((c) => (!nation || c.nation === nation) && (!kind || c.kind === kind));
+}
+
+const COMBINED = new Map(combined.authorities.flatMap((a) => a.councils.map((id) => [id, a.name] as const)));
+
+/** The combined authority a council is part of today, by name. */
+export const combinedAuthorityOf = (id: string): string | null => COMBINED.get(id) ?? null;
+
+/** Where a council stands: here today, still to take over, or gone. */
+export type Standing = { is: "current" } | { is: "coming"; from: string; elected: string | null } | { is: "gone"; on: string; to: RegisterEntry[] };
+
+/**
+ * A council's standing today. For one that has gone, the day its work passed to others: the register gives either that day
+ * or the day before it. Northern Ireland's old councils have no successor in the register, since 11 took over from 26.
+ */
+export function standingOf(c: RegisterEntry): Standing {
+  if (c.current) return { is: "current" };
+  if (c.shadow && c.startDate) return { is: "coming", from: c.startDate, elected: REORG_AREAS.find((a) => a.new.some((n) => n.id === c.id))?.shadowElection ?? null };
+  const end = c.endDate!;
+  return { is: "gone", on: end.endsWith("-03-31") ? `${end.slice(0, 4)}-04-01` : end, to: c.replacedBy.map(registerEntry).filter((x) => x !== undefined) };
 }
 
 /** What councils of a kind do. Northern Ireland's districts do less than England's, so a list with both gives both. */

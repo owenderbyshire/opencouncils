@@ -18,12 +18,10 @@ import { engageMessages } from "@/i18n/messages/engage";
 import { followMessages } from "@/i18n/messages/follow";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { MeetingItem } from "@/components/meeting-item";
 import { NothingFound } from "@/components/nothing-found";
 import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi } from "@/components/outside";
-import { Arriving, BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { councilCabinet, leadersOf } from "@/data/cabinets";
 import { comingUp, councilActivity, councilFacts, hasMeetings, lastReadIfLate, papersOf, recentlyDecided } from "@/data/council";
 import { getComposition } from "@/data/outside";
@@ -34,10 +32,9 @@ import { forwardPlanCoverage } from "@/data/forward-plans";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber, formatPercent } from "@/i18n/format";
 import { cabinetMessages } from "@/i18n/messages/cabinets";
-import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
-import { councilName, councilShort, liveCouncil, type CouncilConfig } from "@/lib/councils";
+import { councilInText, councilName, councilShort, liveCouncil, type CouncilConfig } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { councilFrom } from "@/lib/route";
 import { rowsFor } from "@/components/seats";
@@ -72,35 +69,22 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]"
 async function overviewLede(locale: Locale, c: CouncilConfig): Promise<string> {
   const t = councilMessages[locale].overview;
   const [papers, meetings, facts] = await Promise.all([papersOf(c.id), hasMeetings(c.id), councilFacts(c.id)]);
-  return (papers.minutes ? t.lede : meetings || facts.councillors ? t.ledeUnread : t.ledeOutside).replace("{name}", councilName(locale, c));
+  return (papers.minutes ? t.lede : meetings || facts.councillors ? t.ledeUnread : t.ledeOutside).replace("{name}", councilInText(locale, c));
 }
 
 export default async function CouncilPage({ params }: PageProps<"/[lang]/[council]">) {
   const locale = await getLocale();
-  const loading = common[locale].words.loading;
   return (
     <div className="container-page">
-      <Suspense fallback={<BlockSkeleton lines={2} label={loading} />}>
-        <Header locale={locale} params={params} />
-      </Suspense>
-      <Suspense fallback={<Arriving />}>
-        <YearGlance locale={locale} params={params} />
-      </Suspense>
-      <Suspense fallback={<Arriving />}>
-        <Overview locale={locale} params={params} />
-      </Suspense>
-      <Suspense fallback={<BlockSkeleton lines={4} label={loading} />}>
-        <Seats locale={locale} params={params} />
-      </Suspense>
-      <Suspense fallback={<Arriving />}>
-        <WhoAndWhat locale={locale} params={params} />
-      </Suspense>
-      <Suspense fallback={<ListSkeleton rows={6} label={loading} />}>
-        <Body locale={locale} params={params} />
-        <More locale={locale} params={params} />
-        <Outside locale={locale} params={params} />
-        <Elsewhere locale={locale} params={params} />
-      </Suspense>
+      <Header locale={locale} params={params} />
+      <YearGlance locale={locale} params={params} />
+      <Overview locale={locale} params={params} />
+      <Seats locale={locale} params={params} />
+      <WhoAndWhat locale={locale} params={params} />
+      <Body locale={locale} params={params} />
+      <More locale={locale} params={params} />
+      <Outside locale={locale} params={params} />
+      <Elsewhere locale={locale} params={params} />
     </div>
   );
 }
@@ -131,15 +115,9 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
           </a>
         </p>
       ) : null}
-      <Suspense fallback={<Arriving />}>
-        <LateLine locale={locale} councilId={c.id} />
-      </Suspense>
-      <Suspense fallback={<Arriving />}>
-        <RunsLine locale={locale} councilId={c.id} />
-      </Suspense>
-      <Suspense fallback={<Arriving />}>
-        <NextElection locale={locale} councilId={c.id} />
-      </Suspense>
+      <LateLine locale={locale} councilId={c.id} />
+      <RunsLine locale={locale} councilId={c.id} />
+      <NextElection locale={locale} councilId={c.id} />
       <ReorgLine locale={locale} councilId={c.id} />
     </PageHeader>
   );
@@ -167,7 +145,7 @@ async function Seats({ locale, params }: { locale: Locale; params: Params }) {
   if (!groups.length) return null;
   return (
     <Section id="chamber" icon="council" title={graphicsMessages[locale].chamber.title} className="border-t border-rule">
-      <Chamber locale={locale} name={councilName(locale, c)} groups={groups} />
+      <Chamber locale={locale} name={atStart(councilInText(locale, c))} groups={groups} />
     </Section>
   );
 }
@@ -293,12 +271,12 @@ async function Overview({ locale, params }: { locale: Locale; params: Params }) 
   return (
     <>
       <CouncilBrief locale={locale} councilId={c.id} />
-      <CouncilTax locale={locale} councilId={c.id} name={councilName(locale, c)} short={councilShort(locale, c)} />
+      <CouncilTax locale={locale} councilId={c.id} name={atStart(councilInText(locale, c))} short={councilShort(locale, c)} />
       <PlanningPermission locale={locale} councilId={c.id} />
       <CouncilMoney locale={locale} councilId={c.id} moreLink />
       <CouncilRisks locale={locale} councilId={c.id} />
       <Regulators locale={locale} councilId={c.id} />
-      <Ombudsman locale={locale} councilId={c.id} name={councilName(locale, c)} />
+      <Ombudsman locale={locale} councilId={c.id} name={councilInText(locale, c)} />
     </>
   );
 }
@@ -322,7 +300,9 @@ async function WhoAndWhat({ locale, params }: { locale: Locale; params: Params }
 async function Body({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
   const t = councilMessages[locale].overview;
-  const [upcoming, recent, loadedMeetings] = await Promise.all([comingUp(c.id, 6), recentlyDecided(c.id, 8), hasMeetings(c.id)]);
+  // The top of the page says that this council's records are missing: two empty lists would only say it again.
+  if (!(await hasMeetings(c.id))) return null;
+  const [upcoming, recent] = await Promise.all([comingUp(c.id, 6), recentlyDecided(c.id, 6)]);
   return (
     <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <Section id="recent" icon="decisions" title={t.recent} className="border-t border-rule">
@@ -333,8 +313,8 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
             ))}
           </div>
         ) : (
-          <NothingFound locale={locale} council={loadedMeetings ? c.id : undefined} needs="minutes">
-            {loadedMeetings ? t.recentNone : t.meetingsNotLoaded}
+          <NothingFound locale={locale} council={c.id} needs="minutes">
+            {t.recentNone}
           </NothingFound>
         )}
       </Section>
@@ -343,7 +323,7 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
         icon="meetings"
         title={t.upcoming}
         className="border-t border-rule"
-        aside={loadedMeetings ? <Link href={href(locale, `/${c.id}/meetings`)}>{t.allMeetings}</Link> : undefined}
+        aside={<Link href={href(locale, `/${c.id}/meetings`)}>{t.allMeetings}</Link>}
       >
         {upcoming.length ? (
           <div className="rows">
@@ -352,7 +332,7 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
             ))}
           </div>
         ) : (
-          <p className="text-ink-2">{loadedMeetings ? t.upcomingNone : t.meetingsNotLoaded}</p>
+          <p className="text-ink-2">{t.upcomingNone}</p>
         )}
       </Section>
     </div>
@@ -367,19 +347,23 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
 async function More({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
   const e = engageMessages[locale];
+  // Alerts and the calendar come from its meetings: there is nothing to follow where we hold none.
+  const meetings = await hasMeetings(c.id);
   return (
     <Section id="have-your-say" icon="have" title={e.title} className="border-t border-rule">
       <ul className="space-y-2">
-        <li>
-          <Link href={`${href(locale, "/follow")}?council=${c.id}`} className="font-semibold">
-            {followMessages[locale].title}
-          </Link>
-        </li>
+        {meetings ? (
+          <li>
+            <Link href={`${href(locale, "/follow")}?council=${c.id}`} className="font-semibold">
+              {followMessages[locale].title}
+            </Link>
+          </li>
+        ) : null}
         <li>
           <Link href={href(locale, "/guide#have-your-say")}>{e.howCouncilsWork}</Link>
         </li>
       </ul>
-      {(await hasMeetings(c.id)) ? (
+      {meetings ? (
         <div className="mt-6">
           <FollowLinks locale={locale} ics={`/feeds/${c.id}.ics`} />
         </div>

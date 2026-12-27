@@ -21,8 +21,6 @@ type PublicFile = { Id: string; Title?: string; FileExtension?: string; arcshare
 /** Kept in pipeline_state under planning-reasons:<council>. `reasons` is empty where the notice gave none we could read. */
 export type HeldReasons = Record<string, { reasons: string[]; local: string[]; national: string[]; kinds: string[]; notice: string | null; readAt: string }>;
 
-/** Run logs are public: no house numbers or postcodes. */
-const mask = (t: string) => t.replace(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/g, "#").replace(/\b\d{1,3}[a-zA-Z]?(?=,? [A-Z][a-z])/g, "#");
 const isNotice = (f: PublicFile) => /decision/i.test(`${f.Title} ${f.arcshared__Category__c}`) && (/notice|decision letter|refus/i.test(`${f.Title} ${f.arcshared__Category__c}`) || /^(dm )?decision\b/i.test(f.Title ?? "")) && !/draft|appeal|previous/i.test(f.Title ?? "") && /^pdf$/i.test(f.FileExtension ?? "");
 
 export const planningReasonsJob: Job = {
@@ -73,7 +71,7 @@ export const planningReasonsJob: Job = {
           const notice = files.find(isNotice);
           if (!notice) {
             n.noNotice++;
-            if (dry) ctx.log(`${id}: NONE ${r.reference} of ${files.length} files; kinds ${[...new Set(files.map((f) => f.arcshared__Category__c ?? "-"))].join(", ")}; titles: ${files.map((f) => f.Title ?? "").filter((t) => /decision|refus|notice/i.test(t)).map((t) => mask(t).replace(/\d/g, "#").slice(0, 60)).join(" / ")}`);
+            if (dry) ctx.log(`${id}: NONE ${r.reference}: no notice among ${files.length} files`);
             continue;
           }
           const got = await fetchBytes(download(notice.Id));
@@ -87,8 +85,10 @@ export const planningReasonsJob: Job = {
           const reasons = refusalReasons(text).map((x) => withoutPageHeads(x, r.reference));
           if (reasons.length) n.read++;
           else n.unread++;
-          if (dry) ctx.log(`${id}: REASONS ${r.reference} ${reasons.length} | ${mask(reasons.join(" || ")).slice(0, 1500) || `no reasons found in ${text.length} characters; lines: ${mask(text.split("\n").filter((l) => /reason|refus/i.test(l)).join(" / ")).slice(0, 500)}`} | ${JSON.stringify(policiesIn(reasons.join(" ")))} ${!reasons.length ? `after: ${mask((text.split(/reason\(?s?\)?/i)[1] ?? "").replace(/\s*\n\s*/g, " / ")).slice(0, 450)}` : ""} ${reasonKinds(reasons.join(" ")).join(" ")}`);
-          held[r.reference] = { reasons, ...policiesIn(reasons.join(" ")), kinds: reasonKinds(reasons.join(" ")), notice: download(notice.Id), readAt: new Date().toISOString() };
+          const policies = policiesIn(reasons.join(" "));
+          const kinds = reasonKinds(reasons.join(" "));
+          if (dry) ctx.log(`${id}: REASONS ${r.reference}: ${reasons.length}, ${reasons.join("").length} of the notice's ${text.length} characters; policies ${policies.local.length} local, ${policies.national.length} national; kinds ${kinds.join(" ") || "none"}`);
+          held[r.reference] = { reasons, ...policies, kinds, notice: download(notice.Id), readAt: new Date().toISOString() };
         }
         if (!dry && (todo.length || tidied)) {
           await ctx.setState(key, held);

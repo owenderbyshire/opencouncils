@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Section } from "@/components/page-header";
 import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
+import { inReadingOrder } from "@/lib/cites";
 
 /** One point of a written overview, ready to draw. */
 export interface BriefLine {
@@ -40,19 +41,34 @@ export function Brief({
   sourcesLabel: string;
   sources: { n: number; node: ReactNode }[];
 }) {
+  /** The last word and the numbers after it stay on one line, so that no line holds "[3]" alone. */
+  const withSources = (p: BriefLine) => {
+    const at = p.cites.length <= 6 ? p.text.lastIndexOf(" ") + 1 : p.text.length;
+    return (
+      <>
+        {p.text.slice(0, at)}
+        <span className={at < p.text.length ? "whitespace-nowrap" : undefined}>
+          {p.text.slice(at)}
+          {cite(p.cites)}
+        </span>
+      </>
+    );
+  };
+  const shown = sections.filter((s) => s.lines.length);
+  const order = inReadingOrder([lead?.cites ?? [], ...shown.flatMap((s) => s.lines.map((l) => l.cites))], sources.map((s) => s.n));
+  const listed = sources.map((s) => ({ n: order.get(s.n)!, node: s.node })).sort((a, b) => a.n - b.n);
+  const numbers = (ns: number[]) => ns.map((n) => order.get(n)!).sort((a, b) => a - b);
   const cite = (ns: number[]) =>
-    ns.map((n) => (
+    numbers(ns).map((n) => (
       <a key={n} href={`#${id}-source-${n}`} className="ml-1 text-meta text-ink-2 no-underline" aria-label={`${sourcesLabel} ${n}`}>
         [{n}]
       </a>
     ));
-  const shown = sections.filter((s) => s.lines.length);
   return (
     <Section id={id} title={title} className="border-t border-rule">
       {lead ? (
         <p className="max-w-[25.6em] border-l-4 border-accent pl-4 font-serif text-[1.375rem] leading-snug sm:text-[1.625rem]">
-          {lead.text}
-          {cite(lead.cites)}
+          {withSources(lead)}
         </p>
       ) : null}
       {shown.length ? (
@@ -71,8 +87,7 @@ export function Brief({
                     ) : null}
                     <div className="min-w-0">
                       <p>
-                        {p.text}
-                        {cite(p.cites)}
+                        {withSources(p)}
                       </p>
                       {p.links.length ? (
                         <p className="mt-1 text-small">
@@ -97,7 +112,7 @@ export function Brief({
           {note} <span className="underline">{sourcesLabel}</span>
         </summary>
         <ol className="mt-2 measure-62 space-y-1">
-          {sources.map((s) => (
+          {listed.map((s) => (
             <li key={s.n} id={`${id}-source-${s.n}`}>
               {s.n}. {s.node}
             </li>

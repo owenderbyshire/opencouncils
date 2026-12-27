@@ -1,6 +1,8 @@
 /**
  * A short primer for each topic: what councils do about it, who decides, and
- * how someone can have a say. Shown at the top of each topic page.
+ * how someone can have a say. Shown at the top of each topic page. Councils in
+ * Northern Ireland do less than the others: nidirect's page "Local councils"
+ * lists what they don't do, checked on 25 December 2026.
  */
 import { defineMessages } from "../server";
 
@@ -10,22 +12,12 @@ export const topicGuide = defineMessages<{
   whatTitle: string;
   whoTitle: string;
   sayTitle: string;
-  numbersTitle: string;
-  spendLine: string;
-  spendRange: string;
-  measureLine: string;
-  league: string;
   primers: Record<string, Primer>;
 }>({
   en: {
     whatTitle: "What councils do",
     whoTitle: "Who decides",
     sayTitle: "Having a say",
-    numbersTitle: "In numbers",
-    spendLine: "Councils in Wales plan to spend **{wales}** per person on this in {year}.",
-    spendRange: "It ranges from {low} in {lowName} to {high} in {highName}.",
-    measureLine: "{name}: **{value}** across Wales ({period}).",
-    league: "Planning decisions by authority",
     primers: {
       budget: {
         what: "Each council sets a budget every year: how much to spend on each service and how much council tax to charge. Council tax (domestic rates in Northern Ireland) pays for part of it; most of the rest comes from government grants and business rates.",
@@ -33,9 +25,9 @@ export const topicGuide = defineMessages<{
         say: "Most councils run a budget consultation in the autumn or early winter. Your councillors vote on the final budget, so tell them what matters to you.",
       },
       housing: {
-        what: "Councils must help people who are homeless or about to lose their home, find temporary places to stay, and plan for new affordable homes. Some councils own and manage council housing; in others, housing associations do.",
+        what: "Councils must help people who are homeless or about to lose their home, find temporary places to stay, and plan for new affordable homes. Some councils own and manage council housing; in others, housing associations do. In Northern Ireland, the Housing Executive does this work.",
         who: "The councillor in charge of housing leads, with big decisions at the Cabinet or a housing committee. Housing plans and rent levels for council homes go to the Cabinet, a committee or the full Council.",
-        say: "If you're at risk of losing your home, contact the council's housing options team as early as possible: the law says it must help. For wider issues, contact your councillors.",
+        say: "If you're at risk of losing your home, contact the council's housing options team (the district council's where there are two) as early as possible: the law says it must help. In Northern Ireland, contact the Housing Executive. For wider issues, contact your councillors.",
       },
       schools: {
         what: "In England, Scotland and Wales, councils run community schools, fund state schools, provide school transport and support pupils with special or additional needs. They plan school places. Academies in England are funded directly by government. In Northern Ireland, the Education Authority runs schools.",
@@ -50,35 +42,35 @@ export const topicGuide = defineMessages<{
       "social-care": {
         what: "Councils arrange care and support for older people, disabled adults and carers, protect children and adults at risk, and look after children in care. Much care is provided by private and charity providers the council pays.",
         who: "A senior councillor or committee leads, and each council has a director responsible for social services by law. In Scotland, adult care is run with the NHS through an integration joint board. In Northern Ireland, health and social care trusts run social care.",
-        say: "Anyone can ask the council for an assessment of their care needs, or of their needs as a carer. If you're worried about someone's safety, contact the council's safeguarding team.",
+        say: "Anyone can ask the council (the county council where there are two) for an assessment of their care needs, or of their needs as a carer. If you're worried about someone's safety, contact the council's safeguarding team.",
       },
       transport: {
-        what: "Councils look after local roads and pavements, street lights, parking and road safety, and support bus services that wouldn't run otherwise. Motorways and trunk roads are run by national bodies such as National Highways, Transport Scotland and the Welsh Government.",
+        what: "Councils look after local roads and pavements, street lights, parking and road safety, and support bus services that wouldn't run otherwise. Motorways and trunk roads are run by national bodies such as National Highways, Transport Scotland and the Welsh Government. In Northern Ireland, the Department for Infrastructure runs the roads and street lights, and councils run off-street car parks.",
         who: "The councillor in charge of transport leads. Traffic orders, such as new speed limits or parking restrictions, are advertised before they're made.",
-        say: "Report potholes and broken street lights to the council or through FixMyStreet. You can object to a proposed traffic order during its notice period.",
+        say: "Report potholes and broken street lights to the council (the county council where there are two) or through FixMyStreet. In Northern Ireland, report them on nidirect. You can object to a proposed traffic order during its notice period.",
       },
       waste: {
         what: "Councils collect household waste and recycling, run recycling centres, keep streets clean and deal with fly-tipping.",
         who: "The councillor in charge of the environment leads. Changes to collections usually go to the Cabinet or an environment committee.",
-        say: "Report missed collections and fly-tipping to the council. Changes to collection services are often consulted on first.",
+        say: "Report missed collections and fly-tipping to the council (the district council where there are two). Changes to collection services are often consulted on first.",
       },
       climate: {
-        what: "Most councils have declared or responded to a climate emergency and have plans to cut its own emissions, from buildings, vehicles and the things it buys. Councils also manage flood risk on local rivers and streams.",
+        what: "Most councils have declared or responded to a climate emergency and have plans to cut their own emissions, from buildings, vehicles and the things they buy. Outside Northern Ireland, they also manage flood risk on local rivers and streams.",
         who: "The Cabinet or a committee agrees climate plans, and other councillors check progress.",
         say: "Ask your councillors how the council is doing against its own targets, and respond to its consultations on plans.",
       },
       economy: {
-        what: "Councils support local businesses, regenerate town centres, run markets and apply for regeneration funding. Many work with neighbouring councils through regional bodies, such as combined authorities in England and corporate joint committees in Wales.",
+        what: "Councils support local businesses, regenerate town centres, run markets and apply for regeneration funding. Many work with neighbouring councils through regional bodies, such as combined authorities in England and corporate joint committees in Wales. In Northern Ireland, the Department for Communities leads on renewing town centres.",
         who: "The councillor in charge of the economy leads. Big projects go to the Cabinet or a committee, and regional ones to the regional body.",
         say: "Business owners can contact the council's business support team. Regeneration plans are usually consulted on.",
       },
       "leisure-culture": {
-        what: "Councils run or fund libraries, leisure centres, parks, museums and arts venues, often through a trust or company they set up.",
+        what: "Councils run or fund libraries, leisure centres, parks, museums and arts venues, often through a trust or company they set up. In Northern Ireland, Libraries NI runs the libraries.",
         who: "The Cabinet or a committee decides on opening hours, charges and closures, often after consultation.",
         say: "Proposals to close or change libraries and leisure centres are usually consulted on. Community groups can sometimes take over buildings the council no longer needs.",
       },
       "community-safety": {
-        what: "Councils work with the police and others on community safety, run CCTV, license pubs, taxis and gambling premises, and deal with antisocial behaviour such as noise.",
+        what: "Councils work with the police and others on community safety, run CCTV, license pubs, taxis and gambling premises, and deal with antisocial behaviour such as noise. In Northern Ireland, the courts license pubs, the Driver & Vehicle Agency licenses taxis, and councils license entertainment.",
         who: "Licensing decisions are made by a licensing committee or sub-committee of councillors, which hears from applicants and objectors.",
         say: "You can object to a licence application during its consultation period. Report noise and antisocial behaviour to the council.",
       },
@@ -93,11 +85,6 @@ export const topicGuide = defineMessages<{
     whatTitle: "Beth mae cynghorau'n ei wneud",
     whoTitle: "Pwy sy'n penderfynu",
     sayTitle: "Dweud eich dweud",
-    numbersTitle: "Mewn rhifau",
-    spendLine: "Mae cynghorau Cymru yn bwriadu gwario **{wales}** y pen ar hyn yn {year}.",
-    spendRange: "Mae'n amrywio o {low} yn {lowName} i {high} yn {highName}.",
-    measureLine: "{name}: **{value}** ar draws Cymru ({period}).",
-    league: "Penderfyniadau cynllunio fesul awdurdod",
     primers: {
       budget: {
         what: "Mae pob cyngor yn pennu cyllideb bob blwyddyn: faint i'w wario ar bob gwasanaeth a faint o dreth gyngor i'w chodi. Mae'r dreth gyngor yn talu am tua thraean; daw'r rhan fwyaf o'r gweddill o grant gan Lywodraeth Cymru ac ardrethi busnes.",

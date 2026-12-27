@@ -13,13 +13,14 @@ export function ReorgLine({ locale, councilId }: { locale: Locale; councilId: st
   if (!area) return null;
   const names = successorsOf(area, councilId).map((c) => c.name);
   const listed = formatList(locale, names);
-  const councils =
-    names.length > 3 ? fill(t.several, { n: names.length }) : area.workingNames ? fill(names.length === 1 ? t.oneFor : t.severalFor, { names: listed }) : listed;
+  const one = names.length === 1;
+  const words = area.workingNames ? (one ? t.oneFor : t.severalFor) : one ? t.oneNamed : t.severalNamed;
+  const councils = fill(names.length > 3 ? t.several : words, { n: names.length, names: listed });
   const month = formatDate(locale, area.start, "month");
   const [text, link] = area.unchanged.includes(councilId)
     ? [t.unchanged, t.planLink]
     : area.stage === "confirmed"
-      ? [fill(t.confirmed, { councils, date: formatDate(locale, area.start) }), t.confirmedLink]
+      ? [fill(t.confirmed, { councils: listed, date: formatDate(locale, area.start) }), t.confirmedLink]
       : area.stage === "proposed"
         ? [fill(t.proposed, { councils, month }), t.planLink]
         : [fill(t.review, { area: area.area, month }), t.reviewLink];

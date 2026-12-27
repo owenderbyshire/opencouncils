@@ -28,6 +28,8 @@ export interface ApiList {
   page: number;
   pageSize: number;
   rows: Row[];
+  /** What the list has and is missing, where it isn't whole. */
+  coverage?: object;
 }
 
 // A date Postgres can't read ("2026-02-31", "0000-01-01") would fail the whole query, so it falls back too.

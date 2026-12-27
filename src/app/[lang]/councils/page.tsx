@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
-import { ListSkeleton } from "@/components/skeleton";
 import { papersHeld } from "@/data/council";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber } from "@/i18n/format";
-import { common } from "@/i18n/messages/common";
 import { ukMessages } from "@/i18n/messages/uk";
 import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
+import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { oneOf, type SearchParams } from "@/lib/params";
 import { countHeld, heldWords, type RecordsHeld } from "@/lib/records-held";
@@ -23,15 +21,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({ locale, path: "/councils", title: t.title, description: t.lede });
 }
 
-export default async function CouncilsPage({ searchParams }: PageProps<"/[lang]/councils">) {
+// With a filter chosen, made when it is asked for (src/lib/lists.ts).
+export const instant = false;
+
+export default async function CouncilsPage({ searchParams, unfiltered }: PageProps<"/[lang]/councils"> & Unfiltered) {
   const locale = await getLocale();
   const t = ukMessages[locale].index;
   return (
     <div className="container-page">
       <PageHeader title={t.title} lede={t.lede} />
-      <Suspense fallback={<ListSkeleton label={common[locale].words.loading} />}>
-        <List locale={locale} searchParams={searchParams as Promise<SearchParams>} />
-      </Suspense>
+      <List locale={locale} filters={unfiltered ? {} : await searchParams} />
       <p className="mt-8 measure-62 text-meta text-ink-3">
         <Rich text={t.source} links={{ source: REGISTER_SOURCE }} />
       </p>
@@ -39,9 +38,8 @@ export default async function CouncilsPage({ searchParams }: PageProps<"/[lang]/
   );
 }
 
-async function List({ locale, searchParams }: { locale: Locale; searchParams: Promise<SearchParams> }) {
+async function List({ locale, filters: sp }: { locale: Locale; filters: SearchParams }) {
   const t = ukMessages[locale];
-  const sp = await searchParams;
   const nationKey = oneOf(sp, "nation", Object.keys(NATION_SLUGS));
   const nation = nationKey ? NATION_SLUGS[nationKey] : undefined;
   const kind = oneOf(sp, "type", KINDS) as CouncilKind | undefined;

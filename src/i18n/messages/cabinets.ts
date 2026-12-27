@@ -9,6 +9,7 @@ import { defineMessages } from "../server";
 export const cabinetMessages = defineMessages({
   en: {
     title: "Who holds what",
+    metaTitle: "Leaders and Cabinets of the UK's councils",
     lede: "Who leads each council, and which senior councillor in its Cabinet is in charge of each subject (a portfolio), in the council's own words.",
     description: "The leader, Cabinet members and their portfolios, and the chairs of scrutiny and planning committees, for councils across the UK, from the councils' own records.",
     figures: {
@@ -29,6 +30,8 @@ export const cabinetMessages = defineMessages({
     leadNoPartyOne: "1 has no party recorded",
     leadMissing: "The records of {councils} do not say who leads them.",
     leadMissingMany: "The records of {n} councils do not say who leads them.",
+    leadUnread: "We haven't been able to read the records of {n} councils.",
+    leadUnreadOne: "We haven't been able to read one council's records.",
     leadNone: "No council's records name its leader in a form OpenCouncils can read yet.",
     choose: "Choose a council to see its Cabinet in full, or a topic to see who leads on it in every council.",
     leadersTitle: "Council leaders and elected mayors",
@@ -37,6 +40,7 @@ export const cabinetMessages = defineMessages({
     leadersAll: "Show all {n} councils",
     cols: { council: "Council", leader: "Led by", name: "Name", portfolio: "Post, in the council's words" },
     leaderUnknown: "Not named in the council's records",
+    leaderUnread: "We haven't been able to read its records",
     chairedBy: "Its Cabinet is chaired by",
     roles: {
       leader: "Leader",
@@ -72,6 +76,7 @@ export const cabinetMessages = defineMessages({
     topicNone: "No council's Cabinet has a portfolio named for this topic.",
     topicMissing: "No portfolio is named for this topic at:",
     topicUnknown: "These councils' records give no portfolios, so they cannot be matched to a topic:",
+    topicUnread: "We haven't been able to read these councils' records:",
     topicCount: "{n} Cabinet members at {councils} councils",
     topicCountOne: "1 Cabinet member",
     topicAll: "Show all {n}",
@@ -135,6 +140,7 @@ export const cabinetMessages = defineMessages({
   },
   cy: {
     title: "Pwy sy'n gyfrifol am beth",
+    metaTitle: "Arweinwyr a Chabinetau cynghorau'r DU",
     lede: "Pwy sy'n arwain pob un o 22 cyngor Cymru, a pha uwch gynghorydd yn ei Gabinet sy'n gyfrifol am bob maes (portffolio), yng ngeiriau'r cyngor ei hun.",
     description: "Yr arweinydd, aelodau'r Cabinet a'u portffolios, a chadeiryddion pwyllgorau craffu a chynllunio, ar gyfer pob un o 22 cyngor Cymru, o gofnodion y cynghorau eu hunain.",
     figures: {
@@ -155,6 +161,8 @@ export const cabinetMessages = defineMessages({
     leadNoPartyOne: "heb blaid wedi'i chofnodi 1",
     leadMissing: "Dyw cofnodion {councils} ddim yn dweud pwy sy'n eu harwain.",
     leadMissingMany: "Dyw cofnodion {n} cyngor ddim yn dweud pwy sy'n eu harwain.",
+    leadUnread: "Dydyn ni ddim wedi gallu darllen cofnodion {n} cyngor.",
+    leadUnreadOne: "Dydyn ni ddim wedi gallu darllen cofnodion un cyngor.",
     leadNone: "Does dim un cyngor â'i gofnodion yn enwi'r arweinydd mewn ffurf y gall OpenCouncils ei darllen eto.",
     choose: "Dewiswch gyngor i weld ei Gabinet yn llawn, neu bwnc i weld pwy sy'n arwain arno ym mhob cyngor.",
     leadersTitle: "Arweinwyr cynghorau a meiri etholedig",
@@ -163,6 +171,7 @@ export const cabinetMessages = defineMessages({
     leadersAll: "Dangos pob un o'r {n} cyngor",
     cols: { council: "Cyngor", leader: "Arweinir gan", name: "Enw", portfolio: "Swydd, yng ngeiriau'r cyngor" },
     leaderUnknown: "Heb ei enwi yng nghofnodion y cyngor",
+    leaderUnread: "Dydyn ni ddim wedi gallu darllen ei gofnodion",
     chairedBy: "Cadeirydd ei Gabinet yw",
     roles: {
       leader: "Arweinydd",
@@ -198,6 +207,7 @@ export const cabinetMessages = defineMessages({
     topicNone: "Does gan Gabinet yr un cyngor bortffolio wedi'i enwi ar gyfer y pwnc hwn.",
     topicMissing: "Does dim portffolio wedi'i enwi ar gyfer y pwnc hwn yn y cynghorau hyn:",
     topicUnknown: "Dyw cofnodion y cynghorau hyn ddim yn rhoi portffolios, felly does dim modd eu paru â phwnc:",
+    topicUnread: "Dydyn ni ddim wedi gallu darllen cofnodion y cynghorau hyn:",
     topicCount: "{n} aelod Cabinet mewn {councils} cyngor",
     topicCountOne: "1 aelod Cabinet",
     topicAll: "Dangos pob un o'r {n}",

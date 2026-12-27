@@ -285,7 +285,7 @@ export const alertsJob: Job = {
       if (!keys.length) continue;
       const message = composeAlert(lang, r.id, sections);
       if (dryRun) {
-        ctx.log(`would alert ${r.id}: ${message.subject}`);
+        ctx.log(`would alert ${r.id}: ${sections.length} parts, ${keys.length} entries`);
         // --preview <dir>: write each email to a file to look at.
         if (typeof ctx.args.preview === "string") {
           const { writeFile } = await import("node:fs/promises");

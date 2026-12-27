@@ -4,6 +4,7 @@ import { leadOf, getClimate, getComposition, getWdtkUrl } from "@/data/outside";
 import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import { ukMessages } from "@/i18n/messages/uk";
+import { inText } from "@/lib/councils";
 import { atStart, partySubject } from "@/lib/parties";
 
 /** Party balance and control from Open Council Data UK, for councils whose own records we don't read. */
@@ -18,7 +19,7 @@ export async function PartyBalance({ locale, councilId, name }: { locale: Locale
     <Section title={t.balanceTitle} icon="councillors">
       {leader && <p className="mb-4 measure-62">{(lead!.majority ? t.majority : t.largest)[leader.plural ? "many" : "one"].replace("{party}", atStart(leader.name))}</p>}
       <div className="max-w-[40rem]">
-        <SeatsBar locale={locale} parts={parts} label={t.balanceLabel.replace("{council}", name).replace("{n}", String(c.seats))} />
+        <SeatsBar locale={locale} parts={parts} label={t.balanceLabel.replace("{council}", atStart(inText(name))).replace("{n}", String(c.seats))} />
       </div>
       <p className="mt-3 measure-62 text-meta text-ink-2">
         {t.balanceSource.replace("{year}", String(c.year))}{" "}
@@ -44,7 +45,7 @@ export async function ClimateAndFoi({ locale, councilId, name }: { locale: Local
             {(climate.declaredEmergency || year) && (
               <p>
                 {climate.declaredEmergency ? `${t.emergency.replace("{date}", formatDate(locale, climate.declaredEmergency))} ` : ""}
-                {year ? t.neutral.replace("{year}", year) : ""}
+                {year ? (climate.declaredEmergency ? t.neutral : t.neutralAlone).replace("{year}", year) : ""}
               </p>
             )}
             {climate.planUrl && climate.planTitle ? (

@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { PageHeader, Section } from "@/components/page-header";
-import { BlockSkeleton } from "@/components/skeleton";
 import { regulatorsOverview, type Rating, type RegulatorsOverview } from "@/data/regulators";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber } from "@/i18n/format";
-import { common } from "@/i18n/messages/common";
 import { regulatorsMessages } from "@/i18n/messages/regulators";
 import { getLocale } from "@/i18n/server";
 import { pageMetadata } from "@/lib/metadata";
@@ -89,9 +86,7 @@ export default async function InspectionsPage() {
   const locale = await getLocale();
   return (
     <div className="container-page">
-      <Suspense fallback={<BlockSkeleton lines={4} label={common[locale].words.loading} />}>
-        <Body locale={locale} />
-      </Suspense>
+      <Body locale={locale} />
     </div>
   );
 }

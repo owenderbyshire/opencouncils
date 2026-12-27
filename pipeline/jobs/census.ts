@@ -15,7 +15,8 @@
  *      leaving out any that isn't the council's own (isOwnAddress);
  *   3. failing that, tries the usual ModernGov addresses on the council's domain
  *      and on moderngov.co.uk;
- *   4. checks the ModernGov web service with GetCouncillorsByWard.
+ *   4. checks the ModernGov web service with GetCouncillorsByWard, where the
+ *      site's robots.txt allows. Where it doesn't, the address is kept.
  *
  * Results go to pipeline_state under "census" (one entry per council, kept
  * between runs). scripts/export-platforms.mjs writes them to
@@ -165,11 +166,13 @@ export function isOwnAddress(base: string, website: string | null, c: Pick<Regis
   return label === letters(c.short.replace(/^the /i, "")) || (site !== null && label === letters(site.split(".")[0]));
 }
 
-/** Whether a base's ModernGov web service answers with councillors. */
-async function feedAnswers(base: string, retries = 0): Promise<boolean> {
+/** Whether a base's ModernGov web service answers with councillors, or its robots.txt keeps us out of it. */
+async function feedAnswers(base: string, retries = 0): Promise<"yes" | "no" | "closed"> {
   const r = await fetchText(`${base}/mgWebService.asmx/GetCouncillorsByWard`, { accept: "text/xml", retries, timeoutMs: 12_000 });
-  return r.ok && /<councillorsbyward|<ward>|<councillor>/i.test(r.text);
+  if (!r.ok) return r.closed ? "closed" : "no";
+  return /<councillorsbyward|<ward>|<councillor>/i.test(r.text) ? "yes" : "no";
 }
+const KEPT_OUT = "its robots.txt closes the data service";
 
 /** Whether a base looks like a ModernGov site at all (even with the data service closed). */
 async function looksLikeModernGov(base: string): Promise<boolean> {
@@ -181,13 +184,16 @@ export async function censusOne(c: RegisterEntry, known?: CensusEntry, heldBy?: 
   const checked = new Date().toISOString().slice(0, 10);
   // A base set by hand is kept; only its feed is checked again.
   if (known?.via === "manual" && known.base) {
-    return { ...known, feedOk: known.platform === "moderngov" ? await feedAnswers(known.base) : false, checked };
+    return { ...known, feedOk: known.platform === "moderngov" && (await feedAnswers(known.base)) === "yes", checked };
   }
   // An address that worked before is tried first and kept while it answers, so a change to the council's home page
   // (Liverpool and Belfast, November 2026) can't lose a working feed.
   // One kept from before while it was not answering is tried again too, and counts as working again once it answers.
-  if (known?.platform === "moderngov" && known.base && (await feedAnswers(known.base, 1))) {
-    return { ...known, feedOk: true, note: null, checked };
+  if (known?.platform === "moderngov" && known.base) {
+    const answers = await feedAnswers(known.base, 1);
+    if (answers === "yes") return { ...known, feedOk: true, note: null, checked };
+    // The address is right and the council has asked us to keep out: no other way in is looked for.
+    if (answers === "closed") return { ...known, feedOk: false, note: KEPT_OUT, checked };
   }
   const website = (await websiteFromGovUk(c)) ?? known?.website ?? null;
   const notes: string[] = [];
@@ -226,13 +232,15 @@ export async function censusOne(c: RegisterEntry, known?: CensusEntry, heldBy?: 
 
   // Democracy subdomains are often ModernGov even when the home page links to a landing page.
   for (const base of [...systems.moderngov, ...systems.democracy]) {
-    if (await feedAnswers(base)) return { platform: "moderngov", base, website, feedOk: true, via: "homepage", note: null, checked };
+    const answers = await feedAnswers(base);
+    if (answers === "yes") return { platform: "moderngov", base, website, feedOk: true, via: "homepage", note: null, checked };
+    if (answers === "closed" && systems.moderngov.includes(base)) return { platform: "moderngov", base, website, feedOk: false, via: "homepage", note: KEPT_OUT, checked };
   }
   for (const base of systems.moderngov) {
     if (await looksLikeModernGov(base)) return { platform: "moderngov", base, website, feedOk: false, via: "homepage", note: "data service closed", checked };
   }
   for (const base of guesses(website, c)) {
-    if (await feedAnswers(base)) return { platform: "moderngov", base, website, feedOk: true, via: "guess", note: null, checked };
+    if ((await feedAnswers(base)) === "yes") return { platform: "moderngov", base, website, feedOk: true, via: "guess", note: null, checked };
   }
   if (systems.cmis.length) return { platform: "cmis", base: systems.cmis[0], website, feedOk: false, via: "homepage", note: null, checked };
   // No system found this time, but an address worked before: keep it, marked as not answering, rather than

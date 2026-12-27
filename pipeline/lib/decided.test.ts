@@ -90,6 +90,11 @@ describe("decisionOf", () => {
     expect(decisionOf(item)).toBeNull();
   });
 
+  it("doesn't take a form that nobody has filled in for a decision", () => {
+    expect(decisionOf({ ...item, minutes: "RESOLVED that XXXX be appointed for the year." })).toBeNull();
+    expect(decisionOf({ ...item, minutes: "RESOLVED that XXXX be appointed for the year.", decision: "That the strategy be approved." })).toBe("That the strategy be approved.");
+  });
+
   it("leaves out what every meeting has", () => {
     const decision = "That the minutes be signed as a correct record.";
     for (const title of ["Minutes", "MINUTES", "Unrestricted Minutes of the Cabinet Committee", "Exempt Minutes", "To receive the minutes of the last meeting", "Apologies for absence", "Election of Chairman", "Date of Next Meeting"])

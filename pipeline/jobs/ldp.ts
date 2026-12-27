@@ -455,28 +455,22 @@ export const ldpJob: Job = {
   },
 };
 
-/** Prints what has been read, for checking by hand. */
+/** What has been read: each figure and its page, and how many sites and points. The wording is on the plan's own page. */
 export const ldpReportJob: Job = {
   name: "ldp-report",
-  description: "Prints the figures and sites read from development plans",
+  description: "Lists the figures read from development plans, and counts the sites and points",
   async run(ctx) {
     const facts = await ctx.db.select().from(ldpFacts);
     for (const f of facts.sort((a, b) => (a.authority + a.kind + a.key).localeCompare(b.authority + b.kind + b.key)))
-      ctx.log(`FACT ${f.authority} ${f.kind} ${f.key} = ${f.value} (p${f.page}, x${f.mentions}) «${f.quote.slice(0, 160)}»`);
+      ctx.log(`FACT ${f.authority} ${f.kind} ${f.key} = ${f.value} (p${f.page}, x${f.mentions})`);
     const sites = await ctx.db.select().from(ldpSites);
     const by = new Map<string, typeof sites>();
     for (const s of sites) by.set(`${s.authority} ${s.kind}`, [...(by.get(`${s.authority} ${s.kind}`) ?? []), s]);
     for (const [k, list] of [...by].sort()) {
       const homes = list.filter((s) => s.homes !== null).length;
       ctx.log(`SITES ${k}: ${list.length} (${homes} with homes) uses=${[...new Set(list.map((s) => s.use))].join(",")}`);
-      for (const s of list.slice(0, 4)) ctx.log(`  ${s.ref ?? "-"} | ${s.name} | ${s.settlement ?? ""} | ${s.use} | ${s.homes ?? ""} | ${s.hectares ?? ""} | p${s.page}`);
     }
-    if (ctx.args.dump === true) {
-      for (const f of facts) ctx.log(`ROWFACT ${JSON.stringify(f)}`);
-      for (const s of sites) ctx.log(`ROWSITE ${JSON.stringify(s)}`);
-      for (const p of await ctx.db.select().from(ldpPoints)) ctx.log(`ROWPOINT ${JSON.stringify(p)}`);
-    }
-    for (const p of await ctx.db.select().from(ldpPoints)) ctx.log(`POINT ${p.authority} ${p.kind} ${p.topic} [${p.policy ?? "-"} p${p.page}] ${p.textEn} || ${p.textCy}`);
+    for (const p of await ctx.db.select().from(ldpPoints)) ctx.log(`POINT ${p.authority} ${p.kind} ${p.topic} p${p.page}`);
     for (const d of await ctx.db.select().from(ldpDocuments)) ctx.log(`DOC ${d.authority} ${d.kind} pages=${d.pageCount} ${d.problem ?? "ok"} ${d.url.slice(0, 90)}`);
   },
 };
@@ -486,8 +480,8 @@ export const ldpFindJob: Job = {
   name: "ldp-find",
   description: "Lists meeting papers that look like development plan documents",
   async run(ctx) {
-    const rows = await ctx.db.execute<{ c: string; d: string; t: string; u: string; n: number | null; item: string | null }>(sql`
-      select d.council_id as c, m.date::text as d, d.title as t, d.url as u, length(d.text) as n, i.title as item
+    const rows = await ctx.db.execute<{ c: string; d: string; u: string; n: number | null }>(sql`
+      select d.council_id as c, m.date::text as d, d.url as u, length(d.text) as n
       from documents d
       join meetings m on m.council_id = d.council_id and m.id = d.meeting_id
       left join agenda_items i on i.council_id = d.council_id and i.id = d.agenda_item_id
@@ -495,26 +489,6 @@ export const ldpFindJob: Job = {
         and (d.title ~* '(annual monitoring|\\mAMR\\M|written statement|deposit plan|local development plan|delivery agreement)'
           or i.title ~* '(annual monitoring|\\mAMR\\M|local development plan|\\mR?LDP\\M)')
       order by d.council_id, m.date desc`);
-    for (const r of rows) ctx.log(`DOCFIND ${r.c} ${r.d} [${r.n ?? "no text"}] ${r.t} || ${r.item ?? ""} || ${r.u}`);
-  },
-};
-
-/** Prints pages of documents, to check what they are before listing them. */
-export const ldpPeekJob: Job = {
-  name: "ldp-peek",
-  description: "Prints pages of documents given with --url (comma-separated); --pages 25-28 picks pages",
-  async run(ctx) {
-    const [from, to] = (argString(ctx.args, "pages") ?? "1-3").split("-").map(Number);
-    for (const url of (argString(ctx.args, "url") ?? "").split(",").filter(Boolean)) {
-      const got = await fetchBytes(url);
-      if (!got.ok) {
-        ctx.log(`PEEK ${url}: ${got.error}`);
-        continue;
-      }
-      const layout = ctx.args.layout === true;
-      const pages = splitPages(await pdfText(got.bytes, { layout }).catch((e: Error) => `not a PDF: ${e.message}`));
-      ctx.log(`PEEK ${url}: ${pages.length} pages`);
-      for (let n = from; n <= Math.min(to || from, pages.length); n++) ctx.log(`PAGE ${n}\n${layout ? pages[n - 1] : pages[n - 1].replace(/\s+/g, " ").slice(0, 1500)}`);
-    }
+    for (const r of rows) ctx.log(`DOCFIND ${r.c} ${r.d} [${r.n ?? "no text"}] ${r.u}`);
   },
 };
