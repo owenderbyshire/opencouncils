@@ -57,6 +57,14 @@ export function stripeRunning<M extends { status: string; stripeSubscriptionId: 
   return Boolean(m?.stripeSubscriptionId && m.status !== "cancelled" && m.status !== "granted");
 }
 
+/**
+ * Whether Stripe will charge for this monitor again: one that is running and that nobody has cancelled. Only then do we
+ * say that a plan "is still running and being paid for" (Edau Legal, 27 December 2026).
+ */
+export function chargedAgain<M extends { status: string; stripeSubscriptionId: string | null; cancelling: boolean }>(m: M | null): m is M & { stripeSubscriptionId: string } {
+  return stripeRunning(m) && !m.cancelling;
+}
+
 /** The subjects a live topic watch follows across every council, cut to its plan's limit. */
 export function watchedTopics(m: MonitorState, now: Date): string[] {
   const plan = monitorPlan(m.plan);

@@ -24,7 +24,7 @@ import { param, type SearchParams } from "@/lib/params";
 import { TOPICS, topicName } from "@/lib/topics";
 import { monitorMessages } from "@/i18n/messages/monitors";
 import { saleTermsMessages } from "@/i18n/messages/sale-terms";
-import { MONITORS_PAID, stripeRunning } from "@/lib/monitors/access";
+import { chargedAgain, MONITORS_PAID, stripeRunning } from "@/lib/monitors/access";
 import { planName } from "@/lib/monitors/plan-email";
 import { MONITOR_PAYMENTS, STRIPE_READY } from "@/lib/monitors/stripe";
 import { saveChoicesAction, subscribeAction } from "./actions";
@@ -84,7 +84,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
       {status ? (
         <div role="status" className="mb-6 measure-62 space-y-2 rounded border border-rule bg-surface p-4">
           <p className="font-semibold">{t[status]}</p>
-          {status === "stopped" && paying && !monitor.cancelling ? <p>{saleTermsMessages[locale].runningPage.replace("{plan}", planName(locale, monitor.plan))}</p> : null}
+          {status === "stopped" && chargedAgain(monitor) ? <p>{saleTermsMessages[locale].runningPage.replace("{plan}", planName(locale, monitor.plan))}</p> : null}
         </div>
       ) : null}
       {errorText ? (

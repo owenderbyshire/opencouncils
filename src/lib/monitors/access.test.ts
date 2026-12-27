@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monitorLive, monitoredCouncils, PAST_DUE_GRACE_DAYS } from "./access";
+import { chargedAgain, monitorLive, monitoredCouncils, PAST_DUE_GRACE_DAYS } from "./access";
 import { summaryOrder } from "../../../pipeline/jobs/summaries";
 
 const now = new Date("2026-12-01T12:00:00Z");
@@ -33,6 +33,18 @@ describe("monitorLive", () => {
   it("refuses unknown plans and statuses", () => {
     expect(monitorLive({ plan: "gold", status: "active", councils: [], paidUntil: null }, now)).toBe(false);
     expect(monitorLive({ plan: "one", status: "paused", councils: [], paidUntil: null }, now)).toBe(false);
+  });
+});
+
+describe("chargedAgain", () => {
+  const paid = { status: "active", stripeSubscriptionId: "sub_1", cancelling: false };
+  it("holds for a plan paid through Stripe that nobody has cancelled", () => {
+    expect(chargedAgain(paid)).toBe(true);
+    expect(chargedAgain({ ...paid, status: "past_due" })).toBe(true);
+  });
+  it("does not for one that is ending or has ended, or that comes with an Edau UK plan", () => {
+    for (const m of [null, { ...paid, cancelling: true }, { ...paid, status: "cancelled" }, { ...paid, status: "granted" }, { ...paid, status: "granted", stripeSubscriptionId: null }])
+      expect(chargedAgain(m)).toBe(false);
   });
 });
 

@@ -3,7 +3,7 @@ import { getBriefingAccount } from "@/data/briefings";
 import { getMonitor } from "@/data/monitors";
 import { BRIEFING_PAYMENTS } from "@/lib/briefings/stripe";
 import { emailToken } from "@/lib/email/token";
-import { stripeRunning } from "./access";
+import { chargedAgain, stripeRunning } from "./access";
 import { sendStillRunning } from "./plan-send";
 import { STRIPE_READY } from "./stripe";
 
@@ -31,5 +31,5 @@ export async function pageAfterStop(id: string): Promise<string> {
 export async function tellAfterOneClick(id: string): Promise<void> {
   if (!STRIPE_READY) return;
   const monitor = await getMonitor(id);
-  if (stripeRunning(monitor) && !monitor.cancelling) await sendStillRunning(monitor);
+  if (chargedAgain(monitor)) await sendStillRunning(monitor);
 }
