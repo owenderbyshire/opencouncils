@@ -74,6 +74,62 @@ describe("agenda items", () => {
       expect(isRoutineItem(t), t).toBe(false);
   });
 
+  it("leaves out a committee's own list of what is to come, whatever the council calls it", () => {
+    for (const t of [
+      "Overview and Scrutiny Work Programme 2026/27",
+      "Audit Committee Work Plan",
+      "Scrutiny Committee Workplan",
+      "CORPORATE OVERVIEW AND SCRUTINY COMMITTEE - WORK PROGRAMME 2026/27.",
+      "Executive’s Forward Plan of Key and Non-Key Decisions:",
+      "Forward Plan of Executive Decisions",
+      "Forward Plan relating to the Committee's Terms of Reference",
+      "To review the Forward Work Programmes",
+      "Work Plan 2026-27",
+      "Draft Committee Work Plan",
+    ])
+      expect(isRoutineItem(t), t).toBe(true);
+    for (const t of ["Highways Work Programme for Sample Road", "Carriageway Work Programme 2027/28", "Forward Programme of Key Procurements", "Pension Board Training and Work Plan", "Five-year Housing Work Plan"])
+      expect(isRoutineItem(t), t).toBe(false);
+  });
+
+  it("leaves out going into private, in the ways councils put it", () => {
+    for (const t of [
+      "Items Likely to be Taken in Private",
+      "Private Business",
+      "Restricted Items",
+      "Reports Containing Exempt or Confidential Information",
+      "Reports Not for Publication",
+      "To consider passing the following resolution to exclude the press and public",
+      "To resolve that the public and press be excluded from the meeting for the following items",
+      "Matters from which the public may be excluded",
+      "Public and Press",
+      "Exemption of the Press and Public",
+    ])
+      expect(isRoutineItem(t), t).toBe(true);
+    for (const t of ["Private Rented Housing Strategy", "Restricted Byway 12, Sample Lane", "Exempt Accommodation Oversight", "Press and Public Relations Review", "Exemptions from Contract Procedure Rules", "Confidential Reporting Review"])
+      expect(isRoutineItem(t), t).toBe(false);
+  });
+
+  it("keeps business that starts with a routine word", () => {
+    for (const t of [
+      "Introduction of Weekly Food Waste Collections",
+      "INTRODUCTION OF A FEE FOR CHANGE OF USE ENQUIRIES",
+      "Exclusions and Suspensions 2025-26 - Annual Update",
+      "Urgent Care Performance Report",
+      "Urgent Item - Household Energy Payment Policy 2027",
+      "Urgent Item - Election of Leader of the Council",
+      "Urgent decision relating to the Sample Theatre contract",
+      "Matters referred to Cabinet by the Overview and Scrutiny Committee - Sample Village - Award of Contracts",
+      "EXEMPT - SAMPLE WAREHOUSE LEASE",
+      "Election of Leader of the Council",
+      "Election of the Lord Mayor 2027/28",
+      "To receive, consider and adopt the recommendations set out in the Minutes of the Meetings of the Cabinet",
+    ])
+      expect(isRoutineItem(t), t).toBe(false);
+    for (const t of ["Introduction", "Introductions and Apologies", "Urgent Business - To consider any item which the Chair decides is urgent", "Urgent Items: None", "Matters referred from Scrutiny or Council (if any)", "Election of Vice-Chair", "Urgent Decisions Taken"])
+      expect(isRoutineItem(t), t).toBe(true);
+  });
+
   it("tells a meeting agreeing the last minutes from other business", () => {
     for (const t of [
       "Minutes",
@@ -113,6 +169,18 @@ describe("agenda items", () => {
     expect(tidyTitle("7 - Budget update")).toBe("Budget update");
     expect(tidyTitle("Report of the Director, Children's Services etc.")).toBe("Report of the Director, Children's Services etc");
     expect(tidyTitle("Update from U.K.")).toBe("Update from U.K.");
+  });
+
+  it("takes off a council's own report number, and never a planning application's", () => {
+    expect(tidyTitle("CAB/26/046 - Budget Monitoring Report 2026-2027")).toBe("Budget Monitoring Report 2026-2027");
+    expect(tidyTitle("AUD/26/019 Statement of Accounts 2025-26")).toBe("Statement of Accounts 2025-26");
+    expect(tidyTitle("CEEEP/26/005 - Climate Action Update")).toBe("Climate Action Update");
+    expect(tidyTitle("COU/26/025 - POLITICAL PROPORTIONALITY")).toBe("Political Proportionality");
+    for (const t of ["LW/23/0018 - Example Centre", "APP/25/01685 - Example Hall", "WKS/26/123 - Example Farm", "OUT/352888/24 - Example Mill", "CAB/26/0461 - Example Yard"]) {
+      expect(tidyTitle(t)).toBe(t);
+    }
+    expect(tidyTitle("CAB/26/046")).toBe("CAB/26/046");
+    expect(isRoutineItem("SCR/26/011 Minutes")).toBe(true);
   });
 
   it("gives a letter after an apostrophe a capital only in a name", () => {

@@ -1,4 +1,4 @@
-import { COUNCILS, councilConfig, type CouncilConfig } from "@data/curated/councils";
+import { COUNCILS, councilConfig, registerEntry, type CouncilConfig } from "@data/curated/councils";
 import type { Locale } from "@/i18n/config";
 
 export { COUNCILS, councilConfig, type CouncilConfig };
@@ -31,3 +31,10 @@ export const inText = (name: string) => name.replace(/^The /, "the ").replace(/^
 export function councilInText(locale: Locale, c: CouncilConfig): string {
   return locale === "cy" ? c.nameCy : inText(c.nameEn);
 }
+
+/** County councils elect their councillors in divisions. The district councils inside them have wards of their own. */
+export const hasDivisions = (councilId: string) => registerEntry(councilId)?.kind === "county";
+
+/** Words about a council's wards, in the council's own terms. They go in before any name does: a ward can be called Ward. */
+export const inAreas = (councilId: string, words: string) =>
+  hasDivisions(councilId) ? words.replace(/\{wards?\}|\b([Ww])ard(s?)\b/g, (all, w?: string, s?: string) => (w ? `${w === "W" ? "D" : "d"}ivision${s}` : all)) : words;

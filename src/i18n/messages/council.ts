@@ -90,6 +90,24 @@ export const councilMessages = defineMessages({
       upcoming: "Coming up",
       past: "Past",
       cancelled: "Cancelled",
+      /** How a meeting stands, from the council's own word for it (src/lib/meeting-status.ts). */
+      standing: {
+        cancelled: "Cancelled",
+        postponed: "Postponed",
+        withdrawn: "Withdrawn",
+        "moved-to": "Moved to {day}",
+        "moved-from": "Moved from {day}",
+        moved: "Marked as moved, so check the date with the council",
+        provisional: "Provisional: the council hasn't confirmed this date",
+      },
+      types: {
+        extraordinary: "Extraordinary meeting",
+        special: "Special meeting",
+        budget: "Budget meeting",
+        annual: "Annual meeting",
+        additional: "Additional meeting",
+        reserve: "Held only if needed",
+      },
       summarised: "Summary",
       /** What there is to read on the meeting's page, where there is no summary. */
       minutesOut: "Minutes published",
@@ -177,7 +195,27 @@ export const councilMessages = defineMessages({
       watch: "Watch the meeting",
       location: "Where",
       time: "Time",
-      cancelledNote: "This meeting was cancelled or postponed.",
+      /** How the meeting stands, on its own page, in a sentence. */
+      standing: {
+        cancelled: "The council has cancelled this meeting.",
+        postponed: "The council has postponed this meeting.",
+        withdrawn: "The council has withdrawn this meeting.",
+        "moved-to": "The council has moved this meeting to {day}.",
+        "moved-from": "The council moved this meeting here from {day}.",
+        moved: "The council marks this meeting as moved. Check the date on its website before you go.",
+        provisional: "This date is provisional: the council hasn't confirmed it yet.",
+      },
+      movedPage: "See the meeting on its new date",
+      movedOff: "That one is now marked as cancelled.",
+      types: {
+        extraordinary: "This is an extraordinary meeting: one called outside the council's usual calendar, for particular business.",
+        reserve: "The council keeps this date free, and meets only if there is business for it.",
+      },
+      /** For the full Council alone. */
+      councilTypes: {
+        budget: "This is the council's budget meeting, where it sets its spending and council tax for the year ahead.",
+        annual: "This is the council's annual meeting, where it elects its chair or mayor for the year and appoints its committees.",
+      },
       removedNote: "The council has taken this meeting out of its calendar. It may have been moved to another date or entered again.",
       /** For what a council files among its meetings that no committee meets for (src/lib/not-meetings.ts). */
       outside: {
@@ -221,6 +259,11 @@ export const councilMessages = defineMessages({
       membersNow: "The council has set this committee up again since. [Who sits on it now](now).",
       membersUnavailable: "This council lists committee membership on each councillor's own page, and none of those pages lists this committee. The council's website may have more.",
       meetingsTitle: "Meetings",
+      nextTitle: "Next meetings",
+      pastTitle: "Past meetings",
+      none: "We hold no meetings of this committee.",
+      noPast: "We hold no past meetings of this committee.",
+      closed: "The council's records say this one has closed.",
       officialPage: "This committee on the council's website",
       /** For what isn't a committee, though the council files it as one. */
       outside: {
@@ -284,10 +327,10 @@ export const councilMessages = defineMessages({
       recordCounted: "Declarations, questions and motions are the ones found in the papers we hold, so there may be more.",
       medianSentence: "Among the council's {of} councillors who were expected at five or more meetings over the same 12 months, the middle attendance figure was {median}. Attendance doesn't show everything a councillor does: some sit on more committees than others, and absence can be for illness, caring or council business elsewhere.",
       mentionsTitle: "Questions, motions and mentions",
-      mentionsLede: "Agenda items that name them. An item is marked as a question or motion only when the papers say they asked or moved it. Found by searching the papers for their name, so a few may be about someone with a similar name.",
+      mentionsLede: "Questions they asked, motions they put or seconded, and other agenda items that name them. A motion is a proposal for councillors to vote on, and another councillor usually has to second it, or back it, before the debate. Found by searching the papers for their name, so a few may be about someone with a similar name.",
       mentionsAmbiguous: "Not shown: another councillor has the same surname and first initial, so we can't tell which of them the papers mean.",
       mentionsNone: "No agenda items name them in the papers we hold.",
-      kinds: { question: "Question", motion: "Motion", other: "Named in" },
+      kinds: { question: "Question they asked", motion: "Motion they put", seconded: "Motion they seconded", other: "Named" },
       stats: {
         attendance: "Attendance",
         committees: "Committees",
@@ -300,9 +343,9 @@ export const councilMessages = defineMessages({
     ward: {
       title: "{ward} ward",
       lede: "The councillors who represent {ward} on {name}.",
-      seats: "{n} seats",
-      oneSeat: "1 seat",
       empty: "The council lists no councillor for this ward at the moment.",
+      divisions: "County councillors are elected by areas called divisions. The district councils within the county have wards of their own, which elect their own councillors.",
+      all: "All the councillors of {name}",
     },
   },
   cy: {
@@ -384,6 +427,23 @@ export const councilMessages = defineMessages({
       upcoming: "Ar y gweill",
       past: "Wedi bod",
       cancelled: "Wedi'i ganslo",
+      standing: {
+        cancelled: "Wedi'i ganslo",
+        postponed: "Wedi'i ohirio",
+        withdrawn: "Wedi'i dynnu'n ôl",
+        "moved-to": "Wedi'i symud i {day}",
+        "moved-from": "Wedi'i symud o {day}",
+        moved: "Wedi'i nodi fel cyfarfod a symudwyd, felly holwch y cyngor am y dyddiad",
+        provisional: "Dros dro: nid yw'r cyngor wedi cadarnhau'r dyddiad hwn",
+      },
+      types: {
+        extraordinary: "Cyfarfod eithriadol",
+        special: "Cyfarfod arbennig",
+        budget: "Cyfarfod cyllideb",
+        annual: "Cyfarfod blynyddol",
+        additional: "Cyfarfod ychwanegol",
+        reserve: "Dim ond os bydd angen",
+      },
       summarised: "Crynodeb",
       minutesOut: "Cofnodion wedi'u cyhoeddi",
       decisionsOut: "Penderfyniadau wedi'u cyhoeddi",
@@ -462,7 +522,25 @@ export const councilMessages = defineMessages({
       watch: "Gwylio'r cyfarfod",
       location: "Ble",
       time: "Amser",
-      cancelledNote: "Cafodd y cyfarfod hwn ei ganslo neu ei ohirio.",
+      standing: {
+        cancelled: "Mae'r cyngor wedi canslo'r cyfarfod hwn.",
+        postponed: "Mae'r cyngor wedi gohirio'r cyfarfod hwn.",
+        withdrawn: "Mae'r cyngor wedi tynnu'r cyfarfod hwn yn ôl.",
+        "moved-to": "Mae'r cyngor wedi symud y cyfarfod hwn i {day}.",
+        "moved-from": "Symudodd y cyngor y cyfarfod hwn yma o {day}.",
+        moved: "Mae'r cyngor yn nodi bod y cyfarfod hwn wedi'i symud. Edrychwch ar y dyddiad ar ei wefan cyn mynd.",
+        provisional: "Dyddiad dros dro yw hwn: nid yw'r cyngor wedi'i gadarnhau eto.",
+      },
+      movedPage: "Gweld y cyfarfod ar ei ddyddiad newydd",
+      movedOff: "Mae hwnnw bellach wedi'i nodi fel un a ganslwyd.",
+      types: {
+        extraordinary: "Cyfarfod eithriadol yw hwn: un sy'n cael ei alw y tu allan i galendr arferol y cyngor, ar gyfer busnes penodol.",
+        reserve: "Mae'r cyngor yn cadw'r dyddiad hwn yn rhydd, a dim ond os bydd busnes y bydd yn cwrdd.",
+      },
+      councilTypes: {
+        budget: "Dyma gyfarfod cyllideb y cyngor, lle mae'n pennu ei wariant a'r dreth gyngor ar gyfer y flwyddyn i ddod.",
+        annual: "Dyma gyfarfod blynyddol y cyngor, lle mae'n ethol ei gadeirydd neu ei faer am y flwyddyn ac yn penodi ei bwyllgorau.",
+      },
       removedNote: "Mae'r cyngor wedi tynnu'r cyfarfod hwn o'i galendr. Efallai ei fod wedi'i symud i ddyddiad arall neu wedi'i nodi eto.",
       outside: {
         lede: "Mae'r cyngor yn cadw hwn ymhlith ei gyfarfodydd, ond does dim pwyllgor yn cwrdd ar ei gyfer.",
@@ -505,6 +583,11 @@ export const councilMessages = defineMessages({
       membersNow: "Mae'r cyngor wedi ailsefydlu'r pwyllgor hwn ers hynny. [Pwy sy'n eistedd arno nawr](now).",
       membersUnavailable: "Mae'r cyngor hwn yn rhestru aelodaeth pwyllgorau ar dudalen pob cynghorydd, a does dim un o'r tudalennau hynny'n rhestru'r pwyllgor hwn. Efallai bod mwy ar wefan y cyngor.",
       meetingsTitle: "Cyfarfodydd",
+      nextTitle: "Cyfarfodydd nesaf",
+      pastTitle: "Cyfarfodydd blaenorol",
+      none: "Does gennym ni ddim cyfarfodydd y pwyllgor hwn.",
+      noPast: "Does gennym ni ddim cyfarfodydd blaenorol y pwyllgor hwn.",
+      closed: "Mae cofnodion y cyngor yn dweud bod hwn wedi cau.",
       officialPage: "Y pwyllgor hwn ar wefan y cyngor",
       outside: {
         next: "nesaf {date}",
@@ -567,10 +650,10 @@ export const councilMessages = defineMessages({
       recordCounted: "Y datganiadau, y cwestiynau a'r cynigion yw'r rhai a ganfuwyd yn y papurau sydd gennym, felly gall fod rhagor.",
       medianSentence: "Ymhlith y {of} cynghorydd a oedd i fod mewn pump neu fwy o gyfarfodydd dros yr un 12 mis, y ffigur presenoldeb canol oedd {median}. Nid yw presenoldeb yn dangos popeth mae cynghorydd yn ei wneud: mae rhai'n eistedd ar fwy o bwyllgorau nag eraill, a gall absenoldeb fod oherwydd salwch, gofalu neu fusnes y cyngor mewn man arall.",
       mentionsTitle: "Cwestiynau, cynigion a chyfeiriadau",
-      mentionsLede: "Eitemau agenda sy'n eu henwi. Dim ond pan fydd y papurau'n dweud iddyn nhw ei ofyn neu ei gynnig y caiff eitem ei nodi fel cwestiwn neu gynnig. Wedi'u canfod drwy chwilio'r papurau am eu henw, felly gall rhai fod am rywun ag enw tebyg.",
+      mentionsLede: "Cwestiynau y gofynnon nhw, cynigion a roddwyd gerbron neu a eiliwyd ganddyn nhw, ac eitemau agenda eraill sy'n eu henwi. Cynnig yw rhywbeth i gynghorwyr bleidleisio arno, ac fel arfer rhaid i gynghorydd arall ei eilio, sef ei gefnogi, cyn y drafodaeth. Wedi'u canfod drwy chwilio'r papurau am eu henw, felly gall rhai fod am rywun ag enw tebyg.",
       mentionsAmbiguous: "Heb eu dangos: mae gan gynghorydd arall yr un cyfenw a'r un llythyren gyntaf, felly allwn ni ddim dweud pa un mae'r papurau'n ei olygu.",
       mentionsNone: "Does dim eitemau agenda yn eu henwi yn y papurau sydd gennym.",
-      kinds: { question: "Cwestiwn", motion: "Cynnig", other: "Wedi'u henwi yn" },
+      kinds: { question: "Cwestiwn a ofynnwyd ganddyn nhw", motion: "Cynnig a roddwyd gerbron ganddyn nhw", seconded: "Cynnig a eiliwyd ganddyn nhw", other: "Wedi'u henwi" },
       stats: {
         attendance: "Presenoldeb",
         committees: "Pwyllgorau",
@@ -583,9 +666,9 @@ export const councilMessages = defineMessages({
     ward: {
       title: "Ward {ward}",
       lede: "Y cynghorwyr sy'n cynrychioli {ward} ar {name}.",
-      seats: "{n} sedd",
-      oneSeat: "1 sedd",
       empty: "Nid yw'r cyngor yn rhestru cynghorydd ar gyfer y ward hon ar hyn o bryd.",
+      divisions: "Mae cynghorwyr sir yn cael eu hethol gan ardaloedd o'r enw adrannau. Mae gan y cynghorau dosbarth o fewn y sir eu wardiau eu hunain, sy'n ethol eu cynghorwyr eu hunain.",
+      all: "Holl gynghorwyr {name}",
     },
   },
 });

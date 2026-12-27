@@ -3,7 +3,7 @@
  * jobs' own names ("cmis", "past-decisions") mean nothing to anyone else, and the rest are our own housekeeping.
  */
 export const PARTS = {
-  meetings: ["meetings", "meeting-details", "vale", "past-decisions", "cmis"],
+  meetings: ["meetings", "meeting-details", "vale", "past-decisions", "cmis", "cmis-papers"],
   people: ["committees", "councillors", "executive-posts"],
   planned: ["forward-plans"],
   elections: ["election-day", "ward-results", "ward-by-elections"],

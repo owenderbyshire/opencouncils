@@ -88,6 +88,16 @@ export function formatDate(
   return dateFormatter(locale, style, "Europe/London").format(value);
 }
 
+/** A clock time as people say it: "18:30" is "6.30pm", "10:00" is "10am" and "12:00" is "12 noon". */
+export function formatTime(locale: Locale, time: string): string {
+  const m = /^(\d{2}):(\d{2})$/.exec(time);
+  if (!m) return time;
+  const hour = Number(m[1]);
+  const welsh = locale === "cy";
+  if (time === "12:00") return welsh ? "12 hanner dydd" : "12 noon";
+  return `${hour % 12 || 12}${m[2] === "00" ? "" : `.${m[2]}`}${hour < 12 ? (welsh ? "yb" : "am") : welsh ? "yh" : "pm"}`;
+}
+
 export function formatNumber(
   locale: Locale,
   n: number | null | undefined,

@@ -2,7 +2,7 @@
  * Committees, councillors and meetings for councils that use CMIS rather than
  * ModernGov (pipeline/sources/cmis.ts). Records go into the same tables as every
  * other council's, keyed by CMIS's own ids, and link back to the council's pages.
- * Agendas and minutes are not read yet: a meeting links to its CMIS page.
+ * What was on each agenda and what was decided come from the `cmis-papers` job, for Norwich and Warwick only.
  *
  * Each night reads the meetings that can have changed: those of the past fortnight and those to come. A committee's
  * earlier ones are read once a week, a seventh of the committees each night.
