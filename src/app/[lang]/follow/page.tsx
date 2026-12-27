@@ -56,11 +56,11 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
   const status = (["sent", "confirmed", "saved", "stopped"] as const).find((k) => param(sp, k));
   // What a link in an email couldn't do, or a form sent before the page's scripts had run. With them, the form says it beside its button.
   const error = param(sp, "error") ?? "";
-  const errorText = Object.hasOwn(t.errors, error) ? t.errors[error as keyof typeof t.errors] : null;
 
-  // Managing an existing subscription from the link in an email.
+  // Managing an existing subscription from the link in an email. Its address may have been deleted since (expire-subscribers).
   const manage = u && u.length <= 100 && checkEmailToken("manage", u, tok);
   const current = manage ? ((await getSubscriber(u)) ?? undefined) : undefined;
+  const errorText = Object.hasOwn(t.errors, error) ? t.errors[error as keyof typeof t.errors] : manage && !current && !status ? t.errors.gone : null;
   const preCouncil = param(sp, "council");
   const followed = current?.councils ?? (preCouncil ? [preCouncil] : []);
   const done = status === "sent" || status === "confirmed" || status === "stopped";
