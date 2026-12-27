@@ -24,7 +24,7 @@ Wales has 22 councils. The UK has around 370, and that number is moving because 
 | 4 | Structured data for every council; AI summaries for monitored and largest councils only |
 | 5 | UK summary cap £60 a month |
 | 6 | Launch before the May 2027 elections |
-| 7 | Combined and strategic authorities in phase two; planning and parish councils out for now |
+| 7 | Combined and strategic authorities in phase two; planning and parish councils out for now. Changed on 27 December 2026: the planning guide moves here, to /planning |
 | 8 | No approach to Open Council Data UK. Their free files are used for party balance (agreed 22 November 2026), credited, and the derived figures shared on the same terms |
 | 9 | Monitoring and briefing prices match the rest of the suite |
 | 10 | Yellow accent colour |
@@ -88,7 +88,7 @@ For the build, the data model treats councils as things that are created, merged
 **Out of scope for now**
 
 - Parish, town and community councils
-- Planning applications (link out instead)
+- Pages for single planning applications (link out instead). The planning guide at /planning shows what councils decide, how long they take and why they refuse
 - Fire, police and national park authorities
 
 ## Data sources

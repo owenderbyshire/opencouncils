@@ -1,4 +1,4 @@
-import { NO_SURVEY, RESIDENTS_SURVEYS, SURVEYS_LOOKED_FOR, type OverallQuestion, type ResidentsSurvey } from "../../data/curated/residents-surveys";
+import { NO_SURVEY, RESIDENTS_SURVEYS, SURVEYS_LOOKED_FOR, WITHHELD, type OverallQuestion, type ResidentsSurvey, type WhyWithheld } from "../../data/curated/residents-surveys";
 import {
   SERVICES,
   WELSH_GAPS,
@@ -96,6 +96,8 @@ export interface ServiceRow {
   spending: (Pick<ServiceFigure, "key" | "label" | "when" | "value" | "nation" | "beside" | "before" | "note"> & { beforeIncome: number | null })[];
   /** Out of every 100 people who answered the council's own survey. Null where the council published only the other. */
   residents: { about: string; satisfied: number | null; dissatisfied: number | null; who: string | null }[];
+  /** How many more answers about this service are in the council's report and not here (`SURVEY_HEADLINES`). */
+  answersLeftOut: number;
   /** Why there is nothing official to show. Null where there is a figure, a rating or an answer. */
   gap: { text: string; source: Source | null } | null;
 }
@@ -120,8 +122,15 @@ export interface CouncilServices {
     fewer: string | null;
     /** Out of every 100, about the council as a whole. */
     overall: { question: OverallQuestion; yes: number; no: number | null }[];
+    /** How many more answers are in the council's report and not here, about its services and the council as a whole. */
+    answersLeftOut: number;
+    /** The open licence the council publishes it under. Null where it gives none: the answers are then a short quotation, with credit. */
+    licence: string | null;
   } | null;
-  /** Where there is no survey: what we found when we looked, and when. Null in England, where we haven't looked yet. */
+  /**
+   * Where there are no answers: what we found when we looked, or why we leave out the ones the council has published,
+   * and when. Null in England, where we haven't looked yet.
+   */
   noSurvey: { text: string; url: string | null; lookedOn: string } | null;
 }
 
@@ -194,14 +203,67 @@ function planning(council: string, figures: NationFigures | undefined): ServiceF
   ];
 }
 
-function residents(council: string): Pick<CouncilServices, "survey" | "noSurvey"> {
+/** The most answers we give from one council's survey. The report is the council's: we quote from it and link to it. */
+export const SURVEY_HEADLINES = 5;
+/** How many of those can be about the council as a whole before its services have their turn. */
+const WHOLE_FIRST = 2;
+const QUESTIONS = ["runs", "services", "quality", "value", "trust"] as const satisfies readonly OverallQuestion[];
+
+/**
+ * The answers we give from a council's survey, picked by one rule for every council that never looks at what they say:
+ * two about the council as a whole, then one for each service in turn, then any others, up to five. Answers from only
+ * some of the people who took part are left out. Edau UK has the same rule (`headlinesOnly`), so change both.
+ */
+export function headlines(s: Pick<ResidentsSurvey, "answers" | "overall">) {
+  const whole = QUESTIONS.flatMap((q) => s.overall.filter((o) => o.question === q));
+  const byService = SERVICES.map((x) => s.answers.filter((a) => a.service === x.id && !a.who));
+  const inTurn = [...whole.slice(0, WHOLE_FIRST), ...byService.flatMap((a) => a.slice(0, 1)), ...whole.slice(WHOLE_FIRST), ...byService.flatMap((a) => a.slice(1))];
+  const kept = new Set<unknown>(inTurn.slice(0, SURVEY_HEADLINES));
+  return { overall: whole.filter((o) => kept.has(o)), answers: s.answers.filter((a) => kept.has(a)), leftOut: s.overall.length + s.answers.length - kept.size };
+}
+
+const OGL = "Open Government Licence v3.0";
+const WHY_WITHHELD: Record<WhyWithheld, string> = {
+  ask: "Its terms ask for permission before anyone else publishes the answers, so we don't show them here.",
+  unread: "We haven't been able to read its terms on reusing the answers, so we don't show them here.",
+  "asked to stop": "It has asked us not to show the answers.",
+};
+
+type FromResidents = Pick<CouncilServices, "survey" | "noSurvey"> & { about: (service: ServiceId) => Pick<ServiceRow, "residents" | "answersLeftOut"> };
+
+/** What residents told their council, or why there is nothing here. */
+function fromResidents(council: string): FromResidents {
+  const none = () => ({ residents: [], answersLeftOut: 0 });
   const s = RESIDENTS_SURVEYS.find((x) => x.council === council);
-  if (s) {
-    const overall = s.overall.map((o) => ({ question: o.question, yes: rounded(o.yes, 0)!, no: rounded(o.no, 0) }));
-    return { survey: { name: s.name, url: s.url, when: span(s.from, s.to), responses: s.responses, dontKnow: s.dontKnow, fewer: s.fewer ?? null, overall }, noSurvey: null };
+  if (!s) {
+    const why = NO_SURVEY[council];
+    return { survey: null, noSurvey: { text: why?.text ?? "We found no published results of a survey asking residents about the council's services.", url: why?.url ?? null, lookedOn: SURVEYS_LOOKED_FOR }, about: none };
   }
-  const why = NO_SURVEY[council];
-  return { survey: null, noSurvey: { text: why?.text ?? "We found no published results of a survey asking residents about the council's services.", url: why?.url ?? null, lookedOn: SURVEYS_LOOKED_FOR } };
+  const when = span(s.from, s.to);
+  const why = WITHHELD[council];
+  if (why) return { survey: null, noSurvey: { text: `The council has published what residents told its own survey, ${when}. ${WHY_WITHHELD[why]}`, url: s.url, lookedOn: s.terms.readOn }, about: none };
+  const { overall, answers, leftOut } = headlines(s);
+  return {
+    survey: {
+      name: s.name,
+      url: s.url,
+      when,
+      responses: s.responses,
+      dontKnow: s.dontKnow,
+      fewer: s.fewer ?? null,
+      overall: overall.map((o) => ({ question: o.question, yes: rounded(o.yes, 0)!, no: rounded(o.no, 0) })),
+      answersLeftOut: leftOut,
+      licence: s.terms.reuse === "open" ? OGL : null,
+    },
+    noSurvey: null,
+    about: (service) => {
+      const given = answers.filter((a) => a.service === service);
+      return {
+        residents: given.map((a) => ({ about: a.about, satisfied: rounded(a.satisfied, 0), dissatisfied: rounded(a.dissatisfied, 0), who: a.who ?? null })),
+        answersLeftOut: s.answers.filter((a) => a.service === service).length - given.length,
+      };
+    },
+  };
 }
 
 /** Wales's councils, in the order given. */
@@ -209,7 +271,7 @@ export function councilServices(councils: readonly Council[], state: CouncilServ
   return councils
     .filter((c) => c.nation === "Wales")
     .map((c) => {
-      const answers = RESIDENTS_SURVEYS.find((s) => s.council === c.id)?.answers ?? [];
+      const { survey, noSurvey, about } = fromResidents(c.id);
       const services = SERVICES.map((s): ServiceRow => {
         const figures = WELSH_MEASURES.flatMap((m): ServiceFigure[] => {
           const f = state.figures[m.key];
@@ -228,7 +290,7 @@ export function councilServices(councils: readonly Council[], state: CouncilServ
           surveys: [],
           figures,
           spending: WELSH_SPENDING_LINES.flatMap((l) => (l.service === s.id && state.spending[l.key] ? [{ key: l.key, label: l.label, ...held(state.spending[l.key], c.id, "year", pounds), beforeIncome: null, note: l.note ?? null }] : [])),
-          residents: answers.filter((a) => a.service === s.id).map((a) => ({ about: a.about, satisfied: rounded(a.satisfied, 0), dissatisfied: rounded(a.dissatisfied, 0), who: a.who ?? null })),
+          ...about(s.id),
           gap: figures.length ? null : { text: WELSH_GAPS[s.id]?.text ?? "We have no official figure for this service yet.", source: WELSH_GAPS[s.id]?.source ?? null },
         };
       });
@@ -240,7 +302,8 @@ export function councilServices(councils: readonly Council[], state: CouncilServ
         oversight: [],
         services,
         spendingAbout: { text: "What the council spent on the service for each person living in its area, after income such as fees. It includes what grants paid for. Spending more or less than other councils doesn't show how good a service is.", source: WELSH_SPENDING_SOURCE },
-        ...residents(c.id),
+        survey,
+        noSurvey,
       };
     });
 }

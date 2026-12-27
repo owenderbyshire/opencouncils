@@ -6,7 +6,13 @@
  */
 import { defineMessages } from "../server";
 
-type Primer = { what: string; who: string; say: string };
+type Primer = {
+  what: string;
+  who: string;
+  say: string;
+  /** Where this site has a guide of its own on the topic, with a link to it written [words](guide). */
+  guide?: string;
+};
 
 export const topicGuide = defineMessages<{
   whatTitle: string;
@@ -38,6 +44,7 @@ export const topicGuide = defineMessages<{
         what: "Councils decide planning applications for new buildings, extensions and changes of use, and write the local plan that says where new homes and jobs can go. National park authorities decide applications inside their boundaries.",
         who: "Planning officers decide most applications. Larger or disputed ones go to the planning committee of councillors, which meets in public.",
         say: "Anyone can comment on an application while it's open, usually for 21 days. Stick to planning matters such as traffic, design, noise and overlooking.",
+        guide: "Thinking of building or converting something? Our [planning guide](guide) shows how often your council says yes, what to do before you apply and, for most councils, how long it takes.",
       },
       "social-care": {
         what: "Councils arrange care and support for older people, disabled adults and carers, protect children and adults at risk, and look after children in care. Much care is provided by private and charity providers the council pays.",
@@ -105,6 +112,7 @@ export const topicGuide = defineMessages<{
         what: "Mae cynghorau'n penderfynu ar geisiadau cynllunio ar gyfer adeiladau newydd, estyniadau a newidiadau defnydd, ac yn ysgrifennu'r cynllun datblygu lleol sy'n dweud ble gall cartrefi a swyddi newydd fynd. Mae parciau cenedlaethol yn penderfynu ar geisiadau o fewn eu ffiniau.",
         who: "Swyddogion cynllunio sy'n penderfynu ar y rhan fwyaf o geisiadau. Mae rhai mwy neu ddadleuol yn mynd i bwyllgor cynllunio'r cynghorwyr, sy'n cyfarfod yn gyhoeddus.",
         say: "Gall unrhyw un roi sylwadau ar gais tra ei fod ar agor, fel arfer am 21 diwrnod. Cadwch at faterion cynllunio fel traffig, dyluniad, sŵn ac edrych dros eiddo.",
+        guide: "Yn meddwl am adeiladu neu addasu rhywbeth? Mae ein [canllaw cynllunio](guide) yn dangos pa mor aml mae eich cyngor yn cymeradwyo ceisiadau, beth i'w wneud cyn gwneud cais ac, yn achos y rhan fwyaf o gynghorau, faint o amser mae'n ei gymryd.",
       },
       "social-care": {
         what: "Mae cynghorau'n trefnu gofal a chymorth i bobl hŷn, oedolion anabl a gofalwyr, yn amddiffyn plant ac oedolion sydd mewn perygl, ac yn gofalu am blant mewn gofal. Mae llawer o ofal yn cael ei ddarparu gan ddarparwyr preifat ac elusennol y mae'r cyngor yn eu talu.",

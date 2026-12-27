@@ -20,6 +20,7 @@ export function pageMetadata({
   locale,
   path,
   title,
+  whole = false,
   description,
   noindex = false,
   shareImage = false,
@@ -27,6 +28,8 @@ export function pageMetadata({
   locale: Locale;
   path: string;
   title?: string;
+  /** The title names the site already, as the front page's does, so " | OpenCouncils" is not added. */
+  whole?: boolean;
   description?: string;
   noindex?: boolean;
   /** The page has its own picture (an opengraph-image route beside it). */
@@ -49,7 +52,7 @@ export function pageMetadata({
   return {
     // Leave the key out when there is no title: Next.js reads `title: undefined`
     // as an empty title and drops the layout's default, so the page has no <title>.
-    ...(title ? { title } : {}),
+    ...(title ? { title: whole ? { absolute: title } : title } : {}),
     description,
     alternates: {
       canonical,

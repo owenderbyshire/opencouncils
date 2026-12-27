@@ -9,6 +9,7 @@ vi.mock("next/root-params", () => ({ lang: async () => "en" }));
 
 const held = vi.hoisted(() => ({ paths: { meetings: [] as number[], committees: [] as number[], councillors: [] as number[], wards: [] as string[] } }));
 vi.mock("@/data/sitemap", () => ({ councilSitemapPaths: async () => held.paths }));
+vi.mock("@/data/planning-guide", () => ({ planningPlaces: async () => [] }));
 
 const PAGES: RecordsPage[] = ["meetings", "councillors", "committees", "cabinet"];
 const bridgend = liveCouncil("bridgend")!;

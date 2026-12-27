@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { CURRENT_COUNCILS } from "@data/curated/councils";
-import { NO_SURVEY, RESIDENTS_SURVEYS } from "@data/curated/residents-surveys";
+import { NO_SURVEY, RESIDENTS_SURVEYS, WITHHELD } from "@data/curated/residents-surveys";
 import { SERVICES, WELSH_GAPS, WELSH_MEASURES, WELSH_SPENDING_LINES } from "@data/curated/service-figures";
 import type { CouncilServicesState, ReadFigure } from "../../pipeline/jobs/council-services";
 import type { NationFigures } from "../../pipeline/jobs/planning-figures";
-import { councilServices, periodWords, span } from "./council-services";
+import { councilServices, headlines, periodWords, rounded, span, SURVEY_HEADLINES } from "./council-services";
 
 const welsh = CURRENT_COUNCILS.filter((c) => c.nation === "Wales");
 const read = (period: string, before: string | null, over: Record<string, [number | null, number | null]> = {}): ReadFigure => ({
@@ -44,12 +44,27 @@ describe("the lists typed in by hand", () => {
       expect(s.url, s.council).toMatch(/^https:\/\/\S+$/);
       expect(s.from <= s.to, s.council).toBe(true);
       expect(s.answers.length + s.overall.length, s.council).toBeGreaterThan(0);
+      // The code is public, so a figure is typed in for each answer we give and for no other.
+      const given = headlines(s);
       for (const a of s.answers) {
-        expect(a.satisfied === null && a.dissatisfied === null, `${s.council} ${a.about}`).toBe(false);
+        expect(a.satisfied !== null || a.dissatisfied !== null, `${s.council} ${a.about}`).toBe(given.answers.includes(a));
         for (const v of [a.satisfied, a.dissatisfied]) if (v !== null) expect(v > 1 && v < 100, `${s.council} ${a.about}`).toBe(true);
         expect((a.satisfied ?? 0) + (a.dissatisfied ?? 0), `${s.council} ${a.about}`).toBeLessThanOrEqual(100);
       }
-      for (const o of s.overall) expect(o.yes + (o.no ?? 0), `${s.council} ${o.question}`).toBeLessThanOrEqual(100);
+      for (const o of s.overall) {
+        expect(o.yes !== null, `${s.council} ${o.question}`).toBe(given.overall.includes(o));
+        expect((o.yes ?? 0) + (o.no ?? 0), `${s.council} ${o.question}`).toBeLessThanOrEqual(100);
+      }
+    }
+  });
+
+  it("say what each survey's publisher allows", () => {
+    const held = new Map(RESIDENTS_SURVEYS.map((s) => [s.council, s]));
+    expect(Object.keys(WITHHELD).filter((c) => !held.has(c))).toEqual([]);
+    for (const { council, terms } of RESIDENTS_SURVEYS) {
+      expect(terms.url, council).toMatch(/^https:\/\/\S+$/);
+      expect(terms.readOn, council).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(terms.says.length, council).toBeGreaterThan(10);
     }
   });
 });
@@ -99,10 +114,59 @@ describe("a council's services", () => {
 describe("what residents said", () => {
   it("sits beside the service it is about, in whole numbers out of 100", () => {
     expect(service("ceredigion", "schools").residents).toEqual([{ about: "Education", satisfied: 24, dissatisfied: 38, who: null }]);
-    // 487 of the 1,910 people Neath Port Talbot counts: 25.497, which is 25 and not 26.
-    expect(service("neath-port-talbot", "social-care").residents).toEqual([{ about: "Social services", satisfied: 20, dissatisfied: 25, who: null }]);
-    expect(service("cardiff", "leisure").residents.map((r) => r.about)).toEqual(["Libraries and hubs", "Parks and open spaces", "Children's play areas"]);
     expect(of("ceredigion").survey).toMatchObject({ when: "1 August to 31 October 2024", responses: 1961, dontKnow: "counted", overall: expect.arrayContaining([{ question: "runs", yes: 9, no: 82 }]) });
+    // 487 of the 1,910 people Neath Port Talbot counts: 25.497, which is 25 and not 26.
+    const social = RESIDENTS_SURVEYS.find((s) => s.council === "neath-port-talbot")!.answers.find((a) => a.service === "social-care")!;
+    expect(rounded(social.dissatisfied, 0)).toBe(25);
+  });
+
+  it("is at most five answers, by one rule that never looks at what they say, with the rest counted", () => {
+    const answer = (service: "schools" | "roads" | "waste", about: string, satisfied: number, who?: string) => ({ service, about, satisfied, dissatisfied: null, ...(who ? { who } : {}) });
+    const made = (yes: number) => ({
+      answers: [answer("waste", "Bins", yes), answer("roads", "Roads", yes), answer("roads", "Pavements", yes), answer("schools", "Their child's school", yes, "Only parents"), answer("schools", "Schools", yes)],
+      overall: [{ question: "trust" as const, yes, no: null }, { question: "value" as const, yes, no: null }, { question: "runs" as const, yes, no: null }],
+    });
+    for (const yes of [3, 97]) {
+      const { overall, answers, leftOut } = headlines(made(yes));
+      expect([overall.map((o) => o.question), answers.map((a) => a.about), leftOut]).toEqual([["runs", "value"], ["Bins", "Roads", "Schools"], 3]);
+    }
+    const few = headlines({ ...made(50), answers: [answer("roads", "Roads", 50)] });
+    expect([few.overall.map((o) => o.question), few.answers.length, few.leftOut]).toEqual([["runs", "value", "trust"], 1, 0]);
+
+    for (const r of rows.filter((x) => x.survey)) {
+      const given = r.services.flatMap((s) => s.residents);
+      const all = RESIDENTS_SURVEYS.find((s) => s.council === r.council)!;
+      expect(given.length + r.survey!.overall.length, r.council).toBeLessThanOrEqual(SURVEY_HEADLINES);
+      expect(given.length + r.survey!.overall.length + r.survey!.answersLeftOut, r.council).toBe(all.answers.length + all.overall.length);
+      for (const s of r.services) expect(s.residents.length + s.answersLeftOut, `${r.council} ${s.service}`).toBe(all.answers.filter((a) => a.service === s.service).length);
+    }
+  });
+
+  it("names an open licence only where the council gives one", () => {
+    const given = rows.filter((r) => r.survey);
+    expect(given.map((r) => r.council).sort()).toEqual(RESIDENTS_SURVEYS.map((x) => x.council).sort());
+    expect(given.filter((r) => r.survey!.licence).map((r) => [r.council, r.survey!.licence])).toEqual([
+      ["bridgend", "Open Government Licence v3.0"],
+      ["carmarthenshire", "Open Government Licence v3.0"],
+    ]);
+  });
+
+  it("is switched off by one line, with the reason and where to read it", () => {
+    expect(of("powys").survey).not.toBeNull();
+    WITHHELD.powys = "asked to stop";
+    try {
+      const r = councilServices(CURRENT_COUNCILS, state, undefined).find((x) => x.council === "powys")!;
+      expect(r.survey).toBeNull();
+      expect(r.services.flatMap((s) => s.residents)).toEqual([]);
+      expect(r.services.reduce((n, s) => n + s.answersLeftOut, 0)).toBe(0);
+      expect(r.noSurvey).toEqual({
+        text: "The council has published what residents told its own survey, 21 October to 13 December 2024. It has asked us not to show the answers.",
+        url: expect.stringContaining("powys.moderngov.co.uk"),
+        lookedOn: "2026-12-27",
+      });
+    } finally {
+      delete WITHHELD.powys;
+    }
   });
 
   it("says why there is none, and when we looked", () => {

@@ -18,7 +18,7 @@ export type PlanningPlans = { readAt: string; page: string; councils: Record<str
 
 export const planningPlansJob: Job = {
   name: "planning-plans",
-  watches: [{ tags: ["planning"], sources: [{ table: "pipeline_state", where: "key = 'planning-plans'", expr: "value::text" }] }],
+  watches: [{ tags: ["reference"], sources: [{ table: "pipeline_state", where: "key = 'planning-plans'", expr: "value::text" }] }],
   description: "Local plans in force and on the way in England, from planning.data.gov.uk",
   async run(ctx) {
     for (const url of [PLANS, AUTHORITIES]) if ((await permission(url)) !== "allowed") throw new Error(`${url} is closed to us`);

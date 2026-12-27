@@ -8,6 +8,7 @@ import { defineMessages } from "../server";
 export const common = defineMessages({
   en: {
     siteName: "OpenCouncils",
+    homeTitle: "OpenCouncils: who runs your council and what it decides",
     description:
       "Every council in the UK in one place: who runs it, what it is deciding and what the watchdogs say. Independent and free to use.",
     skipToContent: "Skip to content",
@@ -82,6 +83,7 @@ export const common = defineMessages({
   },
   cy: {
     siteName: "OpenCouncils",
+    homeTitle: "OpenCouncils: pwy sy'n rhedeg eich cyngor a beth mae'n ei benderfynu",
     description:
       "Beth mae cynghorau Cymru yn ei benderfynu, a pham, mewn Cymraeg a Saesneg clir. Cyfarfodydd, cynghorwyr, presenoldeb a datganiadau o fuddiant. Annibynnol ac am ddim.",
     skipToContent: "Neidio i'r cynnwys",

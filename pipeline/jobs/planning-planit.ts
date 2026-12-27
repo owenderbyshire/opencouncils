@@ -177,6 +177,8 @@ export const planningPlanitJob: Job = {
 
     const compare = argString(ctx.args, "compare");
     const named = (compare ?? argString(ctx.args, "council") ?? "").split(",").filter(Boolean);
+    // What a council's own register says is never written over with PlanIt's copy of it, and the open data holds only the first.
+    if (!compare && named.some((id) => (GUIDE_COUNCILS as readonly string[]).includes(id))) throw new Error("we read one of these councils' own register, so ask PlanIt about it only with --compare");
     const inGuide = Object.keys((await ctx.getState<GuideMore>("planning-guide-more")) ?? {});
     const turns = named.length ? named.map((id) => ({ id, since: null })) : evening(COUNCILS, state, inGuide, today);
 
