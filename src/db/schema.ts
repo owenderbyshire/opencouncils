@@ -485,6 +485,10 @@ export const monitors = pgTable(
     source: text("source"),
     /** Paid up to this moment. For a monitor given by hand, when it ends (null: no end). */
     paidUntil: ts("paid_until"),
+    /** Set to stop at the end of the period paid for (our Cancel button or Stripe's billing page). */
+    cancelling: boolean("cancelling").notNull().default(false),
+    /** The last day (UK) of the 14-day right to cancel, counted from the day the plan was bought. */
+    rightToCancelUntil: date("right_to_cancel_until"),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
@@ -1001,4 +1005,14 @@ export const councilWdtk = pgTable("council_wdtk", {
   councilId: text("council_id").primaryKey(),
   urlName: text("url_name").notNull(),
   readAt: ts("read_at").notNull().defaultNow(),
+});
+
+/**
+ * Emails the law asks for after a purchase or a cancellation (src/data/billing-notices.ts), each sent once whichever of
+ * Stripe's deliveries gets there first. Keyed by what was sent and Stripe's id (`welcome:sub_...`), never an address.
+ */
+export const billingNotices = pgTable("billing_notices", {
+  key: text("key").primaryKey(),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

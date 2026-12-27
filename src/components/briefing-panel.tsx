@@ -1,3 +1,6 @@
+import { href } from "@/i18n/config";
+import { CreditsAgree } from "./sale-parts";
+import { saleTermsMessages } from "@/i18n/messages/sale-terms";
 import type { BriefingAccount } from "@/data/briefings";
 import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
@@ -137,20 +140,9 @@ export function BriefingPanel({
               ))}
             </div>
           </fieldset>
-          <div>
-            <h4 className="font-semibold">{m.termsTitle}</h4>
-            <ul className="mt-2 measure-62 list-disc space-y-1 pl-5 text-small text-ink-2">
-              {m.terms.map((x) => (
-                <li key={x}>{x}</li>
-              ))}
-            </ul>
-            <label className="mt-3 flex items-center gap-2">
-              <input type="checkbox" name="terms" value="yes" required />
-              {m.agree}
-            </label>
-          </div>
+          <CreditsAgree locale={locale} terms={`${href(locale, "/follow/terms")}#briefings`} />
           <button type="submit" className="button">
-            {m.buy}
+            {saleTermsMessages[locale].pay}
           </button>
         </form>
       ) : (

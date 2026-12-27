@@ -11,6 +11,8 @@ import { monitorPlan } from "@/lib/monitors/plans";
 import { MONITOR_PAYMENTS, stripe } from "@/lib/monitors/stripe";
 import { STRIPE_SITE } from "@/lib/monitors/sync";
 import { TOPICS } from "@/lib/topics";
+import { saleTermsMessages } from "@/i18n/messages/sale-terms";
+import { formatMoney } from "@/i18n/format";
 import { monitorForm } from "../form";
 
 /**
@@ -36,10 +38,12 @@ export async function POST(req: Request) {
   if (!row) return back();
   const source = await requestSource();
   const ua = req.headers.get("user-agent");
-  const meta = { ...sourceMetadata(source), site: STRIPE_SITE, subscriberId: reader.id, plan: plan.id, councils: plan.topics ? "" : councils.join(","), topics: topics.join(",") };
+  const meta = { ...sourceMetadata(source), site: STRIPE_SITE, lang: locale, subscriberId: reader.id, plan: plan.id, councils: plan.topics ? "" : councils.join(","), topics: topics.join(",") };
   const page = back().headers.get("location")!.replace(/#monitor$/, "");
+  const line = saleTermsMessages[locale].stripeMonth.replace("{price}", formatMoney(locale, plan.pricePence / 100, plan.pricePence % 100 === 0 ? 0 : 2));
   const s = await stripe().checkout.sessions.create({
     mode: "subscription",
+    allowed_payment_method_types: ["card"],
     customer_email: row.email,
     client_reference_id: reader.id,
     metadata: meta,
@@ -57,7 +61,10 @@ export async function POST(req: Request) {
       },
     ],
     subscription_data: { metadata: meta },
-    allow_promotion_codes: true,
+    submit_type: "subscribe",
+    // In pounds, as the page says. No code box, so the facts box, the line and the welcome email always show the price paid.
+    adaptive_pricing: { enabled: false },
+    custom_text: { submit: { message: line } },
     locale: locale === "cy" ? "auto" : "en-GB",
     success_url: `${page}&monitor=started#monitor`,
     cancel_url: `${page}&monitor=stopped#monitor`,

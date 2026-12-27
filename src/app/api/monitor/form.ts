@@ -27,5 +27,6 @@ export async function monitorForm(req: Request, area: "monitor" | "briefing" = "
   const active = reader?.status === "active" ? reader : null;
   /** Ticked councils the reader follows and that have records, in the order ticked. */
   const councils = [...new Set(form.getAll("council").map(String))].filter((c) => LIVE.has(c) && (active?.councils ?? []).includes(c));
-  return { form, locale, origin, reader: active, back, councils };
+  /** Anyone with a valid link, active or not: cancelling and the billing page must work after they stop our emails. */
+  return { form, locale, origin, reader: active, holder: reader, back, councils };
 }

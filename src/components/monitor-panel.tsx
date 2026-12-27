@@ -5,13 +5,19 @@ import { monitorMessages } from "@/i18n/messages/monitors";
 import { LIVE_COUNCILS, councilShort } from "@/lib/councils";
 import { monitorLive, monitoredCouncils, watchedTopics } from "@/lib/monitors/access";
 import { TOPICS, topicName } from "@/lib/topics";
-import { MONITOR_PLANS, monitorPlan } from "@/lib/monitors/plans";
+import { MONITOR_PLANS, monitorPlan, type MonitorPlan } from "@/lib/monitors/plans";
+import { withinRightToCancel } from "@/lib/monitors/rights";
+import { href } from "@/i18n/config";
+import { saleTermsMessages } from "@/i18n/messages/sale-terms";
+import { PlanFacts, PlanTick } from "./sale-parts";
 
 type Status = keyof (typeof monitorMessages)["en"]["status"];
 
 /**
- * The council monitor on /follow, for a reader who came from the link in one
- * of their emails. Rendered only while MONITORS_PAID=1 and Stripe is set up.
+ * The council monitor on /follow, for a reader who came from the link in one of their emails. The buying forms show only
+ * while `selling` (MONITORS_PAID=1, Stripe set up and the reader's address confirmed). A monitor paid through Stripe
+ * always shows with its Cancel button and billing link, whatever the reader's email status and whether or not sales are
+ * on (Edau Legal, 27 December 2026), so nobody is left paying with no way to stop.
  */
 export function MonitorPanel({
   locale,
@@ -20,6 +26,8 @@ export function MonitorPanel({
   following,
   monitor,
   status,
+  selling = true,
+  canChange = true,
 }: {
   locale: Locale;
   u: string;
@@ -27,10 +35,21 @@ export function MonitorPanel({
   following: readonly string[];
   monitor: MonitorRow | null;
   status: string | undefined;
+  /** The buying forms: sales on and the reader's address confirmed. */
+  selling?: boolean;
+  /** Changing councils or the subject: the reader's address confirmed. */
+  canChange?: boolean;
 }) {
+  const st = saleTermsMessages[locale];
+  const terms = href(locale, "/follow/terms") + "#monitors";
   const m = monitorMessages[locale];
   const now = new Date();
-  const live = monitor && monitorLive(monitor, now) ? monitor : null;
+  /** A subscription Stripe hasn't ended still shows, even past its grace days, so it can always be cancelled. */
+  const running = Boolean(monitor?.stripeSubscriptionId && monitor.status !== "cancelled" && monitor.status !== "granted");
+  const live = monitor && (monitorLive(monitor, now) || running) ? monitor : null;
+  /** Stopped or cancelled is shown from Stripe's own marker, so the page never promises a payment that won't come. */
+  const ending = live ? live.status === "cancelled" || live.cancelling : false;
+  const paidThroughStripe = Boolean(live?.stripeSubscriptionId && live.status !== "granted");
   const name = (id: string) => {
     const c = LIVE_COUNCILS.find((x) => x.id === id);
     return c ? councilShort(locale, c) : id;
@@ -55,6 +74,34 @@ export function MonitorPanel({
     </div>
   );
 
+  const stopping = live ? (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-3">
+        {/* A subscription Stripe has already ended can't be kept: it shows the billing link alone. */}
+        {live.status !== "cancelled" ? (
+          <form action="/api/monitor/cancel" method="post">
+            {hidden}
+            {ending ? <input type="hidden" name="keep" value="1" /> : null}
+            <button type="submit" className="button-quiet">
+              {ending ? st.keep : st.cancel}
+            </button>
+          </form>
+        ) : null}
+        {live.stripeCustomerId ? (
+          <form action="/api/monitor/billing" method="post">
+            {hidden}
+            <button type="submit" className="button-quiet">
+              {st.billing}
+            </button>
+          </form>
+        ) : null}
+      </div>
+      {!ending && withinRightToCancel(live.rightToCancelUntil, now) ? (
+        <p className="measure-62 text-small text-ink-2">{st.rightToCancel.replace("{date}", formatDate(locale, live.rightToCancelUntil))}</p>
+      ) : null}
+    </div>
+  ) : null;
+
   const topicSelect = (label: string, chosen?: string) => (
     <div>
       <label htmlFor="monitor-topic" className="block font-semibold">
@@ -73,6 +120,39 @@ export function MonitorPanel({
       </select>
     </div>
   );
+
+  /** One plan, opened on its own, so the reader sees only the facts and price for what they pick. */
+  const buyPlan = (p: MonitorPlan) => (
+    <details key={p.id} className="border-t border-rule py-3 last:border-b">
+      <summary className="cursor-pointer font-semibold">{p.id === "one" ? m.planOne : p.id === "five" ? m.planFive : m.planTopic}</summary>
+      <form action="/api/monitor/checkout" method="post" className="mt-4 space-y-5">
+        {hidden}
+        <input type="hidden" name="plan" value={p.id} />
+        {p.topics ? (
+          topicSelect(m.topicLegend)
+        ) : (
+          <fieldset>
+            <legend className="font-semibold">{m.councilsLegend}</legend>
+            {choosable.length ? (
+              <>
+                <p className="text-small text-ink-2">{m.councilsHint}</p>
+                {councilBoxes(choosable.slice(0, p.councils))}
+              </>
+            ) : (
+              <p className="measure-62 text-small text-ink-2">{m.noCouncils}</p>
+            )}
+          </fieldset>
+        )}
+        <PlanFacts locale={locale} pence={p.pricePence} terms={terms} />
+        <PlanTick locale={locale} pence={p.pricePence} terms={terms} />
+        <button type="submit" className="button">
+          {st.pay}
+        </button>
+      </form>
+    </details>
+  );
+
+  if (!live && !selling) return null;
 
   return (
     <section id="monitor" aria-labelledby="monitor-title" className="mt-12 max-w-[48rem] border-t border-rule pt-8">
@@ -95,7 +175,7 @@ export function MonitorPanel({
         <div className="mt-6 space-y-6">
           <p className="measure-62">
             {m.topicLine.replace("{topic}", watchedTopics(live, now).map((x) => topicName(locale, x)).join(", "))}{" "}
-            {live.status === "cancelled"
+            {ending
               ? m.topicEnds.replace("{date}", formatDate(locale, live.paidUntil))
               : live.status === "past_due"
                 ? m.topicPastDue
@@ -103,21 +183,16 @@ export function MonitorPanel({
                   ? ""
                   : m.topicNext.replace("{date}", formatDate(locale, live.paidUntil))}
           </p>
-          {live.stripeCustomerId ? (
-            <form action="/api/monitor/billing" method="post">
+          {paidThroughStripe ? stopping : null}
+          {canChange ? (
+            <form action="/api/monitor/councils" method="post">
               {hidden}
-              <button type="submit" className="button-quiet">
-                {m.billing}
+              {topicSelect(m.changeTopic, live.topics?.[0])}
+              <button type="submit" className="button mt-4">
+                {m.saveTopic}
               </button>
             </form>
           ) : null}
-          <form action="/api/monitor/councils" method="post">
-            {hidden}
-            {topicSelect(m.changeTopic, live.topics?.[0])}
-            <button type="submit" className="button mt-4">
-              {m.saveTopic}
-            </button>
-          </form>
         </div>
       ) : live ? (
         <div className="mt-6 space-y-6">
@@ -126,7 +201,7 @@ export function MonitorPanel({
               ? live.source === "edau"
                 ? m.edauLine
                 : m.grantedLine
-              : live.status === "cancelled"
+              : ending
                 ? m.cancelledLine
                 : live.status === "past_due"
                   ? m.pastDueLine
@@ -135,15 +210,8 @@ export function MonitorPanel({
               .replace("{councils}", formatList(locale, monitoredCouncils(live, now).map(name)))
               .replace("{date}", formatDate(locale, live.paidUntil))}
           </p>
-          {live.stripeCustomerId ? (
-            <form action="/api/monitor/billing" method="post">
-              {hidden}
-              <button type="submit" className="button-quiet">
-                {m.billing}
-              </button>
-            </form>
-          ) : null}
-          {choosable.length ? (
+          {paidThroughStripe ? stopping : null}
+          {canChange && choosable.length ? (
             <form action="/api/monitor/councils" method="post">
               {hidden}
               <fieldset>
@@ -157,49 +225,11 @@ export function MonitorPanel({
             </form>
           ) : null}
         </div>
-      ) : (
-        <form action="/api/monitor/checkout" method="post" className="mt-6 space-y-6">
-          {hidden}
-          <fieldset>
-            <legend className="font-semibold">{m.planLegend}</legend>
-            <div className="mt-2 space-y-2">
-              {Object.values(MONITOR_PLANS).map((p) => (
-                <label key={p.id} className="flex items-center gap-2">
-                  <input type="radio" name="plan" value={p.id} required defaultChecked={p.id === "one"} />
-                  {p.id === "one" ? m.planOne : p.id === "five" ? m.planFive : m.planTopic}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend className="font-semibold">{m.councilsLegend}</legend>
-            {choosable.length ? (
-              <>
-                <p className="text-small text-ink-2">{m.councilsHint}</p>
-                {councilBoxes(choosable.slice(0, monitorPlan("one")!.councils))}
-              </>
-            ) : (
-              <p className="measure-62 text-small text-ink-2">{m.noCouncils}</p>
-            )}
-          </fieldset>
-          {topicSelect(m.topicLegend)}
-          <div>
-            <h3 className="font-semibold">{m.termsTitle}</h3>
-            <ul className="mt-2 measure-62 list-disc space-y-1 pl-5 text-small text-ink-2">
-              {m.terms.map((x) => (
-                <li key={x}>{x}</li>
-              ))}
-            </ul>
-            <label className="mt-3 flex items-center gap-2">
-              <input type="checkbox" name="terms" value="yes" required />
-              {m.agree}
-            </label>
-          </div>
-          <button type="submit" className="button">
-            {m.buy}
-          </button>
-        </form>
-      )}
+      ) : selling ? (
+        <div className="mt-6">
+          {Object.values(MONITOR_PLANS).map((p) => buyPlan(p))}
+        </div>
+      ) : null}
     </section>
   );
 }

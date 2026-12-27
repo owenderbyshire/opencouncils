@@ -28,10 +28,14 @@ export async function POST(req: Request) {
   const { credits, pence } = PACKS[pack];
   const source = await requestSource();
   const ua = req.headers.get("user-agent");
-  const meta = { site: STRIPE_SITE, kind: CREDITS_KIND, subscriberId: reader.id, credits: String(credits), ...sourceMetadata(source) };
+  const meta = { site: STRIPE_SITE, lang: locale, kind: CREDITS_KIND, subscriberId: reader.id, credits: String(credits), ...sourceMetadata(source) };
   const page = back().headers.get("location")!.replace(/#briefings$/, "");
   const s = await stripe().checkout.sessions.create({
     mode: "payment",
+    allowed_payment_method_types: ["card"],
+    submit_type: "pay",
+    // In pounds, as the page says.
+    adaptive_pricing: { enabled: false },
     customer_email: row.email,
     client_reference_id: reader.id,
     metadata: meta,
@@ -46,7 +50,6 @@ export async function POST(req: Request) {
         },
       },
     ],
-    allow_promotion_codes: true,
     locale: locale === "cy" ? "auto" : "en-GB",
     success_url: `${page}&briefing=bought#briefings`,
     cancel_url: `${page}&briefing=stopped#briefings`,

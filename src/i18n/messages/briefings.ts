@@ -30,15 +30,6 @@ const en = {
   packLegend: "Credits",
   packOne: "One briefing, £10",
   packSix: "Six briefings, £50",
-  termsTitle: "Terms",
-  terms: [
-    "You pay once by card through Stripe. We never see your card details. Credits don't expire.",
-    "You can cancel a purchase within 14 days and get your money back for any credits you haven't used. Email us with the date of the purchase.",
-    "If we can't write a useful briefing on your subject, for example because we hold too few records on it, we'll tell you and return your credit automatically.",
-    "No VAT is added. Datblygu Cyf, trading as DC Group, isn't registered for VAT.",
-  ],
-  agree: "I agree to these terms",
-  buy: "Continue to payment",
   yours: "Your briefings",
   orderLine: "{subject}, ordered {date}",
   state: {

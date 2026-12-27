@@ -37,15 +37,10 @@ describe("plans", () => {
   });
 });
 
-describe("monitor started email", () => {
-  it("names the councils and links to the signed page", async () => {
+describe("manage link", () => {
+  it("links to the signed page", async () => {
     process.env.EMAIL_TOKEN_SECRET = "test-secret";
-    const { monitorStartedEmail } = await import("./email");
-    const e = monitorStartedEmail("en", "abc", ["Kent", "Leeds <x>"]);
-    expect(e.subject).toContain("OpenCouncils");
-    expect(e.text).toContain("- Kent");
-    expect(e.text).toMatch(/\/follow\?u=abc&t=[\w-]+#monitor/);
-    expect(e.html).toContain("Leeds &#60;x&#62;");
-    expect(e.html).not.toContain("<x>");
+    const { manageLink } = await import("./email");
+    expect(manageLink("abc")).toMatch(/\/follow\?u=abc&t=[\w-]+#monitor/);
   });
 });

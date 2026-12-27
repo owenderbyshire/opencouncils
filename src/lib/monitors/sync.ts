@@ -7,6 +7,8 @@ import { LIVE_COUNCILS } from "@/lib/councils";
 import { TOPICS } from "@/lib/topics";
 import { monitorPlan } from "./plans";
 import { councilsFromMeta, paidUntilFrom, statusFromStripe } from "./stripe-status";
+import { cancelUntil } from "./rights";
+import { isCancelling } from "./stripe";
 
 /** Stripe metadata `site` on every OpenCouncils checkout, so a shared Stripe account's other sites' events are ignored. */
 export const STRIPE_SITE = "opencouncils";
@@ -54,6 +56,9 @@ export async function syncSubscription(sub: Stripe.Subscription): Promise<Synced
     stripeCustomerId: typeof sub.customer === "string" ? sub.customer : sub.customer.id,
     stripeSubscriptionId: sub.id,
     paidUntil: paidUntilFrom(sub.items.data, sub.trial_end),
+    cancelling: isCancelling(sub),
+    // Counted from the day the subscription started, which is when the first payment went through.
+    rightToCancelUntil: cancelUntil(new Date(sub.start_date * 1000)),
     source: null,
     updatedAt: new Date(),
   };
