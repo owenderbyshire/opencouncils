@@ -44,12 +44,17 @@ describe("the lists typed in by hand", () => {
       expect(s.url, s.council).toMatch(/^https:\/\/\S+$/);
       expect(s.from <= s.to, s.council).toBe(true);
       expect(s.answers.length + s.overall.length, s.council).toBeGreaterThan(0);
+      // The code is public, so a figure is typed in for each answer we give and for no other.
+      const given = headlines(s);
       for (const a of s.answers) {
-        expect(a.satisfied === null && a.dissatisfied === null, `${s.council} ${a.about}`).toBe(false);
+        expect(a.satisfied !== null || a.dissatisfied !== null, `${s.council} ${a.about}`).toBe(given.answers.includes(a));
         for (const v of [a.satisfied, a.dissatisfied]) if (v !== null) expect(v > 1 && v < 100, `${s.council} ${a.about}`).toBe(true);
         expect((a.satisfied ?? 0) + (a.dissatisfied ?? 0), `${s.council} ${a.about}`).toBeLessThanOrEqual(100);
       }
-      for (const o of s.overall) expect(o.yes + (o.no ?? 0), `${s.council} ${o.question}`).toBeLessThanOrEqual(100);
+      for (const o of s.overall) {
+        expect(o.yes !== null, `${s.council} ${o.question}`).toBe(given.overall.includes(o));
+        expect((o.yes ?? 0) + (o.no ?? 0), `${s.council} ${o.question}`).toBeLessThanOrEqual(100);
+      }
     }
   });
 
