@@ -16,7 +16,7 @@ The free Saturday email stays open to anyone. A paid monitor adds:
 
 One subject (a topic from `data/curated/topics.ts`) followed across every council, for £150 a month. No AI spend: it reads what the site already holds.
 
-- Same-day alerts when a decision on the subject is summarised at any council, whether or not the reader ticked same-day alerts.
+- Same-day alerts when a decision on the subject comes out at any council, whether or not the reader ticked same-day alerts.
 - In the Saturday email, every council's planned decisions on the subject due in the next eight weeks (up to 25), from forward plans tagged with the topic. Left out when there are none.
 - Stored in `monitors.topics` (migration 0022). The reader changes the subject from the panel on /follow.
 
@@ -71,7 +71,7 @@ For briefing credits, refund the unused credits' share within 14 days and remove
 1. Stripe: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in Vercel. Webhook endpoint `https://<domain>/api/stripe/webhook` with checkout.session.completed, customer.subscription.updated and customer.subscription.deleted. Turn on the customer billing portal in Stripe's settings.
 2. Same Stripe account as OpenSenedd (Owen, 29 November 2026). OpenSenedd PR #42 makes its webhook ignore these payments: it must be merged first.
 3. `MONITORS_PAID=1` in Vercel and as a GitHub Actions variable (the pipeline reads it for summaries and alerts; `.github/workflows/pipeline.yml` passes it to the jobs).
-4. Email (`RESEND_API_KEY`, `ALERTS_FROM`, `EMAIL_TOKEN_SECRET`) must already be set for the weekly email.
+4. Email (`RESEND_API_KEY`, `EMAIL_TOKEN_SECRET`) must already be set for the weekly email.
 
 ## Readers who already have same-day alerts
 

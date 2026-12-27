@@ -456,6 +456,7 @@ export const subscribers = pgTable(
     pendingInstant: boolean("pending_instant"),
     confirmSentAt: ts("confirm_sent_at"),
     confirmedAt: ts("confirmed_at"),
+    /** The last weekly email, or the Saturday there was nothing to tell them. The next one looks back to here. */
     digestSentAt: ts("digest_sent_at"),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
@@ -571,7 +572,7 @@ export const briefingOrders = pgTable(
   (t) => [index("briefing_orders_reader_idx").on(t.subscriberId, t.createdAt), index("briefing_orders_status_idx").on(t.status)],
 );
 
-/** What each reader has already been sent an instant alert about, so nothing is sent twice. */
+/** What each reader has been shown, so that nothing is told twice. The weekly email's keys start with "week:", apart from the alerts'. */
 export const alertLog = pgTable(
   "alert_log",
   {

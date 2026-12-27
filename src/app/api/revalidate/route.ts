@@ -6,10 +6,16 @@
  *   POST /api/revalidate
  *   Authorization: Bearer $REVALIDATE_SECRET
  *   { "tags": ["meetings", "meeting:cardiff:12345", "councillors"] }
+ *
+ * With "signUps": true the answer also says whether the site can take a sign-up for the email alerts: save it, and send
+ * the link that confirms it (pipeline/lib/alerts-ready.ts).
  */
 import { timingSafeEqual } from "node:crypto";
 import { revalidateTag } from "next/cache";
 import type { NextRequest } from "next/server";
+import { getDb } from "@/db";
+import { canSave } from "@/lib/email/readers";
+import { canSend } from "@/lib/email/send";
 
 const TAG =
   /^(meetings|councillors|committees|reference|planning|consultations|topics|councils|meeting:[a-z-]{2,40}:\d{1,10})$/;
@@ -28,6 +34,7 @@ export async function POST(request: NextRequest) {
   }
   const body = (await request.json().catch(() => null)) as {
     tags?: unknown;
+    signUps?: unknown;
   } | null;
   const tags = Array.isArray(body?.tags)
     ? [
@@ -39,5 +46,6 @@ export async function POST(request: NextRequest) {
       ].slice(0, 500)
     : [];
   for (const tag of tags) revalidateTag(tag, "max");
-  return Response.json({ revalidated: tags });
+  const signUps = body?.signUps === true ? { saves: await canSave(getDb()), sends: canSend() } : undefined;
+  return Response.json({ revalidated: tags, signUps });
 }

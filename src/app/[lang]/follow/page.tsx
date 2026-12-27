@@ -4,19 +4,23 @@ import { FollowArt } from "@/components/illustrations";
 import { PageHeader } from "@/components/page-header";
 import { BlockSkeleton } from "@/components/skeleton";
 import { BriefingPanel } from "@/components/briefing-panel";
+import { CouncilPicker } from "@/components/council-picker";
+import { KeepingForm } from "@/components/keeping-form";
 import { MonitorPanel } from "@/components/monitor-panel";
 import { getBriefingAccount } from "@/data/briefings";
 import { BRIEFING_PAYMENTS } from "@/lib/briefings/stripe";
 import { getMonitor } from "@/data/monitors";
+import { papersHeld } from "@/data/council";
 import { getSubscriber } from "@/data/subscribers";
 import { type Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
 import { followMessages } from "@/i18n/messages/follow";
 import { getLocale } from "@/i18n/server";
-import { LIVE_COUNCILS, councilShort } from "@/lib/councils";
+import { COUNCILS, LIVE_COUNCILS, councilShort } from "@/lib/councils";
 import { checkEmailToken, emailToken } from "@/lib/email/token";
 import { pageMetadata } from "@/lib/metadata";
 import { param, type SearchParams } from "@/lib/params";
+import { SITE } from "@/lib/site";
 import { TOPICS, topicName } from "@/lib/topics";
 import { monitorMessages } from "@/i18n/messages/monitors";
 import { MONITORS_PAID } from "@/lib/monitors/access";
@@ -48,15 +52,21 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
   const u = param(sp, "u") ?? "";
   const tok = param(sp, "t") ?? "";
   const status = (["sent", "confirmed", "saved", "stopped"] as const).find((k) => param(sp, k));
-  const error = param(sp, "error");
-  const errorText =
-    error === "email" ? t.errorEmail : error === "postcode" ? t.errorPostcode : error === "keywords" ? t.errorKeywords : error === "choose" ? t.errorChoose : error === "link" ? t.errorLink : error === "send" ? t.errorSend : error === "busy" ? t.errorBusy : null;
+  // What a link in an email couldn't do, or a form sent before the page's scripts had run. With them, the form says it beside its button.
+  const error = param(sp, "error") ?? "";
+  const errorText = Object.hasOwn(t.errors, error) ? t.errors[error as keyof typeof t.errors] : null;
 
   // Managing an existing subscription from the link in an email.
   const manage = u && u.length <= 100 && checkEmailToken("manage", u, tok);
   const current = manage ? ((await getSubscriber(u)) ?? undefined) : undefined;
   const preCouncil = param(sp, "council");
-  const chosenCouncils = new Set(current?.councils ?? (preCouncil ? [preCouncil] : []));
+  const followed = current?.councils ?? (preCouncil ? [preCouncil] : []);
+  const done = status === "sent" || status === "confirmed" || status === "stopped";
+  // The emails are made from a council's meetings, so one whose meetings we don't hold isn't offered. Of some we read the
+  // dates and none of the agendas.
+  const held = await papersHeld();
+  const councils = LIVE_COUNCILS.filter((c) => held[c.id]);
+  const datesOnly = councils.filter((c) => !held[c.id].agendas).length;
   const chosenTopics = new Set(current?.topics ?? []);
   const monitor = MONITOR_PAYMENTS && current?.status === "active" ? await getMonitor(u) : null;
   const briefings = BRIEFING_PAYMENTS && current?.status === "active" ? await getBriefingAccount(u) : null;
@@ -74,8 +84,8 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
           {errorText}
         </p>
       ) : null}
-      {status === "sent" || status === "confirmed" || status === "stopped" ? null : (
-        <form action={current ? saveChoicesAction : subscribeAction} className="max-w-[48rem] space-y-8">
+      {done ? null : (
+        <KeepingForm action={current ? saveChoicesAction : subscribeAction} button={current ? t.save : t.submit} className="max-w-[48rem] space-y-8">
           <input type="hidden" name="lang" value={locale} />
           {current ? (
             <>
@@ -109,17 +119,14 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
           )}
           <fieldset>
             <legend className="font-semibold">{t.councils}</legend>
-            <p className="text-small text-ink-2">{t.councilsHint}</p>
-            <div className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
-              {[...LIVE_COUNCILS]
-                .sort((a, b) => councilShort(locale, a).localeCompare(councilShort(locale, b), locale))
-                .map((c) => (
-                  <label key={c.id} className="flex items-center gap-2">
-                    <input type="checkbox" name="council" value={c.id} defaultChecked={chosenCouncils.has(c.id)} />
-                    {councilShort(locale, c)}
-                  </label>
-                ))}
-            </div>
+            <p className="measure-62 text-small text-ink-2">
+              {t.councilsHint.replace("{n}", String(councils.length - datesOnly)).replace("{all}", String(COUNCILS.length)).replace("{dates}", String(datesOnly))}
+            </p>
+            <CouncilPicker
+              councils={councils.map((c) => ({ id: c.id, name: councilShort(locale, c), note: held[c.id].agendas ? undefined : t.datesOnly })).sort((a, b) => a.name.localeCompare(b.name, locale))}
+              followed={followed}
+              words={{ find: t.findCouncil, none: t.noCouncil, chosen: t.chosen }}
+            />
           </fieldset>
           <fieldset>
             <legend className="font-semibold">{t.topics}</legend>
@@ -154,18 +161,17 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
             </label>
             <p className="ml-6 measure-62 text-small text-ink-2">{MONITORS_PAID ? monitorMessages[locale].instantHint : t.instantHint}</p>
           </div>
-          <div>
-            <button type="submit" className="button">
-              {current ? t.save : t.submit}
-            </button>
-            <p className="mt-4 measure-62 text-small text-ink-2">{t.privacy}</p>
-            {stop ? (
-              <p className="mt-2 text-small">
-                <a href={stop}>{t.stopLink}</a>
-              </p>
-            ) : null}
-          </div>
-        </form>
+        </KeepingForm>
+      )}
+      {done ? null : (
+        <div className="mt-4 text-small">
+          <p className="measure-62 text-ink-2">{t.privacy.replace("{email}", SITE.contactEmail)}</p>
+          {stop ? (
+            <p className="mt-2">
+              <a href={stop}>{t.stopLink}</a>
+            </p>
+          ) : null}
+        </div>
       )}
       {MONITOR_PAYMENTS && current?.status === "active" && !status ? (
         <MonitorPanel locale={locale} u={u} t={tok} following={current.councils} monitor={monitor} status={param(sp, "monitor")} />

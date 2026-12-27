@@ -56,7 +56,7 @@ export async function earlyAlerts(ctx: JobContext, askedNow: string[], now = new
   if (held) return held;
   const early: EarlyAlerts = { from: now.toISOString(), until: earlyAlertsUntil(now).toISOString(), ids: [...new Set(askedNow)] };
   await ctx.setState(EARLY_KEY, early);
-  ctx.log(`monitors switched on: ${early.ids.length} readers keep same-day alerts free until ${early.until.slice(0, 10)}`);
+  ctx.log(`monitors switched on: readers who had same-day alerts keep them free until ${early.until.slice(0, 10)}`);
   return early;
 }
 
