@@ -1,6 +1,6 @@
 /**
- * Same-day alerts: a short email each morning to readers who asked to hear as soon as something matches, on the days
- * when something does. Runs after the morning's read of the councils. What counts as news is in pipeline/lib/alerts.ts:
+ * Same-day alerts: a short email to readers who asked to hear on the day we find a match, on the days when we find one.
+ * Runs after the day's read of the councils. What counts as news is in pipeline/lib/alerts.ts:
  *
  *   - agenda items that mention one of their words, or are on one of their subjects: when they first appear on an
  *     agenda, again when the minutes are published, and again if those record a decision;
@@ -80,7 +80,7 @@ export const alertsJob: Job = {
     const early = MONITORS_PAID ? await earlyAlerts(ctx, asked.map((r) => r.id)) : null;
     const askedFor = paying ? asked.filter((r) => paying.has(r.id) || earlyAlertsFree(early, r.id, started)) : asked;
     if (paying) ctx.stats.heldForMonitor = asked.length - askedFor.length;
-    // A topic watch brings same-day alerts on its subject from every council, whether or not the reader ticked "as soon as something matches".
+    // A topic watch brings same-day alerts on its subject from every council, whether or not the reader asked for alerts.
     const watching = await watchedTopicsByReader(ctx, started);
     const watchersOnly = watching.size
       ? (await ctx.db.select().from(subscribers).where(eq(subscribers.status, "active"))).filter(

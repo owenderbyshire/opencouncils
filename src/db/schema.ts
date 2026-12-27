@@ -451,7 +451,7 @@ export const subscribers = pgTable(
     /** Words or street names to watch for in agendas, minutes and planning applications. */
     keywords: text("keywords").array().notNull().default(sql`'{}'::text[]`),
     pendingKeywords: text("pending_keywords").array(),
-    /** Also email as soon as something matches, as well as the weekly round-up. */
+    /** Also email on the day something matches, as well as the weekly round-up. */
     instant: boolean("instant").notNull().default(false),
     pendingInstant: boolean("pending_instant"),
     confirmSentAt: ts("confirm_sent_at"),
