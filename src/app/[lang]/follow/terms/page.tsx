@@ -20,11 +20,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Terms of sale for council monitors, topic watches and briefing credits. Shown while either is switched on, and while
- * Stripe is set up, so buyers can still read them after sales are switched off.
+ * Terms of sale for council monitors, topic watches and briefing credits. Shown once Stripe is set up, since nothing can
+ * be bought before then, and kept up after sales stop (NEW_SALES_OFF leaves the Stripe key in place).
  */
 export default async function SaleTermsPage() {
-  if (!MONITORS_PAID && !BRIEFINGS_PAID && !STRIPE_READY) notFound();
+  if (!STRIPE_READY || (!MONITORS_PAID && !BRIEFINGS_PAID)) notFound();
   const locale = await getLocale();
   const t = saleTermsMessages[locale];
   const part = (id: "monitors" | "briefings", title: string, sections: typeof t.monitors) => (
@@ -46,8 +46,8 @@ export default async function SaleTermsPage() {
   return (
     <div className="container-page">
       <PageHeader title={t.title} lede={t.updated} />
-      {MONITORS_PAID || STRIPE_READY ? part("monitors", t.monitorsTitle, t.monitors) : null}
-      {BRIEFINGS_PAID || STRIPE_READY ? part("briefings", t.briefingsTitle, t.briefings) : null}
+      {MONITORS_PAID ? part("monitors", t.monitorsTitle, t.monitors) : null}
+      {BRIEFINGS_PAID ? part("briefings", t.briefingsTitle, t.briefings) : null}
     </div>
   );
 }

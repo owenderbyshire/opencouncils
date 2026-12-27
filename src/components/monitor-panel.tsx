@@ -99,7 +99,7 @@ export function MonitorPanel({
           </form>
         ) : null}
       </div>
-      {withinRightToCancel(live.rightToCancelUntil, now) ? (
+      {live.status !== "cancelled" && withinRightToCancel(live.rightToCancelUntil, now) ? (
         <p className="measure-62 text-small text-ink-2">{st.rightToCancel.replace("{date}", formatDate(locale, live.rightToCancelUntil))}</p>
       ) : null}
     </div>
