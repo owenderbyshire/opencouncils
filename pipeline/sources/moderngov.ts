@@ -48,10 +48,31 @@ export function isoToUk(iso: string): string {
   return `${d}/${m}/${y}`;
 }
 
-/** "10.00" → "10:00" */
-function time(v: unknown): string | null {
-  const t = str(v).replace(".", ":");
-  return /^\d{1,2}:\d{2}$/.test(t) ? t.padStart(5, "0") : null;
+/**
+ * When a meeting starts, as a 24-hour clock shows it. Councils type the time themselves: "10.00 am", "7:30pm", "2.00 p.m.",
+ * "18.30", "1400 hrs", "12 noon", "10.00 am - 12.30 pm" (the first is the start). Until December 2026 only "18.30" was read,
+ * so nearly every council's meetings showed no time. Where the council doesn't say morning or evening ("6.30"), or says what
+ * can't be so ("12.30 am"), we show no time and leave the reader to the council's own page.
+ */
+export function startTime(v: unknown): string | null {
+  const t = str(v).toLowerCase().replace(/\s+/g, " ").trim();
+  if (/^(?:12(?:[.:]00)? ?)?(?:noon|midday)\b/.test(t)) return "12:00";
+  const m = /^(\d{1,2})(?: ?[.:] ?(\d{2})|(\d{2})(?!\d))? ?(a\.?m\b|p\.?m\b|noon\b)?/.exec(t);
+  if (!m) return null;
+  const [, h, afterStop, together, half] = m;
+  const minutes = afterStop ?? together ?? "00";
+  let hour = Number(h);
+  if (Number(minutes) > 59 || hour > 23) return null;
+  if (half) {
+    if (hour > 12 || hour === 0) return half[0] === "p" && hour > 12 ? `${hour}:${minutes}` : null;
+    if (half[0] === "a" && hour === 12) return null;
+    if (half[0] === "p" && hour < 12) hour += 12;
+  } else {
+    // A bare number is no time, and "6.30" could be either end of the day. "09.30" and "10.30" can't.
+    if (!afterStop && !together) return null;
+    if (h.length === 1 || hour === 0) return null;
+  }
+  return `${String(hour).padStart(2, "0")}:${minutes}`;
 }
 
 /**
@@ -288,6 +309,8 @@ export interface MeetingSummary {
   committeeTitle: string;
   date: string;
   time: string | null;
+  /** The time in the council's own words. */
+  timeWords: string;
   status: string;
 }
 
@@ -301,7 +324,7 @@ export function parseMeetings(xml: string): MeetingSummary[] {
       const date = ukDate(m.meetingdate);
       const meetingId = int(m.meetingid);
       if (!date || !meetingId) continue;
-      out.push({ meetingId, committeeId, committeeTitle, date, time: time(m.meetingtime), status: str(m.meetingstatus) });
+      out.push({ meetingId, committeeId, committeeTitle, date, time: startTime(m.meetingtime), timeWords: str(m.meetingtime), status: str(m.meetingstatus) });
     }
   }
   return out;
@@ -412,7 +435,7 @@ export function parseMeeting(xml: string): MeetingDetail | null {
   return {
     meetingId,
     date: ukDate(m.meetingdate),
-    time: time(m.meetingactualstarttime) ?? time(m.meetingtime),
+    time: startTime(m.meetingtime) ?? startTime(m.meetingactualstarttime),
     status: str(m.meetingstatus),
     location: str(m.meetinglocation) || null,
     agendaPublished: bool(m.agendapublished),

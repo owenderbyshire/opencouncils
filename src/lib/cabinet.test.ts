@@ -6,6 +6,8 @@ import {
   leadersOnList,
   namesPortfolio,
   officeHolderName,
+  officeInName,
+  personName,
   pickCabinet,
   roleInName,
   saysDeputyLeader,
@@ -277,6 +279,26 @@ describe("a councillor's name in the directory", () => {
     expect(officeHolderName("Maureen Webber BEM")).toBe("Maureen Webber BEM");
     expect(officeHolderName("Chris Weaver")).toBe("Chris Weaver");
   });
+  it("takes a civic office written beside a name off it, and keeps it as a post", () => {
+    // Guildford, Belfast, Rotherham, the City of London and Hackney write theirs in these ways. The names are made up.
+    for (const [written, name, office] of [
+      ["The Mayor, Councillor Ann Example", "Ann Example", "Mayor"],
+      ["The Deputy Mayor, Councillor Ann Example", "Ann Example", "Deputy Mayor"],
+      ["the Lord Mayor, Councillor Ann Example", "Ann Example", "Lord Mayor"],
+      ["The High Sheriff, Alderman Ann Example", "Alderman Ann Example", "High Sheriff"],
+      ["The Mayor of Sample (Councillor Ann Example)", "Ann Example", "Mayor of Sample"],
+      ["The Lord Mayor, Ann Example (Alderwoman)", "Ann Example (Alderwoman)", "Lord Mayor"],
+      ["Ann Example, Statutory Deputy Mayor", "Ann Example", "Statutory Deputy Mayor"],
+      ["Ann Example (Deputy Leader)", "Ann Example", "Deputy Leader"],
+    ]) {
+      expect(personName(written), written).toBe(name);
+      expect(officeInName(written), written).toBe(office);
+    }
+    for (const n of ["Ann Example", "Mayor, Ann", "Ann Mayor", "Example, Ann", "Ann Example, MBE"]) expect(officeInName(n), n).toBeNull();
+  });
+  it("shows someone who has died by their name alone", () => {
+    expect(personName("Ann Example (Deceased)")).toBe("Ann Example");
+  });
   it("drops an elected mayor's title, which the page gives beside the name", () => {
     // How councils wrote theirs in December 2026. The names are made up.
     for (const n of ["Mayor Ann Example", "The Mayor Ann Example", "Elected Mayor Ann Example", "Ann Example - Elected Mayor", "Ann Example (Elected Mayor)", "Ann Example, Executive Mayor"]) expect(officeHolderName(n), n).toBe("Ann Example");
@@ -290,6 +312,7 @@ describe("a councillor's name in the directory", () => {
     expect(officeHolderName("Example, Ann, OBE")).toBe("Ann Example OBE");
     expect(officeHolderName("Dr Ann Example, CBE DL")).toBe("Dr Ann Example CBE DL");
     expect(officeHolderName("Ann Example, MA (Hons), JP")).toBe("Ann Example MA (Hons) JP");
+    expect(officeHolderName("Ann Example, M.A Ed.")).toBe("Ann Example M.A Ed.");
     // One word before the comma is a surname, so what follows is a first name, whatever its letters.
     expect(officeHolderName("Example, JP")).toBe("JP Example");
     expect(officeHolderName("Example Person, Ma")).toBe("Ma Example Person");

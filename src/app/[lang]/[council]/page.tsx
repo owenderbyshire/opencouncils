@@ -19,6 +19,7 @@ import { followMessages } from "@/i18n/messages/follow";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MeetingItem } from "@/components/meeting-item";
+import { NextElection } from "@/components/next-election";
 import { NothingFound } from "@/components/nothing-found";
 import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi } from "@/components/outside";
@@ -34,7 +35,7 @@ import { formatDate, formatList, formatNumber, formatPercent } from "@/i18n/form
 import { cabinetMessages } from "@/i18n/messages/cabinets";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
-import { councilInText, councilName, councilShort, liveCouncil, type CouncilConfig } from "@/lib/councils";
+import { councilInText, councilName, councilShort, inAreas, liveCouncil, type CouncilConfig } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { councilFrom } from "@/lib/route";
 import { rowsFor } from "@/components/seats";
@@ -42,9 +43,6 @@ import { Chamber, chamberGroups } from "@/components/chamber";
 import { graphicsMessages } from "@/i18n/messages/graphics";
 import { seatsNow } from "@/data/elections";
 import { electionFor } from "@data/curated/elections";
-import { electionDay } from "@/data/election-day";
-import { daysToElection } from "@/data/elections";
-import { electionDayMessages } from "@/i18n/messages/election-day";
 import { ReorgLine } from "@/components/reorg-line";
 import { balanceOf, type Balance } from "@/lib/largest-group";
 import { atStart, partyColour, partySubject } from "@/lib/parties";
@@ -98,7 +96,7 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
     <PageHeader title={name} lede={await overviewLede(locale, c)}>
       {facts.councillors ? (
         <p className="text-small text-ink-2">
-          {(facts.wards ? t.facts : t.factsNoWards)
+          {inAreas(c.id, facts.wards ? t.facts : t.factsNoWards)
             .replace("{councillors}", formatNumber(locale, facts.councillors))
             .replace("{wards}", formatNumber(locale, facts.wards))}{" "}
           <OfficialLink c={c} text={t.officialSite} />
@@ -147,18 +145,6 @@ async function Seats({ locale, params }: { locale: Locale; params: Params }) {
     <Section id="chamber" icon="council" title={graphicsMessages[locale].chamber.title} className="border-t border-rule">
       <Chamber locale={locale} name={atStart(councilInText(locale, c))} groups={groups} />
     </Section>
-  );
-}
-
-/** The next election day, where this council is on the list of those voting (pipeline/jobs/election-day.ts). */
-async function NextElection({ locale, councilId }: { locale: Locale; councilId: string }) {
-  const [day, days] = await Promise.all([electionDay(), daysToElection()]);
-  if (!day?.councils[councilId] || days <= 0) return null;
-  const t = electionDayMessages[locale];
-  return (
-    <p className="mt-2 text-small text-ink-2">
-      {t.councilLine.replace("{day}", formatDate(locale, day.date, "weekday"))} <Link href={href(locale, "/elections")}>{t.councilLink}</Link>
-    </p>
   );
 }
 
