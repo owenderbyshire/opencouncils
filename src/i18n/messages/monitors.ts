@@ -48,7 +48,14 @@ const en = {
     kept: "Your plan carries on as before.",
     cancelError: "We couldn't change your plan just now. Please try again, or email feedback@datblygu.cymru.",
   },
-  instantHint: "Part of a council monitor. As well as the Saturday email, we'll send a short alert on the day we find a new agenda or decision that matches your choices.",
+  /** What the sign-up says once same-day alerts need a monitor (sameDayNeedsMonitor in src/data/monitors.ts). Before then its own words offer them free. */
+  signUp: {
+    lede: "A free email every Saturday: what your councils have decided, in plain words, and what's coming up. Add words to watch for, and we'll list what we find. If there's nothing to report, no email is sent.",
+    instantHint: "Part of a council monitor. As well as the Saturday email, we'll send a short alert on the day we find a new agenda or decision that matches your choices.",
+    notOnSale: "New monitors aren't on sale at the moment.",
+    /** In the confirmation email's list of what was asked for. */
+    instant: "Alerts on the day we find a match, while you have a council monitor",
+  },
 };
 
 export const monitorMessages = defineMessages({ en, cy: en });

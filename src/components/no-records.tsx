@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/config";
 import { councilMessages } from "@/i18n/messages/council";
 import { councilShort, type CouncilConfig } from "@/lib/councils";
+import { meetingsSiteUrl } from "@/lib/official-urls";
 import { SITE } from "@/lib/site";
 
 /** A council's pages that only its own records can fill. */
@@ -20,9 +21,10 @@ export function noRecordsLede(locale: Locale, c: CouncilConfig, page: RecordsPag
 /** Where they can be read instead: the same page of our sister site for a council in Wales, and the council's own website. */
 export function NoRecords({ locale, council: c, page }: { locale: Locale; council: CouncilConfig; page: RecordsPage }) {
   const t = councilMessages[locale];
+  const site = meetingsSiteUrl(c);
   const links = [
     ...(c.nation === "Wales" ? [{ href: `${SITE.sister.url}${sisterPath(c.id, page)}`, text: t.noRecords.sister[page].replace("{name}", councilShort(locale, c)) }] : []),
-    ...(c.recordsUrl ? [{ href: c.recordsUrl, text: t.overview.officialSite }] : []),
+    ...(site ? [{ href: site, text: t.overview.officialSite }] : []),
   ];
   return (
     <ul className="rows max-w-[44rem] border-t border-rule">

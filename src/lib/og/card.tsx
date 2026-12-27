@@ -7,6 +7,7 @@ import { absUrl, type Locale } from "@/i18n/config";
 import { shareMessages } from "@/i18n/messages/share";
 import { CURRENT_COUNCILS } from "@/lib/register";
 import layout from "@data/curated/council-dots.json";
+import { PARTY_COLOURS } from "./party-colours";
 
 /**
  * Share pictures for OpenCouncils. The portrait size (1080 by 1350) fills a
@@ -28,8 +29,6 @@ export const ACCENT = "#e8b708";
 export const ACCENT_STRONG = "#8a6500";
 export const NOTE_BG = "#fbf0c4";
 
-/** Party colours as in globals.css (--party-*): a picture cannot read the page's variables. */
-const PARTY: Record<string, string> = { lab: "#e4003b", con: "#0087dc", ld: "#faa61a", reform: "#12b6cf", green: "#6ab023", snp: "#c9a800", pc: "#005b54" };
 const OTHER = "#8a94a0";
 const PLAIN = "#c3cad2";
 
@@ -89,7 +88,7 @@ async function DotMap({ height }: { height: number }) {
         if (!at) return null;
         const comp = c.nation === "Northern Ireland" ? undefined : byId.get(c.id);
         const lead = comp ? leadOf(comp) : null;
-        const colour = lead ? (PARTY[lead.partyId] ?? OTHER) : PLAIN;
+        const colour = lead ? (PARTY_COLOURS[lead.partyId] ?? OTHER) : PLAIN;
         return lead?.majority ? (
           <circle key={c.id} cx={at[0]} cy={at[1]} r={r} fill={colour} />
         ) : (

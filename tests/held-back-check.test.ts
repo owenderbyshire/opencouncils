@@ -64,7 +64,7 @@ describe("the check before the build", () => {
   });
 });
 
-// Runs where a test database is given (TEST_DATABASE_URL), as on a machine of our own.
+// Runs where a test database is given (TEST_DATABASE_URL), as in the checks on GitHub.
 const url = process.env.TEST_DATABASE_URL;
 describe.skipIf(!url)("the check against a database", () => {
   it("reads every ward and day held, and gives only the numbers of entries that match none", async () => {

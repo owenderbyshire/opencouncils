@@ -309,7 +309,7 @@ const en = {
     address: "Whether your address is in a conservation area or has had its rights removed. The {council}'s map will say.",
     scotland: "Scotland's official figures. The permission check, fees and steps are for England only, because each nation has its own rules.",
     peopleTitle: "People's details",
-    people: "Councils have to publish planning applications and decision notices. We read them to show what gets refused and why, which we think helps people apply well. We show the address and the {council}'s own words, as the {council} published them. Search engines can read this guide's pages, but not the single applications in them. We don't keep the decision notices themselves. If a record here is about you and you want it taken off, write to [{email}](email). DC Group publishes this guide and is responsible for the details in it. You can also complain to the [Information Commissioner](https://ico.org.uk/make-a-complaint/).",
+    people: "Councils have to publish planning applications and decision notices. We read them to show what gets refused and why, which we think helps people apply well. We show the address and the {council}'s own words, as the {council} published them. Search engines can read this guide's pages, but not the single applications in them. We don't keep the decision notices themselves. If a record here is about you and you want it taken off, write to [{email}](email). This guide is published by {publisher}, which is responsible for the details in it. Our [privacy notice](privacy) says more. You can also complain to the [Information Commissioner](https://ico.org.uk/make-a-complaint/).",
     sourcesTitle: "Sources",
     sources: {
       england: "Government planning application statistics, year to {month}",

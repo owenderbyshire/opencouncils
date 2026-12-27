@@ -71,6 +71,7 @@ export const walesMessages = defineMessages({
       decided: "Decided",
       recorded: "Recorded decision",
       noDecision: "No decision recorded",
+      byAi: "AI summary",
       topics: "Topics",
     },
     filter: {
@@ -222,6 +223,7 @@ export const walesMessages = defineMessages({
       decided: "Penderfyniad",
       recorded: "Y penderfyniad a gofnodwyd",
       noDecision: "Dim penderfyniad wedi'i gofnodi",
+      byAi: "Crynodeb AI",
       topics: "Pynciau",
     },
     filter: {

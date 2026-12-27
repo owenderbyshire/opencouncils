@@ -468,7 +468,7 @@ function Method({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
       </details>
       <details className="mt-3">
         <summary className="cursor-pointer text-small font-semibold">{t.coverageTitle}</summary>
-        <table className="data-table mt-3 max-w-[44rem]">
+        <table className="data-table mt-3 max-w-[44rem] [&_th]:whitespace-normal">
           <thead>
             <tr>
               <th scope="col">{t.coverageCols.council}</th>
@@ -483,7 +483,7 @@ function Method({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
                   <Link href={councilLink(locale, c.councilId)}>{sortName(locale, c.councilId)}</Link>
                 </th>
                 <td>{source(c)}</td>
-                <td className="whitespace-nowrap">{c.readOn ? formatDate(locale, c.readOn, "short") : ""}</td>
+                <td className="whitespace-nowrap max-[22em]:whitespace-normal">{c.readOn ? formatDate(locale, c.readOn, "short") : ""}</td>
               </tr>
             ))}
           </tbody>

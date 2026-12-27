@@ -44,6 +44,7 @@ export function pagesPaths(): string[] {
     "/find",
     "/follow",
     "/data",
+    "/privacy",
   ];
 }
 

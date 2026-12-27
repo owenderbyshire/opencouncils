@@ -7,7 +7,8 @@ export const SITE = {
    */
   url: "https://opencouncils.com",
   contactEmail: "feedback@datblygu.cymru",
-  publisher: { name: "DC Group", url: "https://datblygu.cymru" },
+  /** Who runs the site. `name` is how a page says it; search engines are given the trading name and the company apart. */
+  publisher: { name: "Datblygu Cyf, trading as Datblygu Cymru", tradingName: "Datblygu Cymru", legalName: "Datblygu Cyf", url: "https://datblygu.cymru" },
   /** opencouncil.wales, the Welsh sister site whose data OpenCouncils reuses for Wales. */
   sister: { name: "OpenCouncil", url: "https://opencouncil.wales" },
 };

@@ -23,10 +23,13 @@ type Item = MeetingDetail["items"][number];
 const recorded = (i: Pick<Item, "title" | "decision">): boolean => Boolean(i.decision) && !agreesMinutes(i.title);
 
 /**
- * Whether to list it as what was decided. What a meeting settles about itself (its chair, its work programme, going into
- * private) stays under the agenda: 607 of 8,780 decisions listed on 25 December 2026 were only that.
+ * Whether a decision under this title is listed as what was decided. What a meeting settles about itself (its chair, its
+ * work programme, going into private) stays under the agenda: 607 of 8,780 decisions listed on 25 December 2026 were
+ * only that.
  */
-export const decidedOn = (i: Pick<Item, "title" | "decision">): boolean => recorded(i) && !isRoutineItem(i.title);
+export const isListedDecision = (title: string): boolean => !agreesMinutes(title) && !isRoutineItem(title);
+
+export const decidedOn = (i: Pick<Item, "title" | "decision">): boolean => Boolean(i.decision) && isListedDecision(i.title);
 
 /**
  * What a line of an AI summary of the minutes can say was decided:
@@ -48,7 +51,7 @@ export function lineOutcome(decided: string, item: Pick<MeetingDetail["items"][n
  * a decision in the council's own words. Agreeing the last minutes, or going into private, isn't one to list it for.
  */
 export function decidedSomething(written: ReadonlyArray<string | null>, recorded: readonly string[]): boolean {
-  return written.some((d) => d && !saysNone(d)) || recorded.some((title) => !agreesMinutes(title) && !isRoutineItem(title));
+  return written.some((d) => d && !saysNone(d)) || recorded.some(isListedDecision);
 }
 
 /** We hold none of the council's papers, and nothing for this meeting: one sentence stands for its agenda and its minutes. */

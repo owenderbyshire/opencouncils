@@ -12,8 +12,10 @@
  * sources, and every figure in it must appear in the text of a source it
  * cites; anything else is dropped.
  *
- * Order: councils with no overview yet, then the ones whose overview is
- * oldest, the busiest first among equals. Spending: a run stops at its own
+ * Order: councils where a seat has changed hands since theirs was written, so
+ * that it doesn't disagree with the count beside it, then councils with no
+ * overview yet, then the ones whose overview is oldest, the busiest first
+ * among equals. Spending: a run stops at its own
  * budget (--budget, pence) and at the overviews' monthly cap
  * (pipeline/lib/brief-budget.ts), whichever comes first, so when the cap is
  * reached the councils left over are first in line next month.
@@ -23,7 +25,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { COUNCILS } from "../../data/curated/councils";
+import { COUNCILS, type CouncilConfig } from "../../data/curated/councils";
 import { electionFor } from "../../data/curated/elections";
 import { councilBriefs } from "../../src/db/schema";
 import { AI_MODEL, cachedSystem } from "../../src/lib/ai/config";
@@ -37,7 +39,7 @@ import { seatGroups, type PartySeatsRow } from "../../src/lib/seats";
 import { currentSeatsQuery } from "../../src/lib/seats-query";
 import { formatList } from "../../src/i18n/format";
 import { BRIEFS_MONTHLY_BUDGET_GBP, briefRoom, callPence, recordBriefSpend } from "../lib/brief-budget";
-import { PartialFailure, type Job } from "../lib/job";
+import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { argNumber, argString } from "../lib/util";
 import { numbersSupported } from "../sources/ldp";
 
@@ -52,6 +54,10 @@ const RUN_BUDGET_PENCE = 120;
 const RUN_MINUTES = 20;
 /** A council needs this many records in the past three months to get an overview. */
 const MIN_RECORDS = 3;
+/** What each overview was told about the council's seats (f1), by council, to see when they have changed since. */
+const FACTS = "council-briefs:facts";
+/** Days before an overview is written again for a change of seats, so that a list that comes and goes can't use up the month's money. */
+const AGAIN_DAYS = 3;
 /** Each nation's government and audit body, searched beside the council's own website. England has no single audit body for councils. */
 const OFFICIAL: Record<string, { domains: string[]; names: string }> = {
   England: { domains: ["gov.uk"], names: "the UK Government (including any Best Value notice or exceptional financial support)" },
@@ -131,12 +137,43 @@ export function largestFact(rows: PartySeatsRow[], size: number | null = null): 
 }
 
 /**
- * The order councils are written in: none yet first, then the oldest
- * overview, the busiest first among equals. Pure, so it can be tested.
+ * f1: who sits on the council and who runs it, counted as the chamber diagram beside the overview counts them. An overview is
+ * written again when this changes, so new wording here has every one of them written again.
  */
-export function briefOrder(rows: { id: string; records: number; last: string | null }[]): string[] {
+async function councilFacts(ctx: JobContext, c: CouncilConfig): Promise<string> {
+  const seats = [...(await ctx.db.execute<PartySeatsRow>(currentSeatsQuery(c.id)))].map((r) => ({ ...r, seats: Number(r.seats) }));
+  const e = electionFor(c.id);
+  const [counted] = await ctx.db.execute<{ seats: number }>(sql`select seats from council_compositions where council_id = ${c.id} order by year desc limit 1`);
+  const size = e?.election2022.total ?? (counted ? Number(counted.seats) : null);
+  return [
+    seatsFact(c.shortEn, seats, size),
+    e ? `Control: ${KIND_EN[e.control.kind] ?? ""} ${e.control.party === "ind" ? "independent councillors" : partyName("en", e.control.party, e.control.party)}.` : largestFact(seats, size),
+    e?.noteEn ?? "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * Whether a seat has changed hands since an overview was written, so that it
+ * disagrees with the count beside it. `told` is what it was written from. One
+ * from before that was kept is judged by its own "15 of the 47 seats".
+ */
+export function outOfStep(told: string | undefined, summary: string | null, today: string): boolean {
+  if (!today) return false;
+  if (told !== undefined) return told !== today;
+  const said = summary?.match(/\b\d+ of (?:the |its )?\d+ seats\b/)?.[0];
+  return said !== undefined && !numbersSupported(said, today);
+}
+
+/**
+ * The order councils are written in: out of step with the seats first, then
+ * none yet, then the oldest overview, the busiest first among equals. Pure,
+ * so it can be tested.
+ */
+export function briefOrder(rows: { id: string; records: number; last: string | null; stale?: boolean }[]): string[] {
   return [...rows]
-    .sort((a, b) => (a.last ?? "").localeCompare(b.last ?? "") || b.records - a.records || a.id.localeCompare(b.id))
+    .sort((a, b) => Number(b.stale ?? false) - Number(a.stale ?? false) || (a.last ?? "").localeCompare(b.last ?? "") || b.records - a.records || a.id.localeCompare(b.id))
     .map((r) => r.id);
 }
 
@@ -170,15 +207,29 @@ export const councilBriefsJob: Job = {
     const from = new Date(Date.now() - PAST_DAYS * 86_400_000).toISOString().slice(0, 10);
     const until = new Date(Date.now() + AHEAD_DAYS * 86_400_000).toISOString().slice(0, 10);
 
-    // Councils with enough on record, and the month each was last written.
-    const standing = await ctx.db.execute<{ id: string; records: number; last: string | null }>(sql`
-      select s.council_id as id, count(*)::int as records, (select max(b.month) from council_briefs b where b.council_id = s.council_id) as last
+    // Councils with enough on record, the month each was last written, and whether its seats have changed since.
+    const byId = new Map(COUNCILS.filter((x) => x.active).map((x) => [x.id, x]));
+    const active = await ctx.db.execute<{ id: string; records: number }>(sql`
+      select s.council_id as id, count(*)::int as records
       from search_items s
       where s.date >= ${from}::date and s.date <= current_date and (s.decided_en is not null or s.decision is not null or s.headline_en is not null)
       group by 1 having count(*) >= ${MIN_RECORDS}`);
-    const byId = new Map(COUNCILS.filter((x) => x.active).map((x) => [x.id, x]));
-    const waiting = [...standing].filter((r) => byId.has(r.id) && (!only || r.id === only) && (ctx.args.force === true || r.last !== month));
-    ctx.count("alreadyWritten", [...standing].filter((r) => r.last === month).length);
+    const written = await ctx.db.execute<{ id: string; month: string; summary: string | null; days: number }>(sql`
+      select distinct on (council_id) council_id as id, month, content->'summary'->>'en' as summary, (extract(epoch from now() - created_at) / 86400)::float8 as days
+      from council_briefs order by council_id, month desc`);
+    const latest = new Map([...written].map((b) => [b.id, b]));
+    const told = (await ctx.getState<Record<string, string>>(FACTS)) ?? {};
+    const standing: { id: string; records: number; last: string | null; stale: boolean }[] = [];
+    for (const { id, records } of active) {
+      const c = byId.get(id);
+      if (!c || (only && id !== only)) continue;
+      const b = latest.get(id);
+      const stale = b !== undefined && b.days >= AGAIN_DAYS && outOfStep(told[id], b.summary, await councilFacts(ctx, c));
+      standing.push({ id, records, last: b?.month ?? null, stale });
+    }
+    const waiting = standing.filter((r) => ctx.args.force === true || r.last !== month || r.stale);
+    ctx.count("alreadyWritten", standing.length - waiting.length);
+    ctx.count("seatsChanged", standing.filter((r) => r.stale).length);
     ctx.count("waiting", waiting.length);
 
     for (const id of briefOrder(waiting)) {
@@ -194,20 +245,9 @@ export const councilBriefsJob: Job = {
       }
       left -= 1;
 
-      // f1: who sits on the council and who runs it, counted as the chamber diagram beside the overview counts them.
-      const seats = [...(await ctx.db.execute<PartySeatsRow>(currentSeatsQuery(c.id)))].map((r) => ({ ...r, seats: Number(r.seats) }));
-      const e = electionFor(c.id);
-      const [counted] = await ctx.db.execute<{ seats: number }>(sql`select seats from council_compositions where council_id = ${c.id} order by year desc limit 1`);
-      const size = e?.election2022.total ?? (counted ? Number(counted.seats) : null);
-      const facts = [
-        seatsFact(c.shortEn, seats, size),
-        e ? `Control: ${KIND_EN[e.control.kind] ?? ""} ${e.control.party === "ind" ? "independent councillors" : partyName("en", e.control.party, e.control.party)}.` : largestFact(seats, size),
-        e?.noteEn ?? "",
-      ]
-        .filter(Boolean)
-        .join(" ");
+      const facts = await councilFacts(ctx, c);
       const sources: Src[] = facts
-        ? [{ id: "f1", kind: "fact", title: `${c.shortEn}: councillors and control`, url: e?.controlSources?.[0] ?? (c.website || null), meetingId: null, date: today, text: facts }]
+        ? [{ id: "f1", kind: "fact", title: `${c.shortEn}: councillors and control`, url: electionFor(c.id)?.controlSources?.[0] ?? (c.website || null), meetingId: null, date: today, text: facts }]
         : [];
 
       // r…: what it decided lately, the main committees first.
@@ -353,6 +393,8 @@ export const councilBriefsJob: Job = {
           .insert(councilBriefs)
           .values({ councilId: c.id, month, content, model: MODEL, costPence: pence })
           .onConflictDoUpdate({ target: [councilBriefs.councilId, councilBriefs.month], set: { content, model: MODEL, costPence: pence, createdAt: new Date() } });
+        told[c.id] = facts;
+        await ctx.setState(FACTS, told);
         ctx.count("written");
         ctx.log(`${c.id}: written for ${pence.toFixed(1)}p`);
         ctx.touched.add("councils");

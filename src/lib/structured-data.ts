@@ -19,7 +19,7 @@ export function siteStructuredData(locale: Locale): Record<string, unknown> {
         url: absUrl(locale, "/"),
         description: t.description,
         inLanguage: locale === "cy" ? "cy-GB" : "en-GB",
-        publisher: { "@type": "Organization", name: SITE.publisher.name, url: SITE.publisher.url },
+        publisher: { "@type": "Organization", name: SITE.publisher.tradingName, legalName: SITE.publisher.legalName, url: SITE.publisher.url },
         isAccessibleForFree: true,
       },
     ],

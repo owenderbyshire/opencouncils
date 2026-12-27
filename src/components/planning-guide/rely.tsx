@@ -16,7 +16,7 @@ export function Rely({ words }: { words: Pick<PlaceWords, "council"> }) {
           <Rich text={t.advice} values={words} />
         </p>
         <p>
-          <Rich text={t.who} values={{ email: SITE.contactEmail }} links={{ email: GUIDE_MAIL }} />
+          <Rich text={t.who} values={{ publisher: SITE.publisher.name, email: SITE.contactEmail }} links={{ email: GUIDE_MAIL, privacy: "/privacy" }} />
         </p>
       </div>
     </Section>

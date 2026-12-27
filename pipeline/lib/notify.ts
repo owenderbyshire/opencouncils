@@ -3,10 +3,11 @@
  * account running out of credit. Sends at most once a day per subject, so a
  * run that hits the same problem in three jobs sends one email.
  *
- * Needs RESEND_API_KEY and ALERTS_FROM; goes to ADMIN_EMAIL, or the site's
- * contact address when that isn't set.
+ * Needs RESEND_API_KEY; goes to ADMIN_EMAIL, or the site's contact address
+ * when that isn't set.
  */
 import { sql } from "drizzle-orm";
+import { sender } from "../../src/lib/email/send";
 import { SITE } from "../../src/lib/site";
 import type { JobContext } from "./job";
 
@@ -17,7 +18,7 @@ export async function notifyOwner(
   body: string,
 ): Promise<void> {
   const to = process.env.ADMIN_EMAIL || SITE.contactEmail;
-  if (!process.env.RESEND_API_KEY || !process.env.ALERTS_FROM || !to) {
+  if (!process.env.RESEND_API_KEY || !to) {
     ctx.log(`would notify the owner: ${subject}`);
     return;
   }
@@ -36,7 +37,7 @@ export async function notifyOwner(
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        from: process.env.ALERTS_FROM,
+        from: sender(),
         to,
         subject,
         text: body,

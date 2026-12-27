@@ -1,7 +1,7 @@
 /**
- * A nightly check of the figures the site shows. Reads the database only (no
- * API calls, nothing written except the run's own record) and fails the run,
- * so the owner hears about it, when a figure breaks a rule:
+ * A nightly check of the figures the site shows, and of the email alerts. Reads the database and asks the website two
+ * questions (nothing written except the run's own record), and fails the run, so the owner hears about it, when a
+ * figure breaks a rule:
  *
  * - official percentages between 0 and 100, shares between 0 and 1, and no
  *   figures for periods that haven't started;
@@ -25,7 +25,9 @@
  *   list of forthcoming decisions) have been read in full in the last four
  *   days. The site stops showing them after one or two weeks without a read. A council that refuses automated
  *   readers (robots.txt, a challenge page) is a warning: the pipeline does not work round a refusal and keeps the
- *   last good page with its date. Any other failure to read is a problem.
+ *   last good page with its date. Any other failure to read is a problem;
+ * - someone who signed up for the email alerts today would get them (pipeline/lib/alerts-ready.ts);
+ * - no address is held past the 30 days the privacy notice gives (pipeline/lib/expire-subscribers.ts).
  *
  *   pnpm pipeline checks
  */
@@ -38,7 +40,9 @@ import { MEASURES } from "../../data/curated/performance";
 import { cabinetOf } from "../../src/lib/main-committees";
 import { summaryMismatches, type MeetingSummaryContent } from "../../src/lib/summary";
 import { slugify } from "../lib/text";
+import { alertsProblems } from "../lib/alerts-ready";
 import { measureProblems, runsOn } from "../lib/checks";
+import { EXPIRY_STATE, type ExpiryState, promiseBroken } from "../lib/expire-subscribers";
 import { PartialFailure, type Job } from "../lib/job";
 import type { PerformanceData } from "./performance";
 
@@ -195,12 +199,16 @@ export const checksJob: Job = {
     const quietIds = new Set(quiet.map((q) => q.council));
     for (const id of Object.keys(KNOWN_QUIET)) if (!quietIds.has(id)) ctx.warn(`${id} has meetings again: remove it from data/curated/known-quiet.ts`);
 
+    problems.push(...(await alertsProblems()).map((p) => `email alerts: ${p}`));
+    if (await promiseBroken(ctx.db, await ctx.getState<ExpiryState>(EXPIRY_STATE), today))
+      problems.push("email alerts: an address that stopped them, or never confirmed, is still held after the 30 days the privacy notice gives (expire-subscribers)");
+
     ctx.count("problems", problems.length);
     for (const p of problems) ctx.warn(p);
     if (unexpected.length)
       throw new Error(
-        `No meetings in the last ${days} days for ${unexpected.map((q) => `${q.council} (last ${q.last ?? "never"})`).join(", ")}: check each council's ModernGov address, and whether its site still answers us (refusal-report)${problems.length ? `; also ${problems.length} figure problems` : ""}`,
+        `No meetings in the last ${days} days for ${unexpected.map((q) => `${q.council} (last ${q.last ?? "never"})`).join(", ")}: check each council's ModernGov address, and whether its site still answers us (refusal-report)${problems.length ? `; also ${problems.length} other problems` : ""}`,
       );
-    if (problems.length) throw new PartialFailure(`Figure checks found ${problems.length} problems: ${problems.slice(0, 5).join("; ")}`);
+    if (problems.length) throw new PartialFailure(`The checks found ${problems.length} problems: ${problems.slice(0, 5).join("; ")}`);
   },
 };

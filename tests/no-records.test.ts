@@ -35,6 +35,10 @@ describe("a page of records we don't hold", () => {
   it("sends anyone else to the council alone", () => {
     expect(links("kent", "meetings")).toEqual([[liveCouncil("kent")!.recordsUrl, "The council's own meetings website"]]);
   });
+
+  it("opens Norwich's list of committees, because the front page of its site gives an error", () => {
+    expect(links("norwich", "meetings")).toEqual([["https://cmis.norwich.gov.uk/live/Committees.aspx", "The council's own meetings website"]]);
+  });
 });
 
 describe("the sitemap of a council", () => {

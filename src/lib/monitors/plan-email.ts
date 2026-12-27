@@ -59,14 +59,27 @@ export function welcomeEmail(
   return both(t.welcomeSubject, `${parts.join("\n\n")}\n\n\n${termsText(locale, "monitors")}\n\n${SITE.name}`);
 }
 
+/** "council monitor" or "topic watch". */
+export function planName(locale: Locale, plan: string): string {
+  const t = saleTermsMessages[locale];
+  return plan === "topic" ? t.planTopic : plan === "five" ? t.planFive : t.planOne;
+}
+
 export function cancelEmail(locale: Locale, p: { plan: string; endsOn: string; manage: string }): PlainEmail {
   const t = saleTermsMessages[locale];
   const v = {
     date: formatDate(locale, p.endsOn),
     manage: p.manage,
-    plan: p.plan === "topic" ? t.planTopic : p.plan === "five" ? t.planFive : t.planOne,
+    plan: planName(locale, p.plan),
   };
   return both(fill(t.cancelSubject, v), `${t.cancelBody.map((s) => fill(s, v)).join("\n\n")}\n\n${SITE.name}`);
+}
+
+/** To someone whose mail program stopped our emails while a plan of theirs is still being paid for. */
+export function stillRunningEmail(locale: Locale, p: { plan: string; manage: string }): PlainEmail {
+  const t = saleTermsMessages[locale];
+  const v = { plan: planName(locale, p.plan), manage: p.manage };
+  return both(fill(t.runningSubject, v), `${t.runningBody.map((s) => fill(s, v)).join("\n\n")}\n\n${SITE.name}`);
 }
 
 export function creditEmail(locale: Locale, p: { credits: number; amountPence: number; paidAt: Date; manage: string }): PlainEmail {
@@ -87,7 +100,6 @@ export function creditEmail(locale: Locale, p: { credits: number; amountPence: n
  */
 export function refundEmail(locale: Locale, p: { plan: string; endedOn: string; amount: string; refundBy: string }): PlainEmail {
   const t = saleTermsMessages[locale];
-  const plan = p.plan === "topic" ? t.planTopic : p.plan === "five" ? t.planFive : t.planOne;
-  const body = fill(t.refundBody, { plan, date: formatDate(locale, p.endedOn), amount: p.amount, refundBy: formatDate(locale, p.refundBy) });
+  const body = fill(t.refundBody, { plan: planName(locale, p.plan), date: formatDate(locale, p.endedOn), amount: p.amount, refundBy: formatDate(locale, p.refundBy) });
   return both(t.refundSubject, `${body}\n\n${SITE.name}`);
 }

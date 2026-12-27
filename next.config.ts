@@ -33,12 +33,15 @@ const securityHeaders = [
  * and hreflang tags at the end of the <body> on pages rendered on demand
  * (measured on the Open sites, 19 December 2026). Google ignores a canonical in
  * the body. Waiting for the metadata also lets a missing record answer 404
- * instead of 200 with noindex. Next's default list is copied from
+ * instead of 200 with noindex. Bluesky, Mastodon and the readers behind AI
+ * search, also missing from Next's list, got the title and picture of a meeting's
+ * page 100 KB down in the same way (27 December 2026); the parliament sites have
+ * the same names. Next's default list is copied from
  * next/dist/shared/lib/router/utils/html-bots.js (16.4); tests/seo.test.ts
  * checks it still covers every crawler on that list.
  */
 export const SEARCH_BOTS =
-  /[\w-]+-Google|Google-[\w-]+|Googlebot|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i;
+  /[\w-]+-Google|Google-[\w-]+|Googlebot|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight|Bluesky|Mastodon|Iframely|Embedly|OAI-SearchBot|ChatGPT-User|PerplexityBot|Perplexity-User|Claude-SearchBot|Claude-User/i;
 
 const nextConfig: NextConfig = {
   // Share-picture fonts, read from disk by src/lib/og/card.tsx.

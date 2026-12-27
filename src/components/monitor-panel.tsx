@@ -7,7 +7,7 @@ import type { Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber } from "@/i18n/format";
 import { monitorMessages } from "@/i18n/messages/monitors";
 import { LIVE_COUNCILS, councilShort } from "@/lib/councils";
-import { monitorLive, monitoredCouncils, watchedTopics } from "@/lib/monitors/access";
+import { monitorLive, monitoredCouncils, stripeRunning, watchedTopics } from "@/lib/monitors/access";
 import { TOPICS, topicName } from "@/lib/topics";
 import { MONITOR_PLANS, monitorPlan, type MonitorPlan } from "@/lib/monitors/plans";
 import { withinRightToCancel } from "@/lib/monitors/rights";
@@ -52,8 +52,7 @@ export async function MonitorPanel({
   const m = monitorMessages[locale];
   const now = new Date();
   /** A subscription Stripe hasn't ended still shows, even past its grace days, so it can always be cancelled. */
-  const running = Boolean(monitor?.stripeSubscriptionId && monitor.status !== "cancelled" && monitor.status !== "granted");
-  const live = monitor && (monitorLive(monitor, now) || running) ? monitor : null;
+  const live = monitor && (monitorLive(monitor, now) || stripeRunning(monitor)) ? monitor : null;
   /** Stopped or cancelled is shown from Stripe's own marker, so the page never promises a payment that won't come. */
   const ending = live ? live.status === "cancelled" || live.cancelling : false;
   const paidThroughStripe = Boolean(live?.stripeSubscriptionId && live.status !== "granted");
@@ -99,7 +98,7 @@ export async function MonitorPanel({
           <form action="/api/monitor/cancel" method="post">
             {hidden}
             {ending ? <input type="hidden" name="keep" value="1" /> : null}
-            <button type="submit" className="button-quiet">
+            <button type="submit" className="button button-quiet">
               {ending ? st.keep : st.cancel}
             </button>
           </form>
@@ -107,7 +106,7 @@ export async function MonitorPanel({
         {live.stripeCustomerId ? (
           <form action="/api/monitor/billing" method="post">
             {hidden}
-            <button type="submit" className="button-quiet">
+            <button type="submit" className="button button-quiet">
               {st.billing}
             </button>
           </form>

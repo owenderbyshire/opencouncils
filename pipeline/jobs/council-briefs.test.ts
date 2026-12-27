@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { briefOrder, largestFact, seatsFact } from "./council-briefs";
+import { briefOrder, largestFact, outOfStep, seatsFact } from "./council-briefs";
 
 describe("seatsFact", () => {
   it("counts by party, as the chamber diagram does, and names empty seats", () => {
@@ -68,5 +68,30 @@ describe("briefOrder", () => {
         { id: "e", records: 60, last: "2026-11" },
       ]),
     ).toEqual(["d", "b", "e", "c", "a"]);
+  });
+  it("puts one whose seats have changed before all of them", () => {
+    expect(
+      briefOrder([
+        { id: "a", records: 90, last: null },
+        { id: "b", records: 10, last: "2026-12", stale: true },
+        { id: "c", records: 40, last: "2026-11" },
+      ]),
+    ).toEqual(["b", "a", "c"]);
+  });
+});
+
+describe("outOfStep", () => {
+  const today = "Exampleton Council has 46 seats. By party or group: Conservative 14, Labour 12, Liberal Democrat 20. The Liberal Democrats are the largest group, with 20 of the 46 seats and no majority.";
+  it("sees that a seat has changed hands since the overview was written", () => {
+    expect(outOfStep(today, "Any words.", today)).toBe(false);
+    expect(outOfStep(today.replace("Labour 12", "Labour 13"), "Any words.", today)).toBe(true);
+  });
+  it("goes by the figures in an overview from before that was kept", () => {
+    expect(outOfStep(undefined, "The Liberal Democrats are the largest group with 20 of 46 seats.", today)).toBe(false);
+    expect(outOfStep(undefined, "The Liberal Democrats are the largest group with 21 of the 47 seats.", today)).toBe(true);
+    expect(outOfStep(undefined, "On 2 December 3 councillors joined a group.", today)).toBe(false);
+  });
+  it("leaves an overview alone on a night when the council's list can't be counted", () => {
+    expect(outOfStep(today, null, "")).toBe(false);
   });
 });
