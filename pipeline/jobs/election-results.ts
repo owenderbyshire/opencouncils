@@ -84,7 +84,7 @@ export const electionResultsJob: Job = {
           tried.push({ id, reply });
         }
         chosen = pickElection(tried);
-        ctx.log(`${c.id}: ${tried.length} elections answered; ${chosen ? `chose ${chosen.id} (${chosen.reply.title})` : "none is the May 2022 council election"}`);
+        ctx.log(`${c.id}: ${tried.length} elections answered; ${chosen ? `chose ${chosen.id}` : "none is the May 2022 council election"}`);
       }
       if (!chosen) {
         notFound.push(c.id);

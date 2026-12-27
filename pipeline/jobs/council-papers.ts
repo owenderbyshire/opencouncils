@@ -280,7 +280,7 @@ function checkRisks(ctx: JobContext, papers: string[][], out: z.infer<typeof Ris
     if (!ok) {
       const why = !page ? "riskQuoteNotFound" : seen.has(key) ? "riskDuplicate" : "riskDropped";
       ctx.count(why);
-      if (ctx.args.debug === true) ctx.log(`DROP ${why} p${r.paper}.${r.page} title "${r.title}" rating "${r.rating}" quote "${r.quote}"`);
+      if (ctx.args.debug === true) ctx.log(`DROP ${why}: paper ${r.paper}, page ${r.page}`);
       continue;
     }
     seen.add(key);
@@ -350,7 +350,7 @@ function checkMoney(ctx: JobContext, kind: "budget" | "monitoring", papers: stri
     if (!ok) {
       const why = !page ? "figureQuoteNotFound" : !labelled ? "figureUnlabelled" : !fig ? "figureUnreadable" : !inQuote ? "figureNotInQuote" : "figureDropped";
       ctx.count(why);
-      if (ctx.args.debug === true) ctx.log(`DROP ${why} ${f.key} p${f.paper}.${f.page} value "${f.valueText}" quote "${f.quote}"`);
+      if (ctx.args.debug === true) ctx.log(`DROP ${why} ${f.key}: paper ${f.paper}, page ${f.page}`);
       continue;
     }
     facts.push({
@@ -398,13 +398,15 @@ export const councilPapersJob: Job = {
         for (const k of kinds) {
           const found = await chooseItem(ctx, c.id, k, 3);
           if (!found.length) ctx.log(`SURVEY ${c.id} ${k} (none)`);
-          for (const f of found) ctx.log(`SURVEY ${c.id} ${k} ${f.date} [${f.committee}] "${f.title.slice(0, 80)}" papers: ${f.documents.map((d) => d.title.slice(0, 40)).join(" | ")}`);
+          for (const f of found) ctx.log(`SURVEY ${c.id} ${k} ${f.date}: item ${f.itemId} of meeting ${f.meetingId}, ${f.documents.length} papers`);
         }
       return;
     }
     if (ctx.args.show === true) {
       const rows = await ctx.db.execute<Record<string, unknown>>(sql`
-        select council_id, kind, meeting_id, item_id, date::text as date, committee, title, documents, content from council_papers
+        select council_id as council, kind, meeting_id as meeting, item_id as item, date::text as date, jsonb_array_length(documents) as papers,
+          coalesce(jsonb_array_length(content->'risks'), jsonb_array_length(content->'facts'), 0) as kept
+        from council_papers
         where (${only ?? null}::text is null or council_id = ${only ?? null}) order by council_id, kind`);
       for (const r of rows) ctx.log(`PAPER ${JSON.stringify(r)}`);
       return;
@@ -438,7 +440,7 @@ export const councilPapersJob: Job = {
           const papers = await readPapers(ctx, c.id, item.documents);
           const text = listing(papers, kind === "risks" ? () => true : (p) => MONEY_PAGE.test(p));
           if (text.length < 500) {
-            problems.push(`${c.id} ${kind}: no readable text in "${item.title.slice(0, 60)}"`);
+            problems.push(`${c.id} ${kind}: no readable text in the papers for item ${item.itemId}`);
             continue;
           }
           const ask =

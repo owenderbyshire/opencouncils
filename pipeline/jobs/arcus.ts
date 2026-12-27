@@ -13,6 +13,7 @@
 import type { Job, JobContext } from "../lib/job";
 import { PartialFailure } from "../lib/job";
 import { fetchText } from "../lib/http";
+import { commonWordings } from "../lib/public-log";
 import { permission, type Permission } from "../lib/robots";
 import { argNumber, argString } from "../lib/util";
 import type { Application } from "../sources/planit";
@@ -107,7 +108,7 @@ export async function aura(a: ArcusAuthority, ctx: AuraContext, actions: Paramet
   try {
     return JSON.parse(r.text.replace(/^while\(1\);\s*/, "")) as AuraReply;
   } catch {
-    return `unexpected reply: ${r.text.slice(0, 120)}`;
+    return `a reply of ${r.text.length} characters that isn't JSON`;
   }
 }
 
@@ -123,7 +124,7 @@ export async function query(a: ArcusAuthority, ctx: AuraContext, fields: string[
     }
     const act = reply.actions?.[0];
     if (act?.state !== "SUCCESS") {
-      problems.push(`${a.id}: query failed: ${JSON.stringify(act?.error ?? reply).slice(0, 200)}`);
+      problems.push(`${a.id}: query failed: ${act?.error ? JSON.stringify(act.error).slice(0, 200) : `state ${act?.state ?? "not given"}`}`);
       break;
     }
     const got = arcusRecords(act.returnValue);
@@ -209,12 +210,8 @@ async function readAuthority(ctx: JobContext, a: ArcusAuthority, firstRun: boole
     for (const r of await query(a, actx, fields, onOrAfter("LastModifiedDate", changedFrom, true), problems)) byId.set(r.id, r);
   }
   if (ctx.args.dry === true) {
-    const seen = new Map<string, number>();
-    for (const r of byId.values()) {
-      const k = `${r.status ?? "-"} | ${r.decision ?? "-"} | ${r.decided ? "dated" : "undated"} | ${arcusState(r) ?? "(PlanIt's)"}`;
-      seen.set(k, (seen.get(k) ?? 0) + 1);
-    }
-    for (const [k, n] of [...seen].sort((x, y) => y[1] - x[1])) ctx.log(`STATE ${a.id} ${n} ${k}`);
+    const said = [...byId.values()].map((r) => [`${r.status ?? "-"} | ${r.decision ?? "-"} | ${r.decided ? "dated" : "undated"} | ${arcusState(r) ?? "(PlanIt's)"}`, 1] as const);
+    ctx.log(`STATE ${a.id} ${commonWordings(said)}`);
   }
   const statuses = new Map([...byId.values()].map((r) => [`${a.planitName}/${r.reference}`, r.status ?? ""]));
   return { apps: [...byId.values()].map((r) => toApplication(a, r)), from, statuses };
@@ -248,10 +245,7 @@ export const arcusJob: Job = {
       const got = await readAuthority(ctx, a, firstRun, lastRead[a.id] ?? started[a.id], problems);
       if (!got) continue;
       ctx.count(`${a.id} applications`, got.apps.length);
-      if (ctx.args.dry === true) {
-        for (const x of got.apps.slice(0, 5)) ctx.log(`DRY ${x.name} | ${x.appState} | ${x.startDate}`);
-        continue;
-      }
+      if (ctx.args.dry === true) continue;
       // Closed on the register with no outcome shown: if what we hold still says waiting, it's out of date, so say
       // the outcome isn't known rather than keep it on the map. A real outcome from PlanIt is kept.
       const closed = got.apps.filter((x) => x.appState === null && /closed|decision made|not proceeded/i.test(got.statuses.get(x.name) ?? ""));

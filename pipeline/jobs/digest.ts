@@ -580,7 +580,7 @@ export const digestJob: Job = {
       const message = compose(lang, r.id, from, to, councils, topics, planning,
         consults.filter((c) => !c.councilId || r.councils.includes(c.councilId)), words, watch);
       if (dryRun) {
-        ctx.log(`would email ${r.id}: ${message.subject}`);
+        ctx.log(`would email ${r.id}: ${councils.length} councils, ${topics.length} topics, ${words.length} words`);
         ctx.count("wouldSend");
         continue;
       }

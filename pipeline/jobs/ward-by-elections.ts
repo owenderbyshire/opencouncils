@@ -17,6 +17,7 @@
  */
 import { REGISTER } from "../../data/curated/councils";
 import { BY_ELECTIONS_FROM } from "../../src/lib/by-elections";
+import { readHeldBack, toStore } from "../../src/lib/held-back";
 import { PartialFailure, type Job } from "../lib/job";
 import { ballotParts, parseByElectionsCsv, parsePutOffCsv, readExport, withRefusal, type WardByElectionsState } from "../sources/dc-results";
 import { readLaterBallots } from "../sources/every-election";
@@ -69,6 +70,7 @@ export const wardByElectionsJob: Job = {
   description: "Council by-elections across the UK since May 2022, from Democracy Club",
   async run(ctx) {
     const dry = ctx.args.dry === true;
+    const heldBack = readHeldBack(process.env.RESULTS_HELD_BACK);
     const held = await ctx.getState<WardByElectionsState>("ward-by-elections");
     const wait = ctx.args.force === true ? null : reasonToWait(held, Date.now());
     if (wait) {
@@ -116,7 +118,7 @@ export const wardByElectionsJob: Job = {
       for (const [slug, wards] of [...parseByElectionsCsv(r.text), ...(putOff.length ? parsePutOffCsv(r.text) : [])]) {
         const council = ids.get(slug);
         if (!council) unknown.add(slug);
-        else for (const w of wards.values()) results.push({ council, ...w });
+        else for (const w of wards.values()) results.push(toStore({ council, ...w }, council, heldBack));
       }
       // Results are added to, not taken away: a much shorter reply is a fault at the source.
       if (days[d] && results.length < days[d].results.length) {
