@@ -30,13 +30,13 @@ describe("the privacy notice", () => {
     expect(said).toContain("Last updated: 27 December 2026");
   });
 
-  it("says that addresses are kept until we're asked, while the job that deletes them is off", async () => {
+  it("says that addresses are kept until we're asked, until the job that deletes them has done it once", async () => {
     const said = await words();
     expect(said).toContain("until you ask us to delete them. Stopping the emails doesn't delete them yet");
     expect(said).not.toContain("we delete these within");
   });
 
-  it("gives the promise once the job is on, with the day that changed, and nothing else changes", async () => {
+  it("gives the promise once it has, with the day that changed, and nothing else changes", async () => {
     const before = (await words()).split("\n");
     deleting.since = "2026-12-30";
     const after = (await words()).split("\n");
