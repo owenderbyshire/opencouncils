@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { addAreas, areaListUrl, AREA_MEASURES, AREA_TABLES, columnsOf, gapsFrom, NATION_CODES, readAreaPage, sharesOf, tableCsv, tablesOf, putOwnCounts, wardsByCouncil, type AreaList, type PlaceCounts } from "./census-areas";
+import { addAreas, areaListUrl, AREA_MEASURES, AREA_TABLES, columnsOf, gapsFrom, NATION_CODES, readAreaPage, sharesOf, tableCsv, tablesOf, together, putOwnCounts, wardsByCouncil, type AreaList, type PlaceCounts } from "./census-areas";
 import { CENSUS_MEASURES } from "./nomis-census";
 
 /**
@@ -60,6 +60,13 @@ describe("census figures added up from output areas", () => {
     // Anglesey's two areas: 228 and 156 of 355 and 236 people aged 3 and over speak Welsh, 384 of 591.
     expect(sharesOf(counts.get("W06000001")!).speaksWelsh).toBe(65);
     expect(sharesOf(counts.get(SWINDON)!)).not.toHaveProperty("speaksWelsh");
+  });
+
+  it("adds whole wards together, from their counts and never from their shares", () => {
+    const counts = added();
+    const wards = [SOUTH_MARSTON, "E05016300"].map((code) => counts.get(code)!);
+    expect(sharesOf(together(wards))).toEqual(sharesOf(counts.get(SWINDON)!));
+    expect(wards[0].get(DEGREE)).toBe(226);
   });
 
   it("takes the census's own counts for a council it publishes, and keeps the sum for one created since", () => {

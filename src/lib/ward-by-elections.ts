@@ -1,4 +1,5 @@
 import type { WardByElectionsState, WardResult } from "../../pipeline/sources/dc-results";
+import { nextId } from "./next-wards";
 import { ownTurnout, type TurnoutWithheld } from "./turnout";
 
 export interface WardByElection {
@@ -26,12 +27,18 @@ export const soonAfter = (date: string, electionDay: string) => date > electionD
  */
 export const heldApart = (contests: WardResult[], ordinaryDays: string[]) => contests.filter((w) => !w.putOff || ordinaryDays.some((d) => soonAfter(w.date, d)));
 
-/** Every by-election held, and every vote put off, by "<council>/<ward>". */
-export function byElectionsByWard(state: WardByElectionsState | null): Map<string, WardResult[]> {
+/** By-elections, and votes put off, by "<council>/<ward>". A ward that has another id from now on is under that one. */
+export function byWard(results: (WardResult & { council: string })[]): Map<string, WardResult[]> {
   const out = new Map<string, WardResult[]>();
-  for (const day of Object.values(state?.days ?? {})) for (const w of day.results) out.set(`${w.council}/${w.ward}`, [...(out.get(`${w.council}/${w.ward}`) ?? []), w]);
+  for (const w of results) {
+    const key = `${w.council}/${nextId(w.council, w.ward)}`;
+    out.set(key, [...(out.get(key) ?? []), w]);
+  }
   return out;
 }
+
+/** Every by-election held, and every vote put off, by ward. */
+export const byElectionsByWard = (state: WardByElectionsState | null) => byWard(Object.values(state?.days ?? {}).flatMap((day) => day.results));
 
 /** A ward's by-elections after its last ordinary result, newest first. `start` is when the coming election's boundaries began. */
 export function byElectionRows(held: WardResult[] | undefined, lastVoted: string | null, start: string | null): WardByElection[] {
