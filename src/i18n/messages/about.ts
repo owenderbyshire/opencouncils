@@ -36,6 +36,9 @@ export const aboutMessages = defineMessages({
         ],
       },
     ],
+    /** Shown while there is something on sale (src/lib/on-sale.ts). */
+    extrasTitle: "What is free, and what we sell",
+    extrasBody: "Every page is free to read, and so are the Saturday email and the open data. We also sell extras for people who need more: [what they give you and what they cost](extras).",
     statusTitle: "Data status",
     statusLede: "When each part of the daily update last ran. \"With gaps\" means that some councils' pages couldn't be read that day.",
     job: "Update",
@@ -94,6 +97,8 @@ export const aboutMessages = defineMessages({
         ],
       },
     ],
+    extrasTitle: "Beth sydd am ddim, a beth rydyn ni'n ei werthu",
+    extrasBody: "Mae pob tudalen am ddim i'w darllen, a'r e-bost bob dydd Sadwrn a'r data agored hefyd. Rydyn ni hefyd yn gwerthu pethau ychwanegol i bobl sydd angen mwy: [beth maen nhw'n ei roi a beth maen nhw'n ei gostio](extras).",
     statusTitle: "Statws y data",
     statusLede: "Pryd y rhedodd pob rhan o'r diweddariad dyddiol ddiwethaf. Mae \"gyda bylchau\" yn golygu nad oedd modd darllen tudalennau rhai cynghorau y diwrnod hwnnw.",
     job: "Diweddariad",

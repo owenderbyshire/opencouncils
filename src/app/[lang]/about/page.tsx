@@ -8,6 +8,7 @@ import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
 import { partsOf } from "@/lib/data-status";
 import { pageMetadata } from "@/lib/metadata";
+import { onSale } from "@/lib/on-sale";
 import { SITE } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,6 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AboutPage() {
   const locale = await getLocale();
   const t = aboutMessages[locale];
+  const selling = onSale();
   return (
     <div className="container-page">
       <PageHeader title={t.title} lede={t.lede} />
@@ -31,6 +33,13 @@ export default async function AboutPage() {
           </div>
         </Section>
       ))}
+      {selling.monitors || selling.briefings ? (
+        <Section id="extras" title={t.extrasTitle} className="border-t border-rule">
+          <p className="prose-read">
+            <Rich text={t.extrasBody} links={{ extras: `${href(locale, "/follow")}#extras` }} />
+          </p>
+        </Section>
+      ) : null}
       <Section id="status" title={t.statusTitle} className="border-t border-rule">
         <p className="-mt-1 mb-4 text-small text-ink-2">{t.statusLede}</p>
         <Status locale={locale} />

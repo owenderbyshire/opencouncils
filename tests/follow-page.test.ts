@@ -1,5 +1,5 @@
-/** What /follow says can be bought, and who may ask for same-day alerts. Made-up readers. */
-import { createElement } from "react";
+/** What /follow and the About page say can be bought, and who may ask for same-day alerts. Made-up readers. */
+import { createElement, type ReactElement } from "react";
 import { prerender } from "react-dom/static";
 import { beforeEach, expect, it, vi } from "vitest";
 import { formatMoney } from "@/i18n/format";
@@ -21,7 +21,7 @@ vi.mock("@/lib/monitors/stripe", () => ({ MONITOR_PAYMENTS: true, STRIPE_READY: 
 vi.mock("@/lib/briefings/stripe", () => ({ BRIEFING_PAYMENTS: true }));
 vi.mock("@/data/monitors", () => ({ sameDayNeedsMonitor: async () => now.needsMonitor, freeAlertsUntil: async () => now.freeUntil, getMonitor: async () => now.monitor }));
 vi.mock("@/data/briefings", () => ({ getBriefingAccount: async () => ({ credits: 0, spentPence: 0, orders: [] }) }));
-vi.mock("@/data/council", () => ({ papersHeld: async () => ({ oldham: { agendas: true, minutes: true } }) }));
+vi.mock("@/data/council", () => ({ papersHeld: async () => ({ oldham: { agendas: true, minutes: true } }), pipelineStatus: async () => [] }));
 vi.mock("@/data/forward-plans", () => ({ forwardPlanCoverage: async () => [] }));
 vi.mock("@/data/subscribers", () => ({ getSubscriber: async () => ({ id: "r1", status: "active", councils: ["oldham"], topics: [], keywords: [], instant: now.instant }) }));
 vi.mock("@/app/[lang]/follow/actions", () => ({ saveChoicesAction: async () => null, subscribeAction: async () => null }));
@@ -29,13 +29,14 @@ vi.stubEnv("EMAIL_TOKEN_SECRET", "s".repeat(40));
 
 const { emailToken } = await import("@/lib/email/token");
 const { default: FollowPage } = await import("@/app/[lang]/follow/page");
+const { default: AboutPage } = await import("@/app/[lang]/about/page");
 
-/** The words of the page at an address. */
-async function page(query: Record<string, string> = {}): Promise<string> {
-  const { prelude } = await prerender(createElement(FollowPage as never, { searchParams: Promise.resolve(query) }));
-  const html = await new Response(prelude as ReadableStream).text();
-  return html.replace(/&#x27;/g, "'");
+async function render(element: ReactElement): Promise<string> {
+  const { prelude } = await prerender(element);
+  return (await new Response(prelude as ReadableStream).text()).replace(/&#x27;/g, "'");
 }
+/** /follow as a reader sees it at an address. */
+const page = (query: Record<string, string> = {}) => render(createElement(FollowPage as never, { searchParams: Promise.resolve(query) }));
 const mine = { u: "r1", t: emailToken("manage", "r1")! };
 const BOX = 'name="instant"';
 
@@ -89,4 +90,11 @@ it("has the order forms on the page that opens once an address is confirmed", as
   expect(html).toContain("You're signed up.");
   for (const form of ['id="monitor"', 'id="briefings"']) expect(html).toContain(form);
   expect(html).not.toContain('name="email"');
+});
+
+it("says on the About page that there is something to buy, only while there is", async () => {
+  const about = () => render(createElement(AboutPage as never));
+  expect(await about()).toMatch(/We also sell extras[\s\S]*href="\/follow#extras"/);
+  now.salesOff = true;
+  expect(await about()).not.toContain("We also sell");
 });

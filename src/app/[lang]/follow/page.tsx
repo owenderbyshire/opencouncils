@@ -29,7 +29,7 @@ import { saleTermsMessages } from "@/i18n/messages/sale-terms";
 import { chargedAgain, monitorLive, stripeRunning } from "@/lib/monitors/access";
 import { planName } from "@/lib/monitors/plan-email";
 import { MONITOR_PAYMENTS, STRIPE_READY } from "@/lib/monitors/stripe";
-import { NEW_SALES_OFF } from "@/lib/sales";
+import { onSale } from "@/lib/on-sale";
 import { saveChoicesAction, subscribeAction } from "./actions";
 
 /** What the emails are: same-day ones are named with the Saturday one only while they are free. */
@@ -84,7 +84,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
   const paying = stripeRunning(monitor);
   const account = current && BRIEFING_PAYMENTS ? await getBriefingAccount(u) : null;
   const briefings = active || account?.credits || account?.orders.length ? account : null;
-  const selling = { monitors: MONITOR_PAYMENTS && !NEW_SALES_OFF, briefings: BRIEFING_PAYMENTS && !NEW_SALES_OFF };
+  const selling = onSale();
   /** What stands beside the box for same-day alerts, or null for a reader who can't have them without a monitor. */
   const m = monitorMessages[locale].signUp;
   const freeUntil = current ? await freeAlertsUntil(u) : null;
