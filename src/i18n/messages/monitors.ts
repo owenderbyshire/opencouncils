@@ -50,41 +50,20 @@ const en = {
   },
   /**
    * What the sign-up says once same-day alerts need a monitor (sameDayNeedsMonitor in src/data/monitors.ts). Before then its
-   * own words offer them free. A reader who can have them gets a box to tick, and anyone else what they cost.
+   * own words offer them free. A reader who can have them gets a box to tick, and anyone else a link to what a monitor gives.
+   * The public page shows no price (Owen's choice): prices are in the terms of sale and on a reader's own page.
    */
   signUp: {
     lede: "A free email every Saturday: what your councils have decided, in plain words, and what's coming up. Add words to watch for, and we'll list what we find. If there's nothing to report, no email is sent.",
     instantHint: "Part of your plan. As well as the Saturday email, we'll send a short alert on the day we find a new agenda or decision that matches your choices.",
     instantFree: "Free for you until {date}, because you had it before council monitors went on sale. After that it comes with a council monitor, from £25 a month.",
-    sameDay: "To hear on the day we find a match, you need a council monitor, from £25 a month.",
+    sameDay: "To hear on the day we find a match, you need a council monitor.",
+    /** Edau Legal's words (28 December 2026), for a visitor whose address we don't know yet. */
+    sameDayHow: "To buy one, sign up for the free email first. You choose on the page that opens once you've confirmed your address.",
     sameDayMore: "What a monitor gives you",
     notOnSale: "Emails on the day we find a match come with a council monitor. New monitors aren't on sale at the moment.",
     /** In the confirmation email's list of what was asked for. */
     instant: "Alerts on the day we find a match, while you have a council monitor",
-  },
-  /** What can be bought, for a visitor to /follow whose address we don't know yet (src/components/paid-extras.tsx). */
-  extras: {
-    title: "If you need more than the free email",
-    lede: "The Saturday email stays free. You pay for these.",
-    monitor: {
-      name: "Council monitor",
-      price: "£25 a month for one council, £50 a month for up to five",
-      gives:
-        "Each meeting at the councils you choose once its minutes are out, usually with a short summary, and a preview of the main meetings from their reports. An email on the day we find a new agenda or decision that matches your choices. The decisions they plan to take in the next eight weeks, where we can read their list. It covers only councils whose meeting papers we read.",
-    },
-    topic: {
-      name: "Topic watch",
-      price: "£150 a month",
-      gives: "An email on the day we find a decision on one subject at any council we read, and the decisions planned on it at councils whose lists we can read.",
-    },
-    briefing: {
-      name: "Briefing",
-      price: "£10, or £50 for six",
-      gives: "A briefing on one council or one subject, written from council records.",
-    },
-    ai: "Summaries and briefings are written by AI from the councils' own records and say so.",
-    how: "To buy one, sign up for the free email first. You choose on the page that opens once you've confirmed your address. The link at the foot of any of our emails brings you back to it.",
-    terms: "Terms of sale",
   },
 };
 

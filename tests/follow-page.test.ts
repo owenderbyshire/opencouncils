@@ -2,9 +2,6 @@
 import { createElement, type ReactElement } from "react";
 import { prerender } from "react-dom/static";
 import { beforeEach, expect, it, vi } from "vitest";
-import { formatMoney } from "@/i18n/format";
-import { PACKS } from "@/lib/briefings/config";
-import { MONITOR_PLANS } from "@/lib/monitors/plans";
 
 const now = vi.hoisted(() => ({
   needsMonitor: true,
@@ -42,14 +39,13 @@ const BOX = 'name="instant"';
 
 beforeEach(() => void Object.assign(now, { needsMonitor: true, freeUntil: null, monitor: null, salesOff: false, instant: false }));
 
-it("tells a visitor what can be bought, at the price charged", async () => {
+it("shows a visitor no price, says how to buy and leads to the terms of sale", async () => {
   const html = await page();
-  for (const pence of [...Object.values(MONITOR_PLANS).map((p) => p.pricePence), ...Object.values(PACKS).map((p) => p.pence)]) expect(html).toContain(formatMoney("en", pence / 100, 0));
+  expect(html).toContain("you need a council monitor.");
   expect(html).toContain("sign up for the free email first");
+  expect(html).toContain('href="/follow/terms#monitors"');
   expect(html).not.toContain(BOX);
-  expect(html).toContain(`you need a council monitor, from ${formatMoney("en", MONITOR_PLANS.one.pricePence / 100, 0)} a month.`);
-  expect(html).toContain('href="#extras"');
-  expect(html).toContain('id="extras"');
+  expect(html).not.toContain("£");
 });
 
 it("offers same-day alerts to everyone while they are free", async () => {
@@ -70,9 +66,9 @@ it("leads any other reader to the order form on their own page", async () => {
   now.instant = true;
   const html = await page(mine);
   expect(html).not.toContain(BOX);
+  expect(html).not.toContain("sign up for the free email first");
   expect(html).toContain('href="#monitor"');
   expect(html).toContain('id="monitor"');
-  expect(html).not.toContain('id="extras"');
 });
 
 it("offers no monitor while sales are stopped", async () => {
@@ -81,7 +77,7 @@ it("offers no monitor while sales are stopped", async () => {
   for (const query of [{}, mine]) {
     const html = await page(query);
     expect(html).toContain("New monitors aren't on sale at the moment.");
-    expect(html).not.toMatch(/id="(monitor|extras)"|href="#/);
+    expect(html).not.toMatch(/id="monitor"|To buy one|href="(#|\/follow\/terms#monitors)/);
   }
 });
 
@@ -94,7 +90,7 @@ it("has the order forms on the page that opens once an address is confirmed", as
 
 it("says on the About page that there is something to buy, only while there is", async () => {
   const about = () => render(createElement(AboutPage as never));
-  expect(await about()).toMatch(/We also sell extras[\s\S]*href="\/follow#extras"/);
+  expect(await about()).toMatch(/We also sell extras[\s\S]*href="\/follow\/terms"/);
   now.salesOff = true;
   expect(await about()).not.toContain("We also sell");
 });

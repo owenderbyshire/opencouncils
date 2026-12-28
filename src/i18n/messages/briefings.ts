@@ -7,7 +7,7 @@ import { defineMessages } from "../server";
 
 const en = {
   title: "Briefings",
-  /** Edau Legal's words (28 December 2026), as in the list a visitor sees (`extras` in monitors.ts). */
+  /** Edau Legal's words (28 December 2026). */
   lede: "A briefing on one council or one subject, written from council records.",
   price: "£10 for one briefing, or £50 for six.",
   soon: "Sent by email, usually within the hour.",

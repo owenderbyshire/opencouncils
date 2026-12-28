@@ -36,7 +36,7 @@ export default async function AboutPage() {
       {selling.monitors || selling.briefings ? (
         <Section id="extras" title={t.extrasTitle} className="border-t border-rule">
           <p className="prose-read">
-            <Rich text={t.extrasBody} links={{ extras: `${href(locale, "/follow")}#extras` }} />
+            <Rich text={t.extrasBody} links={{ extras: href(locale, "/follow/terms") }} />
           </p>
         </Section>
       ) : null}

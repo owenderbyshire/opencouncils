@@ -8,7 +8,6 @@ import { BriefingPanel } from "@/components/briefing-panel";
 import { CouncilPicker } from "@/components/council-picker";
 import { KeepingForm } from "@/components/keeping-form";
 import { MonitorPanel } from "@/components/monitor-panel";
-import { PaidExtras } from "@/components/paid-extras";
 import { getBriefingAccount } from "@/data/briefings";
 import { BRIEFING_PAYMENTS } from "@/lib/briefings/stripe";
 import { freeAlertsUntil, getMonitor, sameDayNeedsMonitor } from "@/data/monitors";
@@ -95,8 +94,8 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
       : freeUntil
         ? `${t.instantHint} ${m.instantFree.replace("{date}", formatDate(locale, freeUntil))}`
         : null;
-  /** Where the page says what a monitor gives: the reader's own order form, or the list for a visitor. */
-  const about = current ? (active ? "#monitor" : null) : "#extras";
+  /** Where to read what a monitor gives: the reader's own order form, or the terms of sale for a visitor. */
+  const about = current ? (active ? "#monitor" : null) : `${href(locale, "/follow/terms")}#monitors`;
   const stop = active ? `/api/email/stop?u=${encodeURIComponent(u)}&t=${emailToken("digest", u)}&lang=${locale}` : null;
 
   return (
@@ -192,7 +191,8 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
             </div>
           ) : (
             <p className="measure-62 text-ink-2">
-              {selling.monitors ? m.sameDay : m.notOnSale} {selling.monitors && about ? <a href={about}>{m.sameDayMore}</a> : null}
+              {selling.monitors ? m.sameDay : m.notOnSale} {selling.monitors && !current ? `${m.sameDayHow} ` : null}
+              {selling.monitors && about ? <a href={about}>{m.sameDayMore}</a> : null}
             </p>
           )}
         </KeepingForm>
@@ -209,7 +209,6 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
           ) : null}
         </div>
       )}
-      {!current && !done ? <PaidExtras locale={locale} {...selling} /> : null}
       {current && ((MONITOR_PAYMENTS && active) || paying) ? (
         <MonitorPanel locale={locale} u={u} t={tok} following={current.councils} monitor={monitor} status={param(sp, "monitor")} selling={MONITOR_PAYMENTS && active} canChange={active} />
       ) : null}
