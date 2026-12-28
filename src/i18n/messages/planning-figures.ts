@@ -106,6 +106,7 @@ const en = {
     half: "Half of recent {projects} {where} were decided within this time. It counts from the day the {council} logged them, and rests on {n} applications.",
     undecided: "More than half of recent {projects} {where} were still undecided when we last looked. This rests on {n} applications.",
     tooFew: "We hold too few recent decisions of this kind {where} with a date to give a typical time.",
+    gaps: "The records for too many recent {projects} {where} don't say what was decided, or when, so we can't give a typical time.",
     legal: "is the normal limit set in law.",
     notRead: "We have not read {the}'s decisions, so we can't give a typical time.",
     bar: "The bar covers all {n} of {the}'s decisions in the year. {share} met a longer deadline that was agreed along the way, so be ready to be asked for more time.",

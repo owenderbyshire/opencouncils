@@ -151,7 +151,7 @@ const PROJECTS: ProjectId[] = ["extension", "loft", "outbuilding", "new-homes", 
 function Recent({ place, decisions: d, words }: { place: GuidePlace; decisions: GuideCounts; words: PlaceWords }) {
   const x = t.place.recent;
   const counts = (project: ProjectId) => (project === "change-of-use" ? d.uses : project === "major" ? undefined : d.themes[project]);
-  const time = (c: ReturnType<typeof counts>) => (!c || c.speedBase < 10 ? x.few : c.median === null ? x.over : fill(x.days, { n: c.median }));
+  const time = (c: ReturnType<typeof counts>) => (c?.gaps ? x.gaps : !c || c.speedBase < 10 ? x.few : c.median === null ? x.over : fill(x.days, { n: c.median }));
   return (
     <div>
       <h2 className="text-h3">{x.title}</h2>

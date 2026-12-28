@@ -40,6 +40,8 @@ const granted = { state: "Permitted", decision: "Granted" };
 const REASON = "The extension would harm the character of 9 Example Lane, contrary to policy HOU8.";
 const decisions = councilGuide([app(1), app(2, granted), app(3, { description: "Erection of 3 dwellings" })], { "EX/1/26": { reasons: [REASON] }, "EX/3/26": { reasons: ["No drainage report was sent."] } }, "2026-12-22");
 const counts = countsOf(decisions);
+/** Ten home extensions approved, and as many more whose outcome the records leave out. */
+const patchy = (blank: number) => councilGuide([...Array(10 + blank)].map((_, i) => app(i, i < 10 ? granted : { state: null, decided: null, decision: null })), null, "2026-12-22");
 const facts = (id: string, more: Partial<PlaceFacts> = {}): PlaceFacts => {
   const p = place(id);
   const f = p.nation === "scotland" ? null : figures[p.nation];
@@ -83,6 +85,12 @@ describe("a council's page in the planning guide", () => {
     const later = /Refusals often take longer than approvals, so more may follow/;
     expect(seen("highland")).toMatch(later);
     for (const id of ["ashford", "cardiff"]) expect(seen(id), id).not.toMatch(later);
+  });
+  it("says why there is no typical time: records that leave too much out, or too few decisions", () => {
+    const held = (x: ReturnType<typeof councilGuide>) => seen("highland", { decisions: countsOf(x) });
+    expect(held(patchy(3))).toContain("Home extensions 10 0 Not known");
+    expect(held(patchy(1))).toContain("Home extensions 10 0 50 days");
+    expect(held(decisions)).toContain("Home extensions 1 1 Too few to say");
   });
   it("never rounds away an exception, or gives a share of nothing", () => {
     expect(seen("dover")).toContain("Dover decided 5 planning applications in the year to September 2026 and approved all of them.");
@@ -159,6 +167,13 @@ describe("the figures a reader opens on a council's page", () => {
     expect(chances(show("ashford", "major"))).toContain("13 weeks");
     expect(chances(show("ashford", "major"))).toContain("18 decisions");
     expect(chances(show("dover", "major"))).toContain("No figure Dover decided no schemes of ten homes or more in the year.");
+  });
+  it("gives no typical time where the records leave out too many outcomes, and says so", () => {
+    const why = (where: string) => `The records for too many recent extensions ${where} don't say what was decided, or when, so we can't give a typical time.`;
+    expect(chances(show("highland", "extension", { decisions: patchy(3) }))).toContain(`No figure ${why("in Highland")}`);
+    expect(chances(show("ashford", "extension", { decisions: patchy(3) }))).toContain(`8 weeks is the normal limit set in law. ${why("in Ashford")}`);
+    expect(chances(show("ashford", "extension"))).toContain("We hold too few recent decisions of this kind in Ashford");
+    expect(chances(show("dover", "extension"))).toContain("We have not read Dover's decisions");
   });
   it("counts what we hold where there is no official count, and never compares it", () => {
     const highland = chances(show("highland", "extension"));
