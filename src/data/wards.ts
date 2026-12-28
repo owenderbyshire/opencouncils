@@ -25,7 +25,7 @@ import { one, rows, sql } from "./db";
  * only.
  */
 export const WARDS_LICENCE =
-  "Results: Democracy Club, CC BY 4.0 (credit Democracy Club and link each council's result). Votes in Scotland (votesFrom \"indylive\"): Gerry Mulvenna for IndyLive, CC BY-SA 4.0. Census figures: Office for National Statistics and, for Scotland, National Records of Scotland, Open Government Licence v3.0. Where censusBestFit is true they are added up from the census's output areas, because the ward's map is newer than the census's ward tables. Where censusWard is given they are for the ward of the same name in use now. Boundaries: Democracy Club's Every Election.";
+  "Results: Democracy Club, CC BY 4.0 (credit Democracy Club and link each council's result). Votes in Scotland (votesFrom \"indylive\"): Gerry Mulvenna for IndyLive, CC BY-SA 4.0. Census figures: Office for National Statistics and, for Scotland, National Records of Scotland, Open Government Licence v3.0. Where censusBestFit is true they are added up from the census's output areas, because the ward's map is newer than the census's ward tables. Where censusWard is given they are for the ward this one replaces, in use now under that code: one of the same name, or one that an order shows to keep nearly all its voters. Boundaries: Democracy Club's Every Election.";
 
 export interface WardRow extends NextFacts {
   council: string;

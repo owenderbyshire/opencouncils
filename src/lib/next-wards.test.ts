@@ -119,9 +119,10 @@ describe("what the order says of a ward", () => {
     expect(nextFacts("cardiff", "canton", null, last).areaNext).toBeNull();
   });
 
-  it("gives every other Welsh ward as many councillors as in 2022, but for the one that an order on communities changes", () => {
+  it("gives every other Welsh ward as many councillors as in 2022, but for the two that an order changes", () => {
     expect(nextFacts("ceredigion", "aberystwyth-penparcau", START, last).seatsNext).toBe(2);
     expect(nextFacts("ceredigion", "aberystwyth-morfa-a-glais", START, last).seatsNext).toBe(3);
+    expect(["llanwern", "rogerstone-east"].map((ward) => nextFacts("newport", ward, START, { date: "2022-05-05", seats: 1 }).seatsNext)).toEqual([2, 1]);
     // No result held, or one from the election that these numbers are for: the next orders aren't known.
     expect(nextFacts("rhondda-cynon-taf", "taffs-well", START, null).seatsNext).toBeNull();
     expect(nextFacts("ceredigion", "aberystwyth-morfa-a-glais", START, { date: START, seats: 3 }).seatsNext).toBeNull();

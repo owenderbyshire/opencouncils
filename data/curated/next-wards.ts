@@ -169,10 +169,13 @@ export const NEXT_MAPS: Record<string, NextMap> = {
 
 /**
  * The other 19 Welsh councils vote in the wards of the 2021 orders again, and each ward elects as many councillors as it
- * did in May 2022, but for the one given here. Nine of the 19 have an order on communities since, which moves some wards'
- * edges: Ceredigion, Conwy, Flintshire, Gwynedd, Newport, Pembrokeshire, Rhondda Cynon Taf, Swansea and Torfaen. Only
- * Ceredigion's changes a number (article 17 of https://www.legislation.gov.uk/wsi/2026/94/made). The other ten have none on
- * the Commission's list (https://www.dbcc.gov.wales/reviews). Each council's seats add up to its number of councillors.
+ * did in May 2022, but for the two given here. Nine of the 19 have an order on communities since, which moves some wards'
+ * edges: Ceredigion, Conwy, Flintshire, Gwynedd, Newport, Pembrokeshire, Rhondda Cynon Taf, Swansea and Torfaen. One of the
+ * nine changes a number, Ceredigion's (article 17 of https://www.legislation.gov.uk/wsi/2026/94/made). Newport has an order
+ * besides that gives Llanwern a second councillor and changes nothing else
+ * (https://www.dbcc.gov.wales/reviews/11-26/the-llanwern-electoral-arrangements-order-2026, 25 November 2026, with no number
+ * on it yet). The other ten have no order on the Commission's list (https://www.dbcc.gov.wales/reviews). Each council's seats
+ * at the last election add up to its number of councillors today.
  */
 export const WARDS_OF_2021: { until: string; councils: Record<string, Record<string, number>> } = {
   until: "2027-05-06",
@@ -189,7 +192,7 @@ export const WARDS_OF_2021: { until: string; councils: Record<string, Record<str
     "merthyr-tydfil": {},
     monmouthshire: {},
     "neath-port-talbot": {},
-    newport: {},
+    newport: { llanwern: 2 },
     pembrokeshire: {},
     powys: {},
     "rhondda-cynon-taf": {},
