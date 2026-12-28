@@ -17,7 +17,7 @@ export interface BriefLine {
 }
 
 /**
- * A written overview (a council's "At a glance", a topic's "This month"): the
+ * A written overview (a council's or a topic's "At a glance"): the
  * opening sentences large, then its sections side by side, each point with its
  * date where it has one. The sources sit behind one tap.
  */

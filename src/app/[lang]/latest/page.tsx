@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { committeeName } from "@/lib/committees";
 import Link from "next/link";
 import { FilterForm } from "@/components/filter-form";
-import { Fortnight } from "@/components/fortnight";
 import { ItemRowView } from "@/components/item-row";
+import { Lately } from "@/components/lately";
 import { NothingFound } from "@/components/nothing-found";
 import { PageHeader, Section } from "@/components/page-header";
 import { Pagination, queryString } from "@/components/pagination";
 import { papersHeld } from "@/data/council";
 import { PAGE_SIZE } from "@/data/db";
-import { latestItems, MAIN_KINDS, mainMeetingsAhead, SEARCH_CAP, type MainKind } from "@/data/search";
+import { latelyOverview, latestItems, MAIN_KINDS, mainMeetingsAhead, SEARCH_CAP, type MainKind } from "@/data/search";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber, formatTime } from "@/i18n/format";
 import { councilMessages } from "@/i18n/messages/council";
@@ -135,17 +135,20 @@ async function Business({
   link: (o: Record<string, string | undefined>) => string;
 }) {
   const t = walesMessages[locale].latest;
-  const { rows, more, total } = await latestItems({ council, topic, decidedOnly: decided, plainOnly: !all, noRoutine: true, page });
+  const [{ rows, more, total }, lately] = await Promise.all([
+    latestItems({ council, topic, decidedOnly: decided, plainOnly: !all, noRoutine: true, page }),
+    !council && !topic && !all && page === 1 ? latelyOverview() : null,
+  ]);
   const ends = !council && page * PAGE_SIZE >= SEARCH_CAP;
   // An empty list says why below: "0 items" would read as a council that has decided nothing.
   const count = !total ? null : total === 1 ? t.countOne : t.count.replace("{n}", formatNumber(locale, total));
   const note = [count, all ? null : ukMessages[locale].home.recentAi].filter(Boolean).join(". ");
   return (
     <>
-      {!council && !topic && !all && page === 1 ? (
-        <Section id="fortnight" icon="latest" title={ukMessages[locale].home.fortnightTitle} className="mt-6 border-t border-rule">
+      {lately ? (
+        <Section id="lately" icon="latest" title={ukMessages[locale].home.lately[lately.days]} className="mt-6 border-t border-rule">
           <div className="max-w-[44rem]">
-            <Fortnight locale={locale} />
+            <Lately locale={locale} overview={lately} />
           </div>
         </Section>
       ) : null}
