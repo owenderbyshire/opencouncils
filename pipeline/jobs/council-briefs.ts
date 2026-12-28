@@ -12,10 +12,13 @@
  * sources, and every figure in it must appear in the text of a source it
  * cites; anything else is dropped.
  *
+ * An overview never says what is to become of a council that may be merged or
+ * replaced: the line at the top of its page does (src/lib/reorg-claims.ts).
+ *
  * Order: councils where a seat has changed hands since theirs was written, so
- * that it doesn't disagree with the count beside it, then councils with no
- * overview yet, then the ones whose overview is oldest, the busiest first
- * among equals. Spending: a run stops at its own
+ * that it doesn't disagree with the count beside it, or whose overview says what
+ * is to become of them, then councils with no overview yet, then the ones whose
+ * overview is oldest, the busiest first among equals. Spending: a run stops at its own
  * budget (--budget, pence) and at the overviews' monthly cap
  * (pipeline/lib/brief-budget.ts), whichever comes first, so when the cap is
  * reached the councils left over are first in line next month.
@@ -35,6 +38,8 @@ import { balanceOf } from "../../src/lib/largest-group";
 import { mainMeeting } from "../../src/lib/main-committees";
 import { readableContent, readableDigits } from "../../src/lib/readable-digits";
 import { atStart, partyName, partySubject } from "../../src/lib/parties";
+import { reorgAreaOf } from "../../src/lib/reorganisation";
+import { councilOverview } from "../../src/lib/reorg-claims";
 import { seatGroups, type PartySeatsRow } from "../../src/lib/seats";
 import { currentSeatsQuery } from "../../src/lib/seats-query";
 import { formatList } from "../../src/i18n/format";
@@ -65,6 +70,9 @@ const OFFICIAL: Record<string, { domains: string[]; names: string }> = {
   Wales: { domains: ["audit.wales", "gov.wales"], names: "Audit Wales" },
   "Northern Ireland": { domains: ["niauditoffice.gov.uk", "communities-ni.gov.uk"], names: "the Northern Ireland Audit Office" },
 };
+/** Told to the writer about a council that may be replaced. What it says of that all the same is taken out (src/lib/reorg-claims.ts). */
+const NOT_ITS_FUTURE =
+  "The council's page already says what local government reorganisation may mean for it, from a list we keep by hand. So never say whether, when or into what the council will be replaced, even where a source does: such sources are often out of date. What its own records (r…, u…) say it did about reorganisation can go in.";
 /** Agenda items that are the same at every meeting. */
 const ROUTINE = /apolog|declarations? of interest|minutes of|^minutes$|urgent (business|items?)|exclusion of|date of (the )?next|chair'?s? announce|public questions|^welcome|any other business|forward work programme/i;
 
@@ -214,22 +222,24 @@ export const councilBriefsJob: Job = {
       from search_items s
       where s.date >= ${from}::date and s.date <= current_date and (s.decided_en is not null or s.decision is not null or s.headline_en is not null)
       group by 1 having count(*) >= ${MIN_RECORDS}`);
-    const written = await ctx.db.execute<{ id: string; month: string; summary: string | null; days: number }>(sql`
-      select distinct on (council_id) council_id as id, month, content->'summary'->>'en' as summary, (extract(epoch from now() - created_at) / 86400)::float8 as days
+    const written = await ctx.db.execute<{ id: string; month: string; content: CouncilBriefContent; day: string; days: number }>(sql`
+      select distinct on (council_id) council_id as id, month, content, created_at::date::text as day, (extract(epoch from now() - created_at) / 86400)::float8 as days
       from council_briefs order by council_id, month desc`);
     const latest = new Map([...written].map((b) => [b.id, b]));
     const told = (await ctx.getState<Record<string, string>>(FACTS)) ?? {};
-    const standing: { id: string; records: number; last: string | null; stale: boolean }[] = [];
+    const standing: { id: string; records: number; last: string | null; seatsChanged: boolean; saysItsFuture: boolean; stale: boolean }[] = [];
     for (const { id, records } of active) {
       const c = byId.get(id);
       if (!c || (only && id !== only)) continue;
       const b = latest.get(id);
-      const stale = b !== undefined && b.days >= AGAIN_DAYS && outOfStep(told[id], b.summary, await councilFacts(ctx, c));
-      standing.push({ id, records, last: b?.month ?? null, stale });
+      const seatsChanged = b !== undefined && b.days >= AGAIN_DAYS && outOfStep(told[id], b.content.summary?.en ?? null, await councilFacts(ctx, c));
+      const saysItsFuture = b !== undefined && councilOverview(id, b.content, b.day) !== b.content;
+      standing.push({ id, records, last: b?.month ?? null, seatsChanged, saysItsFuture, stale: seatsChanged || saysItsFuture });
     }
     const waiting = standing.filter((r) => ctx.args.force === true || r.last !== month || r.stale);
     ctx.count("alreadyWritten", standing.length - waiting.length);
-    ctx.count("seatsChanged", standing.filter((r) => r.stale).length);
+    ctx.count("seatsChanged", standing.filter((r) => r.seatsChanged).length);
+    ctx.count("saysItsFuture", standing.filter((r) => r.saysItsFuture).length);
     ctx.count("waiting", waiting.length);
 
     for (const id of briefOrder(waiting)) {
@@ -351,7 +361,7 @@ export const councilBriefsJob: Job = {
             model: MODEL,
             max_tokens: 6000,
             system: cachedSystem(SYSTEM),
-            messages: [{ role: "user", content: `Council: ${c.nameEn} (${c.nation}). Today is ${today}. Council records cover ${from} to today; the agenda covers the next six weeks.\n\nSources:\n${listing}` }],
+            messages: [{ role: "user", content: `Council: ${c.nameEn} (${c.nation}). Today is ${today}. Council records cover ${from} to today; the agenda covers the next six weeks.${reorgAreaOf(c.id) ? ` ${NOT_ITS_FUTURE}` : ""}\n\nSources:\n${listing}` }],
             output_config: { format: { type: "json_schema", schema: SCHEMA } },
           })
           .finalMessage();
@@ -384,15 +394,17 @@ export const councilBriefsJob: Job = {
         };
         const used = new Set([content.summary, ...content.priorities, ...content.recent, ...content.watch].flatMap((p) => p?.sources ?? []));
         content.sources = sources.filter((s) => used.has(s.id)).map((s) => ({ id: s.id, kind: s.kind, title: s.title, url: s.url, meetingId: s.meetingId, date: s.date }));
-        if (!content.summary && !content.priorities.length && !content.recent.length && !content.watch.length) {
+        const overview = councilOverview(c.id, content, today);
+        if (overview !== content) ctx.count("futureLeftOut");
+        if (!overview.summary && !overview.priorities.length && !overview.recent.length && !overview.watch.length) {
           problems.push(`${c.id}: every point was dropped`);
           continue;
         }
 
         await ctx.db
           .insert(councilBriefs)
-          .values({ councilId: c.id, month, content, model: MODEL, costPence: pence })
-          .onConflictDoUpdate({ target: [councilBriefs.councilId, councilBriefs.month], set: { content, model: MODEL, costPence: pence, createdAt: new Date() } });
+          .values({ councilId: c.id, month, content: overview, model: MODEL, costPence: pence })
+          .onConflictDoUpdate({ target: [councilBriefs.councilId, councilBriefs.month], set: { content: overview, model: MODEL, costPence: pence, createdAt: new Date() } });
         told[c.id] = facts;
         await ctx.setState(FACTS, told);
         ctx.count("written");
