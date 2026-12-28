@@ -67,6 +67,12 @@ export const SAYS_NONE_SQL = SAYS_NONE.replaceAll("\\b", "\\y");
  */
 export const saysNone = (decided: string | null | undefined): boolean => saysNoneAt.test((decided ?? "").trim());
 
+const ONLY_NOTES =
+  "^(?!.*\\b(approved|agreed|resolved|decided|granted|refused|adopted|authorised|awarded|appointed|delegated|voted|accepted|rejected|recommended|instructed)\\b)" +
+  "(\\S+ ){0,6}?(noted|received|considered)\\b";
+/** For Postgres: a decision that only takes note of something ("Cabinet noted the report."). A list can put what was decided before it. */
+export const ONLY_NOTES_SQL = ONLY_NOTES.replaceAll("\\b", "\\y");
+
 /** The same with nothing after it: "The minute records no resolution." An empty line says as much, and the page says it better. */
 export const saysOnlyNone = (decided: string | null | undefined): boolean =>
   saysNone(decided) &&

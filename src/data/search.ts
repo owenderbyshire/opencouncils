@@ -9,7 +9,7 @@ import { notAMeeting } from "@/lib/not-meetings";
 import { searchText } from "@/lib/params";
 import { cutLine } from "@/lib/search-cut";
 import { asked, leavesOut, typedQuery, typedWords } from "@/lib/search-words";
-import { SAYS_NONE_SQL } from "@/lib/summary";
+import { ONLY_NOTES_SQL, SAYS_NONE_SQL } from "@/lib/summary";
 import { timelineMonths } from "@/lib/timeline";
 import { pickForWeek } from "@/lib/week";
 import type { SQL } from "drizzle-orm";
@@ -344,8 +344,9 @@ async function decisionSpell(): Promise<Spell> {
  * The home page's lead: what councils decided lately (`decisionSpell`), in plain
  * words. One item a council, so one long meeting or one busy council doesn't
  * fill the list. Full Council and Cabinet come before scrutiny and planning,
- * and business on a subject (housing, schools, the budget) before the running
- * of the council itself. Only items with a plain summary, never raw minutes.
+ * what they decided before what they only noted, and business on a subject
+ * (housing, schools, the budget) before the running of the council itself.
+ * Only items with a plain summary, never raw minutes.
  */
 /**
  * Full Council and Cabinet (or the main committees of a council with no
@@ -366,10 +367,12 @@ export async function recentDecisionsAcross(limit = 8): Promise<ItemRow[]> {
     with ranked as (
       select i.*,
         ${KIND_RANK} as kind_rank,
+        i.decided_en ~* ${ONLY_NOTES_SQL} as only_notes,
         row_number() over (
           partition by i.council_id
           order by
             ${KIND_RANK},
+            i.decided_en ~* ${ONLY_NOTES_SQL},
             case when i.topics <@ array['council-running']::text[] then 1 else 0 end,
             i.date desc, i.meeting_id desc, i.agenda_item_id
         ) as rn
@@ -378,7 +381,7 @@ export async function recentDecisionsAcross(limit = 8): Promise<ItemRow[]> {
     )
     select ${ITEM_COLUMNS} from ranked i ${ITEM_JOINS}
     where i.rn = 1
-    order by i.kind_rank, i.date desc, i.council_id
+    order by i.kind_rank, i.only_notes, i.date desc, i.council_id
     limit ${limit}
   `);
 }
