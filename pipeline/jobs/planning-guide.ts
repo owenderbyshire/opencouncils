@@ -48,6 +48,7 @@ export const planningGuideJob: Job = {
     const more = Object.keys((await ctx.getState<GuideMore>("planning-guide-more")) ?? {});
     // --explain: read nothing, and count how each register words its decisions beside the outcome we took from it.
     if (ctx.args.explain === true) {
+      const rare: (readonly [string, number])[] = [];
       for (const id of [...GUIDE_COUNCILS, ...more]) {
         const said = await ctx.db.execute<{ state: string | null; decision: string | null; n: number }>(sql`
           select app_state as state, left(decision, 60) as decision, count(*)::int as n from planning_applications
@@ -59,8 +60,12 @@ export const planningGuideJob: Job = {
           .filter((x) => outcome(x) === "answered")
           .map((x) => [`${planningTheme(x.description, x.reference, x.type)} / ${x.type ?? "no type"} / ${/[A-Za-z]{2,}(?=[^A-Za-z]*$)/.exec(x.reference)?.[0] ?? "-"} / ${x.decision}`, 1] as const);
         ctx.log(`ASIDE ${id} ${commonWordings(aside)}`);
-        ctx.log(`EXPLAIN ${id} ${commonWordings(said.map((x) => [`${x.state ?? "none"} < ${x.decision ?? "blank"}`, x.n] as const))}`);
+        const wordings = said.map((x) => [`${x.state ?? "none"} < ${x.decision ?? "blank"}`, x.n] as const);
+        ctx.log(`EXPLAIN ${id} ${commonWordings(wordings)}`);
+        rare.push(...wordings.filter(([, n]) => n < 10));
       }
+      // Seen too seldom at each council to print there: a wording several share can still come to ten.
+      ctx.log(`EXPLAIN rarer wordings, all councils together: ${commonWordings(rare)}`);
     }
     for (const [job, args] of ctx.args.explain === true ? [] : [[arcusJob, { authority: councils }], [idoxJob, { authority: "mansfield" }], [planningReasonsJob, { council: councils }]] as const) {
       try {
