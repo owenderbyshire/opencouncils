@@ -51,6 +51,19 @@ describe("a ward that an order gives another name", () => {
     expect(Object.keys(SPELT_TWICE["rhondda-cynon-taf"])).toEqual(["tafs-well"]);
   });
 
+  it("is the same ward where its name is only written with & instead of and", () => {
+    const english = Object.entries(SPELT_TWICE).filter(([council]) => council !== "rhondda-cynon-taf");
+    const pairs = english.flatMap(([, ids]) => Object.entries(ids));
+    expect(pairs.length).toBe(12);
+    // The two ids differ by that word alone.
+    for (const [until, next] of pairs) expect(until.replace("-and-", "-")).toBe(next);
+    const w = { ward: "hesket-and-lazonby", name: "Hesket and Lazonby", date: "2022-05-05" } as unknown as WardResult;
+    const out = underNextNames("westmorland-and-furness", new Map([[w.ward, [w]]]), { "hesket-lazonby": "Hesket & Lazonby" });
+    expect([...out]).toEqual([["hesket-lazonby", [{ ...w, ward: "hesket-lazonby", name: "Hesket & Lazonby" }]]]);
+    // Its council's order isn't held, so what the new map does to it isn't known.
+    expect(nextFacts("westmorland-and-furness", "hesket-lazonby", START, { date: "2022-05-05", seats: 2 })).toEqual({ seatsNext: null, areaNext: null, formerWards: [] });
+  });
+
   it("keeps the last result it had under the old one", () => {
     const w = (ward: string, name: string, date = "2022-05-05") => ({ ward, name, date, seats: 1, ballot: `local.x.${ward}.${date}`, candidates: [] }) as unknown as WardResult;
     const held = new Map([["betws", [w("betws", "Betws")]], ["saron", [w("saron", "Saron")]], ["hendy", [w("hendy", "Hendy")]], ["tycroes", [w("tycroes", "Tycroes")]]]);

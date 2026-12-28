@@ -349,7 +349,24 @@ export const COMMUNITY_ORDERS: Record<string, CommunityOrder> = {
   },
 };
 
-/** Wards whose id Democracy Club has spelt in two ways, by council: the id until now, and the one on the ballots to come. The ward's name has not changed. */
+/**
+ * Wards whose id Democracy Club has spelt in two ways, by council: the id until now, and the one on the ballots to come. The
+ * ward's name has not changed. In England each is a name written with "and" until now and with "&" from May: its council's
+ * map changes too, which the feed says of every ward there (`boundariesChanged`). Each old id was seen in the address of
+ * Democracy Club's page on the ward's last election.
+ */
 export const SPELT_TWICE: Record<string, Record<string, string>> = {
+  "cheshire-east": { "nantwich-north-and-west": "nantwich-north-west", "nantwich-south-and-stapeley": "nantwich-south-stapeley" },
+  cumberland: { "corby-and-hayton": "corby-hayton" },
+  "east-riding-of-yorkshire": { "bridlington-central-and-old-town": "bridlington-central-old-town", "willerby-and-kirk-ella": "willerby-kirk-ella" },
   "rhondda-cynon-taf": { "tafs-well": "taffs-well" },
+  "westmorland-and-furness": {
+    "bowness-and-lyth": "bowness-lyth",
+    "hawcoat-and-newbarns": "hawcoat-newbarns",
+    "hesket-and-lazonby": "hesket-lazonby",
+    "kendal-strickland-and-fell": "kendal-strickland-fell",
+    "old-barrow-and-hindpool": "old-barrow-hindpool",
+    "ormsgill-and-parkside": "ormsgill-parkside",
+    "risedale-and-roosecote": "risedale-roosecote",
+  },
 };
