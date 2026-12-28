@@ -228,7 +228,8 @@ export const meetingDetailsJob: Job = {
     const skipReports = ctx.args["skip-reports"] === true;
     const force = ctx.args.force === true;
     const stopAt = argNumber(ctx.args, "stop-at");
-    // Older meetings are looked at again by the ordinary nightly run alone, not by one that says what to read.
+    // Older meetings are looked at again by the ordinary nightly run alone. `lateMinutes` gives nothing to one that says
+    // what to read (`SAYS_WHAT_TO_READ`).
     const late = await lateMinutes(ctx);
     let notReached = 0;
     let failures = 0;
