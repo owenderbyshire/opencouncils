@@ -11,6 +11,12 @@ const hasShare = () => typeof navigator.canShare === "function";
  * device's own share sheet with the picture attached and the link as text,
  * so it goes straight to WhatsApp, Instagram, LinkedIn or a story. Elsewhere
  * it downloads the picture. "Copy link" sits beside it.
+ *
+ * The picture is asked for only once this part of the page is near the screen.
+ * It was over a fifth of what a phone downloaded to open a meeting's page, seen
+ * or not, and the server draws it afresh. Until then the HTML has no image of it
+ * and no link to it: on 28 December 2026 a crawler was taking the live site's
+ * pictures at five a second.
  */
 export function SharePicture({
   picture,
@@ -33,12 +39,28 @@ export function SharePicture({
 }) {
   const canShare = useSyncExternalStore(noop, hasShare, () => false);
   const [copied, setCopied] = useState(false);
+  const [near, setNear] = useState(false);
+  const block = useRef<HTMLElement | null>(null);
   const file = useRef<File | null>(null);
 
-  // Fetch the picture once it is on screen, so a tap shares at once: phones
+  useEffect(() => {
+    if (!block.current) return;
+    const watch = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        watch.disconnect();
+        setNear(true);
+      },
+      { rootMargin: "300px" },
+    );
+    watch.observe(block.current);
+    return () => watch.disconnect();
+  }, []);
+
+  // Fetch the picture as it comes on screen, so a tap shares at once: phones
   // drop the share sheet if it opens too long after the tap.
   useEffect(() => {
-    if (!canShare) return;
+    if (!canShare || !near) return;
     let gone = false;
     fetch(picture)
       .then((r) => (r.ok ? r.blob() : null))
@@ -49,7 +71,7 @@ export function SharePicture({
     return () => {
       gone = true;
     };
-  }, [canShare, picture, fileName]);
+  }, [canShare, near, picture, fileName]);
 
   async function share() {
     const f = file.current;
@@ -74,18 +96,15 @@ export function SharePicture({
   }
 
   return (
-    <figure className={`flex items-center gap-4 max-[17em]:flex-wrap ${className}`}>
-      <a href={picture} target="_blank" rel="noopener" className="shrink-0">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a generated PNG from this site */}
-        <img
-          src={picture}
-          alt={alt}
-          width={1080}
-          height={1350}
-          loading="lazy"
-          className="block h-auto w-24 rounded-md border border-rule sm:w-28"
-        />
-      </a>
+    <figure ref={block} className={`flex items-center gap-4 max-[17em]:flex-wrap noscript:hidden ${className}`}>
+      <div className="aspect-[4/5] w-24 shrink-0 rounded-md border border-rule bg-surface sm:w-28">
+        {near ? (
+          <a href={picture} target="_blank" rel="noopener" className="block size-full">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a generated PNG from this site */}
+            <img src={picture} alt={alt} width={1080} height={1350} className="block size-full rounded-[5px] object-cover" />
+          </a>
+        ) : null}
+      </div>
       <figcaption className="flex flex-col items-start gap-2 text-small">
         <span className="text-ink-2">{labels.heading}</span>
         <button type="button" className="button button-quiet text-small" onClick={share}>
