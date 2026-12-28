@@ -36,6 +36,7 @@ const FINE: Record<string, string[]> = {
     "jobs/planning-appeals.ts a.name",
     "jobs/planning-figures.ts gaps.join",
     "jobs/planning-planit.ts spare.join",
+    "jobs/planning-planit.ts twice.join",
     "jobs/planning-registers.ts c.name",
     "jobs/planning-sources-report.ts names.join",
     "jobs/refusal-report.ts ids.join",

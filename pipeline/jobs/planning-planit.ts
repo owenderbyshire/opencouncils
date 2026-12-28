@@ -9,7 +9,8 @@
  *   pnpm pipeline planning-planit --compare reading    checks PlanIt against a register we read ourselves; saves nothing
  *   pnpm pipeline planning-planit --report             asks PlanIt nothing; lists which councils are fit for the guide
  *
- * A council cut short by the end of the evening carries on the next one from where it stopped.
+ * A council cut short by the end of the evening carries on the next one from where it stopped. An evening starts with a
+ * look at whether PlanIt still goes back to the undecided applications of a few councils we show (`dueALook`).
  */
 import { sql } from "drizzle-orm";
 import { REGISTER } from "../../data/curated/councils";
@@ -21,7 +22,7 @@ import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { listReady, PLANNING_WATCHES } from "../lib/planning-ready";
 import { planningTheme } from "../lib/planning-themes";
 import { argNumber, argString } from "../lib/util";
-import { changedUrl, evening, mayRead, PLANIT, receivedUrl, stretches, toApplication, UK, UK_PAGE, type Application, type PlanitArea, type Reading } from "../sources/planit";
+import { changedUrl, evening, matchAreas, mayRead, PLANIT, receivedUrl, stretches, toApplication, UK, UK_PAGE, type Application, type PlanitArea, type Reading } from "../sources/planit";
 import { saveApplications } from "./planning";
 import type { PlanningFigures } from "./planning-figures";
 
@@ -45,19 +46,73 @@ export type PlanitState = Reading & {
   /** The last day read so far, for a council cut short. */
   through?: Record<string, string>;
   /**
-   * Of a council's older applications still undecided when we read it right through: how many PlanIt had gone back to the
-   * register for in the 45 days before, and how many there were.
+   * Of a council's older applications still undecided when we read it right through, or last looked again: how many PlanIt
+   * had gone back to the register for in the 45 days before, and how many there were.
    */
   checked?: Record<string, [number, number]>;
+  /** When `checked` was last worked out. */
+  looked?: Record<string, string>;
 };
 
 const dayAfter = (day: string) => new Date(Date.parse(day) + DAY).toISOString().slice(0, 10);
+
+/** What PlanIt calls a council, where that isn't one of the register's names for it. */
+const PLANIT_CALLS = new Map([["Western Isles", "eilean-siar"]]);
+
+/**
+ * PlanIt's name for the area of each council and Welsh national park, by our id. A park can share a council's name
+ * ("New Forest"), so an area that says it is a park is never taken for a council. A council that fits two areas is left out.
+ */
+export function areaNames(areas: PlanitArea[]) {
+  const match = councilMatcher();
+  const found = new Map<string, Set<string>>();
+  const spare: string[] = [];
+  const wales = matchAreas(areas);
+  const welsh = new Set([...wales.values()].map((a) => a.area_name));
+  for (const a of areas) {
+    if (welsh.has(a.area_name)) continue;
+    const park = /\bpark\b/i.test(`${a.area_type} ${a.long_name} ${a.area_name}`);
+    const id = park ? undefined : (PLANIT_CALLS.get(a.area_name) ?? match(a.long_name ?? "")?.id ?? match(a.area_name)?.id);
+    if (id) found.set(id, (found.get(id) ?? new Set()).add(a.area_name));
+    else spare.push(a.area_name);
+  }
+  const names: Record<string, string> = Object.fromEntries([...wales].map(([id, a]) => [id, a.area_name]));
+  const twice: string[] = [];
+  for (const [id, fits] of found) {
+    if (fits.size === 1 && !names[id]) names[id] = [...fits][0];
+    else twice.push(...fits);
+  }
+  return { names, spare, twice };
+}
+
+/** Days between one look at a council's older undecided applications and the next, and how many councils get one in an evening. */
+const LOOK_AGAIN = 30;
+const LOOKS = 5;
+/**
+ * Councils whose older undecided applications are due another look, those longest without one first. PlanIt can stop going
+ * back to a council after we have read it right through, and Wales's come from another site that doesn't say when it did.
+ */
+export function dueALook(ids: string[], state: Pick<PlanitState, "areas" | "read" | "checked" | "looked">, today: string): string[] {
+  const last = (id: string) => (state.looked?.[id] ?? (state.checked?.[id] && state.read[id]) ?? "").slice(0, 10);
+  return [...new Set(ids)]
+    .filter((id) => state.areas[id] && (!last(id) || Date.parse(today) - Date.parse(last(id)) >= LOOK_AGAIN * DAY))
+    .sort((a, b) => last(a).localeCompare(last(b)))
+    .slice(0, LOOKS);
+}
 
 type Pages = {
   apps: Application[];
   /** When PlanIt last went back to each application on the council's register, by PlanIt's name for it. */
   scraped: Map<string, string>;
 };
+
+/** How long ago PlanIt went back to each older application it still shows as undecided, in days. */
+const sinceLooked = (got: Pages) =>
+  got.apps
+    .filter((x) => planningStatus(x) === "waiting" && x.startDate && Date.parse(x.startDate) <= Date.now() - OLD * DAY)
+    .map((x) => (Date.now() - Date.parse(got.scraped.get(x.name) ?? "")) / DAY);
+/** What of that is kept: how many it went back to in the last 45 days, and how many there are. */
+const lately = (ages: number[]): [number, number] => [ages.filter((d) => d <= 45).length, ages.length];
 
 /** Councils to read from PlanIt: Scotland's first, because nothing else covers them, then the most people. */
 const COUNCILS = REGISTER.filter(
@@ -108,6 +163,7 @@ export const planningPlanitJob: Job = {
     const updated = (state.updated ??= {});
     const failed = (state.failed ??= {});
     const checked = (state.checked ??= {});
+    const looked = (state.looked ??= {});
     const through = (state.through ??= {});
     const cap = Math.min(DAILY, state.used + (argNumber(ctx.args, "budget") ?? DAILY));
     const problems: string[] = [];
@@ -183,19 +239,25 @@ export const planningPlanitJob: Job = {
     const turns = named.length ? named.map((id) => ({ id, since: null })) : evening(COUNCILS, state, inGuide, today);
 
     if (ctx.args.areas === true || !Object.keys(state.areas).length || named.some((id) => !state.areas[id])) {
-      const reply = await ask<{ records?: PlanitArea[] }>(`${PLANIT}/api/areas/json?pg_sz=1000&select=area_id,area_name,long_name,area_type`);
-      const got = reply === "heavy" ? null : reply;
-      const match = councilMatcher();
-      const found = new Map<string, Set<string>>();
-      const spare: string[] = [];
-      for (const a of got?.records ?? []) {
-        const c = match(a.long_name ?? "") ?? match(a.area_name);
-        if (c) found.set(c.id, (found.get(c.id) ?? new Set()).add(a.area_name));
-        else spare.push(a.area_name);
+      const got = await ask<{ records?: PlanitArea[] }>(`${PLANIT}/api/areas/json?pg_sz=1000&select=area_id,area_name,long_name,area_type`);
+      if (got && got !== "heavy") {
+        const { names, spare, twice } = areaNames(got.records ?? []);
+        Object.assign(state.areas, names);
+        ctx.log(`AREAS ${got.records?.length ?? 0} listed, ${Object.keys(state.areas).length} matched, two for one council: ${twice.join(", ") || "none"}, not matched: ${spare.join(", ")}`);
       }
-      // A council that fits two of PlanIt's areas is left out, and named.
-      for (const [id, names] of found) if (names.size === 1) state.areas[id] = [...names][0];
-      if (got) ctx.log(`AREAS ${got.records?.length ?? 0} listed, ${Object.keys(state.areas).length} matched, not matched: ${spare.join(", ")}`);
+    }
+
+    // First, the councils we show whose undecided applications PlanIt may have stopped going back to.
+    const wales = Object.keys((await ctx.getState<Record<string, string>>("planning-wales")) ?? {});
+    const oldest = new Date(Date.now() - OLD * DAY).toISOString().slice(0, 10);
+    for (const id of named.length ? [] : dueALook([...inGuide, ...wales], state, today)) {
+      const got = await pages(id, (page) => `${receivedUrl(state.areas[id], GUIDE_FROM, oldest, page)}&app_state=Undecided`, false);
+      // Out of time or requests, it stays due. One whose question fails waits a month like the rest, so as not to hold them up.
+      if (!got && /hours we read|out of requests|already stopped/.test(stop ?? "")) break;
+      looked[id] = new Date().toISOString();
+      if (got && got !== "heavy") checked[id] = lately(sinceLooked(got));
+      ctx.log(`LOOKED ${id} ${got && got !== "heavy" ? JSON.stringify({ undecided: checked[id][1], lately: checked[id][0] }) : (got ?? "failed")}`);
+      if (!got) break;
     }
 
     const lost = turns.filter((t) => !state.areas[t.id]).map((t) => t.id);
@@ -220,15 +282,13 @@ export const planningPlanitJob: Job = {
         const got = await stretch(id, first, last, !compare);
         if (!got) break;
         all.push(...got.apps);
-        const looked = got.apps
-          .filter((x) => planningStatus(x) === "waiting" && x.startDate && Date.parse(x.startDate) <= Date.now() - OLD * DAY)
-          .map((x) => (Date.now() - Date.parse(got.scraped.get(x.name) ?? "")) / DAY);
-        ages.push(...looked);
+        const these = sinceLooked(got);
+        ages.push(...these);
         left--;
         if (!compare) {
           through[id] = last;
-          const [recent, undecided] = checked[id] ?? [0, 0];
-          checked[id] = [recent + looked.filter((d) => d <= 45).length, undecided + looked.length];
+          const [recent, undecided] = lately(these);
+          checked[id] = [(checked[id]?.[0] ?? 0) + recent, (checked[id]?.[1] ?? 0) + undecided];
         }
       }
       const n = (s: string) => all.filter((x) => planningStatus(x) === s).length;
@@ -246,7 +306,7 @@ export const planningPlanitJob: Job = {
         const held = new Set(ours.map((o) => o.reference));
         ctx.log(`COMPARE ${id} (register > PlanIt) ours ${ours.length}, only PlanIt's ${all.filter((x) => !held.has(x.reference ?? "")).length}: ${[...pairs].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${v}`).join("; ")}`);
       } else if (!left) {
-        state.read[id] = updated[id] = new Date().toISOString();
+        state.read[id] = updated[id] = looked[id] = new Date().toISOString();
         delete through[id];
         delete failed[id];
       } else if (!stop || !/hours we read|out of requests|already stopped|429/.test(stop)) failed[id] = new Date().toISOString();
