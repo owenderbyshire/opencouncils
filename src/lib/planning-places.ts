@@ -53,7 +53,7 @@ const MIDDLES: Record<string, [number, number]> = {
   "yorkshire-dales-national-park": [54.23, -2.1],
 };
 
-const SAID: Record<string, string> = { "Kings Lynn and West Norfolk": "King’s Lynn and West Norfolk", "Kingston upon Hull": "Hull", "Isle of Anglesey": "Anglesey", "The Broads Authority": "The Broads" };
+const SAID: Record<string, string> = { "Kings Lynn and West Norfolk": "King’s Lynn and West Norfolk", "Kingston upon Hull": "Hull", "Isle of Anglesey": "Anglesey", "Dorset Council": "Dorset", "The Broads Authority": "The Broads" };
 
 /** A council's name as people say it. The register files Bristol under "City of Bristol". */
 export function saidName(name: string): string {

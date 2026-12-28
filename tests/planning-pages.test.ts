@@ -238,7 +238,7 @@ describe("what a council's own page here says of its planning", () => {
 
 describe("places in the guide", () => {
   it("are named as people say them", () => {
-    expect(["City of Bristol", "City of London", "Glasgow City", "Kingston upon Hull", "The Vale of Glamorgan", "Newry, Mourne and Down "].map(saidName)).toEqual(["Bristol", "City of London", "Glasgow", "Hull", "Vale of Glamorgan", "Newry, Mourne and Down"]);
+    expect(["City of Bristol", "City of London", "Glasgow City", "Kingston upon Hull", "The Vale of Glamorgan", "Newry, Mourne and Down ", "Dorset Council"].map(saidName)).toEqual(["Bristol", "City of London", "Glasgow", "Hull", "Vale of Glamorgan", "Newry, Mourne and Down", "Dorset"]);
     expect(["Ashford", "Isle of Wight", "Forest of Dean", "The Broads", "Dartmoor National Park", "Peak District National Park", "Ebbsfleet Development Corporation"].map(whereName)).toEqual(["in Ashford", "on the Isle of Wight", "in the Forest of Dean", "in the Broads", "in Dartmoor National Park", "in the Peak District National Park", "in the Ebbsfleet Development Corporation area"]);
     expect(theName("The Broads")).toBe("the Broads Authority");
     expect(placeSaid("bristol", places)?.id).toBe("city-of-bristol");
