@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { COUNTS_PUT_RIGHT } from "../../data/curated/counts-put-right";
 import { councilResults, heldSet } from "../jobs/ward-results";
 import { daySummary } from "../lib/democracy-club";
 import { electionTotals } from "../../src/lib/past-results";
@@ -112,6 +113,20 @@ describe("Democracy Club results", () => {
     expect(electionTotals(days.get("2022-05-05"))).toMatchObject({ seats: 2, votes: { wards: 1 } });
     // A vote that was itself called off is never taken for one that was held.
     expect(parsePutOffCsv(calledOff).size).toBe(0);
+  });
+
+  it("puts right a count that is known to be a vote out, in its own ballot alone and only while it is wrong", () => {
+    const [{ ballot, party, from, to }] = COUNTS_PUT_RIGHT;
+    const { council, ward } = ballotParts(ballot)!;
+    const votes = (winner: number, id = ballot) => {
+      const row = (name: string, of: string, n: number, elected: string) => [id, ward, id.slice(-10), "1", name, of, n, elected].join(",");
+      const csv = ["ballot_paper_id,post_label,election_date,seats_contested,person_name,party_name,votes_cast,elected", row("Ann Archer", "Another Party", from, ""), row("Zed Zane", party, winner, "t")].join("\n");
+      return parseResultsCsv(csv).get(council)!.get(ballotParts(id)!.ward)!.candidates.map((c) => [c.party, c.votes]);
+    };
+    expect(votes(from)).toEqual([[party, to], ["Another Party", from]]);
+    expect(votes(to)).toEqual([[party, to], ["Another Party", from]]);
+    expect(votes(from, `local.${council}.elsewhere.2022-05-05`)).toEqual([["Another Party", from], [party, from]]);
+    expect(votes(from, `local.${council}.${ward}.2027-05-06`)).toEqual([["Another Party", from], [party, from]]);
   });
 
   it("takes the council's own address from a note of where the result was found", () => {
