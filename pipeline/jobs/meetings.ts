@@ -229,7 +229,7 @@ export const meetingDetailsJob: Job = {
     const force = ctx.args.force === true;
     const stopAt = argNumber(ctx.args, "stop-at");
     // Older meetings are looked at again by the ordinary nightly run alone, not by one that says what to read.
-    const late = ["council", "from", "to", "meeting", "force"].some((a) => ctx.args[a] !== undefined) ? null : await lateMinutes(ctx);
+    const late = await lateMinutes(ctx);
     let notReached = 0;
     let failures = 0;
     let total = 0;

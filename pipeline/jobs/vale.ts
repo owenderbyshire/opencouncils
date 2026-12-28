@@ -14,6 +14,7 @@ import { slugify } from "../lib/text";
 import { noReportsKey } from "../lib/history-marks";
 import { fetchBytes, fetchText } from "../lib/http";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
+import { lateMinutes, NIGHTLY_DAYS } from "../lib/late-minutes";
 import { pdfText } from "../lib/pdf";
 import { addDays, argNumber, argString, mapLimit, sha1, today } from "../lib/util";
 import { committeeKind, partyIdFor, SUMMARISED_KINDS } from "../sources/moderngov";
@@ -324,6 +325,7 @@ export const valeJob: Job = {
     await ctx.setState(noReportsKey(COUNCIL), reportsFrom);
 
     const failed: string[] = [];
+    const late = await lateMinutes(ctx);
     await mapLimit([...todo], 2, async (row) => {
       const r = await fetchText(row.url, { fresh: true });
       if (!r.ok) {
@@ -462,6 +464,9 @@ export const valeJob: Job = {
       });
       ctx.count("meetingsRead");
       if (byItem.size) ctx.count("minuted");
+      if (byItem.size && !row.minutes && row.date < addDays(now, -NIGHTLY_DAYS)) ctx.count("lateMinutes");
+      // What an earlier READER missed may have been there for months.
+      if (hash !== row.hash && row.hash?.startsWith(`${READER}-`)) await late?.changed(COUNCIL, row, true);
       ctx.touched.add(`meeting:${COUNCIL}:${row.id}`);
     });
 

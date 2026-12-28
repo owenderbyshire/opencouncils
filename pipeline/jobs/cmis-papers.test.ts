@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "../../src/db/schema";
 import { formatDate } from "../../src/i18n/format";
+import { LATE_KEY, type LateMinutes } from "../lib/late-minutes";
 import { nights } from "../lib/nights.fixture";
 import { addDays, today } from "../lib/util";
 import { areMinutes, cmisDecision, cmisPapersJob, giveIds, itemKeys, meetingOf, placeOnAgenda, replaces, toldBefore, type SameDay } from "./cmis-papers";
@@ -126,7 +127,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a meeting's record counts as ch
   const NEXT = { id: 1801, date: addDays(today(), -10) };
   const address = (id: number) => `https://cmis.norwich.gov.uk/live/Meetingscalendar/tabid/70/ctl/ViewMeetingPublic/mid/397/Meeting/${id}/Committee/1/Default.aspx`;
   const paper = (key: string) => `https://cmis.norwich.gov.uk/live/Document.ashx?czJKcaeAi5tUFL1DTL2UE4zNRBcoShgo=${key}`;
-  const { db, clear, changedBy } = nights("cmis_papers_test");
+  const { db, clear, changedBy, state } = nights("cmis_papers_test");
   const night = () => changedBy(cmisPapersJob, { council: "norwich" });
 
   /** Puts up a meeting's page: its items, each with the papers under it. */
@@ -168,6 +169,22 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a meeting's record counts as ch
     expect(await night()).toEqual([FIRST.id, NEXT.id]);
     expect(await db().select({ text: schema.decisions.text }).from(schema.decisions).where(eq(schema.decisions.meetingId, FIRST.id))).toEqual([{ text: "RESOLVED, to approve the strategy." }]);
     expect(await night()).toEqual([]);
+  });
+
+  it("and is on the emails' list when its minutes come out months late, except on the first night we read the council", async () => {
+    const [BEFORE, LATE] = [{ id: 1798, date: addDays(today(), -150) }, { id: 1799, date: addDays(today(), -120) }];
+    const minutesOf = (m: typeof LATE): [string, string] => [`minutes-${m.id}`, `Minutes of Cabinet meeting held on ${formatDate("en", m.date)}`];
+    for (const m of [BEFORE, LATE]) {
+      await db().insert(schema.meetings).values({ councilId: "norwich", committeeId: 1, sourceUrl: address(m.id), ...m });
+      page(m, [["Apologies"], ["Example strategy"]]);
+      site.set(paper(`minutes-${m.id}`), ["Cabinet", `18:30 to 19:45     ${formatDate("en", m.date)}`, "  1.      Apologies", "  1.1 There were none.", "  2.      Example strategy", "  2.1 RESOLVED, to approve the strategy."].join("\n\n"));
+    }
+    // A run by hand for one council adds nothing to the list, so this is the nightly one, for both.
+    page(NEXT, [["Apologies"], ["Minutes", [minutesOf(BEFORE)]]]);
+    expect(await changedBy(cmisPapersJob)).toContain(BEFORE.id);
+    page(NEXT, [["Apologies"], ["Minutes", [minutesOf(BEFORE), minutesOf(LATE)]]]);
+    expect(await changedBy(cmisPapersJob)).toEqual([LATE.id, NEXT.id]);
+    expect(Object.keys((state.get(LATE_KEY) as LateMinutes).found)).toEqual([`norwich:${LATE.id}`]);
   });
 
   it("when a report that couldn't be read before can be", async () => {

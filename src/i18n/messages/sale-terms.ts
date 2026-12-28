@@ -34,7 +34,7 @@ const en = {
   title: "Terms of sale",
   description: "Terms of sale for OpenCouncils' council monitors, topic watches and briefing credits.",
   /** Set on release day. */
-  updated: "Last updated 27 December 2026",
+  updated: "Last updated 29 December 2026",
   monitorsTitle: "Council monitors and topic watches",
   briefingsTitle: "Briefings",
   monitors: [
