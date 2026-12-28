@@ -65,7 +65,7 @@ const en = {
   /** What can be bought, for a visitor to /follow whose address we don't know yet (src/components/paid-extras.tsx). */
   extras: {
     title: "If you need more than the free email",
-    lede: "The Saturday email stays free. These are paid for.",
+    lede: "The Saturday email stays free. You pay for these.",
     monitor: {
       name: "Council monitor",
       price: "£25 a month for one council, £50 for up to five",
