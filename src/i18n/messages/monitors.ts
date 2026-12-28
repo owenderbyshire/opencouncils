@@ -68,7 +68,7 @@ const en = {
     lede: "The Saturday email stays free. You pay for these.",
     monitor: {
       name: "Council monitor",
-      price: "£25 a month for one council, £50 for up to five",
+      price: "£25 a month for one council, £50 a month for up to five",
       gives:
         "Each meeting at the councils you choose once its minutes are out, usually with a short summary, and a preview of the main meetings from their reports. An email on the day we find a new agenda or decision that matches your choices. The decisions they plan to take in the next eight weeks, where we can read their list. It covers only councils whose meeting papers we read.",
     },
@@ -80,8 +80,7 @@ const en = {
     briefing: {
       name: "Briefing",
       price: "£10, or £50 for six",
-      gives:
-        "A written briefing on one council, or one subject across every council we read. It says what was decided in the past three months and what is coming up in the next eight weeks, and answers your question where the council records do.",
+      gives: "A briefing on one council or one subject, written from council records.",
     },
     ai: "Summaries and briefings are written by AI from the councils' own records and say so.",
     how: "To buy one, sign up for the free email first. You choose on the page that opens once you've confirmed your address. The link at the foot of any of our emails brings you back to it.",
