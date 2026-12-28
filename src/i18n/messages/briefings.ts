@@ -7,7 +7,8 @@ import { defineMessages } from "../server";
 
 const en = {
   title: "Briefings",
-  lede: "A written briefing on one council, or one subject across every council we read. It says what was decided in the past three months and what is coming up in the next eight weeks, and answers your question where the council records do.",
+  /** Edau Legal's words (28 December 2026), as in the list a visitor sees (`extras` in monitors.ts). */
+  lede: "A briefing on one council or one subject, written from council records.",
   price: "£10 for one briefing, or £50 for six.",
   soon: "Sent by email, usually within the hour.",
   later: "Sent by email the next morning.",
