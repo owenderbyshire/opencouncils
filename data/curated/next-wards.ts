@@ -353,13 +353,15 @@ export const COMMUNITY_ORDERS: Record<string, CommunityOrder> = {
  * Wards whose id Democracy Club has spelt in two ways, by council: the id until now, and the one on the ballots to come. The
  * ward's name has not changed. In England each is a name written with "and" until now and with "&" from May: its council's
  * map changes too, which the feed says of every ward there (`boundariesChanged`). Each old id was seen in the address of
- * Democracy Club's page on the ward's last election.
+ * Democracy Club's page on the ward's last election, but for Somerset's: that one is written as the other Somerset wards of
+ * the same day are ("curry-rivel-and-langport"). If it is wrong, the ward goes on without a last result.
  */
 export const SPELT_TWICE: Record<string, Record<string, string>> = {
   "cheshire-east": { "nantwich-north-and-west": "nantwich-north-west", "nantwich-south-and-stapeley": "nantwich-south-stapeley" },
   cumberland: { "corby-and-hayton": "corby-hayton" },
   "east-riding-of-yorkshire": { "bridlington-central-and-old-town": "bridlington-central-old-town", "willerby-and-kirk-ella": "willerby-kirk-ella" },
   "rhondda-cynon-taf": { "tafs-well": "taffs-well" },
+  somerset: { "blackdown-and-neroche": "blackdown-neroche" },
   "westmorland-and-furness": {
     "bowness-and-lyth": "bowness-lyth",
     "hawcoat-and-newbarns": "hawcoat-newbarns",

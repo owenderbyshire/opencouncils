@@ -54,7 +54,7 @@ describe("a ward that an order gives another name", () => {
   it("is the same ward where its name is only written with & instead of and", () => {
     const english = Object.entries(SPELT_TWICE).filter(([council]) => council !== "rhondda-cynon-taf");
     const pairs = english.flatMap(([, ids]) => Object.entries(ids));
-    expect(pairs.length).toBe(12);
+    expect(pairs.length).toBe(13);
     // The two ids differ by that word alone.
     for (const [until, next] of pairs) expect(until.replace("-and-", "-")).toBe(next);
     const w = { ward: "hesket-and-lazonby", name: "Hesket and Lazonby", date: "2022-05-05" } as unknown as WardResult;
