@@ -1,0 +1,92 @@
+/** What /follow says can be bought, and who may ask for same-day alerts. Made-up readers. */
+import { createElement } from "react";
+import { prerender } from "react-dom/static";
+import { beforeEach, expect, it, vi } from "vitest";
+import { formatMoney } from "@/i18n/format";
+import { PACKS } from "@/lib/briefings/config";
+import { MONITOR_PLANS } from "@/lib/monitors/plans";
+
+const now = vi.hoisted(() => ({
+  needsMonitor: true,
+  freeUntil: null as string | null,
+  monitor: null as { plan: string; status: string; councils: string[]; paidUntil: string | null } | null,
+  salesOff: false,
+  instant: false,
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("next/root-params", () => ({ lang: async () => "en" }));
+vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
+vi.mock("@/lib/sales", () => ({ get NEW_SALES_OFF() { return now.salesOff; } }));
+vi.mock("@/lib/monitors/stripe", () => ({ MONITOR_PAYMENTS: true, STRIPE_READY: true }));
+vi.mock("@/lib/briefings/stripe", () => ({ BRIEFING_PAYMENTS: true }));
+vi.mock("@/data/monitors", () => ({ sameDayNeedsMonitor: async () => now.needsMonitor, freeAlertsUntil: async () => now.freeUntil, getMonitor: async () => now.monitor }));
+vi.mock("@/data/briefings", () => ({ getBriefingAccount: async () => ({ credits: 0, spentPence: 0, orders: [] }) }));
+vi.mock("@/data/council", () => ({ papersHeld: async () => ({ oldham: { agendas: true, minutes: true } }) }));
+vi.mock("@/data/forward-plans", () => ({ forwardPlanCoverage: async () => [] }));
+vi.mock("@/data/subscribers", () => ({ getSubscriber: async () => ({ id: "r1", status: "active", councils: ["oldham"], topics: [], keywords: [], instant: now.instant }) }));
+vi.mock("@/app/[lang]/follow/actions", () => ({ saveChoicesAction: async () => null, subscribeAction: async () => null }));
+vi.stubEnv("EMAIL_TOKEN_SECRET", "s".repeat(40));
+
+const { emailToken } = await import("@/lib/email/token");
+const { default: FollowPage } = await import("@/app/[lang]/follow/page");
+
+/** The words of the page at an address. */
+async function page(query: Record<string, string> = {}): Promise<string> {
+  const { prelude } = await prerender(createElement(FollowPage as never, { searchParams: Promise.resolve(query) }));
+  const html = await new Response(prelude as ReadableStream).text();
+  return html.replace(/&#x27;/g, "'");
+}
+const mine = { u: "r1", t: emailToken("manage", "r1")! };
+const BOX = 'name="instant"';
+
+beforeEach(() => void Object.assign(now, { needsMonitor: true, freeUntil: null, monitor: null, salesOff: false, instant: false }));
+
+it("tells a visitor what can be bought, at the price charged", async () => {
+  const html = await page();
+  for (const pence of [...Object.values(MONITOR_PLANS).map((p) => p.pricePence), ...Object.values(PACKS).map((p) => p.pence)]) expect(html).toContain(formatMoney("en", pence / 100, 0));
+  expect(html).toContain("sign up for the free email first");
+  expect(html).not.toContain(BOX);
+  expect(html).toContain(`you need a council monitor, from ${formatMoney("en", MONITOR_PLANS.one.pricePence / 100, 0)} a month.`);
+  expect(html).toContain('href="#extras"');
+  expect(html).toContain('id="extras"');
+});
+
+it("offers same-day alerts to everyone while they are free", async () => {
+  Object.assign(now, { needsMonitor: false, salesOff: true });
+  const html = await page();
+  expect(html).toContain(BOX);
+  expect(html).not.toContain("£");
+});
+
+it("offers them to a reader who has a plan, or had them before monitors went on sale", async () => {
+  now.monitor = { plan: "one", status: "active", councils: ["oldham"], paidUntil: null };
+  expect(await page(mine)).toMatch(/name="instant"[\s\S]*Part of your plan\./);
+  Object.assign(now, { monitor: null, freeUntil: "2027-03-28" });
+  expect(await page(mine)).toMatch(/name="instant"[\s\S]*Free for you until 28 March 2027/);
+});
+
+it("leads any other reader to the order form on their own page", async () => {
+  now.instant = true;
+  const html = await page(mine);
+  expect(html).not.toContain(BOX);
+  expect(html).toContain('href="#monitor"');
+  expect(html).toContain('id="monitor"');
+  expect(html).not.toContain('id="extras"');
+});
+
+it("offers no monitor while sales are stopped", async () => {
+  now.salesOff = true;
+  expect(await page()).not.toContain("£");
+  for (const query of [{}, mine]) {
+    const html = await page(query);
+    expect(html).toContain("New monitors aren't on sale at the moment.");
+    expect(html).not.toMatch(/id="(monitor|extras)"|href="#/);
+  }
+});
+
+it("has the order forms on the page that opens once an address is confirmed", async () => {
+  const html = await page({ ...mine, confirmed: "1" });
+  expect(html).toContain("You're signed up.");
+  for (const form of ['id="monitor"', 'id="briefings"']) expect(html).toContain(form);
+  expect(html).not.toContain('name="email"');
+});

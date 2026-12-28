@@ -8,7 +8,7 @@ import { getDb } from "@/db";
 import { followMessages } from "@/i18n/messages/follow";
 import { afterResponse } from "@/lib/after-response";
 import { confirmReader, stopReader } from "@/lib/email/readers";
-import { checkEmailToken } from "@/lib/email/token";
+import { checkEmailToken, emailToken } from "@/lib/email/token";
 import { pageAfterStop, tellAfterOneClick } from "@/lib/monitors/after-stop";
 
 type Purpose = "confirm" | "digest";
@@ -36,8 +36,11 @@ export async function act(request: NextRequest, purpose: Purpose): Promise<Respo
     if (saved === "saved") afterResponse(() => tellAfterOneClick(id));
     return ok ? new Response("Stopped.") : new Response("That link didn't work.", { status: 404 });
   }
-  // A reader we no longer hold gets no emails, so for them the emails have stopped.
-  const outcome = saved === "failed" ? "error=save" : purpose === "digest" && ok ? await pageAfterStop(id) : saved === "saved" ? "confirmed=1" : "error=link";
+  // Once confirmed, the reader lands on their own page, where a monitor or a briefing can be bought. The link that proved the
+  // address was sent to it alone, as the one in every email is. A reader we no longer hold gets no emails, so for them the
+  // emails have stopped.
+  const confirmed = `u=${encodeURIComponent(id)}&t=${emailToken("manage", id)}&confirmed=1`;
+  const outcome = saved === "failed" ? "error=save" : purpose === "digest" && ok ? await pageAfterStop(id) : saved === "saved" ? confirmed : "error=link";
   return Response.redirect(new URL(`${lang === "cy" ? "/cy/follow" : "/follow"}?${outcome}`, request.nextUrl.origin), 303);
 }
 

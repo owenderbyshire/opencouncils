@@ -38,7 +38,7 @@ describe("a link in an email", () => {
     expect(readers.stopReader).not.toHaveBeenCalled();
     expect(goesTo(await stop.POST(press(link("stop"))))).toBe("303 ?stopped=1");
     expect(readers.stopReader).toHaveBeenCalledWith("the database", "r1");
-    expect(goesTo(await confirm.POST(press(link("confirm"))))).toBe("303 ?confirmed=1");
+    expect(goesTo(await confirm.POST(press(link("confirm"))))).toBe(`303 ?u=r1&t=${emailToken("manage", "r1")}&confirmed=1`);
   });
   it("says so when nothing could be saved", async () => {
     readers.confirmReader.mockResolvedValue("failed");
