@@ -36,16 +36,25 @@ export type Older = {
 };
 
 /**
- * Whether records gathered by someone else are sound enough to show. PlanIt goes back to most councils for the outcome
- * of each application, and has stopped going back to some. Measured on 23 December 2026: the registers we read ourselves
- * had an outcome for 65% to 100% of the older applications, Highland 81%, Glasgow 50% and Edinburgh 4%. Whole registers
- * also list more applications than the official count of decisions (Anglesey, 0.93 times, was the lowest), and
- * Cumberland's, which covers part of its area, 0.37 times.
+ * Whether records gathered by someone else are sound enough to show. Whole registers list more applications than the
+ * official count of decisions (Anglesey, 0.93 times, was the lowest), and Cumberland's, which covers part of its area,
+ * 0.37 times.
+ *
+ * PlanIt goes back to most councils for the outcome of each application, but seldom to some, and what it still calls
+ * undecided there may have been decided long ago. Where we know how many of those it has lately looked at, that counts
+ * most. On 27 December 2026 the older applications with neither an outcome nor a late look were at most 10 in 100 at 39
+ * of the 43 councils we knew it for, but 27 at Bristol, 29 at Barnet and 56 at Bradford. The guide would have said that
+ * half of Barnet's home extensions take over 13 weeks, beside an official 68% of decisions within the normal 8 or 13.
+ *
+ * Where we don't know, or they are fewer than ten (West Dunbartonshire, 8 of 36), the share with an outcome has to do:
+ * on 23 December the registers we read ourselves had one for 65% to 100%, Highland 81%, Glasgow 50% and Edinburgh 4%.
  */
 export function fitToShow(x: Older): "yes" | "too few" | "part missing" | "out of date" {
   if (x.received < 20) return "too few";
   if (x.official !== null && x.received < x.official * 0.9) return "part missing";
-  return x.outcome >= x.received * 0.6 || (x.checked !== null && x.outcome + x.checked >= x.received * 0.85) ? "yes" : "out of date";
+  const unseen = x.checked === null ? null : x.received - x.outcome - x.checked;
+  if (unseen !== null && unseen <= x.received * 0.15) return "yes";
+  return (unseen === null || unseen < 10) && x.outcome >= x.received * 0.6 ? "yes" : "out of date";
 }
 
 export type GuideApp = { reference: string; description: string | null; type: string | null; state: string | null; start: string | null; decided: string | null; decision: string | null; ward: string | null; address: string | null; url: string | null };
@@ -124,8 +133,9 @@ export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision"> & { 
   if (status !== "approved") return status;
   // Notice of a larger home extension gives its depth, height and eaves. Manchester answers "No Objection" when it may go ahead.
   if (/no objection/i.test(said) && /\beaves\b/i.test(a.description ?? "")) return "approved";
-  if (/no (objection|observation)|\bobs\b|observations|\bcomments?\b|response (sent|issued)|advice|screening|\bscop(e|ing)\b|\bopinion\b|\beia\b|environmental|\bcall(ed)? in\b|\bcancelled\b/i.test(said)) return "answered";
-  if (/split|part.*refus|refus.*part/i.test(said)) return "decided";
+  if (/no (objection|observation)|\bobs\b|observations|\bcomments?\b|response (sent|issued|given)|\bnoted\b|advice|screening|\bscop(e|ing)\b|\bopinion\b|\beia\b|environmental|\bcall(ed)? in\b|\bcancelled\b/i.test(said)) return "answered";
+  // Sheffield and Bristol say only that they have decided a request to agree details, not how.
+  if (/split|part.*refus|refus.*part|^condition application decided/i.test(said)) return "decided";
   if (/refus/i.test(said)) return "refused";
   // A notice that doesn't fit the rules for building without full permission: Birmingham's "Out of scope" and "Insufficient information".
   if (/criteria not met/i.test(said)) return "answered";

@@ -72,16 +72,26 @@ describe("councils read from UK PlanIt", () => {
     expect(fit(59, 46, 159)).toBe("part missing"); // Cumberland
     expect(fit(12, 0, 71)).toBe("too few"); // Ceredigion
   });
+  // Figures held on 27 December 2026.
+  it("leaves out a council that PlanIt seldom goes back to, however many outcomes it has", () => {
+    const fit = (received: number, outcome: number, checked: number | null, official: number | null) => fitToShow({ received, outcome, official, checked });
+    expect(fit(829, 568, 20, 360)).toBe("out of date"); // Barnet
+    expect(fit(773, 541, 23, 327)).toBe("out of date"); // Bristol
+    expect(fit(829, 568, 200, 360)).toBe("yes"); // Barnet, had PlanIt lately looked at most of the rest
+    expect(fit(829, 568, null, 360)).toBe("yes"); // and had we no way of knowing
+    expect(fit(36, 28, 0, null)).toBe("yes"); // West Dunbartonshire: eight applications say too little
+    expect(fit(24, 8, 8, null)).toBe("out of date"); // as few, but with few outcomes either
+  });
 });
 
 describe("answers filed as permissions", () => {
   // As the councils worded them, December 2026. PlanIt or the register gave each the state "Permitted" or "Conditions".
   const said = (decision: string, state = "Permitted") => outcome({ state, decided: "2026-08-20", decision });
   it("keeps real permissions", () => {
-    for (const d of ["Application Permitted", "Approve with Conditions", "Prior Approval Not Required", "Telecom PA NOT Required", "Not Required", "PRIOR APPROVAL IS REQUIRED AND GRANTED", "Prior Approval Required and Approved", "Z10 Prior Approval Required/Approved", "Planning permission not required", "Part Discharged", "NO PRIOR APPROVAL REQUIRED", "PRIOR APPROVAL REQUIRED AND TO APPROVE WITH CONDITIONS", "Prior Approval Required and Given"]) expect([d, said(d)]).toEqual([d, "approved"]);
+    for (const d of ["Application Permitted", "Approve with Conditions", "Prior Approval Not Required", "Telecom PA NOT Required", "Not Required", "PRIOR APPROVAL IS REQUIRED AND GRANTED", "Prior Approval Required and Approved", "Z10 Prior Approval Required/Approved", "Planning permission not required", "Part Discharged", "NO PRIOR APPROVAL REQUIRED", "PRIOR APPROVAL REQUIRED AND TO APPROVE WITH CONDITIONS", "Prior Approval Required and Given", "Prior Approval No Jurisdiction (GPDO)"]) expect([d, said(d)]).toEqual([d, "approved"]);
   });
   it("sets aside answers that permit nothing", () => {
-    for (const d of ["Prior Approval IS required", "AGR Planning Permission Required", "No Objection", "Raise No Objection", "Screening Application EIA not required", "Z20 EIA-Development not requiring ES", "Scoping Opinion", "Advice Given", "Fringe Comments", "Response sent", "Response Issued", "Opinion Issued", "Scope agreed", "LPA resp. to Notification - No Comment", "National Park Call In", "Cancelled", "No observations (OBS)", "INSUFFICIENT INFORMATION - PRIOR APPROVAL CRITERIA NOT MET"]) expect([d, said(d)]).toEqual([d, "answered"]);
+    for (const d of ["Prior Approval IS required", "AGR Planning Permission Required", "No Objection", "Raise No Objection", "Screening Application EIA not required", "Z20 EIA-Development not requiring ES", "Scoping Opinion", "Advice Given", "Fringe Comments", "Response sent", "Response Issued", "Response Given", "NOTED", "Opinion Issued", "Scope agreed", "LPA resp. to Notification - No Comment", "National Park Call In", "Cancelled", "No observations (OBS)", "INSUFFICIENT INFORMATION - PRIOR APPROVAL CRITERIA NOT MET"]) expect([d, said(d)]).toEqual([d, "answered"]);
   });
   it("keeps Manchester's go-ahead for a larger home extension, which it words as no objection", () => {
     const answer = (description: string) => outcome({ state: "Permitted", decided: "2026-08-20", decision: "No Objection", description });
@@ -91,6 +101,7 @@ describe("answers filed as permissions", () => {
   it("counts a refusal as one, and a split decision as neither", () => {
     expect(["Discharge of Planning Condition Refused", "Not Lawful"].map((d) => said(d, "Conditions"))).toEqual(["refused", "refused"]);
     expect(["Part Refused_Part Approved", "Split Decision with Conditions", "Part-Approved / Part Refused"].map((d) => said(d, "Conditions"))).toEqual(["decided", "decided", "decided"]);
+    expect(said("Condition Application Decided", "Conditions")).toBe("decided");
     expect(outcome({ state: "Undecided", decided: null, decision: null })).toBe("waiting");
   });
 });
