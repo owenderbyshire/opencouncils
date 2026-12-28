@@ -4,6 +4,9 @@
  * the end of such a page, hidden until a script puts it in place, once the page is past about 12 KB. A reader that
  * runs no scripts can miss it, an AI assistant among them, and everyone else waits about 0.3 seconds for it (measured
  * on the live site, 24 December 2026).
+ *
+ * A page made on request is worse off: inside <Suspense> all of it came that way, however short, and without scripts it
+ * said only "Loading". `instant = false` lets such a page wait for its words, and send them in their place.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,6 +24,8 @@ const address = (route: string) => `/${route.replace("[council]", "cardiff").rep
 
 /** Pages with one address each, one for each council or topic, or one for each council on the register. */
 const known = routes.filter((r) => !r.replace(/^(\[council\]|councils\/\[id\]|topics\/\[slug\])/, "").includes("[") && !WALES_ONLY.test(address(r)));
+/** Pages with too many addresses to make ahead of time, so each is made when somebody asks for it. */
+const asked = routes.filter((r) => r.includes("[") && !known.includes(r) && !WALES_ONLY.test(address(r)) && !/export\s+(async\s+)?(function|const)\s+generateStaticParams/.test(code(r)));
 const twins = routes.filter((r) => /(^|\/)unfiltered$/.test(r));
 const lists = known.filter((r) => isUnfilteredList(address(r), "")).sort();
 
@@ -51,5 +56,16 @@ describe("a page made ahead of time comes whole", () => {
     expect(isUnfilteredList("/councils", "?type=county")).toBe(false);
     expect(isUnfilteredList("/bolton/meetings/123", "")).toBe(false);
     expect(isUnfilteredList("/councils/leeds", "")).toBe(false);
+  });
+});
+
+describe("a page made on request comes whole", () => {
+  it("reads the pages", () => {
+    expect([...asked].sort()).toEqual(["[...missing]", "[council]/committees/[id]", "[council]/councillors/[id]", "[council]/meetings/[id]", "[council]/wards/[slug]"]);
+  });
+
+  it.each(asked)("%s holds nothing back", (route) => {
+    expect(code(route)).toMatch(/^export const instant = false;$/m);
+    expect(code(route)).not.toContain("<Suspense");
   });
 });
