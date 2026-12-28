@@ -6,7 +6,7 @@
  *
  * Pure, so it can be tested; the website and the pipeline both use it.
  */
-import { NEXT_MAPS, SPELT_TWICE, WARDS_OF_2021, type NextMap, type NextWard } from "../../data/curated/next-wards";
+import { COMMUNITY_ORDERS, NEXT_MAPS, SPELT_TWICE, WARDS_OF_2021, type NextMap, type NextWard } from "../../data/curated/next-wards";
 import { wardKey } from "../../pipeline/lib/ward-codes";
 import type { WardResult } from "../../pipeline/sources/dc-results";
 
@@ -53,11 +53,20 @@ export function nextMap(council: string, start: string | null): NextMap | null {
 /** The official names of the wards in use now that a ward is made of, whole. None for one made from parts of others. */
 const nowWards = (id: string, w: NextWard): string[] => (w.was === null ? [] : w.was === undefined ? [id] : [w.was].flat());
 
-const areaOf = (w: NextWard): "same" | "nearly" | "changed" => {
-  if (w.was === null || Array.isArray(w.was) || w.moves === "redrawn") return "changed";
-  if (!w.moves) return "same";
-  return w.moves[0] * FEW < w.moves[1] ? "nearly" : "changed";
-};
+type Area = "same" | "nearly" | "changed";
+
+/** By the voters who change ward, and how many the ward has. */
+const byMoves = (moves?: [voters: number, of: number]): Area => (!moves ? "same" : moves[0] * FEW < moves[1] ? "nearly" : "changed");
+
+const areaOf = (w: NextWard): Area => (w.was === null || Array.isArray(w.was) || w.moves === "redrawn" ? "changed" : byMoves(w.moves));
+
+/** What an order on communities does to a ward of a council that keeps its wards. Null where we hold none for the map that begins on `start`, or its report doesn't settle the ward. */
+function areaByCommunities(council: string, ward: string, start: string | null): Area | null {
+  const order = COMMUNITY_ORDERS[council];
+  if (order?.from !== start) return null;
+  const moves = order.moves[ward];
+  return moves === null ? null : byMoves(moves);
+}
 
 /** The official code of a ward in use now, by its name. `now` is the council's wards by code. */
 const codeOf = (now: Record<string, string>, name: string) => Object.entries(now).find(([, n]) => wardKey(n) === wardKey(name))?.[0] ?? null;
@@ -91,7 +100,7 @@ export interface NextFacts {
    * 50 of its registered voters do, and otherwise "changed". Null where the council's map has changed and we don't hold what
    * that does to each ward, or its next map isn't known.
    */
-  areaNext: "same" | "nearly" | "changed" | null;
+  areaNext: Area | null;
   /** The ward in use now that this one is, where it is given another name, or the wards joined to make it. Its last result, if it has one, was held under that name. Empty for every other ward. */
   formerWards: { ward: string; name: string; gss: string | null }[];
 }
@@ -108,5 +117,5 @@ export function nextFacts(council: string, ward: string, start: string | null, l
   const w = nextMap(council, start)?.wards[ward];
   if (w) return { seatsNext: w.councillors, areaNext: areaOf(w), formerWards: [w.was ?? []].flat().map((name) => ({ ward: idOf(name), name, gss: codeOf(now, name) })) };
   const seats = last && last.date < WARDS_OF_2021.until ? WARDS_OF_2021.councils[council] : undefined;
-  return { seatsNext: seats ? (seats[ward] ?? last!.seats) : null, areaNext: start && last && start <= last.date ? "same" : null, formerWards: [] };
+  return { seatsNext: seats ? (seats[ward] ?? last!.seats) : null, areaNext: start && last && start <= last.date ? "same" : areaByCommunities(council, ward, start), formerWards: [] };
 }

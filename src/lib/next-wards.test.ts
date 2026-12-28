@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { REGISTER } from "../../data/curated/councils";
-import { NEXT_MAPS, SPELT_TWICE, WARDS_OF_2021 } from "../../data/curated/next-wards";
+import { COMMUNITY_ORDERS, NEXT_MAPS, SPELT_TWICE, WARDS_OF_2021 } from "../../data/curated/next-wards";
 import { councilResults } from "../../pipeline/jobs/ward-results";
 import { wardKey } from "../../pipeline/lib/ward-codes";
 import inUse from "../../pipeline/fixtures/next-wards/wards-in-use.json";
@@ -95,6 +95,7 @@ describe("what the order says of a ward", () => {
 
   it("is not known for a council whose order isn't held, or one that votes on another map", () => {
     expect(nextFacts("wiltshire", "calne-central", START, last)).toEqual(unknown);
+    expect(nextFacts("conwy", "tudno", START, last)).toEqual({ ...unknown, seatsNext: 2 });
     expect(nextFacts("caerphilly", "sant-catwg", "2022-05-05", null)).toEqual(unknown);
     expect(nextFacts("caerphilly", "sant-catwg", null, null)).toEqual(unknown);
   });
@@ -106,14 +107,47 @@ describe("what the order says of a ward", () => {
   });
 
   it("gives every other Welsh ward as many councillors as in 2022, but for the one that an order on communities changes", () => {
-    expect(nextFacts("ceredigion", "aberystwyth-penparcau", START, last)).toEqual({ ...unknown, seatsNext: 2 });
-    expect(nextFacts("ceredigion", "aberystwyth-morfa-a-glais", START, last)).toEqual({ ...unknown, seatsNext: 3 });
+    expect(nextFacts("ceredigion", "aberystwyth-penparcau", START, last).seatsNext).toBe(2);
+    expect(nextFacts("ceredigion", "aberystwyth-morfa-a-glais", START, last).seatsNext).toBe(3);
     // No result held, or one from the election that these numbers are for: the next orders aren't known.
     expect(nextFacts("rhondda-cynon-taf", "taffs-well", START, null).seatsNext).toBeNull();
     expect(nextFacts("ceredigion", "aberystwyth-morfa-a-glais", START, { date: START, seats: 3 }).seatsNext).toBeNull();
     // Every Welsh council is on one of the two lists, and none on both.
     const welsh = REGISTER.filter((c) => c.nation === "Wales").map((c) => c.id);
     expect([...Object.keys(NEXT_MAPS), ...Object.keys(WARDS_OF_2021.councils)].sort()).toEqual(welsh.sort());
+  });
+});
+
+describe("a council that keeps its wards, where an order on communities moves some of their edges", () => {
+  const last = { date: "2022-05-05", seats: 1 };
+  const area = (council: string, ward: string, start: string | null = START) => nextFacts(council, ward, start, last).areaNext;
+  /** The id a ward has in the list, or any other id where the list leaves it out. */
+  const listed = (council: string, name: string) => Object.keys(COMMUNITY_ORDERS[council].moves).find((id) => wardKey(id) === wardKey(name)) ?? wardKey(name);
+
+  it("is listed with wards that it has, and a part of each one's voters", () => {
+    for (const [council, { moves }] of Object.entries(COMMUNITY_ORDERS)) {
+      const now = new Set(Object.values(councils[council]).map(wardKey));
+      expect(Object.keys(moves).filter((id) => !now.has(wardKey(id)))).toEqual([]);
+      for (const m of Object.values(moves)) if (m) expect(m[0] > 0 && m[0] < m[1]).toBe(true);
+      // Its wards elect as many councillors as they did, so it is on the other list too.
+      expect(WARDS_OF_2021.councils).toHaveProperty(council);
+    }
+  });
+
+  it.each([["ceredigion", 3, 26, 4, 1], ["pembrokeshire", 29, 25, 2, 3], ["rhondda-cynon-taf", 41, 1, 4, 0], ["swansea", 7, 23, 2, 0]])(
+    "says of each of %s's wards whether it keeps its area",
+    (council, same, nearly, changed, open) => {
+      const areas = Object.values(councils[council]).map((name) => area(council, listed(council, name)));
+      expect(["same", "nearly", "changed", null].map((a) => areas.filter((x) => x === a).length)).toEqual([same, nearly, changed, open]);
+    },
+  );
+
+  it("goes by the voters who change ward, and leaves a ward open where the report does", () => {
+    // Nobody, 24 of 1,354, 40 of 1,799, and a count that can't be read.
+    expect([area("swansea", "castle"), area("pembrokeshire", "solva"), area("ceredigion", "teifi"), area("pembrokeshire", "boncath-and-clydau")]).toEqual(["same", "nearly", "changed", null]);
+    expect(area("rhondda-cynon-taf", "taffs-well")).toBe("same");
+    // The order says nothing of another map.
+    expect([area("swansea", "castle", null), area("swansea", "castle", "2031-05-01")]).toEqual([null, null]);
   });
 });
 

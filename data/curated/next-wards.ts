@@ -199,6 +199,156 @@ export const WARDS_OF_2021: { until: string; councils: Record<string, Record<str
   },
 };
 
+/**
+ * An order on communities, which moves the edges of some wards where a council keeps its wards of 2021. From the election of
+ * `from`: the registered voters who come into a ward or leave it, and how many it had before. A ward not listed keeps every
+ * voter it has. Null where what we can read of the report doesn't settle the count.
+ *
+ * Most counts are the report's own, change by change. Our reader gets no further than its first 120,000 characters, so the
+ * others come from its table of voters before and after, together with the order's list of transfers: where only one answer
+ * fits, it is given. Each council's table adds up with the moves here. No result is held under another name for any of these
+ * wards, so a change here needs no new `NEXT_WARDS_CHECKED`.
+ */
+export interface CommunityOrder {
+  from: string;
+  order: string;
+  report: string;
+  /** The report's table of each ward's voters before and after, where it is a document of its own. */
+  table?: string;
+  moves: Record<string, [voters: number, of: number] | null>;
+}
+
+export const COMMUNITY_ORDERS: Record<string, CommunityOrder> = {
+  ceredigion: {
+    from: "2027-05-06",
+    order: "https://www.legislation.gov.uk/wsi/2026/94/made",
+    report: "https://d34hss7hg6i3n.cloudfront.net/reviews/Final-Recommendations-Report-V9_Final_2024-11-25-110219_nrpt.pdf",
+    table: "https://d34hss7hg6i3n.cloudfront.net/reviews/3.-App-3-Ceredigion-Proposed-Electoral-Arrangements_E.pdf",
+    moves: {
+      "aberaeron-and-aberarth": [3, 1_408],
+      "aberporth-and-y-ferwig": [22, 2_833],
+      "aberystwyth-morfa-a-glais": [28, 3_864],
+      "aberystwyth-penparcau": [1, 2_190],
+      "beulah-and-llangoedmor": [19, 2_413],
+      borth: [10, 1_687],
+      "ciliau-aeron": [10, 1_638],
+      faenor: [18, 1_577],
+      "llanbadarn-fawr": [21, 1_647],
+      llandyfriog: [3, 1_485],
+      "llandysilio-and-llangrannog": [2, 1_539],
+      "llandysul-north-and-troedyraur": [18, 1_850],
+      "llandysul-south": [15, 1_507],
+      llanfarian: [8, 1_244],
+      // At least 20 of 1,202: it trades voters with Llangybi, and the count of one of those moves can't be read.
+      "llanfihangel-ystrad": null,
+      llangeitho: [49, 1_191],
+      // At least.
+      llangybi: [57, 1_697],
+      llannarth: [9, 1_253],
+      llanrhystyd: [4, 1_262],
+      llansanffraid: [8, 1_647],
+      llanwenog: [9, 1_452],
+      lledrod: [8, 1_255],
+      melindwr: [2, 1_626],
+      mwldan: [50, 1_526],
+      "new-quay-and-llanllwchaearn": [9, 1_612],
+      penbryn: [9, 1_106],
+      teifi: [40, 1_799],
+      tirymynach: [16, 1_408],
+      trefeurig: [2, 1_484],
+      "tregaron-and-ystrad-fflur": [2, 1_574],
+      ystwyth: [2, 1_719],
+    },
+  },
+  pembrokeshire: {
+    from: "2027-05-06",
+    order: "https://www.legislation.gov.uk/wsi/2026/83/made",
+    report: "https://d34hss7hg6i3n.cloudfront.net/reviews/Web_Final-Recommendations-Report-V9_e.pdf",
+    table: "https://d34hss7hg6i3n.cloudfront.net/reviews/3.-Pembrokeshire-Table-of-Recommended-Electoral-Arrangements_e.pdf",
+    moves: {
+      // At least 21 of 1,612, and of Kilgetty and Begelly's 1,917: the two trade voters both ways.
+      "amroth-and-saundersfoot-north": null,
+      "kilgetty-and-begelly": null,
+      // At least 8 of 1,685: it trades voters with Crymych and Cilgerran.
+      "boncath-and-clydau": null,
+      "bro-gwaun": [11, 1_534],
+      camrose: [1, 1_522],
+      // At most.
+      "carew-and-jeffreyston": [14, 1_634],
+      "cilgerran-and-eglwyswrw": [89, 1_895],
+      // At least.
+      "crymych-and-mynachlog-ddu": [81, 1_917],
+      "east-williamston": [6, 1_543],
+      "fishguard-north-west": [8, 1_234],
+      "haverfordwest-priory": [6, 2_134],
+      hundleton: [4, 1_423],
+      "lampeter-velfrey": [3, 1_278],
+      lamphey: [3, 1_443],
+      letterston: [3, 1_889],
+      maenclochog: [26, 1_740],
+      martletwy: [23, 1_517],
+      "narberth-rural": [10, 1_371],
+      "narberth-urban": [7, 1_853],
+      "neyland-east": [4, 1_772],
+      "neyland-west": [4, 1_649],
+      "pembroke-monkton-and-st-mary-south": [4, 2_703],
+      "pembroke-st-mary-north": [3, 1_731],
+      "saundersfoot-south": [1, 1_311],
+      solva: [24, 1_354],
+      "st-davids": [24, 1_557],
+      "st-florence-and-st-mary-out-liberty": [9, 1_347],
+      "st-ishmaels": [9, 1_848],
+      "the-havens": [2, 1_591],
+      wiston: [13, 1_619],
+    },
+  },
+  "rhondda-cynon-taf": {
+    from: "2027-05-06",
+    order: "https://d34hss7hg6i3n.cloudfront.net/reviews/The-Rhondda-Cynon-Taf-Communities-Order-2025.pdf",
+    report: "https://www.rctcbc.gov.uk/EN/Council/Votingandelections/RelatedDocuments/CommunityReview/RCTFinalRecommendations.pdf",
+    moves: {
+      "brynna-and-llanharan": [182, 6_862],
+      "llantrisant-and-talbot-green": [173, 5_327],
+      "pontyclun-central": [90, 2_314],
+      "pontyclun-east": [88, 1_913],
+      "pontyclun-west": [11, 2_624],
+    },
+  },
+  swansea: {
+    from: "2027-05-06",
+    order: "https://www.legislation.gov.uk/wsi/2026/95/made",
+    report: "https://d34hss7hg6i3n.cloudfront.net/reviews/Final-Recommendations-Report-V8_Web.pdf",
+    table: "https://d34hss7hg6i3n.cloudfront.net/reviews/3.-App-3-Swansea-Table-of-Proposed-Electoral-Arrangements_E_2024-10-29-120602_iutl.pdf",
+    moves: {
+      "bon-y-maen": [8, 5_561],
+      clydach: [269, 6_736],
+      cockett: [29, 7_952],
+      cwmbwrla: [25, 5_678],
+      "dunvant-and-killay": [5, 7_441],
+      fairwood: [29, 2_265],
+      "gorseinon-and-penyrheol": [89, 7_937],
+      gowerton: [3, 3_968],
+      landore: [19, 4_820],
+      llangyfelach: [34, 2_256],
+      llansamlet: [277, 11_349],
+      llwchwr: [87, 7_645],
+      morriston: [15, 12_437],
+      mumbles: [51, 6_188],
+      "mynydd-bach": [34, 6_641],
+      "pen-clawdd": [27, 2_937],
+      penderry: [27, 7_687],
+      pontarddulais: [4, 5_256],
+      "pontlliw-and-tircoed": [4, 2_108],
+      sketty: [70, 11_078],
+      "st-thomas": [3, 4_854],
+      townhill: [10, 5_912],
+      uplands: [57, 10_223],
+      waunarlwydd: [5, 2_610],
+      "west-cross": [51, 5_186],
+    },
+  },
+};
+
 /** Wards whose id Democracy Club has spelt in two ways, by council: the id until now, and the one on the ballots to come. The ward's name has not changed. */
 export const SPELT_TWICE: Record<string, Record<string, string>> = {
   "rhondda-cynon-taf": { "tafs-well": "taffs-well" },
