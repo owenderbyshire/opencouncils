@@ -51,7 +51,13 @@ const CERTIFICATE = /^(?:CL(?:[DEPU]|D[EP]|[EP]U|[EP]?UD|UP|W[EP]|OPUD)?|CPL|LAW
 const CERTIFICATE_LAST = /(?<![a-z])(?:CE[AU]|COL|CP[EO]|CPRO|[EP]LD|L[EP]|LUC[EP]|PCL[EO])$/i;
 /** Signs that an application is about an earlier one: how the council files it, or a mention of what was approved. */
 const FILED_AS_CHANGE = /(?<![a-z])(?:AMEND|MOD|NM|NONMAT|S(?:42|73)|V(?:AR|OC|RC))[a-z]*$/i;
-const NAMES_EARLIER = /\b\d{2,4}\/\d{2,}|\bamend|(?<!\bprior )\bapprov(?:ed|al)\b|\bprevious|\brenewal\b|\bsubstitut|\bin place of\b|\bchanges? (?:in|to)\b(?! (?:the )?use\b)/i;
+const NAMES_EARLIER = /\b\d{2,4}\/\d{2,}|(?<!\bas )\bamend|(?<!\bprior )\bapprov(?:ed|al)\b|\bprevious|\brenewal\b|\bsubstitut|\bin place of\b|\bchanges? (?:in|to)\b(?! (?:the )?use\b)/i;
+
+/**
+ * What goes on already, which people ask the council to certify: "Use of premises as five flats", "Existing use as a small HMO".
+ * Not "Use of offices (class E) as a place of worship (class F1)", which names two uses.
+ */
+const GOES_ON = /^(?!.*\bchang(?:e|ing)\b)(?!.*\bclass\b.*\bas\b.*\bclass\b)(?:\W*(?:the )?(?:(?:existing|continued|continuing) )?use (?:of|as)\b|.*\bexisting use\b|.*\(existing\))/i;
 
 export function planningTheme(description: string | null, reference = "", type: string | null = null): PlanningTheme {
   if (type === "Trees" || /\/TPO$|\/TCA$/i.test(reference)) return "trees";
@@ -62,8 +68,8 @@ export function planningTheme(description: string | null, reference = "", type: 
   const d = (description ?? "").replace(/\s+/g, " ");
   const words = RULES.find(([, r]) => r.test(d))?.[0] ?? "other";
   if (CERTIFICATE.test(applicationCode(reference)) || CERTIFICATE_LAST.test(reference)) return "certificate";
-  // UK PlanIt also gives this type to many certificates, changes of use and applications made after the work: about a third
-  // of a sample of 400 on 29 December 2026.
-  if (type === "Amendment" && words !== "certificate" && (FILED_AS_CHANGE.test(reference) || NAMES_EARLIER.test(d))) return "amendment";
+  // UK PlanIt also gives this type to certificates of what goes on already, changes of use and applications made after the
+  // work: about a third of a sample of 400 on 29 December 2026.
+  if (type === "Amendment" && words !== "certificate") return FILED_AS_CHANGE.test(reference) || NAMES_EARLIER.test(d) ? "amendment" : GOES_ON.test(d) ? "certificate" : words;
   return words;
 }

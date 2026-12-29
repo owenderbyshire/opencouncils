@@ -81,7 +81,11 @@ describe("what an application is for", () => {
     expect(amendment("Application for a Lawful Development Certificate for an existing use as a small HMO (Use Class C4)")).toBe("certificate");
     expect(amendment("Confirmation that development pursuant to planning permission 23/01234/FUL was lawfully commenced")).toBe("certificate");
     expect(amendment("Use of premises as five self-contained flats", "26/00123/CEU")).toBe("certificate");
+    for (const d of ["Use of property as a short term let", "The existing use of the apartment as a short term let.", "Continued use as a self contained dwelling.", "Erection of garden building (existing)"]) expect([d, amendment(d)]).toEqual([d, "certificate"]);
+    expect(planningTheme("Use of property as a short term let", "26/00123", "Full")).toBe("change-of-use");
+    expect(amendment("Use of fourth floor offices (Use Class E) as a place of worship (Use Class F1)")).toBe("change-of-use");
     expect(amendment("Change the use of agricultural land to a wellness retreat", "26/0123/COU")).toBe("change-of-use");
+    expect(amendment("Prior approval for change of use from existing use as offices to a flat under the General Permitted Development Order 2015 (as amended)")).toBe("change-of-use");
     expect(amendment("Prior approval for change of use from commercial (Class E) to 2no. flats (Class C3)", "26/00123/3MACOU")).toBe("change-of-use");
     expect(amendment("Alterations and extensions to dwelling with replacement garage. (partly in retrospect)", "26/0123/PA")).toBe("extension");
   });
