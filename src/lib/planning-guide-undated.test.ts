@@ -30,7 +30,8 @@ describe("why there is no typical time", () => {
 });
 
 it("counts \"Not Lawful\" as a refusal even where an old record says permitted", () => {
-  expect(councilGuide([app(1, { decision: "Not Lawful" })], {}, "2026-12-23").homes.refused).toBe(1);
+  // The extension it was asked for wasn't refused permission: the council wouldn't certify that it needs none.
+  expect(councilGuide([app(1, { decision: "Not Lawful" })], {}, "2026-12-23")).toMatchObject({ themes: { certificate: { approved: 0, refused: 1 } }, homes: { refused: 0 }, others: { refused: 1 } });
 });
 
 it("tidies ward names and a pointer left at the start of a reason", () => {

@@ -85,6 +85,7 @@ describe("what an application is for", () => {
     expect(planningTheme("Use of property as a short term let", "26/00123", "Full")).toBe("change-of-use");
     expect(amendment("Use of fourth floor offices (Use Class E) as a place of worship (Use Class F1)")).toBe("change-of-use");
     expect(amendment("Change the use of agricultural land to a wellness retreat", "26/0123/COU")).toBe("change-of-use");
+    for (const ref of ["26/00123/PNMA", "P/NMA/2026/01234", "NMA/000123/26", "26/00123/S73A2", "26/00123/VAR3"]) expect([ref, amendment("Side porch and new door", ref)]).toEqual([ref, "amendment"]);
     expect(amendment("Prior approval for change of use from existing use as offices to a flat under the General Permitted Development Order 2015 (as amended)")).toBe("change-of-use");
     expect(amendment("Prior approval for change of use from commercial (Class E) to 2no. flats (Class C3)", "26/00123/3MACOU")).toBe("change-of-use");
     expect(amendment("Alterations and extensions to dwelling with replacement garage. (partly in retrospect)", "26/0123/PA")).toBe("extension");
@@ -114,5 +115,15 @@ describe("what an application is for", () => {
     const start = Date.now();
     for (const x of ["1".repeat(4000), "a ".repeat(4000), "erection of ".repeat(800), "to form 1 x 2 bed ".repeat(400), "conversion of ".repeat(600), "( - , x ".repeat(800)]) planningTheme(x);
     expect(Date.now() - start).toBeLessThan(500);
+  });
+
+  it("goes by the council's decision where that names a certificate", () => {
+    const decided = (description: string, decision: string, reference = "26/00123") => planningTheme(description, reference, "Full", decision);
+    for (const said of ["Is Lawful (proposed)", "Not Lawful", "SECTION 191 / 192 REQUIRED (CERTIFICATE REFUSED)", "Lawful Dev. Cert. Granted (proposed)", "Issue Cert. of Lawfulness", "Permitted Development"]) expect([said, decided("Loft conversion with rear dormer", said)]).toEqual([said, "certificate"]);
+    // None of these is about a certificate: two notices of a larger extension, and one of a farm building.
+    expect(decided("Single storey rear extension", "Prior Approval Unlawful and Refused")).toBe("extension");
+    expect(decided("Rear extension: depth 6 metres, maximum height 3 metres, height to eaves 2.8 metres", "Permitted Development")).toBe("extension");
+    expect(decided("Erection of agricultural storage building", "AGR Permitted Development")).toBe("farm");
+    expect(decided("Loft conversion with rear dormer", "Approved")).toBe("loft");
   });
 });

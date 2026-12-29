@@ -3,7 +3,7 @@
  * refusal reasons held. Records are shown as the councils publish them, addresses included (Owen, 23 December 2026).
  */
 import { policiesIn, reasonKinds } from "../../pipeline/sources/decision-notice";
-import { applicationCode, planningTheme, type PlanningTheme } from "../../pipeline/lib/planning-themes";
+import { applicationCode, HOMES, planningTheme, type PlanningTheme } from "../../pipeline/lib/planning-themes";
 import { planningStatus, type PlanningStatus } from "./planning-status";
 
 /** The councils whose decisions and refusal reasons the guide reads. Cumberland is left out: its register covers part of its area. */
@@ -90,7 +90,6 @@ export type CouncilGuide = {
 const TAKEN_OFF = new Set<string>([]);
 
 const DAY = 86_400_000;
-const HOMES: PlanningTheme[] = ["extension", "loft", "outbuilding", "access", "windows-doors"];
 const APPROVED_SHOWN: PlanningTheme[] = ["extension", "loft", "outbuilding", "new-homes", "change-of-use"];
 
 const cut = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, n).replace(/\s\S*$/, "")}…`);
@@ -166,7 +165,7 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: st
   for (const a of apps) if (!comesFirst(a) && !decidedElsewhere(a) && (!once.has(a.reference) || (a.decided && !once.get(a.reference)!.decided))) once.set(a.reference, a);
   const rows = [...once.values()].map((a) => ({
     ...a,
-    theme: planningTheme(a.description, a.reference, a.type),
+    theme: planningTheme(a.description, a.reference, a.type, a.decision),
     status: outcome(a),
     days: a.start && a.decided && a.decided >= a.start ? Math.round((Date.parse(a.decided) - Date.parse(a.start)) / DAY) : null,
     // One of Erewash's layouts runs the pointer to its reasons into the first of them.

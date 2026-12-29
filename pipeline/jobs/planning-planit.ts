@@ -81,7 +81,7 @@ async function compareWithOfficial(ctx: JobContext) {
   const by = Map.groupBy([...held], (x) => x.authority);
   const old = new Date(Date.now() - OLD * DAY).toISOString().slice(0, 10);
   for (const [id, all] of [...by].sort()) {
-    const like = all.filter((x) => !["conditions", "trees", "amendment", "certificate"].includes(planningTheme(x.description, x.reference, x.app_type)));
+    const like = all.filter((x) => !["conditions", "trees", "amendment", "certificate"].includes(planningTheme(x.description, x.reference, x.app_type, x.decision)));
     const share = (list: typeof like) => {
       const s = (w: string) => list.filter((x) => planningStatus({ appState: x.app_state, decidedDate: x.decided, decision: x.decision }) === w).length;
       return `${s("refused")}/${s("refused") + s("approved")} (${Math.round((1000 * s("refused")) / Math.max(1, s("refused") + s("approved"))) / 10}%), waiting ${s("waiting")}, decided ${s("decided")}, unknown ${s("unknown")}, withdrawn ${s("withdrawn")}`;

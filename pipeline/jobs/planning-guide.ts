@@ -21,14 +21,14 @@ import { planningReasonsJob, type HeldReasons } from "./planning-reasons";
  * printed, and a word only where ten councils or more have used it.
  */
 async function words(ctx: JobContext, kinds: string[]) {
-  const all = await ctx.db.execute<{ authority: string; reference: string; description: string; type: string | null }>(sql`
-    select authority, reference, description, app_type as type from planning_applications
+  const all = await ctx.db.execute<{ authority: string; reference: string; description: string; type: string | null; decision: string | null }>(sql`
+    select authority, reference, description, app_type as type, decision from planning_applications
     where description is not null and reference is not null and start_date >= ${GUIDE_FROM}::date`);
   const split = (d: string) => d.toLowerCase().match(/[a-z]+|\d+|[^\sa-z\d]/g) ?? [];
   const users = new Map<string, Set<string>>();
   for (const x of all) for (const w of split(x.description)) users.set(w, (users.get(w) ?? new Set()).add(x.authority));
   const safe = (d: string) => split(d).map((w) => (/\d/.test(w) ? "#" : /[a-z]/.test(w) && users.get(w)!.size < 10 ? "_" : w)).join(" ").slice(0, 230);
-  const by = Map.groupBy([...all], (x) => planningTheme(x.description, x.reference, x.type) as string);
+  const by = Map.groupBy([...all], (x) => planningTheme(x.description, x.reference, x.type, x.decision) as string);
   for (const k of kinds) {
     const list = (by.get(k) ?? []).sort((a, b) => sha1(a.reference).localeCompare(sha1(b.reference)));
     ctx.log(`KIND ${k} ${list.length} of ${all.length}`);
@@ -58,10 +58,10 @@ export const planningGuideJob: Job = {
           where authority = ${id} and reference is not null and start_date >= ${GUIDE_FROM}::date`);
         const aside = [...set]
           .filter((x) => outcome(x) === "answered")
-          .map((x) => [`${planningTheme(x.description, x.reference, x.type)} / ${x.type ?? "no type"} / ${applicationCode(x.reference) || "-"} / ${x.decision}`, 1] as const);
+          .map((x) => [`${planningTheme(x.description, x.reference, x.type, x.decision)} / ${x.type ?? "no type"} / ${applicationCode(x.reference) || "-"} / ${x.decision}`, 1] as const);
         ctx.log(`ASIDE ${id} ${commonWordings(aside)}`);
         // Letters that stand for a certificate, or for something PlanIt calls an amendment, show here when a council joins.
-        ctx.log(`FILED ${id} ${commonWordings([...set].map((x) => [`${applicationCode(x.reference) || "-"} / ${x.type ?? "no type"} / ${planningTheme(x.description, x.reference, x.type)}`, 1] as const))}`);
+        ctx.log(`FILED ${id} ${commonWordings([...set].map((x) => [`${applicationCode(x.reference) || "-"} / ${x.type ?? "no type"} / ${planningTheme(x.description, x.reference, x.type, x.decision)}`, 1] as const))}`);
         const wordings = said.map((x) => [`${x.state ?? "none"} < ${x.decision ?? "blank"}`, x.n] as const);
         ctx.log(`EXPLAIN ${id} ${commonWordings(wordings)}`);
         rare.push(...wordings.filter(([, n]) => n < 10));

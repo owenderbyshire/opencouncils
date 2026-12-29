@@ -49,8 +49,12 @@ export const applicationCode = (reference: string): string => /[A-Za-z]{2,}(?=[^
 const CERTIFICATE = /^(?:CL(?:[DEPU]|D[EP]|[EP]U|[EP]?UD|UP|W[EP]|OPUD)?|CPL|LAW|LDC[EP]?|LD[EP]U?|L[UW][EP]|PLU)$/i;
 /** The same, by letters that can name an area where they come first: Croydon's LP and LE, Enfield's CEA and CEU, County Durham's CPO. */
 const CERTIFICATE_LAST = /(?<![a-z])(?:CE[AU]|COL|CP[EO]|CPRO|[EP]LD|L[EP]|LUC[EP]|PCL[EO])$/i;
+/** Work on somebody's own home. */
+export const HOMES: PlanningTheme[] = ["extension", "loft", "outbuilding", "access", "windows-doors"];
+/** What some councils answer to one, whatever the application says: "Is Lawful (proposed)", "Certificate Refused". */
+const SAYS_CERTIFICATE = /\bcert(?:ificate)?\b|\blawful\b/i;
 /** Signs that an application is about an earlier one: how the council files it, or a mention of what was approved. */
-const FILED_AS_CHANGE = /(?<![a-z])(?:AMEND|MOD|NM|NONMAT|S(?:42|73)|V(?:AR|OC|RC))[a-z]*$/i;
+const FILED_AS_CHANGE = /(?<![a-z])(?:P?(?:NM|VAR)[a-z]*|(?:AMEND|MINOR|MOD|NONMAT|VOC|VRC)[a-z]*|S(?:42|73)[a-z]?)[^a-z]*$/i;
 const NAMES_EARLIER = /\b\d{2,4}\/\d{2,}|(?<!\bas )\bamend|(?<!\bprior )\bapprov(?:ed|al)\b|\bprevious|\brenewal\b|\bsubstitut|\bin place of\b|\bchanges? (?:in|to)\b(?! (?:the )?use\b)/i;
 
 /**
@@ -59,7 +63,7 @@ const NAMES_EARLIER = /\b\d{2,4}\/\d{2,}|(?<!\bas )\bamend|(?<!\bprior )\bapprov
  */
 const GOES_ON = /^(?!.*\bchang(?:e|ing)\b)(?!.*\bclass\b.*\bas\b.*\bclass\b)(?:\W*(?:the )?(?:(?:existing|continued|continuing) )?use (?:of|as)\b|.*\bexisting use\b|.*\(existing\))/i;
 
-export function planningTheme(description: string | null, reference = "", type: string | null = null): PlanningTheme {
+export function planningTheme(description: string | null, reference = "", type: string | null = null, decision: string | null = null): PlanningTheme {
   if (type === "Trees" || /\/TPO$|\/TCA$/i.test(reference)) return "trees";
   if (type === "Heritage") return "listed";
   if (type === "Advertising") return "adverts";
@@ -67,7 +71,10 @@ export function planningTheme(description: string | null, reference = "", type: 
   if (type === "Telecoms") return "phone-mast";
   const d = (description ?? "").replace(/\s+/g, " ");
   const words = RULES.find(([, r]) => r.test(d))?.[0] ?? "other";
-  if (CERTIFICATE.test(applicationCode(reference)) || CERTIFICATE_LAST.test(reference)) return "certificate";
+  if (CERTIFICATE.test(applicationCode(reference)) || CERTIFICATE_LAST.test(reference) || SAYS_CERTIFICATE.test(decision ?? "")) return "certificate";
+  // On a home, "Permitted Development" answers the question whether permission is needed. Elsewhere, and where the extension's
+  // depth and height to the eaves are given, it answers a notice of work that the rules allow.
+  if (/\bpermitted development\b/i.test(decision ?? "") && HOMES.includes(words) && !/\beaves\b|\bprior (?:approval|notif)/i.test(d)) return "certificate";
   // UK PlanIt also gives this type to certificates of what goes on already, changes of use and applications made after the
   // work: about a third of a sample of 400 on 29 December 2026.
   if (type === "Amendment" && words !== "certificate") return FILED_AS_CHANGE.test(reference) || NAMES_EARLIER.test(d) ? "amendment" : GOES_ON.test(d) ? "certificate" : words;
