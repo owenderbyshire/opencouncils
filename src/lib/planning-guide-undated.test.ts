@@ -110,6 +110,12 @@ describe("answers filed as permissions", () => {
     expect(said("Objection PA Required Permission Refused", "Rejected")).toBe("refused");
     expect(outcome({ state: "Rejected", decided: "2026-08-20", decision: "Objection", description: "Rear extension: depth 6 metres, height to eaves 2.8 metres" })).toBe("refused");
   });
+  it("reads Dumfries and Galloway's own yes or no to a change it is asked for", () => {
+    const answer = (reference: string, state: string, decision: string) => outcome({ reference, state, decided: "2026-08-20", decision, description: "Non material variation request relating to planning permission 25/0123/FUL" });
+    expect(["26/0123/NMV", "26/0124/OBL"].map((r) => [answer(r, "Permitted", "Raise No Objections"), answer(r, "Rejected", "Raise Objections")])).toEqual([["approved", "refused"], ["approved", "refused"]]);
+    // A telephone company's notice, on which it only comments.
+    expect([answer("26/0125/UTL", "Permitted", "Raise No Objections"), answer("26/0125/UTL", "Rejected", "Raise Objections")]).toEqual(["answered", "answered"]);
+  });
 });
 
 describe("what somebody else decides", () => {

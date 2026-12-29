@@ -134,17 +134,19 @@ export const decidedElsewhere = (a: Pick<GuideApp, "reference" | "description">)
  * comments on another body's application, advice, whether an environmental report is needed, a notice that prior approval
  * will be needed ("answered"), and a few refusals. An objection to another body's application is filed as a refusal.
  */
-export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision"> & { description?: string | null }): PlanningStatus | "answered" {
+export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision"> & { reference?: string; description?: string | null }): PlanningStatus | "answered" {
   const said = a.decision ?? "";
   // "Not lawful" was once read as an approval, and records saved then still say so.
   if (/not lawful/i.test(said)) return "refused";
   const status = planningStatus({ appState: a.state, decidedDate: a.decided, decision: said });
   // Notice of a larger home extension gives its depth, height and eaves. Manchester answers "No Objection" when it may go ahead.
   const larger = /\beaves\b/i.test(a.description ?? "");
-  if (status === "refused" && /\bobject/i.test(said) && !/refus/i.test(said) && !larger) return "answered";
+  // Dumfries and Galloway's own yes or no to a change in a permission (NMV) or an obligation (OBL) is "Raise No Objections" or an objection.
+  const own = /^(?:NMV|OBL)$/i.test(applicationCode(a.reference ?? ""));
+  if (status === "refused" && /\bobject/i.test(said) && !/refus/i.test(said) && !larger && !own) return "answered";
   if (status !== "approved") return status;
-  // Enfield's go-ahead for one is "No Objection PA Not Required".
-  if (/no objection/i.test(said) && (larger || /\bPA not required/i.test(said))) return "approved";
+  // Enfield's go-ahead for a larger extension is "No Objection PA Not Required".
+  if (/no objection/i.test(said) && (larger || own || /\bPA not required/i.test(said))) return "approved";
   if (/no (objection|observation)|\bobs\b|observations|\bcomments?\b|response (sent|issued|given)|\bnoted\b|\b(acknowledged|answered|replied)\b|advice|screening|\bscop(e|ing)\b|\bopinion\b|\beia\b|environmental|\bcall(ed)? in\b|\bcancelled\b/i.test(said)) return "answered";
   // Sheffield and Bristol say only that they have decided a request to agree details, not how, and North Yorkshire "Determined".
   if (/split|part.*refus|refus.*part|^condition application decided|^determined$/i.test(said)) return "decided";

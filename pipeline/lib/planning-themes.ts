@@ -15,11 +15,11 @@ const OLD_USE = String.raw`(?:barns?|steadings?|byres?|mills?|chapel|church|agri
 
 const RULES: Array<[PlanningTheme, RegExp]> = [
   ["amendment", /\bnon[- ]?material|\b(variation|removal|relaxation) of (the |planning )*conditions?\b|\b(vary|remove) (the |planning )*conditions?\b|without compl(ying|iance) with (the )?conditions?|minor material amendment|\bs(ection)? ?(42|73)\b/i],
-  ["conditions", /discharge of|details (pursuant|reserved|submitted)|approval of details|\bpursuant to condition/i],
+  ["conditions", /discharge of|details (pursuant|reserved|submitted(?! are\b))|approval of details|\bpursuant to condition/i],
   ["trees", /\btpo\b|\btrees?\b.*(fell|crown|prun|reduc|remov|pollard)|(fell|crown|prun|reduc|pollard)\w*\b.*\b(trees?|oak|ash|sycamore|lime|beech|willow|conifer|cypress|birch|maple|pine|cedar)s?\b/i],
   ["phone-mast", /telecommunication|\bmast\b|monopole|antenna|\b5g\b/i],
   ["adverts", /\badvert|\bsignage\b|fascia sign|illuminated (sign|fascia)|hoarding sign/i],
-  ["certificate", /lawful (development|use|existing|proposed)|certificate of lawful|lawfulness/i],
+  ["certificate", /lawful (development|use|existing|proposed|commencement|implementation)|lawfully (commenced|implemented|begun|started)|certificate of lawful|lawfulness/i],
   // Using a building or land for something else comes before anything built to go with it.
   ["shared-house", /\bhmos?\b|multiple occupation|multi[- ]occupa/i],
   ["change-of-use", /\bchang(e|ing) (of|the) use\b|newid defnydd|\bconver\w+ .{0,60}\b(salon|shop|(?<!home )office|caf[eé]|restaurant|nursery|clinic|retail|commercial)\b|^\W*((proposed|retrospective|continued|temporary|part|the|full|planning|application|permission|for) )*use (of|as) (?!(\w+ ){0,3}(garage|loft|attic|outbuilding))/i],
@@ -34,7 +34,7 @@ const RULES: Array<[PlanningTheme, RegExp]> = [
   ["farm", /^(?=.*\bexten(?:sions?|d|ding)\b)(?=.*\b(?:agricultur\w*|forestry|livestock|cattle|slurry|poultry|stables?)\b)(?!.*\b(?:dwelling\w*|house|farmhouse|bungalow|cottage|lodge|annexe?|domestic|flats?|homes?|porch|conservatory|orangery|kitchen|(?:bed|living|sun|garden|utility) ?rooms?|residential|conver\w+|garage|gym)\b)/i],
   ["extension", /\bextension|\bextend(ing)?\b|conservatory|orangery|\bporch\b|infill to (side|rear)/i],
   ["new-homes", new RegExp(String.raw`\b(?:erect(?:ion|ing)?|(?:re)?construct(?:ion|ing)?|(?:re)?development|provision|(?:re)?build(?:ing of)?|creat(?:e|ion|ing)|form(?:ation)?|retention)\b${BETWEEN}\b(?<!\b(?:to|at|adjoining|serving) )${HOME}|^\W*${SOME}+${HOME}|\b(?:application|permission|principle)\b.{0,80}?\bfor ${SOME}+${HOME}|residential development|\bself[- ]build|replacement dwelling`, "i")],
-  ["farm", /^(?!.*\b(conver(t|sion)|solar|photovoltaic)\b).*(agricultur|livestock|cattle|\bhay\b|slurry|silage|forestry|polytunnel|\bfarm (building|shed|track|store)|\bbarn\b|\bstables?\b)/i],
+  ["farm", /^(?!.*\b(conver(t|sion)|solar|photovoltaic)\b).*(agricultur|livestock|cattle|\bhay\b|slurry|silage|forestry|polytunnel|\bfarm (building|shed|track|store)|\bbarn\b|\bstables?\b|\bstock shed|\bcalf rearing|\bcalves\b|\bsheep shelter|\bfodder\b|\bstraw\b)/i],
   ["outbuilding", /outbuilding|\bgarage\b|\bshed\b|garden (room|studio|office)|summer ?house|annexe?\b|swimming pool|\bcar ?port\b|greenhouse/i],
   ["energy", /solar|photovoltaic|\bpv\b|heat pump|battery storage|ev charg|electric vehicle/i],
   ["access", /dropped kerb|vehicular access|vehicle access|crossover|hardstanding|driveway|\bfenc(e|ing)|boundary wall|\bgates?\b/i],
@@ -46,16 +46,24 @@ const RULES: Array<[PlanningTheme, RegExp]> = [
 /** The letters a reference ends with, which say what kind of application it is: "26/00123/CLP" gives "CLP", "LDP/123/26" "LDP". */
 export const applicationCode = (reference: string): string => /[A-Za-z]{2,}(?=[^A-Za-z]*$)/.exec(reference)?.[0] ?? "";
 /** Asking the council to certify that something is lawful, so needs no permission. Many descriptions name only the building work. */
-const CERTIFICATE = /^(?:CL(?:[DEPU]|D[EP]|[EP]U|[EP]?UD|W[EP]|OPUD)?|CPL|LAW|LDC[EP]?|LD[EP]U?|L[UW][EP]|PLU)$/i;
+const CERTIFICATE = /^(?:CL(?:[DEPU]|D[EP]|[EP]U|[EP]?UD|UP|W[EP]|OPUD)?|CPL|LAW|LDC[EP]?|LD[EP]U?|L[UW][EP]|PLU)$/i;
+/** The same, by letters that can name an area where they come first: Croydon's LP and LE, Enfield's CEA and CEU, County Durham's CPO. */
+const CERTIFICATE_LAST = /(?<![a-z])(?:CE[AU]|COL|CP[EO]|CPRO|[EP]LD|L[EP]|LUC[EP]|PCL[EO])$/i;
+/** Signs that an application is about an earlier one: how the council files it, or a mention of what was approved. */
+const FILED_AS_CHANGE = /(?<![a-z])(?:AMEND|MOD|NM|NONMAT|S(?:42|73)|V(?:AR|OC|RC))[a-z]*$/i;
+const NAMES_EARLIER = /\b\d{2,4}\/\d{2,}|\bamend|(?<!\bprior )\bapprov(?:ed|al)\b|\bprevious|\brenewal\b|\bsubstitut|\bin place of\b|\bchanges? (?:in|to)\b(?! (?:the )?use\b)/i;
 
 export function planningTheme(description: string | null, reference = "", type: string | null = null): PlanningTheme {
   if (type === "Trees" || /\/TPO$|\/TCA$/i.test(reference)) return "trees";
   if (type === "Heritage") return "listed";
   if (type === "Advertising") return "adverts";
   if (type === "Conditions") return "conditions";
-  if (type === "Amendment") return "amendment";
   if (type === "Telecoms") return "phone-mast";
-  if (CERTIFICATE.test(applicationCode(reference))) return "certificate";
   const d = (description ?? "").replace(/\s+/g, " ");
-  return RULES.find(([, r]) => r.test(d))?.[0] ?? "other";
+  const words = RULES.find(([, r]) => r.test(d))?.[0] ?? "other";
+  if (CERTIFICATE.test(applicationCode(reference)) || CERTIFICATE_LAST.test(reference)) return "certificate";
+  // UK PlanIt also gives this type to many certificates, changes of use and applications made after the work: about a third
+  // of a sample of 400 on 29 December 2026.
+  if (type === "Amendment" && words !== "certificate" && (FILED_AS_CHANGE.test(reference) || NAMES_EARLIER.test(d))) return "amendment";
+  return words;
 }

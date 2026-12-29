@@ -60,7 +60,7 @@ describe("what an application is for", () => {
     expect(planningTheme("Erection of a 60 bed care home")).toBe("other");
   });
   it("keeps farms, shops, schools and flat roofs out of the home projects", () => {
-    sorted("farm", ["Erection of an agricultural storage shed", "Erection of a hay and implement shed", "Access track for agricultural purposes", "Erection of stables", "Erection of agricultural storage building for growing fruit beside new homes", "Extension to existing agricultural building", "Extension of forestry track"]);
+    sorted("farm", ["Erection of an agricultural storage shed", "Erection of a hay and implement shed", "Access track for agricultural purposes", "Erection of stables", "Erection of agricultural storage building for growing fruit beside new homes", "Erection of a stock shed", "Erection of a calf rearing shed", "Erection of a storage shed for straw", "Erection of a fodder store", "Extension to existing agricultural building", "Extension of forestry track"]);
     sorted("other", ["Extension to existing warehouse", "Installation of septic tank and extension to car park", "Two classroom extension to primary school", "Lateral extension to Mill Quarry", "Extension to existing electricity substation", "Proposed cemetery extension", "Replacement of flat roof with new mono pitched roof"]);
     sorted("extension", ["Single-storey flat roof extension and internal alterations", "Erection of a side extension to ground floor flat", "Single storey extension to School House", "Renovation and extension of the lodge, which is at the entrance to the cemetery", "Side extension to house near Mill Quarry", "Extension to farmhouse and new cattle shed"]);
     expect(planningTheme("Replacement of rear windows to the ground floor flat")).toBe("windows-doors");
@@ -70,7 +70,37 @@ describe("what an application is for", () => {
     for (const r of ["26/00123/CLP", "26/00123/CLPUD", "LDP/000123/26", "P/26/0123/CPL", "26/01234/PLU", "26/00123/LWP", "2026/0123/LAW"]) expect([r, filed(r)]).toEqual([r, "certificate"]);
     // Letters at the front can name an area, and class Q is a barn becoming homes.
     for (const r of ["26/00123/FUL", "CL/26/00123/HOU", "26/0123/CLQ", "LAW/26/0123/PP", ""]) expect([r, filed(r)]).toEqual([r, "extension"]);
+    // Croydon, Enfield, County Durham, Ealing, Rhondda Cynon Taf, Swansea, Shetland, Nottingham and Somerset, in that order.
+    for (const r of ["26/00123/LP", "26/00123/LE", "26/00123/CEA", "26/00123/CEU", "DM/26/00123/CPO", "260123CPE", "26/0123/CPRO", "2026/0123/ELD", "2026/0123/PLD", "2026/123/CLUP", "26/00123/PCLO", "26/00123/COL"]) expect([r, filed(r)]).toEqual([r, "certificate"]);
+    for (const r of ["LP/26/00123", "LE/26/00123/HOU", "COL/26/0123", "26/00123/HELP"]) expect([r, filed(r)]).toEqual([r, "extension"]);
     expect(planningTheme("Telecoms cabinet extension", "26/00123/TEL", "Telecoms")).toBe("phone-mast");
+  });
+  it("goes by the words where UK PlanIt calls a certificate or a change of use an amendment", () => {
+    const amendment = (description: string, reference = "26/00123") => planningTheme(description, reference, "Amendment");
+    expect(amendment("Certificate of lawfulness for existing use of flat as short term let", "0123/CLU/26")).toBe("certificate");
+    expect(amendment("Application for a Lawful Development Certificate for an existing use as a small HMO (Use Class C4)")).toBe("certificate");
+    expect(amendment("Confirmation that development pursuant to planning permission 23/01234/FUL was lawfully commenced")).toBe("certificate");
+    expect(amendment("Use of premises as five self-contained flats", "26/00123/CEU")).toBe("certificate");
+    expect(amendment("Change the use of agricultural land to a wellness retreat", "26/0123/COU")).toBe("change-of-use");
+    expect(amendment("Prior approval for change of use from commercial (Class E) to 2no. flats (Class C3)", "26/00123/3MACOU")).toBe("change-of-use");
+    expect(amendment("Alterations and extensions to dwelling with replacement garage. (partly in retrospect)", "26/0123/PA")).toBe("extension");
+  });
+  it("keeps an amendment that says what was approved, or is filed as one", () => {
+    const kept: Array<[string, string]> = [
+      ["Non material amendment to change of use to a 6 bed HMO", "26/00123"],
+      ["Enlargement and alterations to rear dormer previously approved", "LA04/2026/1234/F"],
+      ["Change from pitched roof to flat roof on the two storey extension, planning permission 25/01234/FUL", "26/00123"],
+      ["Change in external facing materials.", "PA/2026/0123"],
+      ["Second floor rear extension with solar panels to roof", "26/9/00123/MOD"],
+      ["Air source heat pumps to be provided to the rear gardens of each property", "26/00123/NMA"],
+      ["Change of use of agricultural land to form extension to garden ground", "26/0123/S42"],
+      ["Certificate of proposed lawful development for a rear extension: non material amendment to 26/01234/CLP", "26/9/00123/MOD"],
+    ];
+    for (const [d, r] of kept) expect([d, planningTheme(d, r, "Amendment")]).toEqual([d, "amendment"]);
+  });
+  it("tells Newham's notice of a larger extension from details that a condition asks for", () => {
+    expect(planningTheme("Prior notification application for the construction of a single-storey ground floor rear extension. The details submitted are as follows: 6 metres deep")).toBe("extension");
+    sorted("conditions", ["Details submitted pursuant to reference 25/01234/FUL: drainage (4) in respect of single storey rear extension", "Details submitted in pursuance of condition 3"]);
   });
   it("says when it doesn't know", () => {
     expect(planningTheme(null)).toBe("other");
