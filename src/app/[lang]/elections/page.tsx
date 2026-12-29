@@ -6,10 +6,12 @@ import { partsFrom, SeatsBar, type SeatPart } from "@/components/seats";
 import { electionDay } from "@/data/election-day";
 import { daysToElection } from "@/data/elections";
 import { listCompositions } from "@/data/outside";
+import { ELECTION_TIMETABLE } from "@data/curated/also-voting";
 import { ELECTION_DAY } from "@data/curated/elections";
 import { href, type Locale } from "@/i18n/config";
-import { formatDate, formatNumber } from "@/i18n/format";
+import { formatDate, formatList, formatNumber } from "@/i18n/format";
 import { electionDayMessages } from "@/i18n/messages/election-day";
+import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
 import { leadOf } from "@/lib/composition";
 import type { Unfiltered } from "@/lib/lists";
@@ -22,7 +24,8 @@ import { going, REORG_AREAS } from "@/lib/reorganisation";
 /*
  * The next council elections across the UK: how many councils vote and where,
  * who has the most seats on them going in, and each council voting. The list
- * is Democracy Club's (pipeline/jobs/election-day.ts).
+ * is Democracy Club's (pipeline/jobs/election-day.ts), with any council it
+ * doesn't have yet (data/curated/also-voting.ts).
  */
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
@@ -75,6 +78,7 @@ async function Body({ locale, filters }: { locale: Locale; filters: SearchParams
     const s = day.councils[c.id].system;
     if (s) systems[s] += 1;
   }
+  const added = voting.filter((c) => day.councils[c.id].added).map((c) => c.short);
   const changing = REORG_AREAS.flatMap(going).filter((id) => ids.has(id)).length;
   const leads = voting.map(lead).filter((l) => l !== null);
   const holds = byCount(partsFrom(locale, leads.map((l) => ({ partyId: isNationalParty(l.partyId) ? l.partyId : null, seats: 1 })), t.holdOther));
@@ -199,6 +203,11 @@ async function Body({ locale, filters }: { locale: Locale; filters: SearchParams
         <p className="mt-6 measure-70 text-small text-ink-2">
           {fill(t.source, { date: formatDate(locale, day.readAt.slice(0, 10)), year })} <a href="https://elections.democracyclub.org.uk/">Democracy Club</a>
         </p>
+        {added.length ? (
+          <p className="mt-2 measure-70 text-small text-ink-2">
+            <Rich text={fill(added.length === 1 ? t.added.one : t.added.other, { councils: formatList(locale, added) })} links={{ timetable: ELECTION_TIMETABLE }} />
+          </p>
+        ) : null}
       </Section>
     </>
   );

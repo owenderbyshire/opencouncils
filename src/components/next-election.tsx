@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { electionDay } from "@/data/election-day";
-import { daysToElection } from "@/data/elections";
+import { today } from "@/data/today";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import { electionDayMessages } from "@/i18n/messages/election-day";
@@ -19,9 +19,9 @@ const listed = (ballots: string[] | undefined, councilId: string, ward: string) 
  * `ward` is the name on the council's own list.
  */
 export async function NextElection({ locale, councilId, ward }: { locale: Locale; councilId: string; ward?: string }) {
-  const [day, days] = await Promise.all([electionDay(), daysToElection()]);
+  const [day, now] = await Promise.all([electionDay(), today()]);
   const council = day?.councils[councilId];
-  if (!day || !council || days <= 0) return null;
+  if (!day || !council || day.date <= now) return null;
   const t = electionDayMessages[locale];
   const line = !ward ? t.councilLine : listed(council.ballots, councilId, ward) ? inAreas(councilId, t.wardLine) : t.wardCouncilLine;
   return (
