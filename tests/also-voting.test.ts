@@ -17,6 +17,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 vi.mock("next/root-params", () => ({ lang: async () => "en" }));
 vi.mock("@/data/db", () => ({ sql: () => "", one: async () => held.day && { value: held.day }, rows: async () => [], leftOut: (nothing: unknown) => () => nothing }));
+vi.mock("@/data/party-balance", () => ({ partyBalanceRows: async () => [] }));
 vi.mock("@/i18n/format", async (original) => ({ ...(await original<typeof import("@/i18n/format")>()), ukToday: () => held.today }));
 
 const listed = { id: "local.leeds.2027-05-06", wards: 33, system: "fptp" as const, ballots: ["headingley"] };
@@ -55,14 +56,14 @@ describe("the page about the election day", () => {
     const text = await words(await ElectionsPage({ unfiltered: true } as never));
     expect(text).toContain("2 of the UK's 382 councils are due to hold an election");
     expect(text).toMatch(/York Not listed yet First past the post/);
-    expect(text).toContain("York is not on that list yet. It is here because it is due to vote that day in the Government's timetable of council elections .");
+    expect(text).toContain("York is not on Democracy Club's list yet. It is here because it is due to vote that day in the Government's timetable of council elections .");
   });
 
   it("says nothing of it once the list has it", async () => {
     held.day = list({ york: { ...listed, wards: 21 } });
     const text = await words(await ElectionsPage({ unfiltered: true } as never));
     expect(text).toContain("1 of the UK's 382 councils are due to hold an election");
-    expect(text).not.toContain("not on that list yet");
+    expect(text).not.toContain("list yet");
   });
 });
 

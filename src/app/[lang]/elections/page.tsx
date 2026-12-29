@@ -5,7 +5,7 @@ import { PageHeader, Section } from "@/components/page-header";
 import { partsFrom, SeatsBar, type SeatPart } from "@/components/seats";
 import { electionDay } from "@/data/election-day";
 import { daysToElection } from "@/data/elections";
-import { listCompositions } from "@/data/outside";
+import { partyBalanceRows } from "@/data/party-balance";
 import { ELECTION_TIMETABLE } from "@data/curated/also-voting";
 import { ELECTION_DAY } from "@data/curated/elections";
 import { href, type Locale } from "@/i18n/config";
@@ -25,7 +25,8 @@ import { going, REORG_AREAS } from "@/lib/reorganisation";
  * The next council elections across the UK: how many councils vote and where,
  * who has the most seats on them going in, and each council voting. The list
  * is Democracy Club's (pipeline/jobs/election-day.ts), with any council it
- * doesn't have yet (data/curated/also-voting.ts).
+ * doesn't have yet (data/curated/also-voting.ts). The seats are the open
+ * data's (/api/v1/party-balance), so what is said from one is on the other.
  */
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
@@ -60,16 +61,24 @@ const byCount = (parts: SeatPart[]) => [...parts].sort((a, b) => Number(a.key ==
 
 async function Body({ locale, filters }: { locale: Locale; filters: SearchParams }) {
   const t = electionDayMessages[locale];
-  const [day, compositions, days] = await Promise.all([electionDay(), listCompositions(), daysToElection()]);
+  const [day, balances, days] = await Promise.all([electionDay(), partyBalanceRows(), daysToElection()]);
   const date = formatDate(locale, ELECTION_DAY);
   if (!day || day.date !== ELECTION_DAY) {
     return <PageHeader title={fill(t.title, { date })} lede={t.notYet} />;
   }
   const voting = CURRENT_COUNCILS.filter((c) => day.councils[c.id]);
-  const ids = new Set(voting.map((c) => c.id));
-  const comp = new Map(compositions.map((c) => [c.councilId, c]));
-  const lead = (c: (typeof voting)[number]) => (c.nation === "Northern Ireland" ? null : comp.get(c.id) ? leadOf(comp.get(c.id)!) : null);
-  const year = compositions.reduce((y, c) => Math.max(y, c.year), 0);
+  const held = new Map(balances.map((b) => [b.council, b]));
+  const leads = new Map(
+    voting.map((c) => {
+      const b = c.nation === "Northern Ireland" ? undefined : held.get(c.id);
+      const lead = b ? leadOf({ seats: b.seats, parties: b.parties.map((p) => ({ label: p.party, partyId: p.partyId, seats: p.seats })) }) : null;
+      // As in the open data, independents are not a group, so they are never a majority however many they are.
+      return [c.id, lead && { ...lead, majority: Boolean(b!.majority), most: lead.majority }] as const;
+    }),
+  );
+  const noMajority = voting.filter((c) => held.has(c.id) && !held.get(c.id)!.majority).length;
+  const yearly = voting.filter((c) => held.get(c.id)?.source === "open-council-data").length;
+  const year = balances.reduce((y, b) => Math.max(y, b.yearly.year), 0);
   const nationKey = oneOf(filters, "nation", Object.keys(NATION_SLUGS));
   const nation = nationKey ? NATION_SLUGS[nationKey] : null;
   const shown = voting.filter((c) => !nation || c.nation === nation).sort((a, b) => a.short.localeCompare(b.short));
@@ -79,14 +88,15 @@ async function Body({ locale, filters }: { locale: Locale; filters: SearchParams
     if (s) systems[s] += 1;
   }
   const added = voting.filter((c) => day.councils[c.id].added).map((c) => c.short);
-  const changing = REORG_AREAS.flatMap(going).filter((id) => ids.has(id)).length;
-  const leads = voting.map(lead).filter((l) => l !== null);
-  const holds = byCount(partsFrom(locale, leads.map((l) => ({ partyId: isNationalParty(l.partyId) ? l.partyId : null, seats: 1 })), t.holdOther));
+  const changing = REORG_AREAS.flatMap(going).filter((id) => leads.has(id)).length;
+  const colour = (partyId: string) => partyColour(isNationalParty(partyId) ? partyId : "ind");
+  const holds = byCount(partsFrom(locale, [...leads.values()].flatMap((l) => (l ? [{ partyId: l.partyId, seats: 1 }] : [])), t.holdOther)).map((p) => ({ ...p, colour: colour(p.key) }));
+  const lede = fill(t.lede, { n: formatNumber(locale, voting.length), total: formatNumber(locale, CURRENT_COUNCILS.length), day: formatDate(locale, ELECTION_DAY, "weekday") });
   const link = (n?: string) => `${href(locale, "/elections")}${n ? `?nation=${n}` : ""}#councils`;
 
   return (
     <>
-      <PageHeader title={fill(t.title, { date })} lede={fill(t.lede, { n: formatNumber(locale, voting.length), total: formatNumber(locale, CURRENT_COUNCILS.length), day: formatDate(locale, ELECTION_DAY, "weekday") })}>
+      <PageHeader title={fill(t.title, { date })} lede={noMajority ? `${lede} ${fill(t.noMajority, { n: formatNumber(locale, noMajority) })}` : lede}>
         {days > 0 ? (
           <p className="mt-4 flex items-baseline gap-2">
             <span className="rounded-sm bg-accent px-2.5 py-1 font-serif text-[1.75rem] font-semibold leading-none text-accent-ink">{formatNumber(locale, days)}</span>
@@ -97,7 +107,7 @@ async function Body({ locale, filters }: { locale: Locale; filters: SearchParams
 
       <div className="grid gap-x-14 border-t border-rule lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Section id="map" title={t.mapTitle}>
-          <ElectionDots locale={locale} voting={ids} compositions={compositions} />
+          <ElectionDots locale={locale} voting={leads} />
         </Section>
         <div>
           <Section id="nations" title={t.nationsTitle}>
@@ -162,8 +172,9 @@ async function Body({ locale, filters }: { locale: Locale; filters: SearchParams
             <tbody>
               {shown.map((c) => {
                 const e = day.councils[c.id];
-                const l = lead(c);
-                const party = l ? (isNationalParty(l.partyId) ? partyName(locale, l.partyId, null) : t.holdOther) : null;
+                const b = held.get(c.id);
+                const l = leads.get(c.id);
+                const party = !l ? null : l.group || isNationalParty(l.partyId) ? partyName(locale, l.group ? null : l.partyId, l.group) : b?.source === "council" ? t.independents : t.independentsOrOthers;
                 return (
                   <tr key={c.id}>
                     <th scope="row" className="font-normal">
@@ -172,11 +183,11 @@ async function Body({ locale, filters }: { locale: Locale; filters: SearchParams
                     <td>
                       {l && party ? (
                         <span className="inline-flex items-center gap-2">
-                          <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: partyColour(isNationalParty(l.partyId) ? l.partyId : null) }} />
-                          {fill(l.majority ? t.majority : t.largest, { party })}
+                          <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colour(l.partyId) }} />
+                          {fill(l.majority ? t.majority : l.most ? t.moreThanHalf : t.largest, { party })}
                         </span>
                       ) : (
-                        <span className="text-ink-2">{c.nation === "Northern Ireland" ? t.shared : comp.get(c.id) ? t.unclear : ""}</span>
+                        <span className="text-ink-2">{c.nation === "Northern Ireland" ? t.shared : b ? t.unclear : ""}</span>
                       )}
                     </td>
                     <td className="num">{e.wards ? formatNumber(locale, e.wards) : <span className="text-ink-2">{t.wardsPending}</span>}</td>
@@ -201,7 +212,8 @@ async function Body({ locale, filters }: { locale: Locale; filters: SearchParams
             ))}
         </dl>
         <p className="mt-6 measure-70 text-small text-ink-2">
-          {fill(t.source, { date: formatDate(locale, day.readAt.slice(0, 10)), year })} <a href="https://elections.democracyclub.org.uk/">Democracy Club</a>
+          <Rich text={fill(t.source, { date: formatDate(locale, day.readAt.slice(0, 10)) })} links={{ list: "https://elections.democracyclub.org.uk/" }} />{" "}
+          {held.size ? <Rich text={fill(yearly ? `${t.seats} ${t.seatsYearly}` : t.seats, { n: formatNumber(locale, yearly), year })} links={{ count: "https://opencouncildata.co.uk" }} /> : null}
         </p>
         {added.length ? (
           <p className="mt-2 measure-70 text-small text-ink-2">

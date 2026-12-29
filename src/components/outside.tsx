@@ -1,11 +1,11 @@
 import { Section } from "@/components/page-header";
 import { SeatsBar, yearlyParts } from "@/components/seats";
-import { leadOf, getClimate, getComposition, getWdtkUrl } from "@/data/outside";
+import { leadOf, leadSubject, getClimate, getComposition, getWdtkUrl } from "@/data/outside";
 import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import { ukMessages } from "@/i18n/messages/uk";
 import { inText } from "@/lib/councils";
-import { atStart, partySubject } from "@/lib/parties";
+import { atStart } from "@/lib/parties";
 
 /** Party balance and control from Open Council Data UK, for councils whose own records we don't read. */
 export async function PartyBalance({ locale, councilId, name }: { locale: Locale; councilId: string; name: string }) {
@@ -14,7 +14,7 @@ export async function PartyBalance({ locale, councilId, name }: { locale: Locale
   if (!c || !c.seats) return null;
   const parts = yearlyParts(locale, c, t.notGiven);
   const lead = leadOf(c);
-  const leader = lead ? (lead.partyId === "other" ? { name: t.otherGroups, plural: true } : partySubject(lead.partyId, null)) : null;
+  const leader = lead ? leadSubject(lead, t.independents) : null;
   return (
     <Section title={t.balanceTitle} icon="councillors">
       {leader && <p className="mb-4 measure-62">{(lead!.majority ? t.majority : t.largest)[leader.plural ? "many" : "one"].replace("{party}", atStart(leader.name))}</p>}
