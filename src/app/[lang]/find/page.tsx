@@ -13,6 +13,7 @@ import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { ukMessages } from "@/i18n/messages/uk";
 import { pickText } from "@/i18n/pick";
+import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
 import { inAreas, inText, liveCouncil } from "@/lib/councils";
 import type { Unfiltered } from "@/lib/lists";
@@ -74,7 +75,9 @@ async function Result({ locale, searchParams }: { locale: Locale; searchParams?:
         {r.councils.map((c) => (
           <CouncilBlock key={c.councilId} locale={locale} postcode={postcode} c={c} />
         ))}
-        <p className="mt-6 text-meta text-ink-2">{t.source}</p>
+        <p className="mt-6 measure-62 text-meta text-ink-2">
+          <Rich text={t.source} links={{ pcio: "https://postcodes.io", ogl: common[locale].footer.licenceUrl }} />
+        </p>
       </div>
       <OtherServices locale={locale} postcode={postcode} />
     </>

@@ -293,7 +293,9 @@ const en = {
     wardUnmatched: "The Office for National Statistics calls this area {ward}. We couldn't match that to one of the council's wards.",
     notLive: "We don't hold {council}'s councillors yet.",
     councilPage: "About {council}",
-    source: "Postcode lookup by postcodes.io, using data from the Office for National Statistics.",
+    /** In the words its owners ask for (ons.gov.uk/methodology/geography/licences), with the year of the list postcodes.io uses. */
+    source:
+      "Postcode lookup by [postcodes.io](pcio). Source: Office for National Statistics licensed under the [Open Government Licence v.3.0](ogl). Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026.",
   },
 };
 
