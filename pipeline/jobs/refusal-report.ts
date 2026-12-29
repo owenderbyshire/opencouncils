@@ -9,17 +9,19 @@
  *   pnpm pipeline refusal-report                               # every council whose records we read or know the address of, but those that said no
  *   pnpm pipeline refusal-report --council blackpool,torbay    # those councils only
  *   pnpm pipeline refusal-report --robots                      # asks each site for its robots.txt and nothing else, councils we read only
+ *
+ * A council that told us no in writing is asked for nothing, even by name: change its answer in records-sites.ts first.
  */
 import { lookup } from "node:dns/promises";
 import net from "node:net";
 import tls from "node:tls";
 import { sql } from "drizzle-orm";
 import platforms from "../../data/curated/platforms.json";
-import { ACTIVE_COUNCILS, RECORD_COUNCILS } from "../../data/curated/councils";
-import { RECORDS_SITES, listPage } from "../../data/curated/records-sites";
+import { ACTIVE_COUNCILS, RECORD_COUNCILS, toldNo } from "../../data/curated/councils";
+import { RECORDS_SITES, listPage, saidNo } from "../../data/curated/records-sites";
 import { webServiceUrl } from "../../src/lib/official-urls";
 import type { Job, JobContext } from "../lib/job";
-import { CLEAR_NO, readAnswer, type SiteAnswer } from "../lib/refusal";
+import { readAnswer, type SiteAnswer } from "../lib/refusal";
 import { USER_AGENT } from "../lib/request";
 import { robotsFor, rulesFromReply } from "../lib/robots";
 import { argString, mapLimit } from "../lib/util";
@@ -88,7 +90,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * site or the Vale starts from), and its documents, by the newest one held. Asks for the robots.txt alone.
  */
 async function whatRobotsClose(ctx: JobContext, only: string[]): Promise<void> {
-  const councils = RECORD_COUNCILS.filter((c) => !only.length || only.includes(c.id));
+  const councils = RECORD_COUNCILS.filter((c) => (only.length ? only.includes(c.id) : !saidNo(c.id)));
   const newest = new Map(
     (await ctx.db.execute<{ id: string; url: string }>(sql`
       select c.id, d.url from unnest(${sql.param(councils.map((c) => c.id))}::text[]) as c(id)
@@ -128,8 +130,7 @@ export const refusalReportJob: Job = {
     const only = (argString(ctx.args, "council") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     if (ctx.args.robots === true) return whatRobotsClose(ctx, only);
     // One that said no is asked again only when somebody names it, as when it has written to give us access.
-    const saidNo = (id: string) => CLEAR_NO.has(RECORDS_SITES[id]?.answer);
-    const asked = [...addresses].filter(([id]) => (only.length ? only.includes(id) : !saidNo(id)));
+    const asked = [...addresses].filter(([id, url]) => !toldNo(url) && (only.length ? only.includes(id) : !saidNo(id)));
     const tally = new Map<SiteAnswer, string[]>();
     await mapLimit(asked, 16, async ([id, recordsUrl]) => {
       const { origin, host, pathname, search } = new URL(recordsUrl);

@@ -34,7 +34,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("the nightly look at each counci
   beforeEach(async () => {
     Object.assign(site, { calendar: "", calendars: [], asked: [] });
     await clear();
-    for (const councilId of ["oldham", "cornwall"]) await db().insert(schema.committees).values({ councilId, id: 1, nameEn: "Cabinet", kind: "cabinet" });
+    for (const councilId of ["oldham", "kirklees"]) await db().insert(schema.committees).values({ councilId, id: 1, nameEn: "Cabinet", kind: "cabinet" });
   });
 
   it("gives a meeting held months ago the time it started, with one request for each committee", async () => {
@@ -56,7 +56,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("the nightly look at each counci
   });
 
   it("asks a council read only by agreement for no more than when it was made", async () => {
-    await changedBy(meetingsJob, { council: "cornwall" });
+    await changedBy(meetingsJob, { council: "kirklees" });
     const asked = decodeURIComponent(site.calendars.join());
     expect(asked).toContain(uk(ago(28)));
     expect(asked).toContain(uk(ago(-56)));

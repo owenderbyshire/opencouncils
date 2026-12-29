@@ -69,8 +69,8 @@ const SHORT = {
   "the-scottish-borders": "Scottish Borders",
   "vale-of-glamorgan": "Vale of Glamorgan",
 };
-/** Full names the register misspells. */
-const NAME = { "kings-lynn-and-west-norfolk": "Borough Council of King's Lynn and West Norfolk" };
+/** Full names the register misspells, or that the council itself doesn't use. */
+const NAME = { gwynedd: "Cyngor Gwynedd", "kings-lynn-and-west-norfolk": "Borough Council of King's Lynn and West Norfolk" };
 
 /** The register's type codes, grouped the way the site talks about them. */
 const KIND = {

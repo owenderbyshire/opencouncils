@@ -17,6 +17,7 @@
  */
 import { and, eq } from "drizzle-orm";
 import { RECORD_COUNCILS, type CouncilConfig } from "../../data/curated/councils";
+import { saidNo } from "../../data/curated/records-sites";
 import { councillors, executivePosts, sourceReads } from "../../src/db/schema";
 import { isExecutivePost } from "../../src/lib/cabinet";
 import { fetchText } from "../lib/http";
@@ -99,7 +100,7 @@ export const executivePostsJob: Job = {
   description: "Executive posts (Cabinet portfolios) and their holders, from each council's own pages",
   async run(ctx) {
     const only = argString(ctx.args, "council");
-    const list = RECORD_COUNCILS.filter((c: CouncilConfig) => !only || c.id === only);
+    const list = RECORD_COUNCILS.filter((c: CouncilConfig) => !saidNo(c.id) && (!only || c.id === only));
     if (only && !list.length) throw new Error(`No active council called "${only}"`);
     const trouble: string[] = [];
     await eachCouncil(ctx, list, async (council) => {

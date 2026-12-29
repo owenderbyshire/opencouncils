@@ -94,6 +94,14 @@ describe("why a meeting has no summary", () => {
   });
 });
 
+describe("a meeting of a council we no longer read", () => {
+  it("promises no minutes to come, and says what we hold as before", () => {
+    expect(decidedGap({ items: [item()], status: "awaiting", daysAgo: 5 }, READS, false)).toBe("none");
+    expect(decidedGap({ items: [item()], status: "upcoming", daysAgo: -3 }, READS, false)).toBe("none");
+    expect(decidedGap({ items: [item()], status: "minuted", daysAgo: 5 }, READS, false)).toBe("asDocument");
+  });
+});
+
 describe("declarations of interest", () => {
   const minuted = [item("Councillor A. Person declared an interest.", "Declarations of interest")];
   it("shows those read from the minutes", () => {

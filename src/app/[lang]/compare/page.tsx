@@ -8,7 +8,7 @@ import { formatMoney, formatNumber, formatPercent } from "@/i18n/format";
 import { walesMessages } from "@/i18n/messages/wales";
 import { getLocale } from "@/i18n/server";
 import { Rich } from "@/i18n/rich";
-import { LIVE_COUNCILS, councilShort } from "@/lib/councils";
+import { LIVE_COUNCILS, councilShort, saidNo } from "@/lib/councils";
 import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { oneOf, type SearchParams } from "@/lib/params";
@@ -53,12 +53,13 @@ async function Table({ locale, filters: sp }: { locale: Locale; filters: SearchP
   // By name and no other way: put in order by a figure, the table would rank them.
   const rows = LIVE_COUNCILS.filter((c) => !nation || c.nation === nation).map((c) => {
     const a = act.get(c.id);
+    // Only where OpenCouncils holds a full year of the council's meetings, up to today: not where its records have stopped.
+    const year = a?.fullYear && !saidNo(c.id) ? a : null;
     const values: Record<Col, number | null> = {
       councillors: a?.councillors || null,
-      // Only where OpenCouncils holds a full year of the council's meetings.
-      meetings: a?.fullYear ? a.meetings : null,
+      meetings: year?.meetings ?? null,
       // The Vale's minutes don't record absences, so its rate isn't comparable.
-      attendance: a?.fullYear && c.id !== "vale-of-glamorgan" ? a.attendance : null,
+      attendance: year && c.id !== "vale-of-glamorgan" ? year.attendance : null,
       // The whole bill, where the council sends the bills: a gap for counties, Scotland and Northern Ireland.
       bandD: tax.bills[c.id] ?? null,
     };

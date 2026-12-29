@@ -8,7 +8,7 @@ import { href, isLocale, type Locale } from "@/i18n/config";
 import { followMessages } from "@/i18n/messages/follow";
 import { afterResponse } from "@/lib/after-response";
 import { sendConversion } from "@/lib/conversion-events";
-import { liveCouncil } from "@/lib/councils";
+import { READ_COUNCILS } from "@/lib/councils";
 import { EMAIL_PATTERN, readChoices, type Wrong } from "@/lib/email/choices";
 import { confirmEmail } from "@/lib/email/confirm-email";
 import { askToFollow, linkNotSent, saveChoices } from "@/lib/email/readers";
@@ -20,7 +20,7 @@ import { TOPIC_BY_SLUG } from "@/lib/topics";
 export type FormError = string | null;
 type Fault = keyof (typeof followMessages)["en"]["errors"];
 
-const KNOWN = { council: (id: string) => Boolean(liveCouncil(id)), topic: (slug: string) => TOPIC_BY_SLUG.has(slug) };
+const KNOWN = { council: (id: string) => READ_COUNCILS.some((c) => c.id === id), topic: (slug: string) => TOPIC_BY_SLUG.has(slug) };
 const WRONG = {
   "nothing chosen": "choose",
   "too many councils": "tooManyCouncils",

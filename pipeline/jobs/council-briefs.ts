@@ -30,6 +30,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { COUNCILS, type CouncilConfig } from "../../data/curated/councils";
 import { electionFor } from "../../data/curated/elections";
+import { saidNo } from "../../data/curated/records-sites";
 import { councilBriefs } from "../../src/db/schema";
 import { AI_MODEL, cachedSystem } from "../../src/lib/ai/config";
 import { COUNCIL_BRIEF_SECTIONS, type CouncilBriefContent, type CouncilBriefSource } from "../../src/lib/council-brief";
@@ -224,7 +225,8 @@ export const councilBriefsJob: Job = {
     const until = new Date(Date.now() + AHEAD_DAYS * 86_400_000).toISOString().slice(0, 10);
 
     // Councils with enough on record, the month each was last written, and whether its seats have changed since.
-    const byId = new Map(COUNCILS.filter((x) => x.active).map((x) => [x.id, x]));
+    // None for a council that has said no to us: part of an overview comes from its website.
+    const byId = new Map(COUNCILS.filter((x) => x.active && !saidNo(x.id)).map((x) => [x.id, x]));
     const active = await ctx.db.execute<{ id: string; records: number }>(sql`
       select s.council_id as id, count(*)::int as records
       from search_items s

@@ -4,7 +4,7 @@ import { briefingCredits, briefingOrders } from "@/db/schema";
 import { getBriefingAccount } from "@/data/briefings";
 import { BRIEFINGS_PAID, newOrderId, QUESTION_MAX, underCap } from "@/lib/briefings/config";
 import { dispatchBriefing } from "@/lib/briefings/dispatch";
-import { LIVE_COUNCILS } from "@/lib/councils";
+import { READ_COUNCILS } from "@/lib/councils";
 import { TOPICS } from "@/lib/topics";
 import { monitorForm } from "../../monitor/form";
 
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   if (!reader) return back();
   const kind = form.get("kind") === "topic" ? "topic" : "council";
   const subject = String(form.get(kind) ?? "");
-  const known = kind === "topic" ? TOPICS.some((t) => t.slug === subject) : LIVE_COUNCILS.some((c) => c.id === subject);
+  const known = kind === "topic" ? TOPICS.some((t) => t.slug === subject) : READ_COUNCILS.some((c) => c.id === subject);
   if (!known) return back(kind === "topic" ? "topic" : "council");
   // Control characters out, spaces folded, cut to length.
   const question = String(form.get("question") ?? "")

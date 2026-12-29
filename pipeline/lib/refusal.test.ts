@@ -10,7 +10,7 @@ describe("what a council site's answer means", () => {
     expect(readAnswer(true, { status: 405, body: "Human Verification body { font-family: \"Arial\"; }" })).toBe("bot-check");
     expect(readAnswer(true, { status: 307, body: "You are being redirected... Javascript is required." })).toBe("bot-check");
     expect(readAnswer(true, { status: 403, body: "403 ERROR The request could not be satisfied. Request blocked." })).toBe("forbidden");
-    for (const a of ["robots", "bot-check", "forbidden"] as const) expect(CLEAR_NO.has(a)).toBe(true);
+    for (const a of ["robots", "bot-check", "forbidden", "in-writing"] as const) expect(CLEAR_NO.has(a)).toBe(true);
   });
 
   it("does not call silence or a fault a refusal", () => {

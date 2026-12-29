@@ -4,6 +4,7 @@ import type { AttendanceStatus, CommitteeKind } from "@/db/schema";
 import type { MeetingSummaryContent } from "@/lib/summary";
 import { ukToday } from "@/i18n/format";
 import { DIED, officeInName, personName } from "@/lib/cabinet";
+import { saidNo } from "@/lib/councils";
 import { addDays } from "@/lib/forward-plan";
 import { leadMeeting, mainMeeting, policyCommittee, shownKind, shownKinds, type ShownKind } from "@/lib/main-committees";
 import { AWAITED_DAYS, decidedSomething } from "@/lib/meeting-record";
@@ -752,6 +753,7 @@ const LATE_AFTER_DAYS = 7;
 /**
  * The day a council's own list of councillors was last read, when that is more than a week ago: its website has
  * stopped answering, so what is shown is the last good record. Null when the reads are up to date, or none was ever made.
+ * For a council that has said no to us it is given at once, because no other read will come.
  */
 export async function lastReadIfLate(councilId: string): Promise<string | null> {
   "use cache";
@@ -761,7 +763,7 @@ export async function lastReadIfLate(councilId: string): Promise<string | null> 
   const r = await one<{ last: string | null }>(sql`
     select (max(updated_at) at time zone 'Europe/London')::date::text as last from councillors where council_id = ${councilId} and current
   `);
-  return r?.last && r.last < addDays(today, -LATE_AFTER_DAYS) ? r.last : null;
+  return r?.last && (saidNo(councilId) || r.last < addDays(today, -LATE_AFTER_DAYS)) ? r.last : null;
 }
 
 /* -------------------------------------------------------------------------- */

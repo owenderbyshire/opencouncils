@@ -9,6 +9,7 @@ describe("councilMatcher", () => {
     expect(match("Bournemouth, Christchurch and Poole (BCP) Council")?.id).toBe("bournemouth-christchurch-and-poole");
     expect(match("Bristol City Council")?.id).toBe("city-of-bristol");
     expect(match("Croydon London Borough Council")?.id).toBe("croydon");
+    for (const name of ["Gwynedd", "Gwynedd Council", "Cyngor Gwynedd"]) expect(match(name)?.id, name).toBe("gwynedd");
   });
   it("matches nothing rather than guess", () => {
     expect(match("Tees Valley Combined Authority")?.kind ?? "combined").toBe("combined");

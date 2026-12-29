@@ -242,6 +242,11 @@ const en = {
     goneNorthernIreland: "This council no longer exists. Northern Ireland's 26 councils became 11 larger ones on {date}.",
     lastRead: "We last read this council's own records on {date}. We have not been able to read them since, so newer changes are missing here.",
     neverRead: "We have not been able to read this council's own records, so its meetings and councillors are missing here.",
+    /** Every page of a council we read until it said no to us (data/curated/records-sites.ts). */
+    noLongerRead: "This council doesn't let automated readers like ours use its meetings website, so we no longer read it. Its meetings, papers and councillors are shown here as we last read them, on {date}. [Its own meetings website](site) has anything newer.",
+    /** In place of what its list of meetings and its calendars say elsewhere. */
+    meetingsAsRead: "The meetings of {name}'s committees, as we last read them. The main ones have a plain-language summary where we hold their minutes.",
+    dateAsRead: "As we last read the council's own calendar, on {date}. Check its website before you go, as dates can move.",
     facts: "About this council",
     gss: "ONS code",
     population: "Population (2020 estimate)",

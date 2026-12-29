@@ -10,8 +10,12 @@
  * An answer is one of pipeline/lib/refusal.ts's. When a council gives us access, or a silent site starts to answer, change
  * its answer here and add its id to `active` in platforms.json. Every site was asked directly, under our own name: once, or
  * up to seven times where nothing came back.
+ *
+ * When a council we read says no, give it an entry here ("in-writing" where it wrote to tell us), take it out of
+ * agreed-reads.ts and leave its id in `active`. From then on nothing is asked of it. What we hold stays, and its pages say
+ * when it was last read.
  */
-import type { SiteAnswer } from "../../pipeline/lib/refusal";
+import { CLEAR_NO, type SiteAnswer } from "../../pipeline/lib/refusal";
 
 export interface RecordsSite {
   /** "other" is a system of the council's own, which we have no reader for: the address is only for people to follow. */
@@ -56,6 +60,8 @@ export const RECORDS_SITES: Record<string, RecordsSite> = {
   "cheshire-east": { system: "moderngov", url: "https://moderngov.cheshireeast.gov.uk/ecminutes", answer: "forbidden", asked: "2026-12-27" },
   "cheshire-west-and-chester": { system: "moderngov", url: "https://cmttpublic.cheshirewestandchester.gov.uk", answer: "forbidden", asked: "2026-12-27" },
   colchester: { system: "cmis", url: "https://colchester.cmis.uk.com/colchester", answer: "robots", asked: "2026-12-27" },
+  // Read each day until 29 December 2026, when it answered Owen's request for access with a no.
+  cornwall: { system: "moderngov", url: "https://democracy.cornwall.gov.uk", answer: "in-writing", asked: "2026-12-29" },
   cotswold: { system: "moderngov", url: "https://meetings.cotswold.gov.uk", answer: "bot-check", asked: "2026-12-22" },
   derby: { system: "cmis", url: "https://democracy.derby.gov.uk", answer: "robots", asked: "2026-12-27" },
   "dorset-council": { system: "moderngov", url: "https://moderngov.dorsetcouncil.gov.uk", answer: "bot-check", asked: "2026-12-27", website: "https://www.dorsetcouncil.gov.uk" },
@@ -156,6 +162,9 @@ export const RECORDS_SITES: Record<string, RecordsSite> = {
   "west-lothian": { system: "other", url: "https://coins.westlothian.gov.uk/", answer: "open", asked: "2026-12-27" },
   "wyre-forest": { system: "other", url: "https://www.wyreforestdc.gov.uk/your-council/councillors-committees-and-meetings/", answer: "open", asked: "2026-12-27" },
 };
+
+/** Whether a council has said no to our reading its meetings site. Where we hold its records from before, they stand as last read. */
+export const saidNo = (id: string): boolean => CLEAR_NO.has(RECORDS_SITES[id]?.answer);
 
 /** The page of a CMIS site that lists its committees. */
 export const listPage = (s: RecordsSite): string => `${s.url}/${s.list ?? "Committees.aspx"}`;

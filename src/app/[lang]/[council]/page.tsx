@@ -35,7 +35,7 @@ import { formatDate, formatNumber, formatPercent } from "@/i18n/format";
 import { cabinetMessages } from "@/i18n/messages/cabinets";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
-import { councilInText, councilName, councilShort, inAreas, liveCouncil, type CouncilConfig } from "@/lib/councils";
+import { councilInText, councilName, councilShort, inAreas, liveCouncil, saidNo, type CouncilConfig } from "@/lib/councils";
 import { pageMetadata } from "@/lib/metadata";
 import { councilFrom } from "@/lib/route";
 import { rowsFor } from "@/components/seats";
@@ -124,8 +124,9 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
 }
 
 
-/** Says when the council's records were last read, once its website has stopped letting us read them, or that they never were. */
+/** Says when the council's records were last read, once its website has stopped letting us read them, or that they never were. Above the page where it has said no to us (NoLongerRead). */
 async function LateLine({ locale, councilId }: { locale: Locale; councilId: string }) {
+  if (saidNo(councilId)) return null;
   const t = ukMessages[locale].council;
   const [last, meetings, facts] = await Promise.all([lastReadIfLate(councilId), hasMeetings(councilId), councilFacts(councilId)]);
   const line = last ? t.lastRead.replace("{date}", formatDate(locale, last)) : !meetings && !facts.councillors ? t.neverRead : null;
@@ -189,9 +190,11 @@ async function RunsLine({ locale, councilId }: { locale: Locale; councilId: stri
  * each topic it took most business on. Counted from the council's own
  * records; nothing here is written by AI. The council's register of formal
  * decisions is left out: most councils keep none, and a nought would mislead.
+ * Nor is a year counted where its records have stopped.
  */
 async function YearGlance({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
+  if (saidNo(c.id)) return null;
   const t = ukMessages[locale].council;
   const [activity, stats] = await Promise.all([councilActivity(), topicStats(c.id)]);
   const a = activity.find((x) => x.councilId === c.id);
@@ -324,8 +327,8 @@ async function Body({ locale, params }: { locale: Locale; params: Params }) {
 async function More({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
   const e = engageMessages[locale];
-  // Alerts and the calendar come from its meetings: there is nothing to follow where we hold none.
-  const meetings = await hasMeetings(c.id);
+  // Alerts and the calendar come from its meetings: there is nothing to follow where we hold none, or read no more.
+  const meetings = !saidNo(c.id) && (await hasMeetings(c.id));
   return (
     <Section id="have-your-say" icon="have" title={e.title} className="border-t border-rule">
       <ul className="space-y-2">

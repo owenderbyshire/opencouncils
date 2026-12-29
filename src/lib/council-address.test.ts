@@ -71,6 +71,8 @@ describe("councilNamed", () => {
     ["Stoke", "stoke-on-trent"],
     ["Newcastle", "newcastle-upon-tyne"],
     ["Perth council", "perth-and-kinross"],
+    ["Gwynedd Council", "gwynedd"],
+    ["Cyngor Gwynedd", "gwynedd"],
   ])("%s", (words, id) => {
     expect(councilNamed(words)).toBe(id);
   });
