@@ -13,8 +13,8 @@ const OTHER_NAMES = [
 
 /** Read before its site went silent, so it stays switched on: what we hold is shown, and each night asks again. */
 const WENT_SILENT = ["medway"];
-/** Read until it said no, so it stays switched on: what we hold is shown, and nothing is asked of it again. */
-const SAID_NO_SINCE = ["cornwall"];
+/** Switched on before it said no, and it stays so: what we hold is shown, and nothing is asked of it again. */
+const SAID_NO_SINCE = ["anglesey", "caerphilly", "cornwall", "denbighshire", "hillingdon", "wrexham"];
 
 const sites = Object.entries(RECORDS_SITES);
 const read = new Set(RECORD_COUNCILS.map((c) => c.id));
@@ -54,7 +54,7 @@ describe("meetings sites settled by hand", () => {
 
   it("gives the roots of sites, each clearly the council's own but for nine checked by hand", () => {
     for (const [id, s] of sites) expect([id, s.url]).toEqual([id, expect.stringMatching(/^https:\/\/[a-z0-9.-]+(?:\/[A-Za-z0-9_-]+)*\/?$/)]);
-    const other = sites.filter(([id, s]) => !isOwnAddress(s.url, platformOf(id)?.website ?? null, registerEntry(id)!)).map(([id]) => id);
+    const other = sites.filter(([id, s]) => !isOwnAddress(s.url, councilConfig(id)?.website || null, registerEntry(id)!)).map(([id]) => id);
     expect(other).toEqual(OTHER_NAMES);
   });
 });

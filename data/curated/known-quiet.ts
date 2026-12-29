@@ -10,9 +10,5 @@
  */
 export const KNOWN_QUIET: Record<string, { since: string; reason: string }> = {
   bridgend: { since: "2026-11-28", reason: "no meetings read; its web pages could not be read either (robots.txt)" },
-  caerphilly: { since: "2026-11-28", reason: "no meetings read; its web pages could not be read either (robots.txt)" },
-  denbighshire: { since: "2026-11-28", reason: "no meetings read; its web pages could not be read either (robots.txt)" },
   flintshire: { since: "2026-11-28", reason: "no meetings read; its web pages could not be read either (robots.txt)" },
-  wrexham: { since: "2026-11-28", reason: "no meetings read; its web pages could not be read either (robots.txt)" },
-  anglesey: { since: "2026-11-28", reason: "no meetings read; its ModernGov site has moved or refuses the pipeline" },
 };

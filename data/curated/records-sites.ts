@@ -50,9 +50,13 @@ export const RECORDS_SITES: Record<string, RecordsSite> = {
   "windsor-and-maidenhead": { system: "moderngov", url: "https://rbwm.moderngov.co.uk", answer: "open", asked: "2026-12-27" },
 
   // They said no.
+  // Asked every night until the end of December 2026, and turned away every night: Hillingdon from 10 December, Anglesey from November.
+  anglesey: { system: "moderngov", url: "https://democracy.anglesey.gov.wales", answer: "forbidden", asked: "2026-12-22" },
   blaby: { system: "moderngov", url: "https://democracy.blaby.gov.uk", answer: "forbidden", asked: "2026-12-22" },
   bolsover: { system: "moderngov", url: "https://committees.bolsover.gov.uk", answer: "bot-check", asked: "2026-12-22" },
   braintree: { system: "cmis", url: "https://braintree.cmis.uk.com/braintree", answer: "robots", asked: "2026-12-27" },
+  // This one, Denbighshire and Wrexham don't answer the pipeline at all. Their robots files were read from our website's own server.
+  caerphilly: { system: "moderngov", url: "https://democracy.caerphilly.gov.uk", answer: "robots", asked: "2026-12-21" },
   cambridgeshire: { system: "cmis", url: "https://cambridgeshire.cmis.uk.com/ccc_live", answer: "robots", asked: "2026-12-27" },
   camden: { system: "moderngov", url: "https://camden.moderngov.co.uk", answer: "bot-check", asked: "2026-12-22" },
   cheltenham: { system: "moderngov", url: "https://democracy.cheltenham.gov.uk", answer: "bot-check", asked: "2026-12-22" },
@@ -63,6 +67,7 @@ export const RECORDS_SITES: Record<string, RecordsSite> = {
   // Read each day until 29 December 2026, when it answered Owen's request for access with a no.
   cornwall: { system: "moderngov", url: "https://democracy.cornwall.gov.uk", answer: "in-writing", asked: "2026-12-29" },
   cotswold: { system: "moderngov", url: "https://meetings.cotswold.gov.uk", answer: "bot-check", asked: "2026-12-22" },
+  denbighshire: { system: "moderngov", url: "https://moderngov.denbighshire.gov.uk", answer: "robots", asked: "2026-12-21" },
   derby: { system: "cmis", url: "https://democracy.derby.gov.uk", answer: "robots", asked: "2026-12-27" },
   "dorset-council": { system: "moderngov", url: "https://moderngov.dorsetcouncil.gov.uk", answer: "bot-check", asked: "2026-12-27", website: "https://www.dorsetcouncil.gov.uk" },
   dudley: { system: "cmis", url: "https://cmis.dudley.gov.uk/cmis5", answer: "robots", asked: "2026-12-27" },
@@ -73,6 +78,7 @@ export const RECORDS_SITES: Record<string, RecordsSite> = {
   halton: { system: "moderngov", url: "https://councillors.halton.gov.uk", answer: "robots", asked: "2026-12-27" },
   harborough: { system: "cmis", url: "https://cmis.harborough.gov.uk", answer: "robots", asked: "2026-12-25" },
   havering: { system: "moderngov", url: "https://democracy.havering.gov.uk", answer: "forbidden", asked: "2026-12-22" },
+  hillingdon: { system: "moderngov", url: "https://modgov.hillingdon.gov.uk", answer: "forbidden", asked: "2026-12-22" },
   lancaster: { system: "moderngov", url: "https://committeeadmin.lancaster.gov.uk", answer: "bot-check", asked: "2026-12-27" },
   leeds: { system: "moderngov", url: "https://democracy.leeds.gov.uk", answer: "forbidden", asked: "2026-12-27" },
   newham: { system: "moderngov", url: "https://mgov.newham.gov.uk", answer: "robots", asked: "2026-12-22" },
@@ -89,6 +95,7 @@ export const RECORDS_SITES: Record<string, RecordsSite> = {
   wandsworth: { system: "moderngov", url: "https://democracy.wandsworth.gov.uk", answer: "robots", asked: "2026-12-22" },
   waverley: { system: "moderngov", url: "https://modgov.waverley.gov.uk", answer: "bot-check", asked: "2026-12-22" },
   "west-oxfordshire": { system: "moderngov", url: "https://meetings.westoxon.gov.uk", answer: "bot-check", asked: "2026-12-27" },
+  wrexham: { system: "moderngov", url: "https://moderngov.wrexham.gov.uk", answer: "robots", asked: "2026-12-21" },
 
   // Nothing came back, or a fault did. The weekly census asks again.
   // Its own name for the site, committees.aberdeencity.gov.uk, leads to this one and gives us no answer.
