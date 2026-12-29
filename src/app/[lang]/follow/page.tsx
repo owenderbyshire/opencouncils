@@ -18,7 +18,7 @@ import { formatDate } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { followMessages } from "@/i18n/messages/follow";
 import { getLocale } from "@/i18n/server";
-import { COUNCILS, LIVE_COUNCILS, councilShort } from "@/lib/councils";
+import { COUNCILS, READ_COUNCILS, councilShort } from "@/lib/councils";
 import { checkEmailToken, emailToken } from "@/lib/email/token";
 import { pageMetadata } from "@/lib/metadata";
 import { param, type SearchParams } from "@/lib/params";
@@ -73,7 +73,7 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
   // The emails are made from a council's meetings, so one whose meetings we don't hold isn't offered. Of some we read the
   // dates and none of the agendas.
   const held = await papersHeld();
-  const councils = LIVE_COUNCILS.filter((c) => held[c.id]);
+  const councils = READ_COUNCILS.filter((c) => held[c.id]);
   const datesOnly = councils.filter((c) => !held[c.id].agendas).length;
   const chosenTopics = new Set(current?.topics ?? []);
   // Someone who has stopped our emails still sees what they pay for or have paid for, to cancel or to use, with nothing for

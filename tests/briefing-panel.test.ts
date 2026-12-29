@@ -17,3 +17,11 @@ it("says that a very recent decision may be missing, before the order button and
   expect(said).toBeGreaterThan(0);
   for (const button of [briefingMessages.en.order, saleTermsMessages.en.pay]) expect(html.indexOf(button)).toBeGreaterThan(said);
 });
+
+it("offers no briefing on a council that has said no to us, even to a reader who follows it", () => {
+  const html = renderToStaticMarkup(
+    createElement(BriefingPanel, { locale: "en", u: "1", t: "x", following: ["cornwall"], account: { credits: 1, spentPence: 0, orders: [] }, soon: true, status: undefined }),
+  );
+  expect(html).toContain('value="oldham"');
+  expect(html).not.toContain('value="cornwall"');
+});

@@ -70,13 +70,13 @@ export type DecidedGap = "unsummarised" | "unread" | "asDocument" | "awaited" | 
  * - "unread": we can't read any of this council's minutes.
  * - "asDocument": the council has marked them as published, but its data holds no words of them.
  * - "awaited": the meeting is still to come, or was held lately enough for the minutes to be on their way.
- * - "none": it was held longer ago than that.
+ * - "none": it was held longer ago than that, or `more` is false: we no longer read this council, so none will come.
  */
-export function decidedGap(m: Pick<MeetingDetail, "items" | "status" | "daysAgo">, held: PapersHeld): DecidedGap {
+export function decidedGap(m: Pick<MeetingDetail, "items" | "status" | "daysAgo">, held: PapersHeld, more = true): DecidedGap {
   if (minutesHeld(m)) return "unsummarised";
   if (!held.minutes) return "unread";
   if (m.status === "minuted") return "asDocument";
-  return m.daysAgo >= AWAITED_DAYS ? "none" : "awaited";
+  return !more || m.daysAgo >= AWAITED_DAYS ? "none" : "awaited";
 }
 
 /** What to say about declarations of interest, or null to leave the part out: it says nothing without the minutes. */

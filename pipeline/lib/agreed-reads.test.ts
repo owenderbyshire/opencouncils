@@ -10,7 +10,7 @@ const PERIOD = { from: "2025-12-24", to: "2028-06-26" };
 const base = (id: string) => councilConfig(id)!.moderngovBase!;
 const covered = (url: string) => agreementFor(url) !== null;
 /** The councils Owen agreed to go on reading while they are asked for access. */
-const RECORDS_ONLY = ["bedford", "city-of-london", "cornwall", "east-sussex", "gravesham", "herefordshire", "hinckley-and-bosworth", "hounslow", "isles-of-scilly", "kirklees", "liverpool", "monmouthshire", "pembrokeshire", "redbridge", "southwark", "stoke-on-trent", "swindon", "stratford-on-avon"];
+const RECORDS_ONLY = ["bedford", "city-of-london", "east-sussex", "gravesham", "herefordshire", "hinckley-and-bosworth", "hounslow", "isles-of-scilly", "kirklees", "liverpool", "monmouthshire", "pembrokeshire", "redbridge", "southwark", "stoke-on-trent", "swindon", "stratford-on-avon"];
 const PAGES_TOO = ["conwy", "merthyr-tydfil"];
 const CMIS = ["birmingham", "castle-point", "midlothian", "moray", "south-derbyshire", "west-dunbartonshire"];
 

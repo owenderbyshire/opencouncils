@@ -12,7 +12,8 @@ import type { Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
-import { councilInText, councilName, liveCouncil, type CouncilConfig } from "@/lib/councils";
+import { ukMessages } from "@/i18n/messages/uk";
+import { councilInText, councilName, liveCouncil, saidNo, type CouncilConfig } from "@/lib/councils";
 import type { Unfiltered } from "@/lib/lists";
 import { runByCommittees, shownKinds } from "@/lib/main-committees";
 import { pageMetadata } from "@/lib/metadata";
@@ -32,9 +33,10 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
   return pageMetadata({ locale, path: `/${c.id}/meetings`, title: `${t.title}: ${councilName(locale, c)}`, description: await meetingsLede(locale, c) });
 }
 
-/** Which of the council's meetings are explained: its Cabinet's, or its main committees' where it has none. Or that we can't read its papers, or any of its records. */
+/** Which of the council's meetings are explained: its Cabinet's, or its main committees' where it has none. Or that we can't read its papers, or any of its records, or read them no more. */
 async function meetingsLede(locale: Locale, c: CouncilConfig): Promise<string> {
   if (!(await hasMeetings(c.id))) return noRecordsLede(locale, c, "meetings");
+  if (saidNo(c.id)) return ukMessages[locale].council.meetingsAsRead.replace("{name}", councilInText(locale, c));
   const t = councilMessages[locale].meetings;
   const held = await papersOf(c.id);
   const lede = !held.agendas ? t.ledeUnread.agendas : !held.minutes ? t.ledeUnread.minutes : runByCommittees(c.id) ? t.ledeCommittees : t.lede;

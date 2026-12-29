@@ -5,7 +5,7 @@
  * An entry says who agreed and when, and covers no more than that: those sites, and those pages on them. Adding one, or
  * widening one, needs Owen's yes first. A site that turns our reader away is no longer read, whatever stands here.
  */
-import { councilConfig } from "./councils";
+import { councilConfig, toldNo } from "./councils";
 
 export interface AgreedRead {
   /** How the run's log names it. */
@@ -34,7 +34,7 @@ export const AGREED_READS: readonly AgreedRead[] = [
     agreed: "Owen, 22 December 2026: go on reading them each day while we ask",
     hosts: [
       ...sitesOf(
-        "bedford", "city-of-london", "cornwall", "east-sussex", "gravesham", "herefordshire", "hinckley-and-bosworth", "hounslow", "isles-of-scilly",
+        "bedford", "city-of-london", "east-sussex", "gravesham", "herefordshire", "hinckley-and-bosworth", "hounslow", "isles-of-scilly",
         "kirklees", "liverpool", "monmouthshire", "pembrokeshire", "redbridge", "southwark", "stoke-on-trent", "swindon",
       ),
       // Where Stoke-on-Trent's data service says its documents are.
@@ -90,8 +90,9 @@ export const AGREED_READS: readonly AgreedRead[] = [
   },
 ];
 
-/** The agreement that covers a page, if one does. */
+/** The agreement that covers a page, if one does. None covers a site whose council told us no. */
 export function agreementFor(url: string): AgreedRead | null {
+  if (toldNo(url)) return null;
   const u = new URL(url);
   const page = `${u.pathname}${u.search}`;
   return AGREED_READS.find((a) => a.hosts.includes(u.host) && a.pages.some((p) => p.test(page))) ?? null;

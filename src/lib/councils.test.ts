@@ -36,6 +36,6 @@ describe("a council's name in a sentence", () => {
 
   it("is settled for every council: any new kind of name shows up here", () => {
     const odd = COUNCILS.map((c) => inText(c.nameEn)).filter((n) => !/^the /.test(n) && !/ Council$/.test(n));
-    expect(odd).toEqual(["Comhairle nan Eilean Siar"]);
+    expect(odd).toEqual(["Comhairle nan Eilean Siar", "Cyngor Gwynedd"]);
   });
 });

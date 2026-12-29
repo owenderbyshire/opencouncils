@@ -1,10 +1,14 @@
 import { COUNCILS, councilConfig, registerEntry, type CouncilConfig } from "@data/curated/councils";
+import { saidNo } from "@data/curated/records-sites";
 import type { Locale } from "@/i18n/config";
 
-export { COUNCILS, councilConfig, type CouncilConfig };
+export { COUNCILS, councilConfig, saidNo, type CouncilConfig };
 
 /** Councils shown on the site. */
 export const LIVE_COUNCILS = COUNCILS.filter((c) => c.active && c.system !== "none");
+
+/** Those we still read. One that has said no to us keeps its pages, as last read, and nothing new is offered from it: no emails, monitors or briefings. */
+export const READ_COUNCILS = LIVE_COUNCILS.filter((c) => !saidNo(c.id));
 
 /** The live council named by a URL segment, or undefined. */
 export function liveCouncil(id: string): CouncilConfig | undefined {

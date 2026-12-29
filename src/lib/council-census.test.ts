@@ -13,7 +13,7 @@ describe("what the census says about each council", () => {
   const row = (id: string) => rows.find((r) => r.council === id);
 
   it("gives a council's shares beside its nation's, with the day of its census", () => {
-    expect(row("gwynedd")).toEqual({ council: "gwynedd", councilName: "Gwynedd Council", nation: "Wales", gss: "W06000002", censusDay: "2021-03-21", census: { owned: 63.9 }, nationCensus: { owned: 66.4 } });
+    expect(row("gwynedd")).toEqual({ council: "gwynedd", councilName: "Cyngor Gwynedd", nation: "Wales", gss: "W06000002", censusDay: "2021-03-21", census: { owned: 63.9 }, nationCensus: { owned: 66.4 } });
     expect(row("aberdeen-city")).toMatchObject({ censusDay: "2022-03-20", census: { owned: 56 }, nationCensus: { owned: 62.6 } });
   });
 

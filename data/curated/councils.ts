@@ -19,7 +19,7 @@
  *   3  ModernGov councils whose addresses are still to be confirmed
  *   4  Councils on other systems
  */
-import { RECORDS_SITES } from "./records-sites";
+import { RECORDS_SITES, saidNo } from "./records-sites";
 import { isSharedSiteCouncil } from "./shared-sites";
 import register from "./register.json";
 import platforms from "./platforms.json";
@@ -163,7 +163,7 @@ const ROWS: Row[] = [
   ["pembrokeshire", "Pembrokeshire County Council", "Cyngor Sir Penfro", "Pembrokeshire", "Sir Benfro", "https://www.pembrokeshire.gov.uk", "https://mgenglish.pembrokeshire.gov.uk", 2],
   ["ceredigion", "Ceredigion County Council", "Cyngor Sir Ceredigion", "Ceredigion", "Ceredigion", "https://www.ceredigion.gov.uk", "https://council.ceredigion.gov.uk", 2],
   ["powys", "Powys County Council", "Cyngor Sir Powys", "Powys", "Powys", "https://www.powys.gov.uk", "https://powys.moderngov.co.uk", 2, { welshQuery: null, welshBase: "https://powysw.moderngov.co.uk" }],
-  ["gwynedd", "Gwynedd Council", "Cyngor Gwynedd", "Gwynedd", "Gwynedd", "https://www.gwynedd.llyw.cymru", "https://democracy.gwynedd.llyw.cymru", 2],
+  ["gwynedd", "Cyngor Gwynedd", "Cyngor Gwynedd", "Gwynedd", "Gwynedd", "https://www.gwynedd.llyw.cymru", "https://democracy.gwynedd.llyw.cymru", 2],
 
   ["carmarthenshire", "Carmarthenshire County Council", "Cyngor Sir Gâr", "Carmarthenshire", "Sir Gâr", "https://www.carmarthenshire.gov.wales", "https://democracy.carmarthenshire.gov.wales", 3],
   ["anglesey", "Isle of Anglesey County Council", "Cyngor Sir Ynys Môn", "Anglesey", "Ynys Môn", "https://www.anglesey.gov.wales", "https://democracy.anglesey.gov.wales", 3],
@@ -238,14 +238,25 @@ function cmisRootOf(base: string): string {
 }
 
 /** Active CMIS councils: the ones the CMIS job fetches. */
-export const CMIS_COUNCILS = COUNCILS.filter((c) => c.active && c.system === "cmis" && c.recordsUrl);
+export const CMIS_COUNCILS = COUNCILS.filter((c) => c.active && c.system === "cmis" && c.recordsUrl && !saidNo(c.id));
 
 /** Active ModernGov councils: the ones the ModernGov jobs fetch. */
-export const ACTIVE_COUNCILS = COUNCILS.filter((c) => c.active && c.moderngovBase);
+export const ACTIVE_COUNCILS = COUNCILS.filter((c) => c.active && c.moderngovBase && !saidNo(c.id));
 
-/** Every council whose records OpenCouncils holds, whatever system they come from. */
+/** Every council whose records OpenCouncils holds, whatever system they come from, those that have since said no included. */
 export const RECORD_COUNCILS = COUNCILS.filter((c) => c.active && c.system !== "none");
 
 export function councilConfig(id: string): CouncilConfig | undefined {
   return COUNCILS.find((c) => c.id === id);
 }
+
+/** The sites of councils that told us no in writing: where they keep their records, and their own web address with all under it. */
+const TOLD_NO = COUNCILS.filter((c) => RECORDS_SITES[c.id]?.answer === "in-writing").flatMap((c) =>
+  [c.recordsUrl, c.website].filter((u): u is string => Boolean(u)).map((u) => new URL(u).hostname.replace(/^www\./, "")),
+);
+
+/** Whether an address is at one of them. No job asks such a site for anything, its robots.txt included (pipeline/lib/robots.ts). */
+export const toldNo = (url: string): boolean => {
+  const { hostname } = new URL(url);
+  return TOLD_NO.some((site) => hostname === site || hostname.endsWith(`.${site}`));
+};
