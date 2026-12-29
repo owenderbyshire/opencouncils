@@ -1,7 +1,6 @@
 /**
- * The monthly cap on the written overviews: each topic's "This month" and
- * each council's "At a glance" (pipeline/jobs/topic-briefs.ts and
- * council-briefs.ts). One cap for the two together, £25 a month, agreed with
+ * The monthly cap on the written overviews: each topic's and each council's
+ * "At a glance" (pipeline/jobs/topic-briefs.ts and council-briefs.ts). One cap for the two together, £25 a month, agreed with
  * Owen on 20 December 2026. It is set here in code and nowhere else.
  *
  * Spending is counted from a ledger of every call's cost, written or failed,

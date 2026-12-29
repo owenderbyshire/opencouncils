@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ControlByNation } from "@/components/control-by-nation";
 import { ControlDots } from "@/components/control-dots";
-import { Fortnight } from "@/components/fortnight";
 import { ItemRowView } from "@/components/item-row";
+import { Lately } from "@/components/lately";
 import { DateTile, KindIcon } from "@/components/meeting-marks";
 import { Section } from "@/components/page-header";
 import { TypeBars } from "@/components/planning-guide/type-bars";
@@ -11,7 +11,7 @@ import { PostcodeForm } from "@/components/postcode-form";
 import { SearchForm } from "@/components/search-form";
 import { siteStats } from "@/data/council";
 import { planningFront } from "@/data/planning-guide";
-import { recentDecisionsAcross, weekAheadAcross, weekDayCounts } from "@/data/search";
+import { latelyOverview, recentDecisionsAcross, weekAheadAcross, weekDayCounts } from "@/data/search";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber, formatTime } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
@@ -51,7 +51,7 @@ function reorganising(locale: Locale): string {
 
 /**
  * The home page leads with what happened, drawn as well as written: a map of
- * who has the most seats beside the opening, the last fortnight's decisions
+ * who has the most seats beside the opening, what councils decided lately
  * by topic, the party balance by nation, then the decisions themselves, the
  * week's main meetings (full Council, and the Cabinet or main committees) and
  * the way to the planning guide.
@@ -59,6 +59,7 @@ function reorganising(locale: Locale): string {
 export default async function HomePage() {
   const locale = await getLocale();
   const t = ukMessages[locale];
+  const lately = await latelyOverview();
   return (
     <>
       <div className="border-b border-rule bg-surface">
@@ -86,8 +87,8 @@ export default async function HomePage() {
         <Stats locale={locale} />
 
         <div className="grid grid-cols-1 gap-x-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <Section id="fortnight" icon="latest" title={t.home.fortnightTitle} aside={<Link href={href(locale, "/topics")}>{t.home.topicsMore}</Link>}>
-            <Fortnight locale={locale} />
+          <Section id="lately" icon="latest" title={t.home.lately[lately.days]} aside={<Link href={href(locale, "/topics")}>{t.home.topicsMore}</Link>}>
+            <Lately locale={locale} overview={lately} />
           </Section>
           <Section id="control" icon="elections" title={t.outside.controlTitle}>
             <p className="-mt-1 mb-5 measure-62 text-small text-ink-2">{t.outside.controlLede}</p>
