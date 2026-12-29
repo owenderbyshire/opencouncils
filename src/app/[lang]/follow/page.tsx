@@ -10,10 +10,11 @@ import { KeepingForm } from "@/components/keeping-form";
 import { MonitorPanel } from "@/components/monitor-panel";
 import { getBriefingAccount } from "@/data/briefings";
 import { BRIEFING_PAYMENTS } from "@/lib/briefings/stripe";
-import { getMonitor, sameDayNeedsMonitor } from "@/data/monitors";
+import { freeAlertsUntil, getMonitor, sameDayNeedsMonitor } from "@/data/monitors";
 import { papersHeld } from "@/data/council";
 import { getSubscriber } from "@/data/subscribers";
 import { href, type Locale } from "@/i18n/config";
+import { formatDate } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { followMessages } from "@/i18n/messages/follow";
 import { getLocale } from "@/i18n/server";
@@ -24,22 +25,20 @@ import { param, type SearchParams } from "@/lib/params";
 import { TOPICS, topicName } from "@/lib/topics";
 import { monitorMessages } from "@/i18n/messages/monitors";
 import { saleTermsMessages } from "@/i18n/messages/sale-terms";
-import { chargedAgain, stripeRunning } from "@/lib/monitors/access";
+import { chargedAgain, monitorLive, stripeRunning } from "@/lib/monitors/access";
 import { planName } from "@/lib/monitors/plan-email";
 import { MONITOR_PAYMENTS, STRIPE_READY } from "@/lib/monitors/stripe";
-import { NEW_SALES_OFF } from "@/lib/sales";
+import { onSale } from "@/lib/on-sale";
 import { saveChoicesAction, subscribeAction } from "./actions";
 
-/** What the page says of same-day alerts: free, until they are part of a council monitor. */
-async function alertWords(locale: Locale): Promise<{ lede: string; instantHint: string }> {
-  if (!(await sameDayNeedsMonitor())) return followMessages[locale];
-  const m = monitorMessages[locale].signUp;
-  return { lede: m.lede, instantHint: NEW_SALES_OFF ? `${m.instantHint} ${m.notOnSale}` : m.instantHint };
+/** What the emails are: same-day ones are named with the Saturday one only while they are free. */
+async function emailsIn(locale: Locale): Promise<string> {
+  return (await sameDayNeedsMonitor()) ? monitorMessages[locale].signUp.lede : followMessages[locale].lede;
 }
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return pageMetadata({ locale, path: "/follow", title: followMessages[locale].title, description: (await alertWords(locale)).lede });
+  return pageMetadata({ locale, path: "/follow", title: followMessages[locale].title, description: await emailsIn(locale) });
 }
 
 export default async function FollowPage({ searchParams }: PageProps<"/[lang]/follow">) {
@@ -47,7 +46,7 @@ export default async function FollowPage({ searchParams }: PageProps<"/[lang]/fo
   const t = followMessages[locale];
   return (
     <div className="container-page">
-      <PageHeader title={t.title} lede={(await alertWords(locale)).lede} kicker={<FollowArt size={48} className="text-ink" />} />
+      <PageHeader title={t.title} lede={await emailsIn(locale)} kicker={<FollowArt size={48} className="text-ink" />} />
       <Suspense fallback={<BlockSkeleton lines={8} label={common[locale].words.loading} />}>
         <Body locale={locale} searchParams={searchParams as Promise<SearchParams>} />
       </Suspense>
@@ -84,6 +83,19 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
   const paying = stripeRunning(monitor);
   const account = current && BRIEFING_PAYMENTS ? await getBriefingAccount(u) : null;
   const briefings = active || account?.credits || account?.orders.length ? account : null;
+  const selling = onSale();
+  /** What stands beside the box for same-day alerts, or null for a reader who can't have them without a monitor. */
+  const m = monitorMessages[locale].signUp;
+  const freeUntil = current ? await freeAlertsUntil(u) : null;
+  const instantHint = !(await sameDayNeedsMonitor())
+    ? t.instantHint
+    : monitor && monitorLive(monitor, new Date())
+      ? m.instantHint
+      : freeUntil
+        ? `${t.instantHint} ${m.instantFree.replace("{date}", formatDate(locale, freeUntil))}`
+        : null;
+  /** Where to read what a monitor gives: the reader's own order form, or the terms of sale for a visitor. */
+  const about = current ? (active ? "#monitor" : null) : `${href(locale, "/follow/terms")}#monitors`;
   const stop = active ? `/api/email/stop?u=${encodeURIComponent(u)}&t=${emailToken("digest", u)}&lang=${locale}` : null;
 
   return (
@@ -169,13 +181,20 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
               className="mt-2 w-full max-w-[28rem] rounded border border-rule-strong bg-bg px-3 py-2"
             />
           </div>
-          <div>
-            <label className="flex items-start gap-2 font-semibold">
-              <input type="checkbox" name="instant" defaultChecked={current?.instant ?? false} className="mt-1.5" />
-              {t.instant}
-            </label>
-            <p className="ml-6 measure-62 text-small text-ink-2">{(await alertWords(locale)).instantHint}</p>
-          </div>
+          {instantHint ? (
+            <div>
+              <label className="flex items-start gap-2 font-semibold">
+                <input type="checkbox" name="instant" defaultChecked={current?.instant ?? false} className="mt-1.5" />
+                {t.instant}
+              </label>
+              <p className="ml-6 measure-62 text-small text-ink-2">{instantHint}</p>
+            </div>
+          ) : (
+            <p className="measure-62 text-ink-2">
+              {selling.monitors ? m.sameDay : m.notOnSale} {selling.monitors && !current ? `${m.sameDayHow} ` : null}
+              {selling.monitors && about ? <a href={about}>{m.sameDayMore}</a> : null}
+            </p>
+          )}
         </KeepingForm>
       )}
       {done ? null : (

@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { getDb } from "@/db";
 import { monitors } from "@/db/schema";
-import { alertsNeedMonitor, EARLY_ALERTS_KEY, MONITORS_PAID, type MonitorState } from "@/lib/monitors/access";
+import { alertsNeedMonitor, EARLY_ALERTS_KEY, earlyAlertsFree, MONITORS_PAID, type EarlyAlerts, type MonitorState } from "@/lib/monitors/access";
 import { MONITOR_PAYMENTS } from "@/lib/monitors/stripe";
 import { NEW_SALES_OFF } from "@/lib/sales";
 import { rows } from "./db";
@@ -52,4 +52,10 @@ async function switchedOn(): Promise<boolean> {
 /** Whether same-day alerts need a council monitor today, for what the sign-up says of them. */
 export async function sameDayNeedsMonitor(): Promise<boolean> {
   return alertsNeedMonitor(MONITORS_PAID, MONITOR_PAYMENTS && !NEW_SALES_OFF, MONITORS_PAID && (await switchedOn()));
+}
+
+/** The day until which a reader keeps free the same-day alerts they had before monitors went on sale. Null for anyone else. Never cached: it's personal. */
+export async function freeAlertsUntil(subscriberId: string): Promise<string | null> {
+  const [state] = await rows<{ early: EarlyAlerts }>(sql`select value as early from pipeline_state where key = ${EARLY_ALERTS_KEY}`);
+  return state && earlyAlertsFree(state.early, subscriberId, new Date()) ? state.early.until.slice(0, 10) : null;
 }

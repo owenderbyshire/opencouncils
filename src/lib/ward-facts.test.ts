@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WardRow } from "@/data/wards";
 import { readHeldBack, holdBack, UNAVAILABLE } from "./held-back";
-import { byParty, factsByWard, factsKey } from "./ward-facts";
+import { byParty, factsByWard } from "./ward-facts";
 
 // Made-up places and people.
 const stood = (name: string, party: string, votes: number | null, elected = false) => ({ name, party, partyId: "x", votes, elected });
@@ -14,7 +14,7 @@ const row = (over: Partial<WardRow> = {}): WardRow => ({
 });
 const none = { names: {}, own: {}, newer: {}, council: {} };
 const facts = (results: WardRow[], over: Partial<Parameters<typeof factsByWard>[0]> = {}) =>
-  factsByWard({ wards: ["Mill Hill"], results, mapFrom: null, today: "2026-12-27", census: none, ...over }).millhill;
+  factsByWard({ council: "testshire", wards: ["Mill Hill"], results, mapFrom: null, today: "2026-12-27", census: none, ...over }).millhill;
 
 describe("a party's votes", () => {
   it("go together, whatever name a national party stood under", () => {
@@ -51,12 +51,13 @@ describe("a ward's last vote", () => {
 });
 
 describe("a ward's name", () => {
-  it.each([["Ward 1 - Mill Hill", "millhill"], ["2 Mill Hill", "millhill"], ["Mill Hill Ward", "millhill"], ["Ward", "ward"], ["Wardle", "wardle"], ["The 5 Lanes", "the5lanes"]])("%s", (name, key) => {
-    expect(factsKey(name)).toBe(key);
+  const census = { names: { E1: "Mill Hill" }, own: { E1: { figures: { owned: 60 } } }, newer: {}, council: {} };
+  const named = (...wards: string[]) => factsByWard({ council: "testshire", wards, results: [row()], mapFrom: null, today: "2026-12-27", census });
+  it("finds its result and its figures however the council writes it", () => {
+    for (const name of ["Ward 1 - Mill Hill", "Mill Hill (TBC)", "Mill-Hill Ward, Testham"]) expect(named(name).millhill).toMatchObject({ last: { date: "2026-05-07" }, census: { ward: { owned: 60 } } });
   });
-  it("finds its result and its figures when the council numbers it", () => {
-    const f = factsByWard({ wards: ["Ward 1 - Mill Hill"], results: [row()], mapFrom: null, today: "2026-12-27", census: { names: { E1: "Mill Hill" }, own: { E1: { figures: { owned: 60 } } }, newer: {}, council: {} } });
-    expect(f.millhill).toMatchObject({ last: { date: "2026-05-07" }, census: { ward: { owned: 60 } } });
+  it("is left out where the council has two of it", () => {
+    expect(named("Mill Hill (North Testham)", "Mill Hill (Testham)")).toEqual({});
   });
 });
 
@@ -72,6 +73,6 @@ describe("the census", () => {
     expect(at("2027-05-06").census).toBeNull();
   });
   it("is left out where the names mostly differ", () => {
-    expect(factsByWard({ wards: ["Mill Hill", "Quay"], results: [], mapFrom: null, today: "2026-12-27", census })).toEqual({});
+    expect(factsByWard({ council: "testshire", wards: ["Mill Hill", "Quay"], results: [], mapFrom: null, today: "2026-12-27", census })).toEqual({});
   });
 });

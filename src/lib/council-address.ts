@@ -17,16 +17,21 @@ const slug = (s: string) =>
 /** A council's name without its title: "Durham County Council" gives "Durham". */
 const untitled = (name: string) => name.replace(/( (city|county|borough|district|metropolitan|and))* council$/i, "");
 
-/** Names people type that aren't an id: "bristol" for city-of-bristol. One that fits two councils fits neither. */
+/** The towns in a longer name: "Brighton" and "Hove", "Stoke" in Stoke-on-Trent. */
+const towns = (short: string) => short.replace(/[- ](?:(?:up)?on|under)[- ].*$/i, "").split(/,? and |, /i);
+
+/**
+ * Names people type that aren't an id: "bristol" for city-of-bristol, "brighton" for brighton-and-hove. One that fits two
+ * councils fits neither, and a council that has the name whole comes before one that has it as a part.
+ */
 const BY_NAME = (() => {
-  const by = new Map<string, string | null>();
-  for (const c of REGISTER) {
-    if (!c.current || c.kind === "combined") continue;
-    for (const n of new Set([c.short.replace(/\([^)]*\)/g, ""), c.also ?? c.short, untitled(c.name)].map(slug))) {
-      if (n && !registerEntry(n)) by.set(n, by.has(n) && by.get(n) !== c.id ? null : c.id);
-    }
-  }
-  return by;
+  const known = REGISTER.filter((c) => c.current && c.kind !== "combined").map((c) => ({ ...c, short: c.short.replace(/\([^)]*\)/g, "") }));
+  const pick = (names: (c: (typeof known)[number]) => string[]) => {
+    const by = new Map<string, string | null>();
+    for (const c of known) for (const n of new Set(names(c).map(slug))) if (n && !registerEntry(n)) by.set(n, by.has(n) && by.get(n) !== c.id ? null : c.id);
+    return by;
+  };
+  return new Map([...pick((c) => towns(c.short).filter((n) => n.length > 3)), ...pick((c) => [c.short, c.also ?? c.short, untitled(c.name)])]);
 })();
 
 export interface CouncilRedirect {
@@ -67,3 +72,6 @@ function councilId(segment: string | undefined): string | null {
   if (known) return known.kind === "combined" ? null : known.id;
   return BY_NAME.get(s) ?? null;
 }
+
+/** The council that words typed into the search name, where they name one: "Manchester", "bristol city council". */
+export const councilNamed = (words: string): string | null => councilId(slug(untitled(words)));

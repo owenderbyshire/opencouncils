@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { CouncilPaperKind, MoneyContent, PaperRef, RisksContent } from "@/lib/council-papers";
-import { rows, sql } from "./db";
+import { leftOut, rows, sql } from "./db";
 
 export interface CouncilPaperRow<C> {
   kind: CouncilPaperKind;
@@ -27,7 +27,7 @@ export async function councilPapers(councilId: string): Promise<CouncilPapers> {
   cacheTag("councils");
   const found = await rows<CouncilPaperRow<unknown>>(sql`
     select kind, meeting_id as "meetingId", item_id as "itemId", date::text as date, committee, title, documents, content
-    from council_papers where council_id = ${councilId}`).catch(() => []);
+    from council_papers where council_id = ${councilId}`).catch(leftOut([]));
   const pick = <C,>(k: CouncilPaperKind) => (found.find((r) => r.kind === k) as CouncilPaperRow<C> | undefined) ?? null;
   return { risks: pick<RisksContent>("risks"), budget: pick<MoneyContent>("budget"), monitoring: pick<MoneyContent>("monitoring") };
 }

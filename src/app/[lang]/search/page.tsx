@@ -7,16 +7,20 @@ import { Pagination, queryString } from "@/components/pagination";
 import { SearchForm } from "@/components/search-form";
 import { ListSkeleton } from "@/components/skeleton";
 import { PAGE_SIZE } from "@/data/db";
+import { normalisePostcode } from "@/data/postcode";
 import { search, SEARCH_CAP } from "@/data/search";
-import type { Locale } from "@/i18n/config";
+import { href, type Locale } from "@/i18n/config";
 import { formatNumber } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { walesMessages } from "@/i18n/messages/wales";
+import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
+import { councilNamed } from "@/lib/council-address";
 import { liveCouncil } from "@/lib/councils";
 import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { pageParam, param, searchText, type SearchParams } from "@/lib/params";
+import { councilPath, registerEntry } from "@/lib/register";
 import { TOPIC_BY_SLUG } from "@/lib/topics";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -61,6 +65,10 @@ async function Results({ locale, searchParams }: { locale: Locale; searchParams?
       </div>
     );
 
+  // The search reads what councils discuss, so a council's name or a postcode is pointed to its own page first.
+  const first = !council && !topic && page === 1;
+  const named = first ? registerEntry(councilNamed(q) ?? "") : undefined;
+  const postcode = first ? normalisePostcode(q) : null;
   const { rows, total, more, best, byCouncil } = await search(q, { council, topic, page });
   const quoted = `“${q}”`;
   const count = more ? t.resultsMore : total === 1 ? t.resultsOne : t.results;
@@ -69,6 +77,15 @@ async function Results({ locale, searchParams }: { locale: Locale; searchParams?
       <SearchForm locale={locale} q={q} council={council} topic={topic} filters counts={byCouncil ? new Map(byCouncil.map((c) => [c.councilId, c.n])) : undefined} />
       <div className="mt-6 grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="min-w-0">
+          {named || postcode ? (
+            <p className="mb-4 measure-62">
+              {named ? (
+                <Rich text={t.council} values={{ name: named.name }} links={{ council: href(locale, councilPath(named.id)) }} />
+              ) : (
+                <Rich text={t.postcode} values={{ postcode: postcode! }} links={{ find: `${href(locale, "/find")}${queryString({ postcode: postcode! })}` }} />
+              )}
+            </p>
+          ) : null}
           <div role="status">
             {total ? (
               <p className="text-small text-ink-2">

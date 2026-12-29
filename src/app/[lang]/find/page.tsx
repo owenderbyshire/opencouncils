@@ -10,10 +10,11 @@ import { getWard } from "@/data/council";
 import { lookupPostcodeUk, normalisePostcode, type PostcodeCouncil } from "@/data/postcode";
 import { href, type Locale } from "@/i18n/config";
 import { common } from "@/i18n/messages/common";
+import { councilMessages } from "@/i18n/messages/council";
 import { ukMessages } from "@/i18n/messages/uk";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
-import { inText, liveCouncil } from "@/lib/councils";
+import { inAreas, inText, liveCouncil } from "@/lib/councils";
 import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { param, type SearchParams } from "@/lib/params";
@@ -111,10 +112,10 @@ async function CouncilBlock({ locale, postcode, c }: { locale: Locale; postcode:
             ))}
           </ul>
         </>
-      ) : live ? (
+      ) : live && c.held ? (
         <p className="mt-3 text-ink-2">
-          {c.onsWard ? `${t.wardUnmatched.replace("{ward}", c.onsWard)} ` : ""}
-          <Link href={href(locale, `/${c.councilId}/councillors`)}>{t.yourCouncillors.replace("{council}", inText(council))}</Link>
+          {ward ? `${inAreas(c.councilId, councilMessages[locale].ward.empty)} ` : c.onsWard ? `${t.wardUnmatched.replace("{ward}", c.onsWard)} ` : ""}
+          <Link href={href(locale, `/${c.councilId}/councillors`)}>{councilMessages[locale].ward.all.replace("{name}", inText(council))}</Link>
         </p>
       ) : (
         <p className="mt-3 text-ink-2">{t.notLive.replace("{council}", inText(council))}</p>

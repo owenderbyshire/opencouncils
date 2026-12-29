@@ -44,7 +44,7 @@ async function Table({ locale, filters: sp }: { locale: Locale; filters: SearchP
   const t = walesMessages[locale].compare;
   const nationKey = oneOf(sp, "nation", Object.keys(NATION_SLUGS));
   const nation = nationKey ? NATION_SLUGS[nationKey] : undefined;
-  const [activity, tax] = await Promise.all([councilActivity().catch(() => []), bandDBills().catch(() => ({ year: null, bills: {} as Record<string, number> }))]);
+  const [activity, tax] = await Promise.all([councilActivity(), bandDBills()]);
   const act = new Map(activity.map((a) => [a.councilId, a]));
 
   const link = (n?: string) => href(locale, `/compare${n ? `?nation=${n}` : ""}`);

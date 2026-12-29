@@ -11,7 +11,7 @@ import {
   SETTLE_DAYS,
   type PlanningStatus,
 } from "@/lib/planning-status";
-import { offsetFor, one, rows, sql } from "./db";
+import { leftOut, offsetFor, one, rows, sql } from "./db";
 import { timelineMonths } from "@/lib/timeline";
 
 /**
@@ -98,7 +98,7 @@ export async function authorityStats(): Promise<AuthorityStats[]> {
       a.start::text as "collectionStart"
     from a join planning_applications p on p.authority = a.authority
     group by a.authority, a.total, a.latest, a.start
-  `).catch(() => []);
+  `).catch(leftOut([]));
 }
 
 export type PlanningFilter = "open" | "decided" | "committee" | undefined;
@@ -237,7 +237,7 @@ export async function someApplicationIds(): Promise<number[]> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("planning");
-  return (await rows<{ id: number }>(sql`select id from planning_applications order by start_date desc nulls last limit 3`).catch(() => [])).map((r) => r.id);
+  return (await rows<{ id: number }>(sql`select id from planning_applications order by start_date desc nulls last limit 3`).catch(leftOut([]))).map((r) => r.id);
 }
 
 export interface LeagueRow {
@@ -327,7 +327,7 @@ export async function planningLeague(): Promise<LeagueRow[]> {
       greatest(0, a."to" - a."from" + 1)::int as "windowDays"
     from a left join c on c.authority = a.authority
     group by a.authority, a.latest, a."from", a."to"
-  `).catch(() => []);
+  `).catch(leftOut([]));
 }
 
 export interface Completeness {
@@ -429,7 +429,7 @@ export async function decisionMonths(authority: string): Promise<DecisionMonths 
   const today = ukToday();
   const auth = await one<{ start: string | null; stale: boolean }>(sql`
     select x.start::text as start, (x.latest is null or x.latest < ${today}::date - 30) as stale
-    from (${AUTH}) x where x.authority = ${authority}`).catch(() => null);
+    from (${AUTH}) x where x.authority = ${authority}`).catch(leftOut(null));
   if (!auth?.start || auth.stale) return null;
   // Months wholly after collection began: a month that began before it may be short.
   const months = lastTwelveMonths(today).filter((m) => m > auth.start!.slice(0, 7));
@@ -443,7 +443,7 @@ export async function decisionMonths(authority: string): Promise<DecisionMonths 
     where p.authority = ${authority} and ${DECIDED}
       and p.decided_date >= ${`${months[0]}-01`}::date
       and p.decided_date < (${`${months[months.length - 1]}-01`}::date + interval '1 month')
-    group by 1`).catch(() => []);
+    group by 1`).catch(leftOut([]));
   const total = found.reduce((n, f) => n + f.approved + f.refused + f.other, 0);
   if (!total) return null;
   return {

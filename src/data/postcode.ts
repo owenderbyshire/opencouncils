@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { COUNCILS } from "@/lib/councils";
 import { CURRENT_COUNCILS } from "@/lib/register";
+import { wardNamed } from "@/lib/ward-names";
 import { rows, sql } from "./db";
 
 /**
@@ -98,31 +99,37 @@ export function onsCodeFor(councilId: string): string | null {
   return Object.entries(ONS).find(([, id]) => id === councilId)?.[0] ?? null;
 }
 
-/** One council a postcode sits in, with its ward (or county division) there. */
-export type PostcodeCouncil = { councilId: string; onsWard: string | null; wardSlug: string | null };
+/** One council a postcode sits in, with its ward (or county division) there. `held` is false where we hold none of its councillors. */
+export type PostcodeCouncil = { councilId: string; onsWard: string | null; wardSlug: string | null; held: boolean };
 
 export type UkPostcodeResult =
   | { ok: false; reason: "invalid" | "notFound" | "unavailable" | "noCouncil" }
   | { ok: true; postcode: string; councils: PostcodeCouncil[] };
 
-async function matchWard(councilId: string, name: string | null | undefined): Promise<string | null> {
-  if (!name) return null;
-  const wards = await rows<{ slug: string; nameEn: string }>(sql`select slug, name_en as "nameEn" from wards where council_id = ${councilId}`);
-  const target = fold(name);
-  const exact = wards.filter((w) => fold(w.nameEn) === target);
-  const loose = wards.filter((w) => fold(w.nameEn).includes(target) || target.includes(fold(w.nameEn)));
-  const pick = exact.length === 1 ? exact : loose.length === 1 ? loose : [];
-  return pick[0]?.slug ?? null;
+async function wardIn(councilId: string, official: string | null | undefined): Promise<PostcodeCouncil> {
+  const wards = await rows<{ slug: string; nameEn: string; serving: boolean }>(sql`
+    select w.slug, w.name_en as "nameEn",
+      exists (select 1 from councillors p where p.council_id = w.council_id and p.ward_slug = w.slug and p.current) as serving
+    from wards w where w.council_id = ${councilId}`);
+  // Wards nobody sits for now stay in the table, also those of an old map: they answer only when no ward with a councillor does.
+  const found = official
+    ? (wardNamed(councilId, official, wards.filter((w) => w.serving)) ?? wardNamed(councilId, official, wards.filter((w) => !w.serving)))
+    : null;
+  return { councilId, onsWard: official ?? null, wardSlug: found?.slug ?? null, held: wards.some((w) => w.serving) };
 }
 
 /**
  * Any UK postcode to the councils it sits in: the local council, and in two-tier England the county council too,
- * matched by the ONS codes in the council register. A ward is matched only when the names agree.
+ * matched by the ONS codes in the council register. Its ward is matched by name (src/lib/ward-names.ts).
  */
 export async function lookupPostcodeUk(postcode: string): Promise<UkPostcodeResult> {
   "use cache";
-  cacheLife("pipeline");
   cacheTag("reference", "councillors");
+  // Not kept: "try again in a moment" has to mean that we ask again.
+  const noAnswer = (): UkPostcodeResult => {
+    cacheLife("seconds");
+    return { ok: false, reason: "unavailable" };
+  };
   type Reply = {
     result?: {
       admin_ward?: string | null;
@@ -136,20 +143,20 @@ export async function lookupPostcodeUk(postcode: string): Promise<UkPostcodeResu
     const res = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}`, {
       headers: { "user-agent": "OpenCouncils (+https://opencouncils.com)" },
     });
-    if (res.status === 404) return { ok: false, reason: "notFound" };
-    if (!res.ok) return { ok: false, reason: "unavailable" };
+    if (!res.ok && res.status !== 404) return noAnswer();
     data = await res.json();
   } catch {
-    return { ok: false, reason: "unavailable" };
+    return noAnswer();
   }
+  cacheLife("pipeline");
   const r = data.result;
   if (!r) return { ok: false, reason: "notFound" };
   const byGss = (code: string | undefined) => (code ? CURRENT_COUNCILS.find((c) => c.gss === code) : undefined);
   const local = byGss(r.codes?.admin_district);
   const county = byGss(r.codes?.admin_county);
   const councils: PostcodeCouncil[] = [];
-  if (local) councils.push({ councilId: local.id, onsWard: r.admin_ward ?? null, wardSlug: await matchWard(local.id, r.admin_ward) });
-  if (county && county.id !== local?.id) councils.push({ councilId: county.id, onsWard: r.ced ?? null, wardSlug: await matchWard(county.id, r.ced) });
+  if (local) councils.push(await wardIn(local.id, r.admin_ward));
+  if (county && county.id !== local?.id) councils.push(await wardIn(county.id, r.ced));
   if (!councils.length) return { ok: false, reason: "noCouncil" };
   return { ok: true, postcode, councils };
 }

@@ -35,7 +35,7 @@ export const engageMessages = defineMessages({
     services: {
       writetothem: {
         name: "WriteToThem",
-        note: "Write to your councillors, Senedd members and MP from one form.",
+        note: "Write to your councillors, MP and other representatives from one form.",
       },
       fixmystreet: {
         name: "FixMyStreet",

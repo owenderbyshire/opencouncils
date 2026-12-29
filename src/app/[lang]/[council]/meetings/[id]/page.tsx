@@ -3,6 +3,7 @@ import { committeeName } from "@/lib/committees";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader, Section } from "@/components/page-header";
+import { PrintedText } from "@/components/printed-text";
 import { getMeeting, papersOf, type MeetingDetail } from "@/data/council";
 import { absUrl, href, type Locale } from "@/i18n/config";
 import { Rich } from "@/i18n/rich";
@@ -283,13 +284,13 @@ function Words({ locale, text }: { locale: Locale; text: string }) {
   return (
     <>
       <p className="mt-1 whitespace-pre-line text-small" lang={lang}>
-        {start}
+        <PrintedText text={start} />
       </p>
       {rest ? (
         <details className="mt-2 text-small">
           <summary className="cursor-pointer text-ink-2">{councilMessages[locale].meeting.restOfDecision}</summary>
           <p className="mt-2 whitespace-pre-line" lang={lang}>
-            {rest}
+            <PrintedText text={rest} />
           </p>
         </details>
       ) : null}
@@ -475,7 +476,7 @@ function Agenda({ locale, m, listed, issues }: { locale: Locale; m: MeetingDetai
               <details className="mt-2 text-small">
                 <summary className="cursor-pointer text-ink-2">{t.minuteLabel}</summary>
                 <p className="mt-2 whitespace-pre-line" lang={locale === "cy" ? "en" : undefined}>
-                  {i.minutes}
+                  <PrintedText text={i.minutes} />
                 </p>
               </details>
             ) : null}

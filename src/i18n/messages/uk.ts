@@ -261,6 +261,12 @@ const en = {
       many: "{party} are the largest group, with {n} of the {total} seats and no majority.",
     },
     groupsLevel: "{parties} are level as the largest groups, with {n} of the {total} seats each.",
+    /** Independents belong to no party, so between them they are never called a group with a majority. */
+    independents: {
+      all: "Independents hold all {total} seats.",
+      most: "Independents hold most of the seats, {n} of the {total}.",
+      largest: "Independents hold {n} of the {total} seats, more than any party. No party has a majority.",
+    },
     unrecorded: "The council's own list gives no party for {n} of its {total} councillors.",
     leaderIs: "The leader is",
     leadersAre: "The post of leader is shared by",
@@ -284,7 +290,7 @@ const en = {
     inWard: "{postcode} is in {ward}, {council}.",
     inCouncil: "{postcode} is in the area of {council}.",
     yourCouncillors: "Your councillors on {council}",
-    wardUnmatched: "The Office for National Statistics calls this area {ward}. We couldn't match that to one of the council's wards: see all its councillors.",
+    wardUnmatched: "The Office for National Statistics calls this area {ward}. We couldn't match that to one of the council's wards.",
     notLive: "We don't hold {council}'s councillors yet.",
     councilPage: "About {council}",
     source: "Postcode lookup by postcodes.io, using data from the Office for National Statistics.",

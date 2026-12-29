@@ -51,11 +51,20 @@ const en = {
     kept: "Your plan carries on as before.",
     cancelError: "We couldn't change your plan just now. Please try again, or email feedback@datblygu.cymru.",
   },
-  /** What the sign-up says once same-day alerts need a monitor (sameDayNeedsMonitor in src/data/monitors.ts). Before then its own words offer them free. */
+  /**
+   * What the sign-up says once same-day alerts need a monitor (sameDayNeedsMonitor in src/data/monitors.ts). Before then its
+   * own words offer them free. A reader who can have them gets a box to tick, and anyone else a link to what a monitor gives.
+   * The public page shows no price (Owen's choice): prices are in the terms of sale and on a reader's own page.
+   */
   signUp: {
     lede: "A free email every Saturday: what your councils have decided, in plain words, and what's coming up. Add words to watch for, and we'll list what we find. If there's nothing to report, no email is sent.",
-    instantHint: "Part of a council monitor. As well as the Saturday email, we'll send a short alert on the day we find a new agenda or decision that matches your choices.",
-    notOnSale: "New monitors aren't on sale at the moment.",
+    instantHint: "Part of your plan. As well as the Saturday email, we'll send a short alert on the day we find a new agenda or decision that matches your choices.",
+    instantFree: "Free for you until {date}, because you had it before council monitors went on sale. After that it comes with a council monitor, from £25 a month.",
+    sameDay: "To hear on the day we find a match, you need a council monitor.",
+    /** Edau Legal's words (28 December 2026), for a visitor whose address we don't know yet. */
+    sameDayHow: "To buy one, sign up for the free email first. You choose on the page that opens once you've confirmed your address.",
+    sameDayMore: "What a monitor gives you",
+    notOnSale: "Emails on the day we find a match come with a council monitor. New monitors aren't on sale at the moment.",
     /** In the confirmation email's list of what was asked for. */
     instant: "Alerts on the day we find a match, while you have a council monitor",
   },

@@ -18,7 +18,8 @@ import { councilInText, councilName, hasDivisions, inAreas, liveCouncil, type Co
 import { pageMetadata } from "@/lib/metadata";
 import { partyColour, partyName } from "@/lib/parties";
 import { councilFrom } from "@/lib/route";
-import { factsKey, type WardFacts } from "@/lib/ward-facts";
+import type { WardFacts } from "@/lib/ward-facts";
+import { officialLetters } from "@/lib/ward-names";
 
 type Params = Promise<{ council: string; slug: string }>;
 
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
     locale,
     path: `/${c.id}/wards/${w.slug}`,
     title: `${wardTitle(locale, c.id, ward)}, ${councilName(locale, c)}`,
-    description: wardAbout(locale, c, ward, (await wardFacts(c.id))[factsKey(w.nameEn)]),
+    description: wardAbout(locale, c, ward, (await wardFacts(c.id))[officialLetters(c.id, w.nameEn)]),
   });
 }
 
@@ -82,7 +83,7 @@ async function Ward({ locale, params }: { locale: Locale; params: Params }) {
   if (!isSlug(slug)) notFound();
   const [w, facts] = await Promise.all([getWard(c.id, slug), wardFacts(c.id)]);
   if (!w) notFound();
-  const here = facts[factsKey(w.nameEn)];
+  const here = facts[officialLetters(c.id, w.nameEn)];
   const t = councilMessages[locale].ward;
   const ward = pickText(locale, w.nameEn, w.nameCy);
   return (
@@ -93,7 +94,7 @@ async function Ward({ locale, params }: { locale: Locale; params: Params }) {
       >
         {w.councillors.length ? null : <p className="text-small text-ink-2">{inAreas(c.id, t.empty)}</p>}
         {hasDivisions(c.id) ? <p className="measure-62 text-small text-ink-2">{t.divisions}</p> : null}
-        <NextElection locale={locale} councilId={c.id} ward={w.slug} />
+        <NextElection locale={locale} councilId={c.id} ward={w.nameEn} />
       </PageHeader>
       {w.councillors.length ? (
         <ul className="rows max-w-[48rem] border-t border-rule">

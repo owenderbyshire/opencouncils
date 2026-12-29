@@ -1,13 +1,13 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { CouncilTaxState } from "../../pipeline/jobs/council-tax";
-import { one, sql } from "./db";
+import { leftOut, one, sql } from "./db";
 
 async function state(): Promise<CouncilTaxState | null> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("reference");
-  const r = await one<{ value: CouncilTaxState }>(sql`select value from pipeline_state where key = 'council-tax'`).catch(() => null);
+  const r = await one<{ value: CouncilTaxState }>(sql`select value from pipeline_state where key = 'council-tax'`).catch(leftOut(null));
   return r?.value ?? null;
 }
 

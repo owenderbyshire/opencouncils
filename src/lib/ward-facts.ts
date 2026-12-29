@@ -6,8 +6,8 @@
  */
 import type { WardRow } from "@/data/wards";
 import { partyIdFor } from "../../pipeline/sources/moderngov";
-import { wardKey } from "../../pipeline/lib/ward-codes";
 import { censusOf, wardsKept, type CensusByWard } from "./ward-census";
+import { officialLetters, wardLetters } from "./ward-names";
 
 export interface PartyVote {
   party: string;
@@ -45,10 +45,6 @@ export interface WardFacts {
   census: { ward: Record<string, number>; council: Record<string, number>; bestFit: boolean } | null;
 }
 
-/** The ward's name as others write it: some councils number their wards ("Ward 1 - Almond", "2 Bonnyrigg") or end each name with "Ward". */
-const plainName = (name: string) => name.replace(/^(?:ward\s+)?\d+\s*[-–:.]?\s+/i, "").replace(/\s+ward$/i, "");
-export const factsKey = (name: string) => wardKey(plainName(name));
-
 type Contest = Pick<WardRow, "candidates" | "seats" | "turnout"> & { resultSource: string | null };
 
 /** Each party's votes and seats, most votes first. National parties go together whatever name they stood under; a local group keeps its own. */
@@ -75,13 +71,14 @@ const vote = (date: string, c: Contest, row: WardRow, uncontested: boolean, vote
 });
 
 /**
- * Facts for each of a council's wards, by the ward's name (`factsKey`). `wards` are those on its own list of councillors now.
+ * Facts for each of a council's wards, by the ward's name (`officialLetters`). `wards` are those on its own list of councillors now.
  *
  * `results` are for the map the council votes on next. A result from before a map already in force is for another place,
  * so it is left out. One from before a map still to come is the ward's own. The census goes by today's wards: its list is
  * matched to the council's by name, and only where nine in ten names agree (src/lib/ward-census.ts).
  */
-export function factsByWard({ wards, results, mapFrom, today, census }: {
+export function factsByWard({ council, wards, results, mapFrom, today, census }: {
+  council: string;
   wards: string[];
   results: WardRow[];
   mapFrom: string | null;
@@ -91,14 +88,15 @@ export function factsByWard({ wards, results, mapFrom, today, census }: {
   const coming = mapFrom && mapFrom > today ? mapFrom : null;
   // The statistics office's list of wards has none of Scotland's: there the results give the codes, on the map in force.
   const listed = Object.keys(census.names).length || coming ? census.names : Object.fromEntries(results.flatMap((r) => (r.gss ? [[r.gss, r.name]] : [])));
-  const codes = wardsKept(Object.fromEntries(wards.map((w) => [factsKey(w), plainName(w)])), listed);
+  const named = wards.map((w) => officialLetters(council, w));
+  // Two wards of one name can't be told apart, here or in the results.
+  const keys = named.filter((k) => named.indexOf(k) === named.lastIndexOf(k));
+  const codes = wardsKept(Object.fromEntries(keys.map((k) => [k, k])), Object.fromEntries(Object.entries(listed).map(([code, name]) => [code, wardLetters(name)])));
   const held = new Map<string, WardRow | null>();
-  // Two wards of one name can't be told apart.
-  for (const r of results) held.set(wardKey(r.name), held.has(wardKey(r.name)) ? null : r);
+  for (const r of results) held.set(wardLetters(r.name), held.has(wardLetters(r.name)) ? null : r);
   const onThisMap = (date: string) => !mapFrom || coming !== null || date >= mapFrom;
   return Object.fromEntries(
-    wards.flatMap((name) => {
-      const key = factsKey(name);
+    keys.flatMap((key) => {
       const r = held.get(key) ?? null;
       const { census: ward, censusBestFit } = censusOf(codes[key] ?? null, census.own, census.newer);
       const facts: WardFacts = {

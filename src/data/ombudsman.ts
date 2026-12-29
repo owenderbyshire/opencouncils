@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { OmbudsmanState } from "../../pipeline/jobs/ombudsman";
 import type { WelshLetter } from "../../pipeline/jobs/ombudsman-wales";
-import { one, sql } from "./db";
+import { leftOut, one, sql } from "./db";
 
 export type CouncilOmbudsman = OmbudsmanState["councils"][string];
 
@@ -10,7 +10,7 @@ async function state(): Promise<OmbudsmanState | null> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("reference");
-  const r = await one<{ value: OmbudsmanState }>(sql`select value from pipeline_state where key = 'ombudsman'`).catch(() => null);
+  const r = await one<{ value: OmbudsmanState }>(sql`select value from pipeline_state where key = 'ombudsman'`).catch(leftOut(null));
   return r?.value ?? null;
 }
 
@@ -24,6 +24,6 @@ export async function councilWelshLetter(councilId: string): Promise<WelshLetter
   "use cache";
   cacheLife("pipeline");
   cacheTag("reference");
-  const r = await one<{ value: WelshLetter | null }>(sql`select value->'councils'->${councilId} as value from pipeline_state where key = 'ombudsman-wales'`).catch(() => null);
+  const r = await one<{ value: WelshLetter | null }>(sql`select value->'councils'->${councilId} as value from pipeline_state where key = 'ombudsman-wales'`).catch(leftOut(null));
   return r?.value ?? null;
 }

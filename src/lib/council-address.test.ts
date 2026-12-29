@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { councilRedirect } from "./council-address";
+import { councilNamed, councilRedirect } from "./council-address";
 import { LIVE_COUNCILS } from "./councils";
 import { REGISTER, councilPath, registerEntry } from "./register";
 
@@ -56,5 +56,25 @@ describe("councilRedirect", () => {
       }
     }
     expect(registerEntry("sheffield")).toBeDefined();
+  });
+});
+
+describe("councilNamed", () => {
+  it.each([
+    ["Manchester", "manchester"],
+    ["bristol city council", "city-of-bristol"],
+    ["Kent County Council", "kent"],
+    ["City of York Council", "york"],
+    ["King's Lynn", "kings-lynn-and-west-norfolk"],
+    ["Brighton & Hove", "brighton-and-hove"],
+    ["Hove", "brighton-and-hove"],
+    ["Stoke", "stoke-on-trent"],
+    ["Newcastle", "newcastle-upon-tyne"],
+    ["Perth council", "perth-and-kinross"],
+  ])("%s", (words, id) => {
+    expect(councilNamed(words)).toBe(id);
+  });
+  it("says nothing about a search for something else", () => {
+    for (const words of ["potholes", "council tax", "council", "local plan", "Manchester airport", "London", "mid", ""]) expect(councilNamed(words), words).toBeNull();
   });
 });

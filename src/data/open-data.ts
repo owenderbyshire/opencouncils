@@ -2,7 +2,7 @@ import "server-only";
 import { REMOVED_STATUS } from "@/lib/meeting-status";
 import { cacheLife, cacheTag } from "next/cache";
 import { ukToday } from "@/i18n/format";
-import { withoutPastWatch, type CouncilBriefContent } from "@/lib/council-brief";
+import { asOfToday, type CouncilBriefContent } from "@/lib/council-brief";
 import { LIVE_COUNCILS, liveCouncil } from "@/lib/councils";
 import { CALENDAR_DAYS, changedMoment, cursorOf, cutPage, parseCursor } from "@/lib/meetings-export";
 import { meetingUrl } from "@/lib/official-urls";
@@ -389,7 +389,7 @@ export async function apiCouncilBriefs(council: string | null): Promise<ApiBrief
     select distinct on (council_id) council_id as "councilId", month, created_at::text as "createdAt", content
     from council_briefs where (${council}::text is null or council_id = ${council}) order by council_id, month desc`);
   return list.map((b) => {
-    const content = withoutPastWatch(b.content, today);
+    const content = asOfToday(b.content, today, b.createdAt.slice(0, 10));
     return {
       kind: "council", id: b.councilId, month: b.month, writtenAt: b.createdAt, aiWritten: true, label: BRIEF_LABEL,
       languages: langs(content as unknown as Record<string, unknown>), page: `${SITE.url}/${b.councilId}`, content: withLinks(councilOverview(b.councilId, content, b.createdAt.slice(0, 10)), b.councilId),

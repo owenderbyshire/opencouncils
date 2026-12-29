@@ -3,7 +3,7 @@ import { leagueExclusion } from "@/lib/planning-status";
 import { cacheLife, cacheTag } from "next/cache";
 import { ukToday } from "@/i18n/format";
 import type { PerformanceData, Point } from "../../pipeline/jobs/performance";
-import { one, rows, sql } from "./db";
+import { leftOut, one, rows, sql } from "./db";
 import type { MeasureValues } from "@/lib/scores";
 import { CARRIED_FORWARD, MEASURES as CURATED } from "@data/curated/performance";
 import { COUNCILS } from "@data/curated/councils";
@@ -18,7 +18,7 @@ export async function getPerformance(): Promise<PerformanceData | null> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("reference");
-  const r = await one<{ value: PerformanceData }>(sql`select value from pipeline_state where key = 'performance'`).catch(() => null);
+  const r = await one<{ value: PerformanceData }>(sql`select value from pipeline_state where key = 'performance'`).catch(leftOut(null));
   return r?.value ?? null;
 }
 
@@ -46,7 +46,7 @@ export async function planningSpeed(): Promise<PlanningSpeed[]> {
     where start_date between ${today}::date - 183 and ${today}::date - 91
       and coalesce(app_size, '') <> 'Large' and coalesce(app_state, '') <> 'Withdrawn'
     group by authority
-  `).catch(() => []);
+  `).catch(leftOut([]));
 }
 
 
@@ -61,7 +61,7 @@ export async function performanceMeasures(): Promise<MeasureValues[]> {
   "use cache";
   cacheLife("pipeline");
   cacheTag("reference", "planning", "meetings");
-  const [perf, league, activity] = await Promise.all([getPerformance(), planningLeague(), councilActivity().catch(() => [])]);
+  const [perf, league, activity] = await Promise.all([getPerformance(), planningLeague(), councilActivity().catch(leftOut([]))]);
   const out: MeasureValues[] = [];
   for (const m of CURATED) {
     const d = perf?.measures[m.key];
