@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REGISTER } from "../../data/curated/councils";
 import type { JobContext } from "../lib/job";
-import { planningPlanitJob, type PlanitState } from "./planning-planit";
+import { areaNames, dueALook, planningPlanitJob, type PlanitState } from "./planning-planit";
 
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
@@ -118,7 +118,7 @@ describe("an evening with PlanIt", () => {
     const usual = council(2);
     fake.reply = (q) => (q.has("changed_start") && q.get("auth") === "Fife" ? TOO_MUCH : usual(q));
     state["planning-guide-more"] = { fife: { read: "2026-12-01" }, "glasgow-city": { read: "2026-12-02" } };
-    state["planit-uk"] = { ...planit(), read: { fife: "2026-12-01T18:30:00Z", "glasgow-city": "2026-12-02T18:30:00Z" } };
+    state["planit-uk"] = { ...planit(), read: { fife: "2026-12-01T18:30:00Z", "glasgow-city": "2026-12-02T18:30:00Z" }, checked: { fife: [1, 1], "glasgow-city": [1, 1] } };
     await evening("2026-12-24T18:01:00Z");
     expect(fake.asked.map((a) => [a.q.get("auth"), a.q.get("changed_start")])).toEqual([["Fife", "2026-11-30"], ...Array(4).fill(["Fife", null]), ["Glasgow", "2026-12-01"], ["Glasgow", "2026-12-01"]]);
     // It stays in the guide meanwhile, and nothing more is due the next day.
@@ -126,5 +126,82 @@ describe("an evening with PlanIt", () => {
     fake.asked.length = 0;
     await evening("2026-12-25T18:01:00Z");
     expect(fake.asked).toEqual([]);
+  });
+
+  describe("looking again at what it still calls undecided", () => {
+    /** Four older applications, two of them gone back to on 20 December and two not since August. */
+    const four = (q: URLSearchParams): Reply => ({
+      ok: true,
+      text: JSON.stringify({ records: [1, 2, 3, 4].map((i) => ({ name: `${q.get("auth")}/${i}`, uid: `${i}`, app_state: "Undecided", start_date: "2026-07-01", last_scraped: i > 2 ? "2026-12-20T03:00:00Z" : "2026-08-01T03:00:00Z" })) }),
+    });
+    const asked = () => fake.asked.map((a) => [a.q.get("auth"), a.q.get("app_state"), a.q.get("end_date")]);
+    beforeEach(() => {
+      state["planning-guide-more"] = { fife: { read: "2026-12-20" }, conwy: { read: "2026-12-24" } };
+      state["planning-wales"] = { bridgend: "2026-12-24T14:00:00Z", conwy: "2026-12-24T14:00:00Z" };
+      state["planit-uk"] = { ...planit(), areas: { fife: "Fife", bridgend: "Bridgend", conwy: "Conwy" }, read: { fife: "2026-12-20T18:30:00Z" }, checked: { fife: [1, 1] } };
+    });
+
+    it("asks once a month about each council we show or could show, Wales's too, and saves no application", async () => {
+      fake.reply = four;
+      await evening("2026-12-24T18:01:00Z");
+      expect(asked()).toEqual([["Conwy", "Undecided", "2026-08-06"], ["Bridgend", "Undecided", "2026-08-06"]]);
+      expect(planit().checked).toEqual({ fife: [1, 1], bridgend: [2, 4], conwy: [2, 4] });
+      expect(fake.saved.size).toBe(0);
+      fake.asked.length = 0;
+      await evening("2026-12-25T18:01:00Z");
+      expect(fake.asked).toEqual([]);
+      expect(dueALook(["fife", "bridgend", "conwy"], planit(), "2027-01-18")).toEqual([]);
+      expect(dueALook(["fife", "bridgend", "conwy"], planit(), "2027-01-19")).toEqual(["fife"]);
+      expect(dueALook(["fife", "bridgend", "conwy"], planit(), "2027-01-23")).toEqual(["fife", "bridgend", "conwy"]);
+    });
+
+    it("waits a month before asking again where the question failed, but not where the evening ran out", async () => {
+      fake.reply = (q) => (q.get("auth") === "Conwy" ? TOO_MUCH : four(q));
+      await evening("2026-12-24T18:01:00Z", { areas: true, budget: "1" });
+      expect(fake.asked).toHaveLength(1);
+      expect(planit().looked).toEqual({});
+      await evening("2026-12-25T18:01:00Z");
+      expect(asked().slice(1).map(([area]) => area)).toEqual(["Conwy", "Bridgend"]);
+      expect(planit().checked).toEqual({ fife: [1, 1], bridgend: [2, 4] });
+      await evening("2026-12-26T18:01:00Z");
+      expect(fake.asked).toHaveLength(3);
+    });
+
+    it("takes five councils an evening, those longest without a look first", () => {
+      const ids = ["a", "b", "c", "d", "e", "f", "g"];
+      const areas = Object.fromEntries(ids.map((id) => [id, id.toUpperCase()]));
+      expect(dueALook([...ids, "a", "unknown to PlanIt"], { areas, read: {}, looked: { a: "2026-12-01T18:00:00Z", b: "2026-11-01T18:00:00Z" } }, "2027-01-10")).toEqual(["c", "d", "e", "f", "g"]);
+      expect(dueALook(["a", "b"], { areas, read: {}, looked: { a: "2026-12-01T18:00:00Z", b: "2026-11-01T18:00:00Z" } }, "2027-01-10")).toEqual(["b", "a"]);
+    });
+  });
+});
+
+describe("PlanIt's names for the councils", () => {
+  const area = (area_id: number, area_name: string, long_name: string | null, area_type: string) => ({ area_id, area_name, long_name, area_type });
+
+  it("tells a council from the national park of the same name, and knows the Western Isles", () => {
+    const { names, spare, twice } = areaNames([
+      area(1, "New Forest (Park)", "New Forest National Park Authority", "National Park"),
+      area(2, "New Forest (District)", "New Forest District Council", "Non Metropolitan District"),
+      area(3, "Northumberland", "Northumberland County Council", "Unitary Authority"),
+      area(4, "Northumberland (Park)", null, "National Park"),
+      area(5, "Western Isles", null, "Scottish Council"),
+      area(6, "Exmoor", "Exmoor National Park", "National Park"),
+    ]);
+    expect(names).toEqual({ "new-forest": "New Forest (District)", northumberland: "Northumberland", "eilean-siar": "Western Isles" });
+    expect(spare).toEqual(["New Forest (Park)", "Northumberland (Park)", "Exmoor"]);
+    expect(twice).toEqual([]);
+  });
+
+  it("finds Wales's councils and parks by PlanIt's own numbers", () => {
+    const { names, spare } = areaNames([area(408, "Neath", "Neath & Port Talbot County Borough Council", "Welsh Principal Area"), area(422, "Snowdonia", "Snowdonia National Park", "National Park"), area(409, "Bridgend", "Bridgend County Borough Council", "Welsh Principal Area")]);
+    expect(names).toEqual({ "neath-port-talbot": "Neath", eryri: "Snowdonia", bridgend: "Bridgend" });
+    expect(spare).toEqual([]);
+  });
+
+  it("leaves out a council that two areas fit, and says which", () => {
+    const { names, twice } = areaNames([area(1, "Fife", "Fife Council", "Scottish Council"), area(2, "Fife (old)", null, "Scottish Council")]);
+    expect(names).toEqual({});
+    expect(twice).toEqual(["Fife", "Fife (old)"]);
   });
 });
