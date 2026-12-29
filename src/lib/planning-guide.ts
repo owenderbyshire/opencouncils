@@ -121,33 +121,47 @@ export const comesFirst = (a: Pick<GuideApp, "reference" | "description" | "type
   (a.type !== "Full" && /^\W*(?:pre[- ]?app(?:lication)?|proposal of application)\b|\b(?:screening|scoping)\W+(?:opinion|request|report|direction)\b/i.test(a.description ?? ""));
 
 /**
+ * Applications that somebody else decides, on which the council only gives its view: a neighbouring council's, which
+ * Wigan numbers "NLA", and large energy schemes and overhead lines, which go to ministers under sections 36 and 37 of the
+ * Electricity Act. On 28 December 2026 an outline for 310 homes in Bolton stood among Wigan's approvals, and a wind farm
+ * at sea among Argyll and Bute's refusals.
+ */
+export const decidedElsewhere = (a: Pick<GuideApp, "reference" | "description">): boolean =>
+  applicationCode(a.reference) === "NLA" || /^\W*(?:consultation (?:by|for|from|on|under)\b|(?:section |s)3[67]\b)/i.test(a.description ?? "");
+
+/**
  * What became of an application. Registers, and PlanIt after them, file as permissions some answers that are not one:
  * comments on another body's application, advice, whether an environmental report is needed, a notice that prior approval
- * will be needed ("answered"), and a few refusals.
+ * will be needed ("answered"), and a few refusals. An objection to another body's application is filed as a refusal.
  */
 export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision"> & { description?: string | null }): PlanningStatus | "answered" {
   const said = a.decision ?? "";
   // "Not lawful" was once read as an approval, and records saved then still say so.
   if (/not lawful/i.test(said)) return "refused";
   const status = planningStatus({ appState: a.state, decidedDate: a.decided, decision: said });
-  if (status !== "approved") return status;
   // Notice of a larger home extension gives its depth, height and eaves. Manchester answers "No Objection" when it may go ahead.
-  if (/no objection/i.test(said) && /\beaves\b/i.test(a.description ?? "")) return "approved";
-  if (/no (objection|observation)|\bobs\b|observations|\bcomments?\b|response (sent|issued|given)|\bnoted\b|advice|screening|\bscop(e|ing)\b|\bopinion\b|\beia\b|environmental|\bcall(ed)? in\b|\bcancelled\b/i.test(said)) return "answered";
-  // Sheffield and Bristol say only that they have decided a request to agree details, not how.
-  if (/split|part.*refus|refus.*part|^condition application decided/i.test(said)) return "decided";
-  if (/refus/i.test(said)) return "refused";
+  const larger = /\beaves\b/i.test(a.description ?? "");
+  if (status === "refused" && /\bobject/i.test(said) && !/refus/i.test(said) && !larger) return "answered";
+  if (status !== "approved") return status;
+  // Enfield's go-ahead for one is "No Objection PA Not Required".
+  if (/no objection/i.test(said) && (larger || /\bPA not required/i.test(said))) return "approved";
+  if (/no (objection|observation)|\bobs\b|observations|\bcomments?\b|response (sent|issued|given)|\bnoted\b|\b(acknowledged|answered|replied)\b|advice|screening|\bscop(e|ing)\b|\bopinion\b|\beia\b|environmental|\bcall(ed)? in\b|\bcancelled\b/i.test(said)) return "answered";
+  // Sheffield and Bristol say only that they have decided a request to agree details, not how, and North Yorkshire "Determined".
+  if (/split|part.*refus|refus.*part|^condition application decided|^determined$/i.test(said)) return "decided";
+  // East Riding of Yorkshire's "Required and Not Granted Prior Approval".
+  if (/refus|\bnot (granted|approved|given)\b/i.test(said)) return "refused";
   // A notice that doesn't fit the rules for building without full permission: Birmingham's "Out of scope" and "Insufficient information".
   if (/criteria not met/i.test(said)) return "answered";
-  // Birmingham writes "No prior approval required" where most councils write "Prior approval not required".
-  return /required/i.test(said) && !/not req|no prior approval|grant|given|approve\b|approved/i.test(said) ? "answered" : "approved";
+  // Birmingham writes "No prior approval required" where most councils write "Prior approval not required", and Cheshire
+  // West and Chester "Prior Approval Requires Permission" where the work needs full permission.
+  return /require[ds]\b/i.test(said) && !/not req|no prior approval|grant|given|approve\b|approved/i.test(said) ? "answered" : "approved";
 }
 
 /** `reasons` is null for a council read from UK PlanIt: its refusals are then shown without any. */
 export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: string, takenOff: ReadonlySet<string> = TAKEN_OFF): CouncilGuide {
   // UK PlanIt lists a few applications twice, and may have gone back for the decision on one copy only.
   const once = new Map<string, GuideApp>();
-  for (const a of apps) if (!comesFirst(a) && (!once.has(a.reference) || (a.decided && !once.get(a.reference)!.decided))) once.set(a.reference, a);
+  for (const a of apps) if (!comesFirst(a) && !decidedElsewhere(a) && (!once.has(a.reference) || (a.decided && !once.get(a.reference)!.decided))) once.set(a.reference, a);
   const rows = [...once.values()].map((a) => ({
     ...a,
     theme: planningTheme(a.description, a.reference, a.type),
