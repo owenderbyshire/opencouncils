@@ -9,7 +9,7 @@
 import { sql } from "drizzle-orm";
 import { councilGuide, GUIDE_COUNCILS, GUIDE_FROM, outcome, type GuideApp, type GuideMore } from "../../src/lib/planning-guide";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
-import { planningTheme } from "../lib/planning-themes";
+import { applicationCode, planningTheme } from "../lib/planning-themes";
 import { commonWordings } from "../lib/public-log";
 import { argNumber, argString, sha1 } from "../lib/util";
 import { arcusJob } from "./arcus";
@@ -58,8 +58,10 @@ export const planningGuideJob: Job = {
           where authority = ${id} and reference is not null and start_date >= ${GUIDE_FROM}::date`);
         const aside = [...set]
           .filter((x) => outcome(x) === "answered")
-          .map((x) => [`${planningTheme(x.description, x.reference, x.type)} / ${x.type ?? "no type"} / ${/[A-Za-z]{2,}(?=[^A-Za-z]*$)/.exec(x.reference)?.[0] ?? "-"} / ${x.decision}`, 1] as const);
+          .map((x) => [`${planningTheme(x.description, x.reference, x.type)} / ${x.type ?? "no type"} / ${applicationCode(x.reference) || "-"} / ${x.decision}`, 1] as const);
         ctx.log(`ASIDE ${id} ${commonWordings(aside)}`);
+        // Letters that stand for a certificate, or for something PlanIt calls an amendment, show here when a council joins.
+        ctx.log(`FILED ${id} ${commonWordings([...set].map((x) => [`${applicationCode(x.reference) || "-"} / ${x.type ?? "no type"} / ${planningTheme(x.description, x.reference, x.type)}`, 1] as const))}`);
         const wordings = said.map((x) => [`${x.state ?? "none"} < ${x.decision ?? "blank"}`, x.n] as const);
         ctx.log(`EXPLAIN ${id} ${commonWordings(wordings)}`);
         rare.push(...wordings.filter(([, n]) => n < 10));
