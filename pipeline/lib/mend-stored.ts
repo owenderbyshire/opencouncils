@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { MeetingSummaryContent } from "../../src/lib/summary";
+import { callsHeOrShe, declarationsWithoutGuesses, papersSay } from "./guessed-pronouns";
 import type { JobContext } from "./job";
 import { mendSummary, type MeetingForSummary } from "./mend-summary";
 import { openingFor } from "./openings";
@@ -8,11 +9,11 @@ import { openingFor } from "./openings";
  * The version of mendSummary's rules. Raise it when they change, or when what counts as a minute does
  * (src/lib/minuted.ts), and the next run looks at every summary held once more.
  */
-export const MEND_RULES = 1;
+export const MEND_RULES = 2;
 
 /** pipeline_state: by council, the rules its summaries were last put through, and when. */
 const MENDED_KEY = "summaries:mended";
-/** pipeline_state: what a council's summaries said before they were mended. Those words couldn't be had again without paying. */
+/** pipeline_state: what a council's summaries and declarations said before they were mended. Those words couldn't be had again without paying. */
 export const beforeMendingKey = (councilId: string): string => `summaries:before-mending:${councilId}`;
 
 type Mended = Record<string, { rules: number; at: string }>;
@@ -28,7 +29,8 @@ export function openingOf(m: { committee: string; committeeCy: string | null; da
 
 /**
  * Puts the summaries held through mendSummary: all of them once for each version of the rules, then those of meetings
- * read again since. Nothing is written by AI and nothing costs money. What a summary said before is kept.
+ * read again since. The declarations of interest that were written with them lose a guessed "he" or "she" as well.
+ * Nothing is written by AI and nothing costs money. What each said before is kept.
  */
 export async function mendStored(ctx: JobContext, councils: ReadonlyArray<{ id: string; nation: string }>, dryRun = false): Promise<void> {
   const done = (await ctx.getState<Mended>(MENDED_KEY)) ?? {};
@@ -51,8 +53,9 @@ export async function mendStored(ctx: JobContext, councils: ReadonlyArray<{ id: 
       join meetings m on m.council_id = s.council_id and m.id = s.meeting_id
       join committees c on c.council_id = m.council_id and c.id = m.committee_id
       where s.council_id = ${council.id} ${last ? sql`and m.detail_fetched_at > ${last}::timestamptz` : sql``}`);
+    const papers = await papersSay(ctx.db, council.id, held.filter((s) => callsHeOrShe(s.content)).map((s) => Number(s.meetingId)));
     const changed = held.flatMap((s) => {
-      const next = mendSummary(s.content, { items: s.items ?? [], opening: openingOf(s, council.nation === "Wales") });
+      const next = mendSummary(s.content, { items: s.items ?? [], opening: openingOf(s, council.nation === "Wales"), papers: papers.get(Number(s.meetingId)) });
       return same(next, s.content) ? [] : [{ id: Number(s.id), meeting: Number(s.meetingId), was: s.content, content: next }];
     });
     for (const c of changed) {
@@ -61,20 +64,31 @@ export async function mendStored(ctx: JobContext, councils: ReadonlyArray<{ id: 
       if (c.content.overviewEn !== c.was.overviewEn) ctx.count("overviewsMended");
       ctx.count("linesDropped", (c.was.items ?? []).length - c.content.items.length);
     }
+    const declared = await declarationsWithoutGuesses(ctx.db, council.id, last);
+    if (declared.length) ctx.count(dryRun ? "declarationsToMend" : "declarationsMended", declared.length);
     if (dryRun) continue;
-    if (changed.length) {
+    if (changed.length || declared.length) {
+      const before = [
+        ...changed.map((c) => ({ meeting: c.meeting, mended: now.slice(0, 10), was: wordsLost(c.was, c.content) })),
+        ...declared.map((d) => ({ meeting: d.meeting, mended: now.slice(0, 10), declaration: d.was })),
+      ];
       await ctx.db.transaction(async (tx) => {
         await tx.execute(sql`
           insert into pipeline_state (key, value, updated_at)
-          values (${beforeMendingKey(council.id)}, ${JSON.stringify(changed.map((c) => ({ meeting: c.meeting, mended: now.slice(0, 10), was: wordsLost(c.was, c.content) })))}::text::jsonb, now())
+          values (${beforeMendingKey(council.id)}, ${JSON.stringify(before)}::text::jsonb, now())
           on conflict (key) do update set value = pipeline_state.value || excluded.value, updated_at = now()`);
         await tx.execute(sql`
           update summaries s set content = v.content
           from jsonb_to_recordset(${JSON.stringify(changed.map(({ id, content }) => ({ id, content })))}::text::jsonb) as v(id bigint, content jsonb)
           where s.id = v.id`);
+        await tx.execute(sql`
+          update declarations d set nature_en = v.en, nature_cy = v.cy
+          from jsonb_to_recordset(${JSON.stringify(declared.map(({ id, en, cy }) => ({ id, en, cy })))}::text::jsonb) as v(id bigint, en text, cy text)
+          where d.id = v.id`);
       });
-      for (const c of changed) ctx.touched.add(`meeting:${council.id}:${c.meeting}`);
+      for (const c of [...changed, ...declared]) ctx.touched.add(`meeting:${council.id}:${c.meeting}`);
       ctx.touched.add("meetings");
+      if (declared.length) ctx.touched.add("councillors");
     }
     done[council.id] = { rules: MEND_RULES, at: now };
   }
