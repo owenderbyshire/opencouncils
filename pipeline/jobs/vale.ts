@@ -15,7 +15,7 @@ import { noReportsKey } from "../lib/history-marks";
 import { fetchBytes, fetchText } from "../lib/http";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { lateMinutes, NIGHTLY_DAYS } from "../lib/late-minutes";
-import { pdfText } from "../lib/pdf";
+import { pdfText, withoutTrailingBlanks } from "../lib/pdf";
 import { addDays, argNumber, argString, mapLimit, sha1, today } from "../lib/util";
 import { committeeKind, partyIdFor, SUMMARISED_KINDS } from "../sources/moderngov";
 import {
@@ -65,7 +65,7 @@ export function valePaperId(url: string, meeting: { url: string; date: string })
 async function readPdf(url: string): Promise<string | null> {
   const b = await fetchBytes(url);
   if (!b.ok) return null;
-  return (await pdfText(b.bytes)).replace(/[ \t]+\n/g, "\n").trim();
+  return withoutTrailingBlanks(await pdfText(b.bytes)).trim();
 }
 
 type Person = ValeCouncillor & { id: number };

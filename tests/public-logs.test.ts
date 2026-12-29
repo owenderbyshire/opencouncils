@@ -79,6 +79,7 @@ const FINE: Record<string, string[]> = {
     "jobs/records-report.ts t",
     "jobs/summaries.ts misplaced.join",
   ],
+  "the names of our own jobs": ["lib/oversee.ts steps.join"],
   "the names of a file's columns": ["jobs/arcus.ts ARCUS_FIELDS.join", "jobs/planning-appeals.ts head.join", "jobs/planning-registers.ts head.join", "sources/results-archive.ts absent.join"],
   "our own words, or the start of a reply that refuses us": [
     "jobs/arcus.ts act.error",
@@ -103,7 +104,7 @@ const FINE: Record<string, string[]> = {
 const fine = new Set(Object.values(FINE).flat());
 
 /** Not these two: they print what a job gives them, through `publicLine`. */
-const PRINTERS = ["cli.ts", "lib/job.ts"];
+const PRINTERS = ["lib/job.ts", "lib/run.ts"];
 const files = readdirSync(PIPELINE, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && !PRINTERS.includes(f));
 
 /** The list that a `join` prints, without what sorts or cuts it. */

@@ -14,7 +14,7 @@ vi.mock("../lib/http", () => ({
   fetchText: async (url: string) => (site.has(url) ? { ok: true, status: 200, url, text: site.get(url) } : { ok: false, status: 500, url, error: "HTTP 500" }),
   fetchBytes: async (url: string) => (site.has(url) ? { ok: true, status: 200, url, bytes: Buffer.from(url) } : { ok: false, status: 500, url, error: "HTTP 500" }),
 }));
-vi.mock("../lib/pdf", () => ({ pdfText: async (bytes: Buffer) => site.get(bytes.toString()) ?? "" }));
+vi.mock("../lib/pdf", async (original) => ({ ...(await original<typeof import("../lib/pdf")>()), pdfText: async (bytes: Buffer) => site.get(bytes.toString()) ?? "" }));
 
 describe("the IDs of the Vale's papers", () => {
   const meeting = { url: "https://www.valeofglamorgan.gov.uk/agendas/cabinet/2026/26-11-19.aspx", date: "2026-11-19" };

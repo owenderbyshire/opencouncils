@@ -1,3 +1,9 @@
+/** One tag for each of many meetings becomes the one for them all, to keep the request small. */
+export function fewerTags(tags: string[]): string[] {
+  const other = tags.filter((t) => !t.startsWith("meeting:"));
+  return tags.length - other.length > 200 ? [...new Set([...other, "meetings"])] : tags;
+}
+
 /**
  * Tells the website which cached data changed, so pages refresh within
  * seconds of the pipeline finishing instead of waiting for their cache to
@@ -11,10 +17,7 @@ export async function revalidateSite(tags: string[]) {
     console.log(`revalidate: skipped (${tags.length} tags${missing ? `; ${missing} not set, so the site refreshes only as its caches expire` : ""})`);
     return;
   }
-  // Collapse per-item tags when there are many, to keep the request small.
-  const meetingTags = tags.filter((t) => t.startsWith("meeting:"));
-  const other = tags.filter((t) => !t.startsWith("meeting:"));
-  const send = meetingTags.length > 200 ? [...new Set([...other, "meetings"])] : tags;
+  const send = fewerTags(tags);
   try {
     const res = await fetch(`${site.replace(/\/$/, "")}/api/revalidate`, {
       method: "POST",

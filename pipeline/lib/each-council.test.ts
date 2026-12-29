@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { eachCouncil } from "./each-council";
+import { COUNCILS_AT_ONCE } from "./util";
 
 function ctx() {
   const logs: string[] = [];
@@ -25,5 +26,28 @@ describe("eachCouncil", () => {
     expect(r.skipped.length).toBeGreaterThan(0);
     expect(seen.length + r.skipped.length).toBe(40);
     expect(c.warns[0]).toMatch(/not reached this run/);
+  });
+
+  const councils = Array.from({ length: 40 }, (_, i) => ({ id: `c${i}` }));
+
+  it("reads the others when one breaks off, and still ends as failed", async () => {
+    const c = ctx();
+    const seen: string[] = [];
+    const read = eachCouncil(c, councils, async (x) => {
+      if (x.id === "c3") throw new Error("lost its connection\nand more");
+      seen.push(x.id);
+    });
+    await expect(read).rejects.toThrow("lost its connection");
+    expect(seen).toHaveLength(39);
+    expect(c.warns).toEqual(["c3: broke off, and is left for the next run: Error: lost its connection"]);
+  });
+
+  it("starts no more once as many have broken off as it reads at a time", async () => {
+    const c = ctx();
+    const read = eachCouncil(c, councils, async () => {
+      throw new Error("no connection");
+    });
+    await expect(read).rejects.toThrow("no connection");
+    expect(c.warns).toHaveLength(COUNCILS_AT_ONCE);
   });
 });
