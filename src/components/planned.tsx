@@ -121,16 +121,15 @@ export function PlannedRow({ locale, d, showCouncil = true, compact = false, fil
  * read.
  */
 export async function ComingToCabinetBlock({ locale, councilId }: { locale: Locale; councilId: string }) {
-  const [lists, coverage] = await Promise.all([plannedDecisions(), forwardPlanCoverage()]);
-  const mine = coverage.find((c) => c.councilId === councilId);
+  const [lists, [mine]] = await Promise.all([plannedDecisions(councilId), forwardPlanCoverage(councilId)]);
   if (!mine?.shown) return null;
   const t = forwardPlanMessages[locale];
   const byCommittees = runByCommittees(councilId);
   const words = byCommittees ? t.committeesBlock : t.block;
   // Those with a day come first, then those with a first or last day, then those with neither: a council that gives no dates still has plans.
-  const next = [...lists.ahead, ...lists.period, ...lists.undated].filter((d) => d.councilId === councilId && (byCommittees || d.executive));
+  const next = [...lists.ahead, ...lists.period, ...lists.undated].filter((d) => byCommittees || d.executive);
   // Everything still on the council's list, whoever decides it: what the linked page shows.
-  const all = [...lists.ahead, ...lists.period, ...lists.undated, ...lists.overdue].filter((d) => d.councilId === councilId).length;
+  const all = [...lists.ahead, ...lists.period, ...lists.undated, ...lists.overdue].length;
   return (
     <Section
       id="coming-to-cabinet"

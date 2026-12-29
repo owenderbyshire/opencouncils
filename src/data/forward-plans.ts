@@ -92,8 +92,8 @@ export interface PlannedLists {
   taken: PlannedDecision[];
 }
 
-/** Every planned decision held, for all councils. Pages filter this by council, topic and decision maker. */
-export async function plannedDecisions(): Promise<PlannedLists> {
+/** Every planned decision held, for all councils or for the one named. Pages filter this by council, topic and decision maker. */
+export async function plannedDecisions(council?: string): Promise<PlannedLists> {
   "use cache";
   cacheLife("hours");
   cacheTag("meetings");
@@ -102,7 +102,8 @@ export async function plannedDecisions(): Promise<PlannedLists> {
     select ${COLUMNS} from planned_decisions p
     join source_reads r on r.council_id = p.council_id and r.source = 'forward-plan'
       and (r.read_at at time zone 'Europe/London')::date >= ${today}::date - ${FRESH_DAYS}::int
-    where p.listed or (p.taken_meeting_id is not null and coalesce(p.executive_due, p.due) >= ${today}::date - ${RECENT_DAYS}::int)
+    where (p.listed or (p.taken_meeting_id is not null and coalesce(p.executive_due, p.due) >= ${today}::date - ${RECENT_DAYS}::int))
+      ${council ? sql`and p.council_id = ${council}` : sql``}
     -- A decision with only a month could fall on any day of it, so it sorts after the month's dated ones.
     order by coalesce(p.executive_due, case when p.due_month_only then (date_trunc('month', p.due) + interval '1 month - 1 day')::date else p.due end) nulls last,
       p.council_id, p.title
@@ -152,8 +153,8 @@ export interface ForwardPlanCoverage {
 
 type Outcome = "ok" | "empty" | "robots" | "challenge" | "missing" | "failed";
 
-/** For each council, whether its planned decisions can be read, and where its own forward plan is when they can't. */
-export async function forwardPlanCoverage(): Promise<ForwardPlanCoverage[]> {
+/** For each council, or for the one named, whether its planned decisions can be read, and where its own forward plan is when they can't. */
+export async function forwardPlanCoverage(council?: string): Promise<ForwardPlanCoverage[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("meetings");
@@ -162,7 +163,7 @@ export async function forwardPlanCoverage(): Promise<ForwardPlanCoverage[]> {
     rowsIfTable<{ councilId: string; outcome: Outcome; readOn: string | null; fresh: boolean; listed: number }>(sql`
       select council_id as "councilId", outcome, (read_at at time zone 'Europe/London')::date::text as "readOn",
         coalesce((read_at at time zone 'Europe/London')::date >= ${today}::date - ${FRESH_DAYS}::int, false) as fresh, rows as listed
-      from source_reads where source = 'forward-plan'
+      from source_reads where source = 'forward-plan' ${council ? sql`and council_id = ${council}` : sql``}
     `),
     // Many councils publish the Cabinet's forward work programme as a paper to each Cabinet meeting: the latest such item, to point to.
     rows<{ councilId: string; meetingId: number; itemId: number; date: string; title: string }>(sql`
@@ -174,10 +175,11 @@ export async function forwardPlanCoverage(): Promise<ForwardPlanCoverage[]> {
         and m.date > ${today}::date - 240 and m.date <= ${today}::date + 30
         and a.title ~* '\\m(forward (work )?(plan|programme|planner)|forward work program|work programme)\\M'
         and a.title !~* '\\m(scrutiny|audit|standards|democratic services)\\M'
+        ${council ? sql`and a.council_id = ${council}` : sql``}
       order by a.council_id, m.date desc, a.seq
     `),
   ]);
-  return LIVE_COUNCILS.map((c) => {
+  return LIVE_COUNCILS.filter((c) => !council || c.id === council).map((c) => {
     const r = reads.find((x) => x.councilId === c.id);
     const p = papers.find((x) => x.councilId === c.id);
     // What the last full read found stands for a week, even if a later look failed.

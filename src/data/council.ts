@@ -247,9 +247,16 @@ export async function papersHeld(): Promise<Record<string, PapersHeld>> {
   return Object.fromEntries(list.map(({ id, agendas, minutes }) => [id, { agendas, minutes }]));
 }
 
-/** One council's entry in papersHeld. A council with no meetings here has no papers either. */
+/** One council's entry in papersHeld, asked for on its own: a page about one council never waits for the others' to be read. */
 export async function papersOf(councilId: string): Promise<PapersHeld> {
-  return (await papersHeld())[councilId] ?? { agendas: false, minutes: false };
+  "use cache";
+  cacheLife("pipeline");
+  cacheTag("meetings");
+  const r = await one<PapersHeld>(sql`
+    select exists (select 1 from agenda_items a where a.council_id = ${councilId}) as agendas,
+      exists (select 1 from agenda_items a where a.council_id = ${councilId} and a.minutes is not null) as minutes
+  `);
+  return r ?? { agendas: false, minutes: false };
 }
 
 export interface MeetingDetail extends MeetingRow {
@@ -829,8 +836,11 @@ export interface CouncilActivity {
   fullYear: boolean;
 }
 
-/** For each council, its activity over the last 12 months. */
-export async function councilActivity(): Promise<CouncilActivity[]> {
+/**
+ * Activity over the last 12 months: each council's, or that of the one named. A page about one council names it. To
+ * count a year of every council's meetings and attendance takes the database more than a second.
+ */
+export async function councilActivity(council?: string): Promise<CouncilActivity[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("meetings", "councillors");
@@ -850,7 +860,7 @@ export async function councilActivity(): Promise<CouncilActivity[]> {
          from attendance a join meetings m on m.council_id = a.council_id and m.id = a.meeting_id
          where a.council_id = c.id and m.date > current_date - 365 and m.date <= current_date) as attendance
     from councils c
-    where c.active
+    where c.active ${council ? sql`and c.id = ${council}` : sql``}
   `);
 }
 

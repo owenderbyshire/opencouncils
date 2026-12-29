@@ -1,11 +1,12 @@
 import "server-only";
+import type { SQL } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { COMMITTEE_COUNCILS } from "@data/curated/committee-councils";
 import { ELECTED_MAYORS } from "@data/curated/elected-mayors";
 import { portfolioTopics } from "@data/curated/portfolio-topics";
 import { ukToday } from "@/i18n/format";
 import { buildCabinet, isExecutivePost, leadersOnList, namesPortfolio, officeHolderName, roleInName, shownPost, type ExecutiveRole, type PostSource } from "@/lib/cabinet";
-import { councilConfig, LIVE_COUNCILS } from "@/lib/councils";
+import { councilConfig, LIVE_COUNCILS, liveCouncil } from "@/lib/councils";
 import { byWeight, cabinetOf, policyCommittee } from "@/lib/main-committees";
 import { committeeUrl, councillorUrl } from "@/lib/official-urls";
 import { rows, sql } from "./db";
@@ -118,7 +119,13 @@ export async function allCabinets(): Promise<CouncilCabinet[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("councillors", "committees", "meetings");
+  return readCabinets();
+}
+
+/** Every council's, or that of the one named. */
+async function readCabinets(council?: string): Promise<CouncilCabinet[]> {
   const today = ukToday();
+  const only = (column: SQL) => (council ? sql`and ${column} = ${council}` : sql``);
   const [candidates, seats, posts, holders, chairs, read, postReads, committees, leaders] = await Promise.all([
     rows<{ councilId: string; id: number; nameEn: string; nameCy: string | null; sourceUrl: string | null; members: number; lastMeeting: string | null }>(sql`
       select c.council_id as "councilId", c.id, c.name_en as "nameEn", c.name_cy as "nameCy", c.source_url as "sourceUrl",
@@ -127,24 +134,25 @@ export async function allCabinets(): Promise<CouncilCabinet[]> {
            where x.council_id = c.council_id and x.committee_id = c.id and x.role not in ('substitute', 'observer')) as members,
         (select max(m.date)::text from meetings m
            where m.council_id = c.council_id and m.committee_id = c.id and not m.cancelled and m.date <= ${today}::date + 60) as "lastMeeting"
-      from committees c where c.kind = 'cabinet' and c.active
+      from committees c where c.kind = 'cabinet' and c.active ${only(sql`c.council_id`)}
     `),
     rows<{ councilId: string; committeeId: number; councillorId: number; name: string; partyId: string | null; partyLabel: string | null; role: string; roleRaw: string | null; keyPosts: string[]; sourceUrl: string | null }>(sql`
       select x.council_id as "councilId", x.committee_id as "committeeId", p.id as "councillorId", p.name, p.party_id as "partyId",
         p.party_label as "partyLabel", x.role, x.role_raw as "roleRaw", p.key_posts as "keyPosts", p.source_url as "sourceUrl"
       from committee_members x
-      join committees c on c.council_id = x.council_id and c.id = x.committee_id and c.kind = 'cabinet' and c.active
+      join committees c on c.council_id = x.council_id and c.id = x.committee_id and c.kind = 'cabinet' and c.active ${only(sql`x.council_id`)}
       join councillors p on p.council_id = x.council_id and p.id = x.councillor_id and p.current
       order by p.name
     `),
     rowsIfTable<{ councilId: string; postId: number; councillorId: number; title: string; url: string }>(sql`
-      select council_id as "councilId", post_id as "postId", councillor_id as "councillorId", title, url from executive_posts order by title
+      select council_id as "councilId", post_id as "postId", councillor_id as "councillorId", title, url from executive_posts
+      where true ${only(sql`council_id`)} order by title
     `),
     // Councillors who hold an executive post, for a council whose Cabinet is read from its own Cabinet page (the Vale of Glamorgan).
     rowsIfTable<{ councilId: string; councillorId: number; name: string; partyId: string | null; partyLabel: string | null; sourceUrl: string | null }>(sql`
       select p.council_id as "councilId", p.id as "councillorId", p.name, p.party_id as "partyId", p.party_label as "partyLabel", p.source_url as "sourceUrl"
       from councillors p
-      where p.current and exists (select 1 from executive_posts e where e.council_id = p.council_id and e.councillor_id = p.id)
+      where p.current and exists (select 1 from executive_posts e where e.council_id = p.council_id and e.councillor_id = p.id) ${only(sql`p.council_id`)}
       order by p.name
     `),
     rows<CommitteeChair & { councilId: string }>(sql`
@@ -153,7 +161,7 @@ export async function allCabinets(): Promise<CouncilCabinet[]> {
       from committee_members x
       join committees c on c.council_id = x.council_id and c.id = x.committee_id and c.active and c.kind in ('scrutiny', 'planning')
       join councillors p on p.council_id = x.council_id and p.id = x.councillor_id and p.current
-      where x.role = 'chair'
+      where x.role = 'chair' ${only(sql`x.council_id`)}
         -- A council run by committees lists its main ones apart, with their chairs.
         and not ${policyCommittee(sql`c`)}
         -- The council's own committees: joint and regional bodies it shares with other councils are not.
@@ -165,12 +173,12 @@ export async function allCabinets(): Promise<CouncilCabinet[]> {
     `),
     rows<{ councilId: string; readOn: string | null }>(sql`
       select council_id as "councilId", (max(updated_at) at time zone 'Europe/London')::date::text as "readOn"
-      from councillors where current group by 1
+      from councillors where current ${only(sql`council_id`)} group by 1
     `),
     rowsIfTable<{ councilId: string; readOn: string | null; fresh: boolean }>(sql`
       select council_id as "councilId", (read_at at time zone 'Europe/London')::date::text as "readOn",
         coalesce((read_at at time zone 'Europe/London')::date >= ${today}::date - ${POSTS_FRESH_DAYS}::int, false) as fresh
-      from source_reads where source = 'executive-posts'
+      from source_reads where source = 'executive-posts' ${only(sql`council_id`)}
     `),
     // Councils with no Cabinet: the committees that take their main decisions, one row for each chair. Only those that have met in the last year:
     // twice where they are told by the general rule, so one set up for a single meeting is not among them, and once where they are named by hand.
@@ -180,7 +188,7 @@ export async function allCabinets(): Promise<CouncilCabinet[]> {
       from committees c
       left join committee_members x on x.council_id = c.council_id and x.committee_id = c.id and x.role = 'chair'
       left join councillors p on p.council_id = x.council_id and p.id = x.councillor_id and p.current
-      where c.active and ${policyCommittee(sql`c`)}
+      where c.active and ${policyCommittee(sql`c`)} ${only(sql`c.council_id`)}
         and (select count(*) from meetings m where m.council_id = c.council_id and m.committee_id = c.id and not m.cancelled
           and m.date > ${today}::date - 365 and m.date <= ${today}::date + 60) >= case when c.council_id in (${idList(NAMED_BY_HAND)}) then 1 else 2 end
       order by c.name_en, p.name
@@ -189,13 +197,13 @@ export async function allCabinets(): Promise<CouncilCabinet[]> {
     rows<OfficeHolder & { councilId: string; keyPosts: string[] | null }>(sql`
       select council_id as "councilId", id as "councillorId", name, party_id as "partyId", party_label as "partyLabel", key_posts as "keyPosts"
       from councillors
-      where current and (concat_ws(' ', name, key_posts::text) ~* 'leader|arweinydd'
+      where current ${only(sql`council_id`)} and (concat_ws(' ', name, key_posts::text) ~* 'leader|arweinydd'
         or (council_id in (${idList([...ELECTED_MAYORS])}) and concat_ws(' ', name, key_posts::text) ~* 'mayor'))
       order by name
     `),
   ]);
 
-  return LIVE_COUNCILS.map((council) => {
+  return LIVE_COUNCILS.filter((c) => !council || c.id === council).map((council) => {
     const mine = candidates.filter((c) => c.councilId === council.id);
     const picked = cabinetOf(council, mine);
     const electedMayor = ELECTED_MAYORS.has(council.id) ? council : null;
@@ -287,12 +295,12 @@ function mainCommittees(found: Array<{ id: number; nameEn: string; nameCy: strin
   return [...by.values()].sort(byWeight);
 }
 
+/** One council's Cabinet, read on its own: a page about one council never waits for the others' to be read. */
 export async function councilCabinet(councilId: string): Promise<CouncilCabinet | null> {
   "use cache";
   cacheLife("hours");
   cacheTag("councillors", "committees", "meetings");
-  if (!councilConfig(councilId)) return null;
-  return (await allCabinets()).find((c) => c.councilId === councilId) ?? null;
+  return liveCouncil(councilId) ? ((await readCabinets(councilId))[0] ?? null) : null;
 }
 
 /** One line for each office held, for the open data download: public roles only, no contact details. */
