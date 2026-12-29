@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { NextElection } from "@/components/next-election";
 import { PageHeader } from "@/components/page-header";
 import { Phone } from "@/components/phone";
-import { BlockSkeleton } from "@/components/skeleton";
 import { WardFactsView } from "@/components/ward-facts";
 import { getWard } from "@/data/council";
 import { wardFacts } from "@/data/wards";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
-import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { wardFactsMessages } from "@/i18n/messages/ward-facts";
 import { pickText } from "@/i18n/pick";
@@ -24,6 +21,9 @@ import { councilFrom } from "@/lib/route";
 import { factsKey, type WardFacts } from "@/lib/ward-facts";
 
 type Params = Promise<{ council: string; slug: string }>;
+
+// Sent whole, with no part of it left to come later (AGENTS.md, Conventions). tests/whole-pages.test.ts holds this line.
+export const instant = false;
 
 const isSlug = (s: string) => /^[a-z0-9-]{1,80}$/.test(s);
 
@@ -71,9 +71,7 @@ export default async function WardPage({ params }: PageProps<"/[lang]/[council]/
   const locale = await getLocale();
   return (
     <div className="container-page">
-      <Suspense fallback={<BlockSkeleton lines={6} label={common[locale].words.loading} />}>
-        <Ward locale={locale} params={params} />
-      </Suspense>
+      <Ward locale={locale} params={params} />
     </div>
   );
 }

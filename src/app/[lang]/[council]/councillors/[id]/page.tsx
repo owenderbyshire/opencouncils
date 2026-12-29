@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import { committeeName, placeOnCommittee } from "@/lib/committees";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { PageHeader, Section } from "@/components/page-header";
 import { Phone } from "@/components/phone";
-import { BlockSkeleton } from "@/components/skeleton";
 import { getCouncillor, type CouncillorDetail } from "@/data/council";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber, formatPercent } from "@/i18n/format";
@@ -23,6 +21,9 @@ import { partyColour, partyName } from "@/lib/parties";
 import { councilFrom, idFrom, isId } from "@/lib/route";
 
 type Params = Promise<{ council: string; id: string }>;
+
+// Sent whole, with no part of it left to come later (AGENTS.md, Conventions). tests/whole-pages.test.ts holds this line.
+export const instant = false;
 
 // No generateStaticParams: with it, every councillor page anyone opens is saved as its own copy, and Vercel
 // bills each save (AGENTS.md, Conventions). tests/page-copies.test.ts holds this line.
@@ -46,9 +47,7 @@ export default async function CouncillorPage({ params }: PageProps<"/[lang]/[cou
   const locale = await getLocale();
   return (
     <div className="container-page">
-      <Suspense fallback={<BlockSkeleton lines={10} label={common[locale].words.loading} />}>
-        <Councillor locale={locale} params={params} />
-      </Suspense>
+      <Councillor locale={locale} params={params} />
     </div>
   );
 }
