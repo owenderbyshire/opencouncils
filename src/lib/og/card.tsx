@@ -5,7 +5,7 @@ import { ImageResponse } from "next/og";
 import { leadOf, listCompositions } from "@/data/outside";
 import { absUrl, type Locale } from "@/i18n/config";
 import { shareMessages } from "@/i18n/messages/share";
-import { CURRENT_COUNCILS } from "@/lib/register";
+import { CURRENT_COUNCILS, type RegisterEntry } from "@/lib/register";
 import layout from "@data/curated/council-dots.json";
 import { PARTY_COLOURS } from "./party-colours";
 
@@ -71,36 +71,52 @@ export function Brand({ size, font }: { size: number; font: number }) {
 
 const DOTS = layout.dots as unknown as Record<string, [number, number]>;
 
-/**
- * Every council as a dot near its place on the map, as on the home page
- * (src/components/control-dots.tsx): filled where the largest party has a
- * majority, a ring where it does not, plain where no party leads or the
- * balance is not held.
- */
-async function DotMap({ height }: { height: number }) {
-  const all = await listCompositions().catch(() => []);
-  const byId = new Map(all.map((c) => [c.councilId, c]));
+/** How a council is drawn: filled or as a ring, in a colour, or null for the small grey dot of a council the picture isn't about. */
+type Dot = { colour: string; filled: boolean } | null;
+
+/** Every council as a dot near its place on the map, as on the home page (src/components/control-dots.tsx). */
+export function DotMap({ height, dot }: { height: number; dot: (c: RegisterEntry) => Dot }) {
   const r = layout.radius;
   return (
     <svg width={(height * layout.width) / layout.height} height={height} viewBox={`0 0 ${layout.width} ${layout.height}`}>
       {CURRENT_COUNCILS.map((c) => {
         const at = DOTS[c.id];
         if (!at) return null;
-        const comp = c.nation === "Northern Ireland" ? undefined : byId.get(c.id);
-        const lead = comp ? leadOf(comp) : null;
-        const colour = lead ? (PARTY_COLOURS[lead.partyId] ?? OTHER) : PLAIN;
-        return lead?.majority ? (
-          <circle key={c.id} cx={at[0]} cy={at[1]} r={r} fill={colour} />
+        const d = dot(c);
+        if (!d) return <circle key={c.id} cx={at[0]} cy={at[1]} r={r - 2.6} fill={PLAIN} />;
+        return d.filled ? (
+          <circle key={c.id} cx={at[0]} cy={at[1]} r={r} fill={d.colour} />
         ) : (
-          <circle key={c.id} cx={at[0]} cy={at[1]} r={r - 1} fill={PAPER} stroke={colour} strokeWidth="2" />
+          <circle key={c.id} cx={at[0]} cy={at[1]} r={r - 1} fill={PAPER} stroke={d.colour} strokeWidth="2" />
         );
       })}
     </svg>
   );
 }
 
-/** The link preview for every page without its own picture: OpenCouncils, what it is for, and every council as a dot. */
-export async function siteCard(locale: Locale): Promise<ImageResponse> {
+/** The colour of whoever has the most seats: the party's, or one grey for independents and local groups. */
+export const leadColour = (lead: { partyId: string }) => PARTY_COLOURS[lead.partyId] ?? OTHER;
+
+/**
+ * Each council in the colour of its largest party: filled where that party
+ * has a majority, a ring where it does not, plain where no party leads or
+ * the balance is not held.
+ */
+async function largestParties() {
+  const all = await listCompositions().catch(() => []);
+  const byId = new Map(all.map((c) => [c.councilId, c]));
+  return (c: RegisterEntry): Dot => {
+    const comp = c.nation === "Northern Ireland" ? undefined : byId.get(c.id);
+    const lead = comp ? leadOf(comp) : null;
+    return lead ? { colour: leadColour(lead), filled: lead.majority } : { colour: PLAIN, filled: false };
+  };
+}
+
+/**
+ * The link preview for every page without its own picture: OpenCouncils, what it is for, and every council as a dot.
+ * `kept` is for how many seconds a copy of it stands, at most a day of them in the reader's own browser.
+ */
+export async function siteCard(locale: Locale, kept = 604800): Promise<ImageResponse> {
   const t = shareMessages[locale];
   const address = absUrl(locale, "/").replace(/^https?:\/\//, "").replace(/\/$/, "");
   return new ImageResponse(
@@ -112,8 +128,8 @@ export async function siteCard(locale: Locale): Promise<ImageResponse> {
         <div style={{ fontSize: 22, color: QUIET, marginTop: 24, lineHeight: 1.35, display: "flex" }}>{t.siteKey}</div>
         <div style={{ fontSize: 26, color: INK_2, fontWeight: 600, marginTop: 14, display: "flex" }}>{address}</div>
       </div>
-      <div style={{ display: "flex", alignItems: "center" }}>{await DotMap({ height: 518 })}</div>
+      <div style={{ display: "flex", alignItems: "center" }}>{DotMap({ height: 518, dot: await largestParties() })}</div>
     </div>,
-    { ...LANDSCAPE, fonts: await loadFonts(), headers: { "Cache-Control": "public, max-age=86400, s-maxage=604800" } },
+    { ...LANDSCAPE, fonts: await loadFonts(), headers: { "Cache-Control": `public, max-age=${Math.min(kept, 86400)}, s-maxage=${kept}` } },
   );
 }

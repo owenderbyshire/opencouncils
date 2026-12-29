@@ -3,9 +3,15 @@
  * "now": by the end of December 2026 seven councils had changed since. It goes by the same rows as the open data, so that
  * a figure quoted from one is on the other. The seats here are made up.
  */
+import { renderToStaticMarkup } from "react-dom/server";
 import { prerender } from "react-dom/static";
 import { describe, expect, it, vi } from "vitest";
-import ElectionsPage from "@/app/[lang]/elections/page";
+import Picture from "@/app/[lang]/elections/opengraph-image";
+import ElectionsPage, { generateMetadata } from "@/app/[lang]/elections/page";
+import { electionDay } from "@/data/election-day";
+import { absUrl } from "@/i18n/config";
+import { electionCard } from "@/lib/og/election-picture";
+import { PARTY_COLOURS } from "@/lib/og/party-colours";
 import { partyBalance } from "@/lib/party-balance";
 import { ELECTION_DAY } from "@data/curated/elections";
 
@@ -30,13 +36,16 @@ const row = (council: string, seats: number, may: Line[], own?: Line[]) => ({
   })!,
 });
 
-async function page() {
-  const { prelude } = await prerender(await ElectionsPage({ unfiltered: true } as never));
-  return (await new Response(prelude as ReadableStream).text())
+const words = (html: string) =>
+  html
     .replace(/<svg[^]*?<\/svg>/g, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&#x27;/g, "'")
     .replace(/\s+/g, " ");
+
+async function page() {
+  const { prelude } = await prerender(await ElectionsPage({ unfiltered: true } as never));
+  return words(await new Response(prelude as ReadableStream).text());
 }
 
 const voting = (...ids: string[]) => {
@@ -78,5 +87,41 @@ describe("who has the most seats on the councils voting next", () => {
     expect(text).toMatch(/Melton No one group ahead 9/);
     expect(text).toContain("On 3 of them, no party or local group has more than half the seats.");
     expect(text).not.toContain("Open Council Data UK");
+  });
+});
+
+describe("the picture a shared link to the page shows", () => {
+  it("says what the page says, from the same sums", async () => {
+    voting("luton", "leeds", "torridge", "belfast");
+    held.balances = [
+      row("luton", 20, [["Labour", "lab", 12], ["Conservative", "con", 8]], [["Labour", "lab", 9], ["Conservative", "con", 8], ["Independent", "ind", 3]]),
+      row("leeds", 20, [["Labour", "lab", 12], ["Conservative", "con", 8]], [["Labour", "lab", 12], ["Conservative", "con", 8]]),
+      row("torridge", 20, [["Independent", "ind", 12], ["Liberal Democrat", "ld", 8]]),
+      row("belfast", 20, [["Sinn Féin", "sf", 9], ["DUP", "dup", 8], ["Alliance", "alliance", 3]]),
+    ];
+    const html = renderToStaticMarkup(electionCard("en", (await electionDay())!, held.balances as never));
+    const text = words(html);
+    // The four, and York (data/curated/also-voting.ts), whose seats aren't given here.
+    expect(text).toContain("5 councils are due to hold an election on 6 May 2027");
+    expect(text).toContain("On 3 of them, no party or local group has more than half the seats.");
+    expect(await page()).toContain("On 3 of them, no party or local group has more than half the seats.");
+    expect(text).toContain("Elections: Democracy Club and the Government's timetable. Seats: the councils' own lists and Open Council Data UK. Last read on 29 December 2026.");
+    const drawn = (attribute: string) => html.split(attribute).length - 1;
+    // Labour has a majority in Leeds and none in Luton. Independents are never a majority, and Belfast's parties share power.
+    expect(drawn(`fill="${PARTY_COLOURS.lab}"`)).toBe(1);
+    expect(drawn(`stroke="${PARTY_COLOURS.lab}"`)).toBe(1);
+    expect(drawn(`stroke="${PARTY_COLOURS.sf}"`)).toBe(0);
+    // Luton, Torridge, Belfast and York.
+    expect(drawn('stroke-width="2"')).toBe(4);
+  });
+
+  it("is the one the page names, and the site's own until the list has been read", async () => {
+    const picture = () => Picture({ params: Promise.resolve({ lang: "en" }) });
+    voting("leeds");
+    held.balances = [];
+    expect(((await generateMetadata()).openGraph!.images as { url: string }[])[0].url).toBe(absUrl("en", "/elections/opengraph-image"));
+    expect((await picture()).headers.get("cache-control")).toBe("public, max-age=3600, s-maxage=86400");
+    held.day = null;
+    expect((await picture()).headers.get("cache-control")).toBe("public, max-age=600, s-maxage=600");
   });
 });

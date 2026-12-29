@@ -13,13 +13,13 @@ import { formatDate, formatList, formatNumber } from "@/i18n/format";
 import { electionDayMessages } from "@/i18n/messages/election-day";
 import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
-import { leadOf } from "@/lib/composition";
 import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { oneOf, type SearchParams } from "@/lib/params";
 import { isNationalParty, partyColour, partyName } from "@/lib/parties";
 import { councilPath, CURRENT_COUNCILS, NATION_SLUGS, NATIONS, nationSlug } from "@/lib/register";
 import { going, REORG_AREAS } from "@/lib/reorganisation";
+import { votingCouncils } from "@/lib/voting-councils";
 
 /*
  * The next council elections across the UK: how many councils vote and where,
@@ -42,6 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: day
       ? fill(t.lede, { n: Object.keys(day.councils).length, total: CURRENT_COUNCILS.length, day: formatDate(locale, ELECTION_DAY, "weekday") })
       : fill(t.title, { date: formatDate(locale, ELECTION_DAY) }),
+    shareImage: true,
   });
 }
 
@@ -66,17 +67,7 @@ async function Body({ locale, filters }: { locale: Locale; filters: SearchParams
   if (!day || day.date !== ELECTION_DAY) {
     return <PageHeader title={fill(t.title, { date })} lede={t.notYet} />;
   }
-  const voting = CURRENT_COUNCILS.filter((c) => day.councils[c.id]);
-  const held = new Map(balances.map((b) => [b.council, b]));
-  const leads = new Map(
-    voting.map((c) => {
-      const b = c.nation === "Northern Ireland" ? undefined : held.get(c.id);
-      const lead = b ? leadOf({ seats: b.seats, parties: b.parties.map((p) => ({ label: p.party, partyId: p.partyId, seats: p.seats })) }) : null;
-      // As in the open data, independents are not a group, so they are never a majority however many they are.
-      return [c.id, lead && { ...lead, majority: Boolean(b!.majority), most: lead.majority }] as const;
-    }),
-  );
-  const noMajority = voting.filter((c) => held.has(c.id) && !held.get(c.id)!.majority);
+  const { voting, held, leads, noMajority } = votingCouncils(day, balances);
   const yearly = voting.filter((c) => held.get(c.id)?.source === "open-council-data").length;
   const year = balances.reduce((y, b) => Math.max(y, b.yearly.year), 0);
   const nationKey = oneOf(filters, "nation", Object.keys(NATION_SLUGS));
