@@ -6,27 +6,29 @@ import { createElement } from "react";
 import { prerender } from "react-dom/static";
 import { describe, expect, it, vi } from "vitest";
 import ElectionsPage from "@/app/[lang]/elections/page";
+import FindPage from "@/app/[lang]/find/page";
 import { NextElection } from "@/components/next-election";
 import { withAlsoVoting } from "@/lib/also-voting";
 import { CURRENT_COUNCILS } from "@/lib/register";
 import { ALSO_VOTING } from "@data/curated/also-voting";
 import { ELECTION_DAY } from "@data/curated/elections";
 
-const held = vi.hoisted(() => ({ day: null as unknown, today: "2026-12-29" }));
+const held = vi.hoisted(() => ({ day: null as unknown, today: "2026-12-29", councils: [] as string[], ward: null as { slug: string; nameEn: string } | null }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 vi.mock("next/root-params", () => ({ lang: async () => "en" }));
 vi.mock("@/data/db", () => ({ sql: () => "", one: async () => held.day && { value: held.day }, rows: async () => [], leftOut: (nothing: unknown) => () => nothing }));
 vi.mock("@/data/party-balance", () => ({ partyBalanceRows: async () => [] }));
+vi.mock("@/data/postcode", async (original) => ({ ...(await original<typeof import("@/data/postcode")>()), lookupPostcodeUk: async (postcode: string) => ({ ok: true, postcode, councils: held.councils.map((councilId) => ({ councilId, onsWard: null, wardSlug: held.ward?.slug ?? null, held: false })) }) }));
+vi.mock("@/data/council", async (original) => ({ ...(await original<typeof import("@/data/council")>()), getWard: async () => ({ ...held.ward, nameCy: null, councillors: [] }) }));
 vi.mock("@/i18n/format", async (original) => ({ ...(await original<typeof import("@/i18n/format")>()), ukToday: () => held.today }));
 
 const listed = { id: "local.leeds.2027-05-06", wards: 33, system: "fptp" as const, ballots: ["headingley"] };
 const list = (councils: Record<string, typeof listed>, date: string = ELECTION_DAY) => ({ date, readAt: "2026-12-29T09:00:00.000Z", councils });
 
-async function words(node: React.ReactNode) {
-  const { prelude } = await prerender(node);
-  return (await new Response(prelude as ReadableStream).text()).replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
-}
+const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
+const markup = async (node: React.ReactNode) => new Response((await prerender(node)).prelude as ReadableStream).text();
+const words = async (node: React.ReactNode) => plain(await markup(node));
 
 describe("a council that Democracy Club's list doesn't have yet", () => {
   it("is one of today's councils, votes on the next election day, and has its sources", () => {
@@ -78,5 +80,55 @@ describe("a council's own page", () => {
     expect(await line("barnsley")).toBe("");
     held.today = ELECTION_DAY;
     expect(await line("york")).toBe("");
+  });
+});
+
+describe("a reader who asks about the place where they live", () => {
+  const find = async () => words(await FindPage({ searchParams: Promise.resolve({ postcode: "ZZ1 1ZZ" }) } as never));
+
+  it("finds the box for a postcode on the page about the election day, until the day comes", async () => {
+    held.day = list({ leeds: listed });
+    held.today = "2027-05-05";
+    expect(await words(await ElectionsPage({ unfiltered: true } as never))).toContain("1 day to go Is there an election where you live?");
+    held.today = ELECTION_DAY;
+    expect(await words(await ElectionsPage({ unfiltered: true } as never))).not.toContain("Is there an election where you live?");
+  });
+
+  it("is told for each of its councils, also where the answer is no", async () => {
+    held.today = "2026-12-29";
+    held.day = list({ canterbury: listed });
+    held.councils = ["canterbury", "kent"];
+    const text = await find();
+    expect(text).toMatch(/ZZ1 1ZZ is in the area of Canterbury City Council\. Next election: Thursday, 6 May 2027\. Every council voting that day/);
+    expect(text).toMatch(/ZZ1 1ZZ is in the area of Kent County Council\. This council isn't due to hold an election on Thursday, 6 May 2027, unless a seat falls empty before then\. Every council voting that day/);
+  });
+
+  it("is told which council takes over, where theirs ends before the day", async () => {
+    held.councils = ["guildford", "surrey"];
+    const text = await find();
+    expect(text).toContain("This council isn't due to hold an election on Thursday, 6 May 2027. West Surrey Council will replace it on 1 April 2027, and the new councillors were elected on 7 May 2026. How councils are being reorganised");
+    expect(text).toContain("East Surrey Council and West Surrey Council will replace it on 1 April 2027, and the new councillors were elected on 7 May 2026.");
+    expect(text).not.toContain("unless a seat falls empty");
+  });
+
+  it("is told whether their own ward is on the list, with a link to its page", async () => {
+    held.day = list({ kent: { ...listed, ballots: ["exampleton"] } });
+    held.councils = ["kent"];
+    held.ward = { slug: "exampleton", nameEn: "Exampleton" };
+    const html = await markup(await FindPage({ searchParams: Promise.resolve({ postcode: "ZZ1 1ZZ" }) } as never));
+    expect(html).toContain('ZZ1 1ZZ is in <a href="/kent/wards/exampleton">Exampleton</a>, Kent County Council.');
+    expect(plain(html)).toContain("This division votes next on Thursday, 6 May 2027.");
+    held.ward = { slug: "madeup-green", nameEn: "Madeup Green" };
+    expect(await find()).toContain("ZZ1 1ZZ is in Madeup Green , Kent County Council. The council's next election is on Thursday, 6 May 2027.");
+    held.ward = null;
+  });
+
+  it("is told nothing while the list hasn't been read, or once the day has come", async () => {
+    held.councils = ["kent"];
+    held.day = null;
+    expect(await find()).not.toMatch(/Next election|hold an election/);
+    held.day = list({ canterbury: listed });
+    held.today = ELECTION_DAY;
+    expect(await find()).not.toMatch(/Next election|hold an election/);
   });
 });

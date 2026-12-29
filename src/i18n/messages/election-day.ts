@@ -10,6 +10,8 @@ const en = {
   /** Counted as the open data counts it (src/lib/party-balance.ts): independents are not a group. */
   noMajority: "On {n} of them, no party or local group has more than half the seats.",
   days: { one: "day to go", other: "days to go" },
+  /** Over a box for a postcode, which /find answers. */
+  findLabel: "Is there an election where you live?",
   notYet: "The list of councils voting has not been read yet.",
   mapTitle: "Where the votes are",
   mapLabel: "A map of the UK with one dot for each council. Councils voting are in the colour of the party with the most seats, and the rest are grey. The figures are in the lists beside it.",
@@ -58,6 +60,10 @@ const en = {
   councilLine: "Next election: {day}.",
   wardLine: "This ward votes next on {day}.",
   wardCouncilLine: "The council's next election is on {day}.",
+  /** For a reader who has asked about a place, where the council isn't among those voting. */
+  notDue: "This council isn't due to hold an election on {day}, unless a seat falls empty before then.",
+  /** The same, where new councils take over before that day. */
+  replaced: "This council isn't due to hold an election on {day}. {councils} will replace it on {date}, and the new councillors were elected on {elected}.",
   councilLink: "Every council voting that day",
 };
 

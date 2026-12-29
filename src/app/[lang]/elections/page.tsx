@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ElectionDots } from "@/components/election-dots";
 import { PageHeader, Section } from "@/components/page-header";
+import { PostcodeForm } from "@/components/postcode-form";
 import { partsFrom, SeatsBar, type SeatPart } from "@/components/seats";
 import { electionDay } from "@/data/election-day";
 import { daysToElection } from "@/data/elections";
@@ -11,6 +12,7 @@ import { ELECTION_DAY } from "@data/curated/elections";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber } from "@/i18n/format";
 import { electionDayMessages } from "@/i18n/messages/election-day";
+import { ukMessages } from "@/i18n/messages/uk";
 import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
 import type { Unfiltered } from "@/lib/lists";
@@ -89,10 +91,13 @@ async function Body({ locale, filters }: { locale: Locale; filters: SearchParams
     <>
       <PageHeader title={fill(t.title, { date })} lede={noMajority.length ? `${lede} ${fill(t.noMajority, { n: formatNumber(locale, noMajority.length) })}` : lede}>
         {days > 0 ? (
-          <p className="mt-4 flex items-baseline gap-2">
-            <span className="rounded-sm bg-accent px-2.5 py-1 font-serif text-[1.75rem] font-semibold leading-none text-accent-ink">{formatNumber(locale, days)}</span>
-            <span className="text-body">{days === 1 ? t.days.one : t.days.other}</span>
-          </p>
+          <>
+            <p className="mt-4 mb-6 flex items-baseline gap-2">
+              <span className="rounded-sm bg-accent px-2.5 py-1 font-serif text-[1.75rem] font-semibold leading-none text-accent-ink">{formatNumber(locale, days)}</span>
+              <span className="text-body">{days === 1 ? t.days.one : t.days.other}</span>
+            </p>
+            <PostcodeForm locale={locale} label={t.findLabel} placeholder={ukMessages[locale].find.placeholder} />
+          </>
         ) : null}
       </PageHeader>
 
