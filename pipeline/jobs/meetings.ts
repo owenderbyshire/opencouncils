@@ -46,7 +46,7 @@ import { fetchBytes, fetchText } from "../lib/http";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { eachCouncil } from "../lib/each-council";
 import { LATE_DAYS, lateMinutes, NIGHTLY_DAYS } from "../lib/late-minutes";
-import { pdfText } from "../lib/pdf";
+import { pdfText, withoutTrailingBlanks } from "../lib/pdf";
 import { addDays, argNumber, argString, dateWindows, mapLimit, sha1, today } from "../lib/util";
 import {
   attendanceStatus,
@@ -352,7 +352,7 @@ export const meetingDetailsJob: Job = {
               continue;
             }
             try {
-              const text = (await pdfText(b.bytes)).replace(/[ \t]+\n/g, "\n").trim();
+              const text = withoutTrailingBlanks(await pdfText(b.bytes)).trim();
               docText.set(d.id, { text: text.slice(0, MAX_DOC_CHARS), pages: (text.match(/\f/g)?.length ?? 0) + 1 });
               ctx.count("documentsRead");
             } catch (err) {
@@ -476,14 +476,10 @@ export const meetingDetailsJob: Job = {
         // One read for the first time hasn't changed.
         if (row.hash) await late?.changed(council.id, row);
         ctx.count("attendance", attendees.length);
-        ctx.touched.add(`meeting:${council.id}:${row.id}`);
+        for (const tag of ["meetings", "councillors", `meeting:${council.id}:${row.id}`]) ctx.touched.add(tag);
       });
     });
     await late?.done();
-    if (ctx.stats.meetings) {
-      ctx.touched.add("meetings");
-      ctx.touched.add("councillors");
-    }
     if (sampleFailure) ctx.stats.sampleDocFailure = sampleFailure.slice(0, 300);
     if (sampleNotPdf) ctx.stats.sampleNotPdf = sampleNotPdf.slice(0, 300);
     if (failures > total / 4) throw new PartialFailure(`${failures} of ${total} meetings could not be read`);

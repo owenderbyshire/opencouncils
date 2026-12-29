@@ -1,0 +1,73 @@
+/** Starts made-up runs as `pnpm pipeline` starts the real ones, each broken off in its own way (run.fixture.ts). */
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { describe, expect, it } from "vitest";
+import { DAILY_SEQUENCE } from "../sequences";
+import { nights } from "./nights.fixture";
+import { stepsAfter } from "./oversee";
+
+/** A run to its end: how each job that ended did, its exit code, and how many tags of pages to refresh it had for the website. */
+async function run(...argv: string[]) {
+  const db = new URL(process.env.TEST_DATABASE_URL!);
+  db.pathname = "/run_test";
+  const child = spawn(process.execPath, ["--import", "tsx", "pipeline/lib/run.fixture.ts", ...argv], {
+    env: { ...process.env, DATABASE_URL_DIRECT: db.toString(), SITE_URL: "", NEXT_PUBLIC_SITE_URL: "", GITHUB_ACTIONS: "" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let log = "";
+  for (const out of [child.stdout, child.stderr]) out.setEncoding("utf8").on("data", (part) => (log += part));
+  const [code] = await once(child, "close");
+  const jobs = [...log.matchAll(/^\[[\d:]+\] ([\w-]+): (ok|failed)/gm)].map(([, job, how]) => `${job} ${how}`);
+  return { code, jobs, tags: Number(/^revalidate: skipped \((\d+) tags/m.exec(log)?.[1] ?? 0), log };
+}
+
+describe.skipIf(!process.env.TEST_DATABASE_URL).concurrent("a sequence of jobs", { timeout: 60_000 }, () => {
+  nights("run_test");
+
+  it("ends well when each of them does", async ({ expect }) => {
+    const { log, ...r } = await run("well");
+    expect(r, log).toEqual({ code: 0, jobs: ["one ok", "two ok"], tags: 2 });
+  });
+
+  it("goes on after one that fails, and ends as failed", async ({ expect }) => {
+    const { log, ...r } = await run("fault");
+    expect(r, log).toEqual({ code: 1, jobs: ["one ok", "fails failed", "two ok"], tags: 3 });
+    expect(log).not.toContain("cut short");
+  });
+
+  it("goes on after the database has hung up on one", async ({ expect }) => {
+    const { code, jobs, tags, log } = await run("lost");
+    expect(jobs, log).toContain("two ok");
+    expect({ code, tags }, log).toEqual({ code: 1, tags: 3 });
+  });
+
+  it("goes on after one that ends the whole process, or gets it stuck", async ({ expect }) => {
+    const { log, ...r } = await run("broken");
+    // Those that were cut short didn't end, but their pages are refreshed as far as they had said.
+    expect(r, log).toEqual({ code: 1, jobs: ["one ok", "two ok", "three ok", "four ok"], tags: 6 });
+    expect(log).toContain("stuck was cut short (SIGKILL). A new process goes on after it. Jobs left: 3");
+  });
+
+  it("stops at the fourth process, and says what isn't done", async ({ expect }) => {
+    const { log, ...r } = await run("hopeless");
+    expect(r, log).toEqual({ code: 1, jobs: ["one ok"], tags: 0 });
+    expect(log).toContain("Not done: two, three");
+  });
+
+  it("can be taken up after a job", async ({ expect }) => {
+    const { log, ...r } = await run("broken", "--after", "dies");
+    expect(r, log).toEqual({ code: 0, jobs: ["four ok"], tags: 1 });
+    const wrong = await run("broken", "--after", "nowhere");
+    expect(wrong.code).toBe(1);
+    expect(wrong.log).toContain("Not one of its jobs: nowhere");
+  });
+
+  it("isn't needed for one job alone", async ({ expect }) => {
+    const { log, ...r } = await run("one");
+    expect(r, log).toEqual({ code: 0, jobs: ["one ok"], tags: 1 });
+  });
+});
+
+it("names no job twice in the daily run, so that it can be taken up after any", () => {
+  for (const [i, job] of DAILY_SEQUENCE.entries()) expect(stepsAfter(DAILY_SEQUENCE, job)).toEqual(DAILY_SEQUENCE.slice(i + 1));
+});
