@@ -49,6 +49,12 @@ export const applicationCode = (reference: string): string => /[A-Za-z]{2,}(?=[^
 const CERTIFICATE = /^(?:CL(?:[DEPU]|D[EP]|[EP]U|[EP]?UD|UP|W[EP]|OPUD)?|CPL|LAW|LDC[EP]?|LD[EP]U?|L[UW][EP]|PLU)$/i;
 /** The same, by letters that can name an area where they come first: Croydon's LP and LE, Enfield's CEA and CEU, County Durham's CPO. */
 const CERTIFICATE_LAST = /(?<![a-z])(?:CE[AU]|COL|CP[EO]|CPRO|[EP]LD|L[EP]|LUC[EP]|PCL[EO])$/i;
+/**
+ * Manchester's certificates say so nowhere but in the register's own kind of application, which our reader keeps as "Other"
+ * together with notices and other matters. Those are numbered NOT and OTH there, so what is numbered PLA is a certificate:
+ * all 123 held on 29 December 2026.
+ */
+const MANCHESTERS = /^PLA-\d{4}-\d+$/;
 /** Work on somebody's own home. */
 export const HOMES: PlanningTheme[] = ["extension", "loft", "outbuilding", "access", "windows-doors"];
 /** What some councils answer to one, whatever the application says: "Is Lawful (proposed)", "Certificate Refused". */
@@ -69,6 +75,7 @@ export function planningTheme(description: string | null, reference = "", type: 
   if (type === "Advertising") return "adverts";
   if (type === "Conditions") return "conditions";
   if (type === "Telecoms") return "phone-mast";
+  if (type === "Other" && MANCHESTERS.test(reference)) return "certificate";
   const d = (description ?? "").replace(/\s+/g, " ");
   const words = RULES.find(([, r]) => r.test(d))?.[0] ?? "other";
   if (CERTIFICATE.test(applicationCode(reference)) || CERTIFICATE_LAST.test(reference) || SAYS_CERTIFICATE.test(decision ?? "")) return "certificate";
