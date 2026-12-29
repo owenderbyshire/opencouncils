@@ -1,4 +1,5 @@
-/** What a reader sees of a council that has said no to us: its records as last read, with the day, and nothing said to be on its way. Made-up meetings and people. */
+/** What a reader sees of a council whose records have stopped, because it said no to us or its site went silent: what we hold, with the day it was last read. Made-up meetings and people. */
+import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,16 +14,16 @@ vi.mock("next/root-params", () => ({ lang: async () => "en" }));
 vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 vi.mock("@/db", () => ({ getDb: () => site.db }));
 
-const { NoLongerRead } = await import("@/components/no-longer-read");
+const { LastRead } = await import("@/components/last-read");
 const { mainMeetingsAhead, weekAheadAcross, weekDayCounts } = await import("@/data/search");
 const { councilConfig } = await import("@/lib/councils");
 const { GET } = await import("@/app/feeds/[file]/route");
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)("a council that has said no to us", () => {
-  const held = nights("no_longer_read_test");
+describe.skipIf(!process.env.TEST_DATABASE_URL)("a council whose records have stopped", () => {
+  const held = nights("last_read_test");
   const today = ukToday();
   const councils = ["cornwall", "oldham"];
-  const line = async (id: string) => renderToStaticMarkup(await NoLongerRead({ locale: "en", council: councilConfig(id)! }));
+  const line = async (id: string) => renderToStaticMarkup(await LastRead({ locale: "en", council: councilConfig(id)! }));
   const calendar = async (id: string) => (await (await GET(new NextRequest(`https://example.org/feeds/${id}.ics`), { params: Promise.resolve({ file: `${id}.ics` }) })).text()).replace(/\r\n /g, "");
 
   beforeEach(async () => {
@@ -40,6 +41,27 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a council that has said no to u
     const html = await line("cornwall");
     expect(html).toContain(`as we last read them, on ${formatDate("en", today)}`);
     expect(html).toContain('href="https://democracy.cornwall.gov.uk"');
+    expect(await line("oldham")).toBe("");
+  });
+
+  const readOn = (day: string) => held.db().update(councillors).set({ updatedAt: new Date(`${day}T12:00:00Z`) }).where(eq(councillors.councilId, "oldham"));
+
+  it("has one too once its website hasn't answered for more than a week, and none again when it does", async () => {
+    await readOn(addDays(today, -7));
+    expect(await line("oldham")).toBe("");
+    const day = addDays(today, -8);
+    await readOn(day);
+    const html = await line("oldham");
+    expect(html).toContain(`We last read this council&#x27;s own records on ${formatDate("en", day)}.`);
+    expect(html).toContain('href="https://committees.oldham.gov.uk"');
+    expect(await calendar("oldham")).toContain(`As we last read the council's own calendar\\, on ${formatDate("en", day)}.`);
+    await readOn(today);
+    expect(await line("oldham")).toBe("");
+  });
+
+  it("has none while only its list of councillors can't be taken in", async () => {
+    await readOn(addDays(today, -20));
+    await held.db().update(meetings).set({ detailFetchedAt: new Date(`${addDays(today, -1)}T12:00:00Z`) }).where(eq(meetings.councilId, "oldham"));
     expect(await line("oldham")).toBe("");
   });
 

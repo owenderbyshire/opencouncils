@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { PostcodeForm } from "@/components/postcode-form";
 import { OtherServices } from "@/components/take-part";
 import { BlockSkeleton } from "@/components/skeleton";
-import { NoLongerRead } from "@/components/no-longer-read";
+import { LastRead } from "@/components/last-read";
 import { getWard } from "@/data/council";
 import { lookupPostcodeUk, normalisePostcode, type PostcodeCouncil } from "@/data/postcode";
 import { href, type Locale } from "@/i18n/config";
@@ -121,7 +121,7 @@ async function CouncilBlock({ locale, postcode, c }: { locale: Locale; postcode:
       ) : (
         <p className="mt-3 text-ink-2">{t.notLive.replace("{council}", inText(council))}</p>
       )}
-      {live ? <NoLongerRead locale={locale} council={live} /> : null}
+      {live ? <LastRead locale={locale} council={live} /> : null}
       <p className="mt-3">
         <Link href={href(locale, councilPath(c.councilId))} className="font-semibold">
           {t.councilPage.replace("{council}", inText(council))}

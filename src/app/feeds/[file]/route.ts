@@ -26,7 +26,7 @@ import { walesMessages } from "@/i18n/messages/wales";
 import { pickText } from "@/i18n/pick";
 import { opening, tidyMinute, tidyTitle } from "@/lib/agenda";
 import { committeeName } from "@/lib/committees";
-import { councilConfig, councilName, councilShort, liveCouncil, saidNo } from "@/lib/councils";
+import { councilConfig, councilName, councilShort, liveCouncil } from "@/lib/councils";
 import { meetingUrl } from "@/lib/official-urls";
 import { searchText } from "@/lib/params";
 import { isId } from "@/lib/route";
@@ -92,7 +92,7 @@ const ics = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace
 async function calendar(locale: Locale, councilId: string, committee?: number): Promise<Response> {
   const c = councilConfig(councilId)!;
   const meetings = await upcomingAcrossWales(180, councilId, committee);
-  const last = saidNo(councilId) ? await lastReadIfLate(councilId) : null;
+  const last = await lastReadIfLate(councilId);
   const asRead = last ? [ukMessages[locale].council.dateAsRead.replace("{date}", formatDate(locale, last)), ""] : [];
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
   const lines = [

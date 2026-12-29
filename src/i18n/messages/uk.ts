@@ -240,7 +240,9 @@ const en = {
     gone: "This council no longer exists. {names} took over its work on {date}.",
     /** The register names no successor for these. */
     goneNorthernIreland: "This council no longer exists. Northern Ireland's 26 councils became 11 larger ones on {date}.",
-    lastRead: "We last read this council's own records on {date}. We have not been able to read them since, so newer changes are missing here.",
+    /** Every page of a council whose website hasn't answered us for a week. */
+    lastRead:
+      "We last read this council's own records on {date}. We have not been able to read them since, so newer changes are missing here. [Its own meetings website](site) may have them.",
     neverRead: "We have not been able to read this council's own records, so its meetings and councillors are missing here.",
     /** Every page of a council we read until it said no to us (data/curated/records-sites.ts). */
     noLongerRead: "This council doesn't let automated readers like ours use its meetings website, so we no longer read it. Its meetings, papers and councillors are shown here as we last read them, on {date}. [Its own meetings website](site) has anything newer.",

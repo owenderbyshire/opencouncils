@@ -751,17 +751,21 @@ export async function councilFacts(councilId: string): Promise<{ councillors: nu
 const LATE_AFTER_DAYS = 7;
 
 /**
- * The day a council's own list of councillors was last read, when that is more than a week ago: its website has
- * stopped answering, so what is shown is the last good record. Null when the reads are up to date, or none was ever made.
- * For a council that has said no to us it is given at once, because no other read will come.
+ * The day a council's own records were last read, when that is more than a week ago: its website has stopped answering, so
+ * what is shown is the last good record. Null when the reads are up to date, or none was ever made. For a council that has
+ * said no to us it is given at once, because no other read will come. Its list of councillors carries the day of each read.
+ * Where that list alone can't be taken in, a meeting that has changed since shows that the site still answers us.
  */
 export async function lastReadIfLate(councilId: string): Promise<string | null> {
   "use cache";
-  cacheLife("hours");
-  cacheTag("councillors");
+  // Every page of a council asks. Kept as long as the pages that are kept longest, so that none of them is made again any
+  // sooner: the nightly run refreshes it, and a week has passed by then or it hasn't.
+  cacheLife("pipeline");
+  cacheTag("councillors", "meetings");
   const today = ukToday();
   const r = await one<{ last: string | null }>(sql`
-    select (max(updated_at) at time zone 'Europe/London')::date::text as last from councillors where council_id = ${councilId} and current
+    select (greatest(max(updated_at), (select max(detail_fetched_at) from meetings where council_id = ${councilId})) at time zone 'Europe/London')::date::text as last
+    from councillors where council_id = ${councilId} and current having count(*) > 0
   `);
   return r?.last && (saidNo(councilId) || r.last < addDays(today, -LATE_AFTER_DAYS)) ? r.last : null;
 }
