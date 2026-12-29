@@ -10,7 +10,23 @@ describe("a register that leaves out decision dates", () => {
     expect(g.homes).toMatchObject({ refused: 1, read: 1 });
     expect(g.homeRefusals[0].on).toBeUndefined();
   });
-  it("gives no typical time", () => expect(g.themes.extension).toMatchObject({ approved: 12, refused: 1, speedBase: 0, median: null }));
+  it("gives no typical time, and says that the dates are missing", () => expect(g.themes.extension).toMatchObject({ approved: 12, refused: 1, speedBase: 0, median: null, gaps: true }));
+});
+
+describe("why there is no typical time", () => {
+  const extensions = (...apps: GuideApp[]) => councilGuide(apps, null, "2026-12-23").themes.extension!;
+  const dated = (n: number) => [...Array(n)].map((_, i) => app(i, {}));
+  it("tells outcomes left out, as PlanIt has them for Kirklees and Newham, from too few decisions", () => {
+    const blank = [30, 31, 32].map((n) => app(n, { state: null, decided: null, decision: null }));
+    expect(extensions(...dated(10), ...blank)).toMatchObject({ approved: 10, speedBase: 0, median: null, gaps: true });
+    expect(extensions(...dated(10), blank[0])).toMatchObject({ speedBase: 10, median: 50 });
+    expect(extensions(...dated(10), blank[0]).gaps).toBeUndefined();
+  });
+  it("says there are too few where there would be, whatever the records leave out", () => {
+    expect(extensions(...dated(4), app(9, { decided: null }))).toMatchObject({ approved: 5, speedBase: 0, median: null });
+    expect(extensions(...dated(4), app(9, { decided: null })).gaps).toBeUndefined();
+    expect(extensions(...dated(9)).gaps).toBeUndefined();
+  });
 });
 
 it("counts \"Not Lawful\" as a refusal even where an old record says permitted", () => {

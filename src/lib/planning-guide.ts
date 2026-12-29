@@ -63,8 +63,11 @@ export type Reasons = Record<string, { reasons: string[] } | undefined>;
 /** A decision as shown: type, description, address, reference, day decided, ward and the council's own page. */
 export type Shown = { t: PlanningTheme; d: string; a?: string; ref: string; on?: string; w?: string; u?: string };
 export type ShownRefusal = Shown & { k: string[]; l: string[]; r: string[] };
-/** Received, approved, refused, undecided, withdrawn, applications old enough to judge speed on, median days (null: over half undecided). */
-type Counts = { received: number; approved: number; refused: number; waiting: number; withdrawn: number; speedBase: number; median: number | null };
+/**
+ * Received, approved, refused, undecided, withdrawn, applications old enough to judge speed on, median days (null: over half undecided).
+ * `gaps` where there are enough old ones, but the records leave out the outcome or the date of too many to judge by.
+ */
+type Counts = { received: number; approved: number; refused: number; waiting: number; withdrawn: number; speedBase: number; median: number | null; gaps?: boolean };
 type Tally = { refused: number; read: number; kinds: [string, number][]; policies: [string, number][] };
 export type CouncilGuide = {
   /** Day the register was last read. */
@@ -165,9 +168,10 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: st
       .sort((a, b) => a - b);
     // Some registers leave out the day of many decisions, or whether there has been one. Those left would mislead, so no time is given.
     const told = mine.filter((r) => r.status === "approved" || r.status === "refused");
-    if (told.filter((r) => r.days === null).length > told.length / 7 || old.filter((r) => r.status === "unknown").length > old.length / 7) days.length = 0;
+    const gaps = told.filter((r) => r.days === null).length > told.length / 7 || old.filter((r) => r.status === "unknown").length > old.length / 7;
+    if (gaps) days.length = 0;
     const median = days.length ? days[Math.ceil(days.length / 2) - 1] : null;
-    return { received: mine.length, approved: count("approved"), refused: count("refused"), waiting: count("waiting"), withdrawn: count("withdrawn"), speedBase: days.length, median: median === null || median === Infinity ? null : median };
+    return { received: mine.length, approved: count("approved"), refused: count("refused"), waiting: count("waiting"), withdrawn: count("withdrawn"), speedBase: days.length, median: median === null || median === Infinity ? null : median, ...(gaps && old.length >= 10 && { gaps }) };
   };
   const themes: CouncilGuide["themes"] = {};
   for (const t of new Set(rows.map((r) => r.theme))) themes[t] = counts(rows.filter((r) => r.theme === t));
