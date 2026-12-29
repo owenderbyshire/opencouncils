@@ -101,7 +101,7 @@ const SCHEMA = {
     watch: {
       ...POINTS,
       description:
-        "Two to four points on what to watch for: decisions coming up on the agenda (u…), and pressures the official sources describe, such as a budget gap or an auditor's finding (w…). Give dates where the sources do.",
+        "Two to four points on what to watch for: decisions coming up on the agenda (u…), and pressures the official sources describe, such as a budget gap or an auditor's finding (w…). Give dates where the sources do. Where they give none, leave the date out without saying so.",
     },
   },
 } as const;
