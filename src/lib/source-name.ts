@@ -1,0 +1,127 @@
+/**
+ * What to call a web page or a document that a written overview rests on.
+ *
+ * A page gives its title. A document gives the search its first words: often a
+ * letterhead, a page number, or the name, telephone number and email address of
+ * the officer to ask. What its file is called mostly says what it is. So a
+ * document goes by its first words only where they read as its name, and by its
+ * file otherwise. Nobody's contact details are ever the words of a link.
+ */
+import { formatDate } from "@/i18n/format";
+
+/** Words that say what a document is. */
+const KIND =
+  /\b(?:accounts|appendix|assessment|audit(?! (?:and|&|committee))|balances|budget(?:ing|s)?|constitution|framework|handbook|minutes|monitoring|mtf[ps]|outturn|plans?|polic(?:y|ies)(?! and)|priorities|programme|proposals|prospectus|reports?|reserves|review|risk register|scheme|statement|strateg(?:y|ies)|summary)\b/i;
+
+/** An email address, a telephone number or a postcode. */
+const CONTACT = /@|\b0\d{2,4}[ -]?\d{3}[ -]?\d{3,4}\b|\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b/i;
+
+/** The name of a part, which says nothing of the whole. */
+const PART = /^(?:contents|foreword|introduction|section)\b[\s\d.]*$/i;
+
+/** The boxes at the head of a report, and whom it says to ask. */
+const FORM =
+  /\b(?:contact officer|direct dial|e-?mail|enquiries|ext|phone|tel|telephone)\b|\b(?:agenda item|date|meeting|meeting of|report (?:for|of|to)|time|title|to|venue)\s*:|\b(?:date of meeting|report title|reason for decision|version control|for information only|notice of meeting|template)\b/i;
+
+/** Letters set apart, as some covers are read: "S t a t e m e n t". */
+const SPACED = /(?:(?<!\p{L})\p{L} ){4,}/u;
+
+/** Words of a council's or a committee's name, which its papers open with. */
+const LETTERHEAD = /\b(?:borough|chief executive|committee|council|county)\b/i;
+
+const readable = (text: string): boolean => /\p{L}{3}/u.test(text);
+
+const spaced = (text: string): string => text.replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, "").replace(/\s+/g, " ").trim();
+
+/** A page's title without its place in a list of them, "Page 3 - * All policies *", or the site's address, which stands beside it. */
+const pageTitle = (title: string): string =>
+  title
+    .replace(/^page \d+(?: of \d+)? - /i, "")
+    .replace(/\s+[-–|] (?:www\.)?[\w-]+(?:\.[\w-]+)*\.gov\.(?:uk|wales|scot)$/i, "")
+    .replace(/^[\s*]+|[\s*]+$/g, "");
+
+/** First words without what stands on every page: its number, how secret it is, the council's web address. */
+const firstWords = (title: string): string =>
+  title
+    .replace(/^\(Public Pack\)\s*/i, "")
+    .replace(/^[Tt]his (?:report is|document was classified as:?) /, "")
+    .replace(/^(?:OFFICIAL|PUBLIC)\b#?(?: \[[^\]]*\]| \d+)?\s+/, "")
+    .replace(/^(?:page \d+(?: of \d+)?(?: -)?|p a g e|more info|\d{1,3}(?= \p{L}))\s*/iu, "")
+    .replace(/(?:https?:\/\/)?(?:www\.)?[\w-]+(?:\.[\w-]+)*\.(?:gov|llyw|nhs|org|parliament)\.(?:uk|cymru|wales|scot)\b/gi, "")
+    .replace(/\s+(?:a report by:.*|(?:\d+ )*(?:contents|foreword)(?: introduction)?|page \d+(?: of \d+)?|\d\.)$/i, "")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s*:+–-]+|[\s*:–-]+$/g, "");
+
+/** What the "Subject:" box of a report says, as far as the next box. */
+const subject = (title: string): string => /\bsubject:\s*(.+?)(?=\s+(?:author|contact|date|from|meeting|portfolio|purpose|report|to|wards?)\b[\p{L} ]*:|$)/iu.exec(title)?.[1]?.trim() ?? "";
+
+const day = (year: string, month: string, date: string): string => formatDate("en", `${year}-${month}-${date}`);
+
+/** A meeting's papers, as ModernGov heads them. */
+const PACK = /^\(Public Pack\)\s*Agenda Document for (.+), (\d\d)\/(\d\d)\/(20\d\d)\b/i;
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+/** How ModernGov ends a file's name: the meeting's day, its time and who met. It cuts a name off at about a hundred letters. */
+const MEETING = /\s*(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day )?(\d\d)(?:st|nd|rd|th)?-([a-z]{3})-(20\d\d)(?: \d\d\.\d\d)?(?: (.+))?$/i;
+const CUT = 95;
+
+/** A file's name as words, or nothing where it holds none. */
+function fileWords(url: URL): string {
+  let name = url.pathname.split("/").filter(Boolean).at(-1) ?? "";
+  try {
+    name = decodeURIComponent(name.replace(/\+/g, " "));
+  } catch {
+    // A name that can't be read back stays as it is.
+  }
+  if (/\.aspx?$/i.test(name)) return "";
+  name = name.replace(/\.(?:pdf|docx?|pptx?|xlsx?|html?)$/i, "");
+  const cut = name.length >= CUT;
+  if (!name.includes(" ")) name = name.replace(/(?<!\d)-|-(?!\d)/g, " ");
+  name = name.replace(/(?<=\d\d)_(?=\d\d)/g, "-").replace(/_/g, " ");
+  const met = MEETING.exec(name);
+  const month = met ? MONTHS.indexOf(met[2].toLowerCase()) + 1 : 0;
+  if (met && month) {
+    const on = day(met[3], String(month).padStart(2, "0"), met[1]);
+    const paper = name.slice(0, met.index).trim();
+    const body = met[4] ? `${met[4].trim()}${cut ? "…" : ""}` : "";
+    if (body && /^(?:public|agenda) reports pack$/i.test(paper)) return `${body}, ${on} (papers)`;
+    if (body && /^(?:printed )?minutes$/i.test(paper)) return `${body}, ${on} (minutes)`;
+    name = `${paper}, ${on}`;
+  }
+  name = name
+    // The council's own number in front, "2600016 - " or "3. ", and what an editor adds behind, "FINAL", "v2".
+    .replace(/^(?:\d{1,2}\. ?|(?=\S*\d{4})[A-Z\d.]+(?: -)? +)(?=[\p{L}\d])/u, "")
+    .replace(/(?:\s+(?:accessible|eng|english|final|web|v\d+(?:\.\d+)?|\d|-))+$/i, "")
+    .replace(/\b20(\d\d)(?:20)?(\d\d)\b/g, (years, a: string, b: string) => (Number(b) === Number(a) + 1 ? `20${a}-${b}` : years))
+    .replace(/\s+/g, " ")
+    .trim();
+  return readable(name.replace(/\S*\d\S*/g, "")) && name.includes(" ") ? name[0].toUpperCase() + name.slice(1) : "";
+}
+
+/** The site a page or a document is on: "gov.uk", "democracy.example.gov.uk". */
+export const siteOf = (url: string | null): string | null => (url && URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : null);
+
+export function sourceName({ title, url }: { title: string; url: string | null }): string {
+  const given = spaced(title);
+  if (!url || !URL.canParse(url)) return pageTitle(given);
+  const at = new URL(url);
+  const file = fileWords(at);
+  const document = /\.(?:pdf|docx?|pptx?|xlsx?|aspx)$/i.test(at.pathname) || /\/(?:documents|downloads?|media)\//i.test(at.pathname);
+  const clear = readable(given) && !CONTACT.test(given) && !PART.test(given);
+  if (!document) return clear ? pageTitle(given) : file || `A page on ${siteOf(url)}`;
+
+  const pack = PACK.exec(given);
+  if (pack) return `${pack[1]}, ${day(pack[4], pack[3], pack[2])} (papers)`;
+  const briefing = /\bcommonslibrary\.parliament\.uk Research Briefing,? (\d{1,2} \p{L}+ 20\d\d)/u.exec(given);
+  if (briefing) return `House of Commons Library briefing, ${briefing[1]}`;
+
+  if (/\((?:papers|minutes)\)$/.test(file)) return file;
+  const about = subject(given);
+  if (about && !CONTACT.test(about)) return about;
+
+  const words = firstWords(given);
+  const usable = clear && readable(words) && !PART.test(words) && !FORM.test(given) && !SPACED.test(given);
+  if (usable && (KIND.test(words) || (words.split(" ").length >= 4 && !LETTERHEAD.test(words)))) return words;
+  if (file && (!usable || KIND.test(file))) return file;
+  return usable ? words : `A document on ${siteOf(url)}`;
+}
