@@ -6,7 +6,7 @@
  * sites ask for a wait between pages.
  * Nothing is stored; the report is in the run log.
  *
- *   pnpm pipeline refusal-report                               # every council whose records we read, or know the address of
+ *   pnpm pipeline refusal-report                               # every council whose records we read or know the address of, but those that said no
  *   pnpm pipeline refusal-report --council blackpool,torbay    # those councils only
  *   pnpm pipeline refusal-report --robots                      # asks each site for its robots.txt and nothing else, councils we read only
  */
@@ -16,9 +16,10 @@ import tls from "node:tls";
 import { sql } from "drizzle-orm";
 import platforms from "../../data/curated/platforms.json";
 import { ACTIVE_COUNCILS, RECORD_COUNCILS } from "../../data/curated/councils";
+import { RECORDS_SITES, listPage } from "../../data/curated/records-sites";
 import { webServiceUrl } from "../../src/lib/official-urls";
 import type { Job, JobContext } from "../lib/job";
-import { readAnswer, type SiteAnswer } from "../lib/refusal";
+import { CLEAR_NO, readAnswer, type SiteAnswer } from "../lib/refusal";
 import { USER_AGENT } from "../lib/request";
 import { robotsFor, rulesFromReply } from "../lib/robots";
 import { argString, mapLimit } from "../lib/util";
@@ -115,16 +116,22 @@ export const refusalReportJob: Job = {
   description: "Read-only: whether each council site says no to us, is faulty, or sends no answer, with the evidence",
   async run(ctx) {
     const known = (platforms as unknown as { councils: Record<string, { platform: string; base: string | null } | undefined> }).councils;
-    const bases = new Map<string, string>();
-    for (const [id, p] of Object.entries(known)) if (p?.base && (p.platform === "moderngov" || p.platform === "other")) bases.set(id, p.base);
-    for (const c of ACTIVE_COUNCILS) if (c.moderngovBase) bases.set(c.id, c.moderngovBase);
+    // The addresses the jobs read. One council's (King's Lynn and West Norfolk) carries it in a query string.
+    const addresses = new Map<string, string>();
+    const feed = (base: string) => webServiceUrl(base, "GetCommittees");
+    for (const [id, p] of Object.entries(known)) if (p?.base && (p.platform === "moderngov" || p.platform === "other")) addresses.set(id, feed(p.base));
+    for (const c of ACTIVE_COUNCILS) if (c.moderngovBase) addresses.set(c.id, feed(c.moderngovBase));
+    for (const [id, s] of Object.entries(RECORDS_SITES)) {
+      if (s.system === "other") addresses.delete(id);
+      else addresses.set(id, s.system === "moderngov" ? feed(s.url) : listPage(s));
+    }
     const only = (argString(ctx.args, "council") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     if (ctx.args.robots === true) return whatRobotsClose(ctx, only);
-    const asked = [...bases].filter(([id]) => !only.length || only.includes(id));
+    // One that said no is asked again only when somebody names it, as when it has written to give us access.
+    const saidNo = (id: string) => CLEAR_NO.has(RECORDS_SITES[id]?.answer);
+    const asked = [...addresses].filter(([id]) => (only.length ? only.includes(id) : !saidNo(id)));
     const tally = new Map<SiteAnswer, string[]>();
-    await mapLimit(asked, 16, async ([id, base]) => {
-      // The same address the jobs read: one council's (King's Lynn and West Norfolk) carries it in a query string.
-      const recordsUrl = webServiceUrl(base, "GetCommittees");
+    await mapLimit(asked, 16, async ([id, recordsUrl]) => {
       const { origin, host, pathname, search } = new URL(recordsUrl);
       const path = `${pathname}${search}`;
       let robots = await ask(`${origin}/robots.txt`);

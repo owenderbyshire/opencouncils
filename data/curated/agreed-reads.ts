@@ -99,3 +99,11 @@ export function agreementFor(url: string): AgreedRead | null {
 
 /** Whether anything at a site is read by agreement. */
 export const agreedAt = (host: string): boolean => AGREED_READS.some((a) => a.hosts.includes(host));
+
+/**
+ * Whether a council's records are read only by agreement. Such a council is asked for no more than when it was made, so
+ * its minutes are looked for until ninety days after a meeting and not for the year that others get
+ * (pipeline/lib/late-minutes.ts). The monitors panel says so beside its name.
+ */
+export const readByAgreement = (council: { recordsUrl: string | null }): boolean =>
+  council.recordsUrl !== null && agreedAt(new URL(council.recordsUrl).host);

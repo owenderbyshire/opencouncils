@@ -11,16 +11,15 @@ import { ReorgLine } from "@/components/reorg-line";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber } from "@/i18n/format";
 import { ukMessages } from "@/i18n/messages/uk";
+import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
 import { inText, liveCouncil } from "@/lib/councils";
 import { edauUkArea } from "@/lib/edau-uk";
 import { pageMetadata } from "@/lib/metadata";
 import { atLeastOne } from "@/lib/params";
 import { atStart } from "@/lib/parties";
-import { REGISTER, combinedAuthorityOf, councilPath, kindLines, registerEntry, standingOf, type RegisterEntry } from "@/lib/register";
-import platforms from "@data/curated/platforms.json";
-
-const PLATFORMS = platforms.councils as Record<string, { website: string | null; base: string | null } | undefined>;
+import { REGISTER, combinedAuthorityOf, councilPath, kindLines, registerEntry, standingOf, whyMissing, type RegisterEntry } from "@/lib/register";
+import { platformOf } from "@data/curated/councils";
 
 /** Register pages for councils without full pages, current and past. */
 function shown(c: RegisterEntry | undefined): c is RegisterEntry {
@@ -79,7 +78,8 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ id: 
   // Councils with full pages live at /<id>.
   if (liveCouncil(id)) redirect(href(locale, `/${id}`));
   const t = ukMessages[locale].council;
-  const p = PLATFORMS[id];
+  const p = platformOf(id);
+  const missing = c.current ? whyMissing(id) : null;
   const name = (cid: string) => registerEntry(cid)?.short ?? cid;
   const links = (ids: string[]) =>
     ids.map((x, i) => (
@@ -106,7 +106,7 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ id: 
     <>
       <PageHeader title={c.name} lede={kindOf(locale, c)} />
       {c.current || c.shadow ? <p className="mb-3 measure-62 text-body text-ink-2">{kindLines(ukMessages[locale], c.kind, c.nation)}</p> : null}
-      <p className="measure-62 text-body text-ink-2">{standingLine(locale, c)}</p>
+      <p className="measure-62 text-body text-ink-2">{missing ? <Rich text={t.missing[missing.why]} links={{ site: missing.site }} /> : standingLine(locale, c)}</p>
       <ReorgLine locale={locale} councilId={id} />
       {/* The register gives nothing more on Northern Ireland's old councils. */}
       {facts.length ? (

@@ -4,7 +4,8 @@
  * The list of councils comes from data/curated/register.json (built from
  * mySociety's UK local authority register by scripts/build-register.mjs).
  * Where each council keeps its committee records comes from
- * data/curated/platforms.json, written from the platform census
+ * data/curated/records-sites.ts where that has been settled by hand, otherwise
+ * from data/curated/platforms.json, written from the platform census
  * (`pnpm pipeline census`, then `node scripts/export-platforms.mjs`).
  * The 22 Welsh councils keep the addresses already checked by opencouncil.wales.
  *
@@ -18,6 +19,7 @@
  *   3  ModernGov councils whose addresses are still to be confirmed
  *   4  Councils on other systems
  */
+import { RECORDS_SITES } from "./records-sites";
 import { isSharedSiteCouncil } from "./shared-sites";
 import register from "./register.json";
 import platforms from "./platforms.json";
@@ -94,7 +96,18 @@ export interface CouncilConfig {
 }
 
 export const REGISTER = register.councils as RegisterEntry[];
-const PLATFORMS = platforms.councils as Record<string, PlatformEntry>;
+const CENSUS = platforms.councils as Record<string, PlatformEntry>;
+/** Each council's meetings site: the one settled by hand, or the one the census found. */
+const PLATFORMS: Record<string, PlatformEntry> = {
+  ...CENSUS,
+  ...Object.fromEntries(
+    Object.entries(RECORDS_SITES).map(([id, s]): [string, PlatformEntry] => [
+      id,
+      { platform: s.system, base: s.url, website: s.website ?? CENSUS[id]?.website ?? null, feedOk: s.system === "moderngov" && s.answer === "open", checked: s.asked },
+    ]),
+  ),
+};
+export const platformOf = (id: string): PlatformEntry | undefined => PLATFORMS[id];
 /**
  * Safeguard: a ModernGov address the census gave to more than one council is
  * not trusted (a district once picked up its county's site), so none of those

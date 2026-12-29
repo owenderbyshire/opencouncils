@@ -97,6 +97,11 @@ export const checksJob: Job = {
       for (const d of dropped) problems.push(`${d.council} is switched on and has ${d.meetings} meetings held, but has dropped out of the nightly run: check its entry in platforms.json`);
     }
 
+    const census = (await ctx.getState<Record<string, { feedOk: boolean }>>("census")) ?? {};
+    const waiting = Object.keys(census).filter((id) => census[id].feedOk && !inRun.has(id)).sort();
+    if (waiting.length)
+      ctx.warn(`${waiting.length} councils we don't read answered the weekly census: ${waiting.join(", ")}. To switch one on, see data/curated/records-sites.ts`);
+
     // Numbers belong to one council's site, so two councils never share a councillor's number and name by chance.
     const alike = await ctx.db.execute<{ a: string; b: string; n: number }>(sql`
       select x.council_id as a, y.council_id as b, count(*)::int as n

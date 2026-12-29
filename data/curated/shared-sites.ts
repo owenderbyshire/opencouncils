@@ -18,6 +18,9 @@ const NAMES: Record<string, RegExp> = {
   lewes: /\blewes\b/i,
   "high-peak": /\bhigh\s+peak\b/i,
   "staffordshire-moorlands": /\bstaffordshire\s+moorlands\b/i,
+  // Their joint site shortens a few titles: "MSDC Regulatory Sub-Committee".
+  babergh: /\b(?:babergh|BDC)\b/i,
+  "mid-suffolk": /\b(?:mid\s+suffolk|MSDC)\b/i,
 };
 
 /** Councils that share a site, by the group they share it with. */
@@ -26,6 +29,7 @@ const GROUPS: string[][] = [
   ["broadland", "south-norfolk"],
   ["eastbourne", "lewes"],
   ["high-peak", "staffordshire-moorlands"],
+  ["babergh", "mid-suffolk"],
 ];
 
 export interface SharedFilter {

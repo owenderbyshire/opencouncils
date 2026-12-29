@@ -18,6 +18,10 @@
  *   4. checks the ModernGov web service with GetCouncillorsByWard, where the
  *      site's robots.txt allows. Where it doesn't, the address is kept.
  *
+ * A council whose site was settled by hand (data/curated/records-sites.ts) is
+ * looked for nowhere else: its records are asked once, or not at all where it
+ * said no. A council whose own website turns us away is not looked for either.
+ *
  * Results go to pipeline_state under "census" (one entry per council, kept
  * between runs). scripts/export-platforms.mjs writes them to
  * data/curated/platforms.json, which the site and the other jobs read.
@@ -25,8 +29,10 @@
  */
 import { CURRENT_COUNCILS, type RegisterEntry } from "../../data/curated/councils";
 import PLATFORM_FILE from "../../data/curated/platforms.json";
+import { CLOSED_WEBSITES, RECORDS_SITES, listPage, type RecordsSite } from "../../data/curated/records-sites";
 import { fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
+import { CLEAR_NO, readAnswer } from "../lib/refusal";
 
 export type Platform = "moderngov" | "cmis" | "other" | "unknown";
 
@@ -34,6 +40,7 @@ export interface CensusEntry {
   platform: Platform;
   base: string | null;
   website: string | null;
+  /** Its ModernGov data service answers. For a CMIS site settled by hand, its list of committees does. */
   feedOk: boolean;
   /** How the base was found: "homepage", "guess" or "manual". */
   via: string | null;
@@ -141,6 +148,8 @@ export function guesses(website: string | null, c: RegisterEntry): string[] {
   }
   const short = c.short.toLowerCase().replace(/^the /, "").replace(/&/g, "and").replace(/[^a-z]/g, "");
   out.push(`https://${short}.moderngov.co.uk`);
+  // Under the name of its own domain as often: milton-keynes, reigate-banstead, rbwm.
+  if (website) out.push(`https://${domainOf(website).split(".")[0]}.moderngov.co.uk`);
   return [...new Set(out)];
 }
 
@@ -174,14 +183,31 @@ async function feedAnswers(base: string, retries = 0): Promise<"yes" | "no" | "c
 }
 const KEPT_OUT = "its robots.txt closes the data service";
 
+/** The same for a CMIS site, by its list of committees. */
+async function listAnswers(page: string): Promise<"yes" | "no" | "closed"> {
+  const r = await fetchText(page, { retries: 1, timeoutMs: 25_000 });
+  if (!r.ok) return r.closed ? "closed" : "no";
+  return /ViewCMIS_CommitteeDetails/i.test(r.text) ? "yes" : "no";
+}
+
 /** Whether a base looks like a ModernGov site at all (even with the data service closed). */
 async function looksLikeModernGov(base: string): Promise<boolean> {
   const r = await fetchText(`${base}/mgListCommittees.aspx`, { retries: 0, timeoutMs: 15_000 });
   return r.ok && /mgCommitteeDetails|ModernGov|mgListCommittees/i.test(r.text);
 }
 
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** A ModernGov or CMIS site settled by hand: whether its records answer. Nothing is asked of one that said no. */
+export async function askSettled(site: RecordsSite, known?: CensusEntry): Promise<CensusEntry> {
+  const entry = { platform: site.system, base: site.url, website: site.website ?? known?.website ?? null, via: "manual" };
+  if (CLEAR_NO.has(site.answer)) return { ...entry, feedOk: false, note: `said no (${site.answer})`, checked: site.asked };
+  const says = site.system === "moderngov" ? await feedAnswers(site.url, 1) : await listAnswers(listPage(site));
+  return { ...entry, feedOk: says === "yes", note: says === "yes" ? null : says === "closed" ? KEPT_OUT : `not answering on ${today()}`, checked: today() };
+}
+
 export async function censusOne(c: RegisterEntry, known?: CensusEntry, heldBy?: Map<string, string>): Promise<CensusEntry> {
-  const checked = new Date().toISOString().slice(0, 10);
+  const checked = today();
   // A base set by hand is kept; only its feed is checked again.
   if (known?.via === "manual" && known.base) {
     return { ...known, feedOk: known.platform === "moderngov" && (await feedAnswers(known.base)) === "yes", checked };
@@ -226,7 +252,15 @@ export async function censusOne(c: RegisterEntry, known?: CensusEntry, heldBy?: 
           };
         }
       }
-    } else notes.push(`home page: ${home.error.slice(0, 60)}`);
+    } else {
+      const says = readAnswer(!home.closed, { status: home.status, body: home.error });
+      // It said no, so we don't try the addresses its meetings might be at. One that worked before is kept.
+      if (CLEAR_NO.has(says)) {
+        const note = `its website says no (${says})`;
+        return known?.base ? { ...known, feedOk: false, note: `not answering on ${checked}; ${note}` } : { platform: "unknown", base: null, website, feedOk: false, via: null, note, checked };
+      }
+      notes.push(`home page: ${home.error.slice(0, 60)}`);
+    }
   } else notes.push("no website from GOV.UK");
   if (passedOver.size) notes.push(`links to ${[...passedOver].join(", ")}: not clearly this council's own`);
 
@@ -277,6 +311,9 @@ export const censusJob: Job = {
       todo = todo.filter((c) => (counts.get(state[c.id]?.base ?? "") ?? 0) > 1 || (c.county && state[c.county] && !state[c.county].base));
     }
     if (only && !todo.length) throw new Error(`Unknown council: ${only}`);
+    const closed = todo.filter((c) => CLOSED_WEBSITES[c.id]);
+    if (closed.length) ctx.log(`Not looked for: ${closed.length} councils whose own website turned us away (data/curated/records-sites.ts)`);
+    todo = todo.filter((c) => !CLOSED_WEBSITES[c.id]);
     // Least recently checked first, so a limited run works through the list.
     todo = todo.sort((a, b) => (state[a.id]?.checked ?? "").localeCompare(state[b.id]?.checked ?? "")).slice(0, limit);
 
@@ -289,7 +326,8 @@ export const censusJob: Job = {
         try {
           const heldBy = new Map<string, string>();
           for (const [id, e] of Object.entries(state)) if (e.base && id !== c.id) heldBy.set(e.base, id);
-          state[c.id] = await censusOne(c, state[c.id], heldBy);
+          const settled = RECORDS_SITES[c.id];
+          state[c.id] = settled && settled.system !== "other" ? await askSettled(settled, state[c.id]) : await censusOne(c, state[c.id], heldBy);
           ctx.count(`platform ${state[c.id].platform}${state[c.id].feedOk ? " (feed ok)" : ""}`);
         } catch (err) {
           ctx.warn(`${c.id}: ${err instanceof Error ? err.message : String(err)}`);

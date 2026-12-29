@@ -16,6 +16,7 @@ import { decisionOf } from "../lib/decided";
 import { noReportsKey } from "../lib/history-marks";
 import { fetchBytes, fetchText } from "../lib/http";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
+import { lateMinutes, NIGHTLY_DAYS } from "../lib/late-minutes";
 import { dayIn, likeness, minutesHead, readDecisionPaper, readMinutesPaper, resolvedPart, type MinutesHead, type PublishedDecision } from "../lib/minutes-paper";
 import { pdfText } from "../lib/pdf";
 import { addDays, argNumber, argString, mapLimit, sha1, today } from "../lib/util";
@@ -31,6 +32,8 @@ const MAX_DOCS_PER_MEETING = 25;
 /** For each council, in one night. */
 const MINUTES_A_NIGHT = 150;
 const REPORTS_A_NIGHT = 400;
+/** A meeting's page is read each night until this many days after it. */
+const NEAR_DAYS = 60;
 /** When this many pages can't be read before one that can, the site is down or has turned us away: nothing more is asked of it that night. */
 const GIVE_UP_AFTER = 10;
 
@@ -271,7 +274,7 @@ async function store(ctx: JobContext, council: string, row: Row, read: Reading, 
 /** 1. Each meeting's own page: the past two months' and the next month's every night, then those not read yet, newest first. */
 async function readPages(ctx: JobContext, council: string, from: string, limit: number): Promise<string | null> {
   const now = today();
-  const near = sql`m.date between ${addDays(now, -60)}::date and ${addDays(now, 30)}::date`;
+  const near = sql`m.date between ${addDays(now, -NEAR_DAYS)}::date and ${addDays(now, 30)}::date`;
   const todo = await ctx.db.execute<Row>(sql`
     select m.id, m.source_url as url, m.date::text as date, m.detail_hash as mark, exists (select 1 from agenda_items a where a.council_id = m.council_id and a.meeting_id = m.id) as held from meetings m
     where m.council_id = ${council} and m.source_url is not null and not m.cancelled and m.date between ${from}::date and ${addDays(now, 30)}::date
@@ -328,8 +331,11 @@ const onDay = (ctx: JobContext, council: string, day: string) =>
     from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
     where m.council_id = ${council} and m.date = ${day}::date and not m.cancelled`);
 
-/** 2. The minutes among those papers, each read once and put with the meeting they are of. */
-async function readMinutes(ctx: JobContext, council: string, state: State): Promise<void> {
+/**
+ * 2. The minutes among those papers, each read once and put with the meeting they are of. `late` is the emails' list, for a
+ * council whose papers were read the night before too.
+ */
+async function readMinutes(ctx: JobContext, council: string, state: State, late: Awaited<ReturnType<typeof lateMinutes>>): Promise<void> {
   const papers = await ctx.db.execute<MinutesOf>(sql`
     select d.id, d.url, d.title, m.date::text as date, m.committee_id as "committeeId"
     from documents d join meetings m on m.council_id = d.council_id and m.id = d.meeting_id
@@ -395,6 +401,11 @@ async function readMinutes(ctx: JobContext, council: string, state: State): Prom
     for (const m of Object.values(state.minutes)) if (m.of === id) delete m.held;
     state.minutes[p.id].held = p.date;
     ctx.count("minuted");
+    if (day && !items.some((i) => i.minutes)) {
+      if (day < addDays(today(), -NIGHTLY_DAYS)) ctx.count("lateMinutes");
+      // Among the papers of a meeting whose page is no longer read each night, they had been out for some time.
+      await late?.changed(council, { id, date: day }, p.date >= addDays(today(), -NEAR_DAYS));
+    }
     ctx.count("decisions", decided.length);
     ctx.touched.add(`meeting:${council}:${id}`);
   }
@@ -501,6 +512,7 @@ export const cmisPapersJob: Job = {
     if (!list.length) throw new Error("cmis-papers reads only the councils in READS: Norwich and Warwick");
     const reportsFrom = addDays(today(), -365);
     const problems: string[] = [];
+    const late = ctx.args.dry === true ? null : await lateMinutes(ctx);
     await mapLimit(list, 2, async (council) => {
       if (ctx.args.dry === true) return look(ctx, council, argNumber(ctx.args, "limit") ?? 40);
       const held = await ctx.getState<State>(stateKey(council));
@@ -510,7 +522,7 @@ export const cmisPapersJob: Job = {
         problems.push(trouble);
         return;
       }
-      await readMinutes(ctx, council, state);
+      await readMinutes(ctx, council, state, state === held ? late : null);
       // Past meetings are read without their reports, and get no summary (Owen, 13 December 2026).
       await ctx.setState(noReportsKey(council), reportsFrom);
       await readReports(ctx, council, state, reportsFrom);
