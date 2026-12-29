@@ -194,7 +194,7 @@ A council gets AI decision summaries once someone is monitoring it, which ties r
 - Party balance and who has the most seats for every council (Open Council Data UK), on register pages and as a chart by nation on the home page. Worked out from seat counts, so "majority" means more than half the seats.
 - Climate emergency, net zero date and latest action plan for every council (CAPE, mySociety and Climate Emergency UK).
 - Freedom of information: each council's WhatDoTheyKnow page.
-- /find takes any UK postcode (postcodes.io, free): both councils in two-tier areas, and the ward's councillors where we hold them. No MapIt subscription needed.
+- /find takes a postcode in England, Scotland or Wales (postcodes.io, free; Northern Ireland's need a licence, so a reader there chooses the council from a list, 29 December 2026): both councils in two-tier areas, and the ward's councillors where we hold them. No MapIt subscription needed.
 - All three refresh weekly with the census; each refuses to store a file that matches fewer than 300 councils.
 - Safeguard: the 16 November census lost Liverpool's and Belfast's meetings sites and switched both off. The census now keeps any address that worked, and a switched-on council stays on through a bad week. Both restored.
 

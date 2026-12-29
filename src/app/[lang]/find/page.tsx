@@ -7,10 +7,14 @@ import { PostcodeForm } from "@/components/postcode-form";
 import { OtherServices } from "@/components/take-part";
 import { BlockSkeleton } from "@/components/skeleton";
 import { getWard } from "@/data/council";
-import { lookupPostcodeUk, normalisePostcode, type PostcodeCouncil } from "@/data/postcode";
+import { electionDay } from "@/data/election-day";
+import { inNorthernIreland, lookupPostcodeUk, normalisePostcode, type PostcodeCouncil } from "@/data/postcode";
+import { today } from "@/data/today";
 import { href, type Locale } from "@/i18n/config";
+import { formatDate } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
+import { electionDayMessages } from "@/i18n/messages/election-day";
 import { ukMessages } from "@/i18n/messages/uk";
 import { pickText } from "@/i18n/pick";
 import { Rich } from "@/i18n/rich";
@@ -20,7 +24,7 @@ import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { param, type SearchParams } from "@/lib/params";
 import { partyColour, partyName } from "@/lib/parties";
-import { councilPath, registerEntry } from "@/lib/register";
+import { councilPath, councilsIn, registerEntry } from "@/lib/register";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -63,8 +67,16 @@ async function Result({ locale, searchParams }: { locale: Locale; searchParams?:
       </p>
     </>
   );
-  if (!postcode) return status(t.notFound);
+  const chosen = (
+    <>
+      {form}
+      <NorthernIreland locale={locale} />
+      <OtherServices locale={locale} postcode={postcode ?? undefined} />
+    </>
+  );
+  if (!postcode) return inNorthernIreland(raw) ? chosen : status(t.notFound);
   const r = await lookupPostcodeUk(postcode);
+  if (!r.ok && r.reason === "northernIreland") return chosen;
   if (!r.ok) return status(r.reason === "unavailable" ? t.unavailable : r.reason === "noCouncil" ? t.noCouncil : t.notFound);
 
   return (
@@ -81,6 +93,39 @@ async function Result({ locale, searchParams }: { locale: Locale; searchParams?:
       </div>
       <OtherServices locale={locale} postcode={postcode} />
     </>
+  );
+}
+
+/** Northern Ireland's councils to choose from, since its postcodes can't be looked up. */
+async function NorthernIreland({ locale }: { locale: Locale }) {
+  const t = ukMessages[locale].find;
+  const councils = councilsIn("Northern Ireland");
+  const [day, now] = await Promise.all([electionDay(), today()]);
+  const votes = day && day.date > now && councils.every((c) => day.councils[c.id]);
+  return (
+    <div className="mt-8 max-w-[48rem]">
+      <p className="text-read" role="status">
+        {t.northernIreland}
+      </p>
+      <ul className="mt-4 grid gap-x-8 gap-y-2 sm:grid-cols-2">
+        {councils.map((c) => (
+          <li key={c.id}>
+            <Link href={href(locale, councilPath(c.id))} className="font-semibold">
+              {c.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {votes ? (
+        <p className="mt-4 text-small text-ink-2">
+          {t.northernIrelandVotes.replace("{n}", String(councils.length)).replace("{day}", formatDate(locale, day.date, "weekday"))}{" "}
+          <Link href={href(locale, "/elections")}>{electionDayMessages[locale].councilLink}</Link>
+        </p>
+      ) : null}
+      <p className="mt-2 text-small text-ink-2">
+        <Rich text={t.northernIrelandUnsure} links={{ nisra: "https://explore.nisra.gov.uk/postcode-search/" }} />
+      </p>
+    </div>
   );
 }
 
