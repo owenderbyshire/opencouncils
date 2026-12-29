@@ -48,28 +48,43 @@ function guessIn(sentence: string, upToHere: string, papers: HeOrShe): HeOrShe {
 /* "They" in its place                                                        */
 /* -------------------------------------------------------------------------- */
 
-const ADVERBS = "(?:(?:also|then|now|still|later|first|again|never|always|already|once|[a-z]+ly)\\s+)*";
-/** Verbs that change with "they". Others in the past, and "will", "would" or "could", don't. */
-const AGREE: Record<string, string> = { was: "were", is: "are", has: "have", does: "do", "wasn't": "weren't", "isn't": "aren't", "hasn't": "haven't", "doesn't": "don't" };
-/** Words in s that no "he" is followed by as a verb. */
-const NOT_VERBS = new Set(["as", "this", "thus", "perhaps", "always", "sometimes", "besides", "afterwards", "nevertheless", "nonetheless", "unless", "whereas"]);
-/** A verb further on that "he" still governs: "He took the chair and was thanked". */
-const SECOND = new RegExp(`\\b(?:and|but|or|nor|then|yet)\\s+${ADVERBS}(?:not\\s+)?(?:was|is|has|does|wasn't|isn't|hasn't|doesn't)\\b`);
+/** Words that can stand between "he" and its verb: "He therefore believes", "He no longer supports". */
+const ADVERBS = `(?:(?:${"afterwards again already also always besides both either even ever first further however indeed instead just later likewise long moreover neither never nevertheless nonetheless now often once otherwise perhaps rather sometimes soon still then therefore thus today too".split(" ").join("|")}|no\\s+longer|[a-z]+ly)\\s+)*`;
+/** Verbs that change with "they" in a way of their own. */
+const AGREE: Record<string, string> = { was: "were", is: "are", has: "have", does: "do", "wasn't": "weren't", "isn't": "aren't", "hasn't": "haven't", "doesn't": "don't", focuses: "focus", lies: "lie", dies: "die", ties: "tie", vies: "vie" };
+/**
+ * What reads the same after "they": verbs in the past, "would" and its like, and the "and" of "He and the Vice-Chair". A
+ * past in -ed is told by its ending. After any other word the verb can't be told, and the sentence stays.
+ */
+const SAME = new Set(
+  `and or nor had did would could should might must will can may shall ought beat became began bore bought bound broke brought built came chose cut dealt
+  drew drove fell felt forgot fought found gave got grew heard held hid hit kept knew laid led learnt left lent let lost made meant met overcame oversaw paid
+  put quit ran rang read rose said sat saw sent set shook shot slept sold sought spent spoke stood struck stuck swore taught thought threw told took
+  understood undertook upheld went withdrew withheld woke won wore wrote`.split(/\s+/),
+);
+/** Words in s that aren't verbs. */
+const NOT_VERBS = new Set(["as", "his", "hers", "its", "this", "plus", "towards", "whereas", "yes"]);
+/** Verbs of the present that no noun is mistaken for, or hardly any. */
+const PRESENT = "accepts|agrees|asks|believes|becomes|considers|continues|expects|feels|finds|gets|gives|goes|holds|hopes|intends|keeps|knows|lives|makes|opposes|owns|remains|says|sees|seeks|serves|sits|supports|takes|thinks|understands|wants|wishes";
+/** What stands before a verb in its plain form: "had he known", "suggested that she write". */
+const PLAIN_AFTER = /\b(?:had|did|would|could|should|might|must|will|can|may|were|(?:ask|demand|insist|propos|recommend|request|requir|suggest)[a-z]*(?:\s+that)?)\s+$/i;
+/** A verb further on that "he" still governs: "He took the chair and was thanked". After a verb in the present any word in s may be another. */
+const SECOND = new RegExp(`\\b(?:and|but|or|nor|then|yet)\\s+${ADVERBS}(?:not\\s+)?(?:was|is|has|does|wasn't|isn't|hasn't|doesn't|${PRESENT})\\b`);
 const SECOND_PRESENT = new RegExp(`(?:\\b(?:and|but|or|nor|then|yet)|,)\\s+${ADVERBS}[a-z]+s\\b`);
 
-/** What follows "her" where it stands for the person: "with her about it", "thanked her for". Before any other word it means "belonging to her". */
+/** What follows "her" where it stands for the person: "with her about it", "the complaint against her was". Before any other word it means "belonging to her". */
 const AFTER_HER = new Set(
-  "a about above after against all an and any as at because before behind below both but by directly during each either every except for from if in including instead into like near not of off on once onto or out outside over personally separately since so than that the there these this those through throughout to today together toward towards under unless until up upon via well when where whether which while who whom why with within without".split(" "),
+  "a about above after against all an and any as at because before behind below both but by directly during each either every except for from if in including instead into like near not of off on once onto or out outside over personally separately since so than that the there these this those through throughout to today together toward towards under unless until up upon via well when where whether which while who whom why with within without was were is are has had did does would could should".split(" "),
 );
 
 /** The verb as "they" takes it, or null where it can't be told. */
-function agreeing(verb: string): string | null {
-  if (verb === "himself" || verb === "herself") return null;
+export function agreeing(verb: string): string | null {
   if (AGREE[verb]) return AGREE[verb];
-  if (!verb.endsWith("s") || verb.endsWith("ss") || NOT_VERBS.has(verb)) return verb;
-  if (/[’']/.test(verb)) return null;
+  if (verb.endsWith("ed") || SAME.has(verb) || /^(?:had|did|would|could|should|might|must|wo|ca)n't$/.test(verb)) return verb;
+  if (!/[a-z]s$/.test(verb) || verb.endsWith("ss") || NOT_VERBS.has(verb)) return null;
   if (verb.endsWith("ies")) return `${verb.slice(0, -3)}y`;
-  return /(?:s|sh|ch|x|z|o)es$/.test(verb) ? verb.slice(0, -2) : verb.slice(0, -1);
+  // "Passes", "teaches" and "goes" lose two letters. "Proposes", "uses" and "organizes" lose one.
+  return /(?:ss|sh|ch|x|zz|o)es$/.test(verb) ? verb.slice(0, -2) : verb.slice(0, -1);
 }
 
 const cased = (as: string, word: string) => (/^[A-Z]/.test(as) ? word[0].toUpperCase() + word.slice(1) : word);
@@ -88,11 +103,15 @@ function withThey(sentence: string, guess: HeOrShe): string | null {
       case "he":
       case "she": {
         they = "they";
+        const before = sentence.slice(0, m.index);
+        // "Nor was he told": the verb that goes with it stands before.
+        if (/\b(?:was|is|has|does)(?:n['’]t)?\s+$/i.test(before)) return null;
         if (/^['’](?:d|ll)\b/.test(after)) break;
         const next = after.match(new RegExp(`^\\s+${ADVERBS}`));
         const verb = next && after.slice(next[0].length).match(/^[a-z]+(?:n['’]t)?(?![a-z'’-])/);
         if (!next || !verb) return null;
-        const theirs = agreeing(verb[0].replace("’", "'"))?.replace("'", verb[0].includes("’") ? "’" : "'") ?? null;
+        const plain = PLAIN_AFTER.test(before) && !verb[0].endsWith("s");
+        const theirs = plain ? verb[0] : (agreeing(verb[0].replace("’", "'"))?.replace("'", verb[0].includes("’") ? "’" : "'") ?? null);
         const rest = after.slice(next[0].length + verb[0].length);
         if (theirs === null || SECOND.test(rest.replace(/’/g, "'"))) return null;
         const present = theirs !== verb[0] && !verb[0].startsWith("was");
@@ -112,10 +131,10 @@ function withThey(sentence: string, guess: HeOrShe): string | null {
         they = "theirs";
         break;
       case "his":
-        they = /^\s+\S/.test(after) ? "their" : "theirs";
+        they = /^\s+(?!(?:and|or|but|who|whom|which|that|was|is|has|had|were|are)\b)\S/.test(after) ? "their" : "theirs";
         break;
       default: {
-        const next = after.match(/^\s+([\w’'-]+)/)?.[1]?.toLowerCase();
+        const next = /^\s+(?:in laws?|near (?:neighbour|relative)s?|well being)\b/i.test(after) ? "own" : after.match(/^\s+([\w’'-]+)/)?.[1]?.toLowerCase();
         they = !next || AFTER_HER.has(next) || /\bwish(?:ed|es|ing)?\s+$/i.test(sentence.slice(0, m.index)) ? "them" : "their";
       }
     }

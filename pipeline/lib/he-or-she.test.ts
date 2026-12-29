@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guesses, heOrShe, withoutGuesses } from "./he-or-she";
+import { agreeing, guesses, heOrShe, withoutGuesses } from "./he-or-she";
 
 const NEITHER = { he: false, she: false };
 /** What our text becomes where the papers say neither. */
@@ -35,7 +35,25 @@ describe("a guess turned into “they”", () => {
     ["He discusses it with officers each week.", "They discuss it with officers each week."],
     ["She now chairs the panel.", "They now chair the panel."],
     ["The Chair said she would write to the operator.", "The Chair said they would write to the operator."],
+    ["He proposes a new crossing.", "They propose a new crossing."],
+    ["She therefore believes it is too late.", "They therefore believe it is too late."],
+    ["He no longer supports the scheme.", "They no longer support the scheme."],
+    ["She often attends.", "They often attend."],
+    ["He and the Vice-Chair were thanked.", "They and the Vice-Chair were thanked."],
+    ["The Chair suggested that she raise it there.", "The Chair suggested that they raise it there."],
+    ["He would have agreed, had he known.", "They would have agreed, had they known."],
   ])("changes the verb with it: %s", (guess, right) => expect(they(guess)).toBe(right));
+
+  it("knows the plain form of every verb the present is made from", () => {
+    const verbs = `abstain accept accuse address advise agree analyse announce apologise appear apply argue ask assess attend become believe buy carry catch chair
+      challenge chase choose clash close come confirm consider continue cross declare deny describe die disagree discharge disclose discuss dismiss disclose
+      echo encourage endorse enjoy establish exercise explain express finish fix focus furnish give go guess hope increase intend judge know lead lease leave
+      lie live lose manage miss notice object oppose organise organize owe own pass pay plan play praise press process produce promise propose publish purchase
+      push raise reach realise recognise recuse refuse release rely remain reply represent request respond revise rise run say see seize sell serve sign sit
+      speak specialise stress study suggest supervise supply support teach tie try undergo understand urge use veto vie watch welcome wish witness work write`.split(/\s+/);
+    const present = (v: string) => (/[^aeiou]y$/.test(v) ? `${v.slice(0, -1)}ies` : /(?:s|sh|ch|x|z|o)$/.test(v) ? `${v}es` : `${v}s`);
+    expect(verbs.filter((v) => agreeing(present(v)) !== v)).toEqual([]);
+  });
 
   it.each([
     ["Members thanked him for his work.", "Members thanked them for their work."],
@@ -46,10 +64,13 @@ describe("a guess turned into “they”", () => {
     ["The amendment was his.", "The amendment was theirs."],
     ["The amendment was hers.", "The amendment was theirs."],
     ["He excused himself from the vote.", "They excused themselves from the vote."],
+    ["The complaint against her was dismissed.", "The complaint against them was dismissed."],
+    ["A friend of his who lives there objected.", "A friend of theirs who lives there objected."],
+    ["Her in laws own the shop.", "Their in laws own the shop."],
   ])("tells whose from whom: %s", (guess, right) => expect(they(guess)).toBe(right));
 
   it("leaves a sentence whose other verb may go with it too: a guess, and one for the AI to write again", () => {
-    for (const text of ["He took the chair and was thanked for doing so.", "She works for the trust and sits on its board.", "He, as Chair, was asked to write.", "She herself had asked for it."]) {
+    for (const text of ["He took the chair and was thanked for doing so.", "She works for the trust and sits on its board.", "He, as Chair, was asked to write.", "She herself had asked for it.", "Nor was he told of it.", "He both owns and runs the shop.", "He thanked officers and believes it will work.", "He just wants a crossing and says so."]) {
       expect(they(text), text).toBe(text);
       expect(guesses(text, NEITHER), text).toBe(true);
     }
