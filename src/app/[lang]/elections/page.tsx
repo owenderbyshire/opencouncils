@@ -76,7 +76,7 @@ async function Body({ locale, filters }: { locale: Locale; filters: SearchParams
       return [c.id, lead && { ...lead, majority: Boolean(b!.majority), most: lead.majority }] as const;
     }),
   );
-  const noMajority = voting.filter((c) => held.has(c.id) && !held.get(c.id)!.majority).length;
+  const noMajority = voting.filter((c) => held.has(c.id) && !held.get(c.id)!.majority);
   const yearly = voting.filter((c) => held.get(c.id)?.source === "open-council-data").length;
   const year = balances.reduce((y, b) => Math.max(y, b.yearly.year), 0);
   const nationKey = oneOf(filters, "nation", Object.keys(NATION_SLUGS));
@@ -96,7 +96,7 @@ async function Body({ locale, filters }: { locale: Locale; filters: SearchParams
 
   return (
     <>
-      <PageHeader title={fill(t.title, { date })} lede={noMajority ? `${lede} ${fill(t.noMajority, { n: formatNumber(locale, noMajority) })}` : lede}>
+      <PageHeader title={fill(t.title, { date })} lede={noMajority.length ? `${lede} ${fill(t.noMajority, { n: formatNumber(locale, noMajority.length) })}` : lede}>
         {days > 0 ? (
           <p className="mt-4 flex items-baseline gap-2">
             <span className="rounded-sm bg-accent px-2.5 py-1 font-serif text-[1.75rem] font-semibold leading-none text-accent-ink">{formatNumber(locale, days)}</span>
@@ -115,6 +115,7 @@ async function Body({ locale, filters }: { locale: Locale; filters: SearchParams
               {NATIONS.map((n) => {
                 const total = CURRENT_COUNCILS.filter((c) => c.nation === n).length;
                 const k = voting.filter((c) => c.nation === n).length;
+                const none = noMajority.filter((c) => c.nation === n).length;
                 return (
                   <li key={n}>
                     <div className="flex items-baseline justify-between gap-4">
@@ -126,6 +127,7 @@ async function Body({ locale, filters }: { locale: Locale; filters: SearchParams
                     <div className="mt-1 h-3 overflow-hidden rounded-sm bg-surface" aria-hidden="true">
                       <div className="h-full bg-accent" style={{ width: `${total ? (k / total) * 100 : 0}%` }} />
                     </div>
+                    {none ? <p className="mt-1 text-meta text-ink-2">{fill(t.nationNoMajority, { n: formatNumber(locale, none) })}</p> : null}
                   </li>
                 );
               })}

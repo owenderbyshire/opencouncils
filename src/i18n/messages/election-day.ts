@@ -19,6 +19,7 @@ const en = {
   nationsTitle: "By nation",
   nationAll: "All {total} councils",
   nationSome: "{n} of {total} councils",
+  nationNoMajority: "No majority on {n}",
   reorg: "{n} of these councils are in parts of England being reorganised. Where a change is confirmed, the government expects the councillors elected that day to serve about two years instead of four.",
   reorgLink: "Councils being reorganised",
   holdTitle: "Who has the most seats going in",
