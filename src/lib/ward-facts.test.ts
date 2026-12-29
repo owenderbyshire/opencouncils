@@ -10,7 +10,7 @@ const row = (over: Partial<WardRow> = {}): WardRow => ({
   boundariesChanged: false, ballotListed: true, turnout: 41, electorate: 5000, turnoutWithheld: null, elected: ["Labour Party"],
   candidates: [stood("Alex Example", "Labour Party", 900, true), stood("Sam Sample", "Green Party", 700)],
   voting: "most-votes", votesFrom: null, decidingStage: null, resultSource: "https://testshire.example/result", byElections: [], census: {}, censusBestFit: false,
-  censusWard: null, unavailable: null, byElectionsUnavailable: [], ...over,
+  censusWard: null, unavailable: null, byElectionsUnavailable: [], seatsNext: null, areaNext: null, formerWards: [], ...over,
 });
 const none = { names: {}, own: {}, newer: {}, council: {} };
 const facts = (results: WardRow[], over: Partial<Parameters<typeof factsByWard>[0]> = {}) =>

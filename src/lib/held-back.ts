@@ -13,14 +13,16 @@
  *
  * What is taken down is shown as `UNAVAILABLE` and nothing else. A name goes with its ward and its day, and is looked for
  * in that one result. When nobody there goes by it, that result comes down instead, so that a slip in typing never leaves
- * a name up. Once a newer result has taken its place the entry does nothing, so it can never hide that one by mistake. An
- * entry that can't be read stops the site from building, and the message gives its number, never what it says.
+ * a name up. Once a newer result has taken its place the entry does nothing, so it can never hide that one by mistake. A
+ * ward that an order has given another name can be written by its old id or its new one (./next-wards). An entry that
+ * can't be read stops the site from building, and the message gives its number, never what it says.
  *
  * Pure, so it can be tested; the website and the pipeline both use it.
  */
 import type { WardRow } from "@/data/wards";
 import type { WardResult } from "../../pipeline/sources/dc-results";
 import type { ByElection } from "./by-elections";
+import { nextId } from "./next-wards";
 import type { EarlierResult } from "./past-results";
 
 export const UNAVAILABLE = "This result is temporarily unavailable.";
@@ -28,7 +30,7 @@ export const NAME_WITHHELD = "Name withheld";
 
 export interface HeldBack {
   council: string;
-  /** Null for every ward of the council. */
+  /** The id the ward goes by next, whichever was written. Null for every ward of the council. */
   ward: string | null;
   /** Null for every result of the ward. A name always has its day. */
   date: string | null;
@@ -49,7 +51,8 @@ export function numberedEntries(setting: string | undefined): { n: number; entry
     if (!council || (name && !date) || /^\d{4}-\d/.test(ward ?? "") || (date && !isDay(date))) {
       throw new Error(`RESULTS_HELD_BACK: entry ${i + 1} can't be read. Each one is "council", "council/ward", "council/ward/2026-05-07" or "council/ward/2026-05-07: Full Name".`);
     }
-    return [{ n: i + 1, entry: { council: council.toLowerCase(), ward: ward?.toLowerCase() ?? null, date: date ?? null, name: name ?? null } }];
+    const id = council.toLowerCase();
+    return [{ n: i + 1, entry: { council: id, ward: ward ? nextId(id, ward.toLowerCase()) : null, date: date ?? null, name: name ?? null } }];
   });
 }
 
@@ -85,19 +88,20 @@ export function heldFrom(rows: { council: string; ward: string | null; days: (st
     const wards = held.get(r.council) ?? new Map<string, Set<string>>();
     held.set(r.council, wards);
     if (!r.ward) continue;
-    const days = wards.get(r.ward) ?? new Set<string>();
+    const ward = nextId(r.council, r.ward);
+    const days = wards.get(ward) ?? new Set<string>();
     for (const d of r.days ?? []) if (d) days.add(d);
-    wards.set(r.ward, days);
+    wards.set(ward, days);
   }
   return held;
 }
 
 /** Whether a ward's result of one day is to come down. With no day, whether all of the ward's are, and with no ward either, all of the council's. */
 export const isHeldBack = (list: HeldBack[], council: string, ward: string | null, date: string | null): boolean =>
-  list.some((e) => !e.name && e.council === council && (e.ward === null || (e.ward === ward && (e.date === null || e.date === date))));
+  list.some((e) => !e.name && e.council === council && (e.ward === null || (ward !== null && e.ward === nextId(council, ward) && (e.date === null || e.date === date))));
 
 const namesIn = (list: HeldBack[], council: string, ward: string, date: string): string[] =>
-  list.flatMap((e) => (e.name && e.council === council && e.ward === ward && e.date === date ? [e.name] : []));
+  list.flatMap((e) => (e.name && e.council === council && e.ward === nextId(council, ward) && e.date === date ? [e.name] : []));
 
 const plain = (s: string) => s.normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 

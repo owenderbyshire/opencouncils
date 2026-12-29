@@ -5,17 +5,22 @@
  * - wards of England and Wales drawn since the census's own ward tables, added up from its smallest areas. They stay
  *   apart from "ward-profiles", which codesByName reads as the census's own list of wards, where a second ward of the same
  *   name would hide the first;
+ * - wards that an order makes by joining whole wards (data/curated/next-wards.ts), which have no code until the new map
+ *   starts. They are kept by "<council>/<ward>";
  * - councils as they are now, and England, Wales and Scotland as a whole.
  *
  * The same sums are first done for every ward the census has figures for. Nothing is stored unless they agree.
  *
- * Run by hand after ward-profiles, and again when the statistics office's next list of wards is out (AREA_LIST):
+ * Run by hand after ward-profiles, and again when the statistics office's next list of wards is out (AREA_LIST) or an order
+ * joins more wards:
  *
  *   pnpm pipeline census-areas [--dry]   (--dry reads and checks, and stores nothing)
  */
+import { REGISTER } from "../../data/curated/councils";
+import { joinedWards } from "../../src/lib/next-wards";
 import { fetchBytes, fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
-import { addAreas, AREA_LIST, areaListUrl, AREA_MEASURES, AREA_TABLES, AREAS, areaTableUrl, columnsOf, gapsFrom, NATION_CODES, readAreaPage, sharesOf, tableCsv, tablesOf, putOwnCounts, wardsByCouncil, type AreaList, type Gap, type PlaceCounts } from "../sources/census-areas";
+import { addAreas, AREA_LIST, areaListUrl, AREA_MEASURES, AREA_TABLES, AREAS, areaTableUrl, columnsOf, gapsFrom, NATION_CODES, readAreaPage, sharesOf, tableCsv, tablesOf, together, putOwnCounts, wardsByCouncil, type AreaList, type Gap, type PlaceCounts } from "../sources/census-areas";
 import { SCOTLAND_INDEX_URL, SCOTLAND_TABLES_URL, scottishCouncils } from "../sources/scotland-census";
 import type { WardProfile, WardProfilesState } from "./ward-profiles";
 
@@ -32,6 +37,7 @@ export interface CensusAreasState {
   tables: Record<string, string>;
   /** How the same sums compare with the census's own ward figures. */
   checked: Gap[];
+  /** By official code. Wards still to come that join whole wards are by "<council>/<ward>". */
   wards: Record<string, WardProfile>;
   /** The wards each council uses now: council → ward → name. A map that starts later has no official codes until it does. */
   wardsNow: Record<string, Record<string, string>>;
@@ -78,18 +84,24 @@ export const censusAreasJob: Job = {
     if (Object.keys(scottish.councils).length !== 32) throw new Error(`${Object.keys(scottish.councils).length} Scottish councils came back, not 32; nothing changed`);
 
     const some = (keep: (code: string) => boolean) => Object.fromEntries(Object.entries(shares).filter(([code]) => keep(code)).map(([code, figures]) => [code, { name: list.names.get(code) ?? code, figures }]));
+    const wardsNow = wardsByCouncil(list);
+    const gss = new Map(REGISTER.map((c) => [c.id, c.gss]));
+    const joined = Object.fromEntries(
+      joinedWards((council) => wardsNow[gss.get(council) ?? ""] ?? {}).map(({ ward, codes }) => [ward, { name: codes.map((c) => list.names.get(c)).join(" and "), figures: sharesOf(together(codes.map((c) => counts.get(c)!))) }]),
+    );
     const state: CensusAreasState = {
       readAt: new Date().toISOString(),
       list: { title: AREA_LIST.title, day: AREA_LIST.day },
       tables: Object.fromEntries(AREA_MEASURES.map((m) => [m.key, tablesOf(m)])),
       checked,
-      wards: some((code) => /^[EW]05/.test(code) && !census[code]),
-      wardsNow: wardsByCouncil(list),
+      wards: { ...some((code) => /^[EW]05/.test(code) && !census[code]), ...joined },
+      wardsNow,
       councils: { ...some((code) => /^[EW]0[6-9]/.test(code)), ...scottish.councils },
       nations: { [NATION_CODES.E]: { name: "England", figures: shares[NATION_CODES.E] }, [NATION_CODES.W]: { name: "Wales", figures: shares[NATION_CODES.W] }, [NATION_CODES.S]: { name: "Scotland", figures: scottish.nation } },
     };
     for (const n of Object.values(state.nations)) ctx.log(`${n.name}: ${JSON.stringify(n.figures)}`);
     ctx.count("wards drawn since the census", Object.keys(state.wards).length);
+    ctx.count("of them still to come, made by joining whole wards", Object.keys(joined).length);
     ctx.count("councils", Object.keys(state.councils).length);
     if (ctx.args.dry === true) return ctx.log("dry run: nothing stored");
     await ctx.setState("census-areas", state);

@@ -170,6 +170,13 @@ export function putOwnCounts(csv: string, columns: string[], into: PlaceCounts):
   }
 }
 
+/** Several places' counts added together. */
+export function together(places: Map<string, number>[]): Map<string, number> {
+  const sums = new Map<string, number>();
+  for (const counts of places) for (const [column, n] of counts) sums.set(column, (sums.get(column) ?? 0) + n);
+  return sums;
+}
+
 /** One table out of its zip: by output area ("oa"), council ("ltla") or nation ("ctry"). */
 export function tableCsv(zip: Uint8Array, level: "oa" | "ltla" | "ctry"): string {
   const bytes = Object.values(unzipSync(zip, { filter: (f) => f.name.endsWith(`-${level}.csv`) }))[0];

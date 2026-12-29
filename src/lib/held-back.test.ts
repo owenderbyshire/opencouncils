@@ -32,6 +32,9 @@ const row = (more: Partial<WardRow> = {}): WardRow => ({
   censusWard: null,
   unavailable: null,
   byElectionsUnavailable: [],
+  seatsNext: null,
+  areaNext: null,
+  formerWards: [],
   ...more,
 });
 const names = (w: WardRow) => [w, ...w.byElections].flatMap((c) => c.candidates.map((x) => x.name));
@@ -73,8 +76,8 @@ const MAY = "testshire/mill-hill/2026-05-07";
 const OCTOBER = "testshire/mill-hill/2026-10-16";
 
 describe("a ward in the open list", () => {
-  const { council, councilName, ward, name, gss, boundariesChanged, ballotListed, voting, census, censusBestFit, censusWard } = row();
-  const kept = { council, councilName, ward, name, gss, boundariesChanged, ballotListed, voting, census, censusBestFit, censusWard };
+  const { council, councilName, ward, name, gss, boundariesChanged, ballotListed, voting, census, censusBestFit, censusWard, seatsNext, areaNext, formerWards } = row();
+  const kept = { council, councilName, ward, name, gss, boundariesChanged, ballotListed, voting, census, censusBestFit, censusWard, seatsNext, areaNext, formerWards };
   const none = { seats: 0, lastVoted: null, uncontested: false, turnout: null, electorate: null, turnoutWithheld: null, elected: [], candidates: [], votesFrom: null, decidingStage: null, resultSource: null, unavailable: "This result is temporarily unavailable." };
 
   it("is left as it is when nothing there is held back", () => {

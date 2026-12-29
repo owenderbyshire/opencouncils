@@ -5,7 +5,8 @@ import type { CouncilWardResults } from "../../pipeline/jobs/ward-results";
 import type { WardByElectionsState, WardResult } from "../../pipeline/sources/dc-results";
 import type { WardProfilesState } from "../../pipeline/jobs/ward-profiles";
 import type { CensusAreasState } from "../../pipeline/jobs/census-areas";
-import { byElectionRows, byElectionsByWard, type WardByElection } from "@/lib/ward-by-elections";
+import { byElectionRows, byElectionsByWard, byWard, type WardByElection } from "@/lib/ward-by-elections";
+import { codesKept, nameToday, nextFacts, nextMap, type NextFacts } from "@/lib/next-wards";
 import { checkedTurnout, usualVoters, type TurnoutWithheld } from "@/lib/turnout";
 import { censusOf, wardsKept, type CensusByWard } from "@/lib/ward-census";
 import { factsByWard, type WardFacts } from "@/lib/ward-facts";
@@ -24,20 +25,21 @@ import { one, rows, sql } from "./db";
  * only.
  */
 export const WARDS_LICENCE =
-  "Results: Democracy Club, CC BY 4.0 (credit Democracy Club and link each council's result). Votes in Scotland (votesFrom \"indylive\"): Gerry Mulvenna for IndyLive, CC BY-SA 4.0. Census figures: Office for National Statistics and, for Scotland, National Records of Scotland, Open Government Licence v3.0. Where censusBestFit is true they are added up from the census's output areas, because the ward's map is newer than the census's ward tables. Where censusWard is given they are for the ward of the same name in use now. Boundaries: Democracy Club's Every Election.";
+  "Results: Democracy Club, CC BY 4.0 (credit Democracy Club and link each council's result). Votes in Scotland (votesFrom \"indylive\"): Gerry Mulvenna for IndyLive, CC BY-SA 4.0. Census figures: Office for National Statistics and, for Scotland, National Records of Scotland, Open Government Licence v3.0. Where censusBestFit is true they are added up from the census's output areas, because the ward's map is newer than the census's ward tables. Where censusWard is given they are for the ward this one replaces, in use now under that code: one of the same name, or one that an order shows to keep nearly all its voters. Boundaries: Democracy Club's Every Election.";
 
-export interface WardRow {
+export interface WardRow extends NextFacts {
   council: string;
   councilName: string | null;
   ward: string;
   name: string;
   gss: string | null;
+  /** The seats filled at its last ordinary result: 0 where none is held. `seatsNext` has how many it elects next, where an order says. */
   seats: number;
   /** The day of the ward's last ordinary result. */
   lastVoted: string | null;
   /** True when no more people stood than there were seats that day, so all of them were elected without a vote. */
   uncontested: boolean;
-  /** True when the council's ward map on election day began after that result. This ward may be unchanged: the source does not say which moved. */
+  /** True when the council's ward map on election day began after that result. This ward may be unchanged: the source does not say which moved. `areaNext` does, where an order is held. */
   boundariesChanged: boolean;
   /** False while the ballots for election day are not listed yet: until then these are the wards on the council's map. */
   ballotListed: boolean;
@@ -61,9 +63,16 @@ export interface WardRow {
   byElections: WardByElection[];
   /** Census shares in per cent: 2021 in England and Wales, 2022 in Scotland. Empty in Northern Ireland, and where the ward's map has no official codes yet. */
   census: Record<string, number>;
-  /** True where the ward's map is newer than the census's ward tables, so its shares are added up from the census's smallest areas (the statistics office's "best fit"). */
+  /**
+   * True where the ward's map is newer than the census's ward tables, so its shares are added up from the census's smallest
+   * areas (the statistics office's "best fit"). So are those of a ward made by joining whole wards: `formerWards` has them.
+   */
   censusBestFit: boolean;
-  /** For a ward on a map too new to have official codes: the code of the ward of the same name in use now, whose shares these are (src/lib/ward-census.ts). Null where they are this ward's own, or there are none. */
+  /**
+   * For a ward on a map too new to have official codes: the code of the ward in use now whose shares these are. That is the
+   * one of the same name (src/lib/ward-census.ts), or where an order is held the one whose area it keeps (src/lib/next-wards.ts).
+   * Null where the shares are this ward's own or added up, or there are none.
+   */
   censusWard: string | null;
   /** A sentence to give in place of the ward's last result while it is taken down (src/lib/held-back.ts): the row is then as if none were held. Null for every other ward. */
   unavailable: string | null;
@@ -94,10 +103,13 @@ function rowsFor(id: string, value: CouncilWardResults, since: Map<string, WardR
   const usual = usualVoters(value.wards);
   const next = { ...Object.fromEntries(value.wards.map((w) => [w.ward, w.name])), ...Object.fromEntries(value.newWards.map((w) => [w, value.newNames?.[w] ?? w])) };
   const uncoded = !Object.keys(value.codes ?? {}).length && (!start || start > (areas.day ?? ""));
-  const kept = uncoded ? wardsKept(next, areas.wardsNow?.[c?.gss ?? ""]) : {};
+  const map = nextMap(id, start);
+  const now = areas.wardsNow?.[c?.gss ?? ""];
+  const kept = !uncoded ? {} : map ? codesKept(map, now) : wardsKept(next, now);
   const census = (ward: string, gss: string | null) => {
     const code = gss ?? kept[ward] ?? null;
-    const shares = censusOf(code, profiles, areas.wards ?? {});
+    // A ward made by joining whole wards has no code of its own yet, and is kept under its address here.
+    const shares = censusOf(code ?? `${id}/${ward}`, profiles, areas.wards ?? {});
     return { ...shares, censusWard: !gss && Object.keys(shares.census).length ? code : null };
   };
   for (const w of value.wards) {
@@ -124,11 +136,12 @@ function rowsFor(id: string, value: CouncilWardResults, since: Map<string, WardR
       ...census(w.ward, gss),
       unavailable: null,
       byElectionsUnavailable: [],
+      ...nextFacts(id, w.ward, start, w, now),
     });
   }
   for (const ward of value.newWards) {
     const gss = value.codes?.[ward] ?? null;
-    out.push({ council: id, councilName, ward, name: value.newNames?.[ward] ?? ward, gss, seats: 0, lastVoted: null, uncontested: false, boundariesChanged: true, ballotListed: value.ballotsListed ?? true, turnout: null, electorate: null, turnoutWithheld: null, elected: [], candidates: [], voting, votesFrom: null, decidingStage: null, resultSource: null, byElections: byElectionRows(since.get(`${id}/${ward}`), null, start), ...census(ward, gss), unavailable: null, byElectionsUnavailable: [] });
+    out.push({ council: id, councilName, ward, name: value.newNames?.[ward] ?? ward, gss, seats: 0, lastVoted: null, uncontested: false, boundariesChanged: true, ballotListed: value.ballotsListed ?? true, turnout: null, electorate: null, turnoutWithheld: null, elected: [], candidates: [], voting, votesFrom: null, decidingStage: null, resultSource: null, byElections: byElectionRows(since.get(`${id}/${ward}`), null, start), ...census(ward, gss), unavailable: null, byElectionsUnavailable: [], ...nextFacts(id, ward, start, null, now) });
   }
   return out.map((w) => holdBack(w, HELD_BACK));
 }
@@ -165,9 +178,9 @@ export async function wardFacts(councilId: string): Promise<Record<string, WardF
         (select jsonb_object_agg(k.code, a.wards->k.code) from k where a.wards ? k.code) as newer
       from a`).catch(() => null),
   ]);
-  const since = new Map<string, WardResult[]>();
-  for (const { value: w } of contests) since.set(`${councilId}/${w.ward}`, [...(since.get(`${councilId}/${w.ward}`) ?? []), w]);
-  const results = state ? rowsFor(councilId, state.value, since, { profiles: {}, areas: {} }) : [];
+  const since = byWard(contests.map((r) => ({ ...r.value, council: councilId })));
+  const rowsNext = state ? rowsFor(councilId, state.value, since, { profiles: {}, areas: {} }) : [];
+  const results = rowsNext.map((r) => ({ ...r, name: nameToday(r, state?.value.boundaries?.start ?? null, ukToday()) }));
   return factsByWard({
     wards: here.filter((w) => isWard(w.slug, councilId)).map((w) => w.name),
     results,
