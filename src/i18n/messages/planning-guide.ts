@@ -143,6 +143,7 @@ const en = {
       refused: "Refused",
       half: "Half decided within",
       few: "Too few to say",
+      gaps: "Not known",
       over: "Over 13 weeks",
       days: "{n} days",
       projects: { extension: "Home extensions", loft: "Lofts and dormers", outbuilding: "Garden buildings", "new-homes": "New homes", "change-of-use": "Changes of use" },

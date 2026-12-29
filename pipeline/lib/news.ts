@@ -4,7 +4,7 @@
  */
 import { councilConfig } from "../../data/curated/councils";
 import { TOPIC_BY_SLUG } from "../../data/curated/topics";
-import { formatNumber, formatTime, ukToday } from "../../src/i18n/format";
+import { formatDate, formatNumber, formatTime, ukToday } from "../../src/i18n/format";
 import { opening, tidyMinute, tidyTitle } from "../../src/lib/agenda";
 import { committeeName } from "../../src/lib/committees";
 import { isListedDecision } from "../../src/lib/meeting-record";
@@ -12,6 +12,7 @@ import { standingOf, typeOfMeeting } from "../../src/lib/meeting-status";
 import { isNotAMeeting } from "../../src/lib/not-meetings";
 import { agendasHeld, comingMeetings, decidedMeetings, detailsOf, idOf, isNews, itemKey, itemsMentioning, itemsOnTopic, jsPattern, meetingKey, nearestFirst, wordKey, type ComingMeeting, type Item, type ItemDetail } from "./alerts";
 import type { JobContext } from "./job";
+import { NIGHTLY_DAYS } from "./late-minutes";
 import { dayMonth, page, type Entry, type Lang, type Section } from "./letter";
 
 const L = {
@@ -102,6 +103,8 @@ function standing(lang: Lang, m: ComingMeeting): string[] {
 
 const committee = (lang: Lang, x: { committeeEn: string; committeeCy: string | null }) => committeeName(lang, x.committeeEn, x.committeeCy).text;
 const daysApart = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / 86_400_000);
+/** A day that has been, with its year when it is some months ago, since minutes can come out as late as that. */
+const pastDay = (lang: Lang, date: string, today: string) => (daysApart(today, date) > NIGHTLY_DAYS ? formatDate(lang, date) : dayMonth(lang, date, "date"));
 /** Those still to come from the soonest, then those past from the latest. */
 const nextThenPast = (date: string, today: string) => (date >= today ? daysApart(date, today) : 1000 + daysApart(today, date));
 
@@ -118,7 +121,7 @@ export function itemEntry(lang: Lang, i: Item, d: ItemDetail, today: string, nam
   const own = i.stage === "decided" && !reported && !where && d.decision ? opening(tidyMinute(d.decision).replace(/\s+/g, " "), 220) : null;
   return {
     order: nextThenPast(i.date, today),
-    label: `${stage}: ${named ? `${councilName(lang, i.councilId)}, ` : ""}${committee(lang, d)}, ${dayMonth(lang, i.date, i.date >= today ? "long" : "date")}`,
+    label: `${stage}: ${named ? `${councilName(lang, i.councilId)}, ` : ""}${committee(lang, d)}, ${i.date >= today ? dayMonth(lang, i.date) : pastDay(lang, i.date, today)}`,
     // Tidying takes off numbers, which is all that a title such as "Item 5" has.
     head: headline || tidyTitle(d.title) || d.title,
     url: page(lang, `/${i.councilId}/meetings/${i.meetingId}#item-${i.itemId}`),
@@ -192,7 +195,7 @@ export function newsroom(ctx: JobContext, readers: readonly { councils: readonly
         entries: fresh.slice(0, KEPT_MEETINGS).map((m) => {
           const overview = r.lang === "cy" ? m.overviewCy : m.overviewEn;
           const named = m.titles.map(tidyTitle).filter(Boolean).slice(0, 3).join("; ");
-          const day = dayMonth(r.lang, m.date, "date");
+          const day = pastDay(r.lang, m.date, today);
           return {
             key: key(m),
             order: daysApart(today, m.date),

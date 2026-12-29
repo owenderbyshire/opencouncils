@@ -3,8 +3,9 @@
  * Democracy Club's open results export (pipeline/sources/dc-results.ts).
  * Needs the "election-day" list first. Each council's wards are kept as one
  * `pipeline_state` entry, "ward-results:<council id>", with a summary under
- * "ward-results". A ward voting next time with no ordinary result under the
- * same id since 2022 (new or renamed by a boundary review) is listed in
+ * "ward-results". A ward that an order gives another name keeps its results, by
+ * a list checked by hand (data/curated/next-wards.ts). Any other ward voting
+ * next time with no ordinary result under the same id since 2022 is listed in
  * `newWards`, never matched by guesswork.
  *
  * With each ward go its earlier results since 2022, only those held on the
@@ -24,7 +25,8 @@
  * day are left out.
  *
  * Results since 2022 don't change, so a failed read keeps what is held. In the
- * nightly run it reads again only when the summary is a week old:
+ * nightly run it reads again only when the summary is a week old, or that list
+ * of renamed wards has changed:
  *
  *   pnpm pipeline ward-results [--force] [--dir saved-exports] [--council cardiff] [--dry]   (--dry reads and counts, and stores nothing)
  */
@@ -36,11 +38,13 @@ import { fetchText } from "../lib/http";
 import type { Job } from "../lib/job";
 import { argString } from "../lib/util";
 import { readHeldBack, toStore } from "../../src/lib/held-back";
+import { underNextNames } from "../../src/lib/next-wards";
 import { councilElections, electionTotals, pastResults, type ElectionTotals, type PastResult } from "../../src/lib/past-results";
 import { addPutOff, parseResultsCsv, readExport, RESULT_DAYS, resultsByWard, withScottishVotes, type WardByElectionsState, type WardResult } from "../sources/dc-results";
 import { parseScottishVotes, SCOTTISH_VOTES_DAY, SCOTTISH_VOTES_URL, type ScottishWardVotes } from "../sources/scottish-votes";
 import { REGISTER } from "../../data/curated/councils";
 import { ELECTION_DAY } from "../../data/curated/elections";
+import { NEXT_WARDS_CHECKED } from "../../data/curated/next-wards";
 import { firstUsed, readDivisionSet, type DivisionSet } from "../sources/every-election";
 import type { ElectionDayState } from "./election-day";
 import type { WardProfilesState } from "./ward-profiles";
@@ -79,6 +83,8 @@ export interface WardResultsSummary {
   councils: number;
   wards: number;
   newWards: number;
+  /** The list of renamed wards that was used (`NEXT_WARDS_CHECKED`). Absent before 28 December 2026. */
+  nextWards?: string;
 }
 
 /** A council's slug in Every Election's ids: "local.cardiff.2027-05-06" → "cardiff". */
@@ -139,7 +145,7 @@ export const wardResultsJob: Job = {
     const force = ctx.args.force === true || dry;
     const heldBack = readHeldBack(process.env.RESULTS_HELD_BACK);
     const held = await ctx.getState<WardResultsSummary>("ward-results");
-    if (!force && !only && !dir && held && Date.now() - Date.parse(held.readAt) < READ_EVERY_DAYS * 86_400_000) {
+    if (!force && !only && !dir && held && held.nextWards === NEXT_WARDS_CHECKED && Date.now() - Date.parse(held.readAt) < READ_EVERY_DAYS * 86_400_000) {
       ctx.log(`read ${held.readAt}; next read after ${READ_EVERY_DAYS} days (--force to read now)`);
       return;
     }
@@ -230,7 +236,7 @@ export const wardResultsJob: Job = {
       const scottishDay = nation === "Scotland" ? councilDays.get(id)?.get(SCOTTISH_VOTES_DAY) : undefined;
       if (scottishDay) for (const [ward, w] of scottishDay) scottishDay.set(ward, withScottishVotes(w, scottish));
       const elections = councilElections([...(councilDays.get(id)?.values() ?? [])]);
-      const c: CouncilWardResults = { ...councilResults(e.id, e.ballots, results.get(slugOf(e.id)), readAt, set), elections };
+      const c: CouncilWardResults = { ...councilResults(e.id, e.ballots, underNextNames(id, results.get(slugOf(e.id)) ?? new Map(), set?.names), readAt, set), elections };
       if (nation === "Scotland" || nation === "Northern Ireland") {
         c.wards = c.wards.map((w) => ({ ...(w.date === SCOTTISH_VOTES_DAY ? withScottishVotes(w, scottish) : w), stv: true }));
         if (nation === "Scotland") {
@@ -255,7 +261,7 @@ export const wardResultsJob: Job = {
       ctx.count("council election days with every winner named", elections.length);
       ctx.count("councils");
     }
-    if (!only && !dry) await ctx.setState("ward-results", { readAt, days: counts, councils: entries.length, wards, newWards: fresh } satisfies WardResultsSummary);
+    if (!only && !dry) await ctx.setState("ward-results", { readAt, days: counts, councils: entries.length, wards, newWards: fresh, nextWards: NEXT_WARDS_CHECKED } satisfies WardResultsSummary);
     ctx.count("wards with a result", wards);
     ctx.count("wards new since their last result", fresh);
   },

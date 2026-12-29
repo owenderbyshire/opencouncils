@@ -27,6 +27,7 @@ import { leadMeeting, mainMeeting } from "../../src/lib/main-committees";
 import { readableDigits } from "../../src/lib/readable-digits";
 import { BRIEF_SECTIONS, withoutOrphans, type BriefPoint, type BriefSource, type TopicBriefContent } from "../../src/lib/topic-brief";
 import { COUNCILS } from "../../data/curated/councils";
+import { withoutReorganisation } from "../../src/lib/reorg-claims";
 import { BRIEFS_MONTHLY_BUDGET_GBP, briefRoom, callPence, recordBriefSpend } from "../lib/brief-budget";
 import { PartialFailure, type Job } from "../lib/job";
 import { argNumber, argString } from "../lib/util";
@@ -221,18 +222,21 @@ export const topicBriefsJob: Job = {
           sources: [],
           recordsFrom: from,
         };
-        if (!content.summary && !content.happening.length && !content.issues.length && !content.policy.length) {
-          problems.push(`${topic.slug}: every point was dropped`);
-          continue;
-        }
         // Keep only the sources that something cites.
         const used = new Set([content.summary, ...content.happening, ...content.issues, ...content.policy].flatMap((p) => p?.sources ?? []));
         content.sources = sources.filter((s) => used.has(s.id)).map((s) => ({ id: s.id, kind: s.kind, title: s.title, url: s.url, councilId: s.councilId, meetingId: s.meetingId, date: s.date }));
+        // Where the reorganisation of councils stands is told on its own page, kept by hand.
+        const overview = withoutReorganisation(content, BRIEF_SECTIONS, month);
+        if (overview !== content) ctx.count("reorganisationLeftOut");
+        if (!overview.summary && !overview.happening.length && !overview.issues.length && !overview.policy.length) {
+          problems.push(`${topic.slug}: every point was dropped`);
+          continue;
+        }
 
         await ctx.db
           .insert(topicBriefs)
-          .values({ topic: topic.slug, month, content, model: MODEL, costPence: pence })
-          .onConflictDoUpdate({ target: [topicBriefs.topic, topicBriefs.month], set: { content, model: MODEL, costPence: pence, createdAt: new Date() } });
+          .values({ topic: topic.slug, month, content: overview, model: MODEL, costPence: pence })
+          .onConflictDoUpdate({ target: [topicBriefs.topic, topicBriefs.month], set: { content: overview, model: MODEL, costPence: pence, createdAt: new Date() } });
         ctx.count("written");
         ctx.touched.add("topics");
       } catch (e) {

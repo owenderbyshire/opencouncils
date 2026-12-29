@@ -13,9 +13,11 @@
  * one the same way when a candidate died and the vote was put off (`calledOff`):
  * that vote comes some weeks later, under an ordinary ballot id with its own
  * date, and goes with the election day it was put off from (`addPutOff`).
- * Figures are kept as published: a turnout or electorate the source does not
- * give stays null.
+ * Figures are kept as published, but for a count known to be a vote out
+ * (data/curated/counts-put-right.ts): a turnout or electorate the source does
+ * not give stays null.
  */
+import { COUNTS_PUT_RIGHT } from "../../data/curated/counts-put-right";
 import { soonAfter } from "../../src/lib/ward-by-elections";
 import { fetchText } from "../lib/http";
 import type { DecidingStage, ScottishWardVotes } from "./scottish-votes";
@@ -121,6 +123,10 @@ export function byElectionParts(ballot: string): { council: string; ward: string
   return m ? { council: m[1], ward: m[2] } : null;
 }
 
+/** The votes counted for a candidate, put right where the source is known to be a vote out (data/curated/counts-put-right.ts). */
+const counted = (ballot: string, c: Candidate): number | null =>
+  COUNTS_PUT_RIGHT.find((x) => x.ballot === ballot && x.party === c.party && x.from === c.votes && c.elected)?.to ?? c.votes;
+
 /** Whether anyone is recorded as elected at this very vote. */
 const electedThen = (w: WardResult) => !w.calledOff && w.candidates.some((c) => c.elected);
 
@@ -156,6 +162,7 @@ export function parseResults(rows: CsvRecord[], partsOf = ballotParts): Map<stri
   const [day] = [...ballots.values()].map(({ w }) => w.date).sort();
   const out = new Map<string, Map<string, WardResult>>();
   for (const { council, cancelled, w } of ballots.values()) {
+    for (const c of w.candidates) c.votes = counted(w.ballot, c);
     w.candidates.sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || a.name.localeCompare(b.name));
     if (partsOf === ballotParts && w.date > day) w.putOff = true;
     if (cancelled) {

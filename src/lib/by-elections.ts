@@ -3,10 +3,10 @@
  * that is held. Candidates' names are not given. Pure, so it can be tested; the pipeline and the website both use it.
  */
 import type { CouncilWardResults } from "../../pipeline/jobs/ward-results";
-import type { WardByElectionsState, WardResult } from "../../pipeline/sources/dc-results";
+import type { WardByElectionsState } from "../../pipeline/sources/dc-results";
 import { pastResults, type EarlierResult, type PartyVotes, type PastResult } from "./past-results";
 import type { TurnoutWithheld } from "./turnout";
-import { heldApart } from "./ward-by-elections";
+import { byElectionsByWard, heldApart } from "./ward-by-elections";
 
 /** The day after the first ordinary results held (pipeline/sources/dc-results.ts). By-elections are read from here on. */
 export const BY_ELECTIONS_FROM = "2022-05-06";
@@ -16,7 +16,9 @@ export interface ByElection {
   council: string;
   councilName: string | null;
   nation: string | null;
+  /** The ward's id. One that an order has given another name since goes by its next id (./next-wards). */
   ward: string;
+  /** The ward's name on the day. */
   name: string;
   /** Seats filled: nearly always one. */
   seats: number;
@@ -53,18 +55,11 @@ function resultBefore(date: string, ward: string, c: CouncilHeld): ByElection["b
 
 /** Every by-election held, newest first. `councils` has the councils voting on the next election day, and `register` every council's name and nation. */
 export function byElectionList(state: WardByElectionsState | null, councils: Map<string, CouncilHeld>, register: Map<string, { name: string; nation: string }>): ByElection[] {
-  const by = new Map<string, WardResult[]>();
-  for (const day of Object.values(state?.days ?? {}))
-    for (const w of day.results) {
-      const key = `${w.council}/${w.ward}`;
-      by.set(key, [...(by.get(key) ?? []), w]);
-    }
   const out: ByElection[] = [];
-  for (const [key, contests] of by) {
-    const council = key.split("/")[0];
+  for (const [key, contests] of byElectionsByWard(state)) {
+    const [council, ward] = key.split("/");
     const c = councils.get(council);
     const entry = register.get(council);
-    const ward = contests[0].ward;
     const start = c?.boundaries?.start ?? null;
     const ordinary = [...(c?.wards ?? []).filter((w) => w.ward === ward), ...(c?.earlier?.[ward] ?? [])].map((r) => r.date);
     // A vote put off from an election day is that day's own. Where the council's ordinary results are not held, it can't be told from one for a seat left empty, so it is left out.

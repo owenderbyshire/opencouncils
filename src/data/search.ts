@@ -3,12 +3,13 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { CommitteeKind } from "@/db/schema";
 import { ukToday } from "@/i18n/format";
 import { isRoutineItem, tidyTitle } from "@/lib/agenda";
+import { SPELLS, spellFor, type Spell } from "@/lib/lately";
 import { leadMeeting, mainMeeting } from "@/lib/main-committees";
 import { notAMeeting } from "@/lib/not-meetings";
 import { searchText } from "@/lib/params";
 import { cutLine } from "@/lib/search-cut";
 import { asked, leavesOut, typedQuery, typedWords } from "@/lib/search-words";
-import { SAYS_NONE_SQL } from "@/lib/summary";
+import { ONLY_NOTES_SQL, SAYS_NONE_SQL } from "@/lib/summary";
 import { timelineMonths } from "@/lib/timeline";
 import { pickForWeek } from "@/lib/week";
 import type { SQL } from "drizzle-orm";
@@ -323,12 +324,29 @@ export async function latestItems(f: ItemFilter & { page?: number; limit?: numbe
   return { rows: await itemsFor(keys.slice(0, limit)), more: keys.length > limit, total: count?.n ?? null };
 }
 
+/** Business explained in plain words and dated in the last `days` days, the routine items left out. */
+const explainedWithin = (days: number, today: string) =>
+  sql`i.date <= ${today} and i.date > ${today}::date - ${days}::int and ${PLAIN_DECISION} and i.title !~* ${ROUTINE_TITLE_SQL}`;
+
+/** How far back "lately" goes on the home page and Latest business: a fortnight, or further when few councils have met. */
+async function decisionSpell(): Promise<Spell> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("meetings");
+  const today = ukToday();
+  const newest = await rows<{ date: string }>(sql`
+    select max(i.date)::text as date from search_items i where ${explainedWithin(Math.max(...SPELLS), today)} group by i.council_id
+  `);
+  return spellFor(newest.map((r) => r.date), today);
+}
+
 /**
- * The home page's lead: what councils decided in the last fortnight, in plain
+ * The home page's lead: what councils decided lately (`decisionSpell`), in plain
  * words. One item a council, so one long meeting or one busy council doesn't
  * fill the list. Full Council and Cabinet come before scrutiny and planning,
- * and business on a subject (housing, schools, the budget) before the running
- * of the council itself. Only items with a plain summary, never raw minutes.
+ * what they decided before what they only noted, and business on a subject
+ * (housing, schools, the budget) before the running of the council itself.
+ * Only items with a plain summary, never raw minutes.
  */
 /**
  * Full Council and Cabinet (or the main committees of a council with no
@@ -344,27 +362,26 @@ export async function recentDecisionsAcross(limit = 8): Promise<ItemRow[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("meetings");
-  const today = ukToday();
+  const recent = explainedWithin(await decisionSpell(), ukToday());
   return rows<ItemRow>(sql`
     with ranked as (
       select i.*,
         ${KIND_RANK} as kind_rank,
+        i.decided_en ~* ${ONLY_NOTES_SQL} as only_notes,
         row_number() over (
           partition by i.council_id
           order by
             ${KIND_RANK},
+            i.decided_en ~* ${ONLY_NOTES_SQL},
             case when i.topics <@ array['council-running']::text[] then 1 else 0 end,
             i.date desc, i.meeting_id desc, i.agenda_item_id
         ) as rn
       from search_items i join committees k on k.council_id = i.council_id and k.id = i.committee_id
-      where i.date <= ${today} and i.date > ${today}::date - 14
-        and ${mainMeeting(sql`k`)}
-        and ${PLAIN_DECISION}
-        and i.title !~* ${ROUTINE_TITLE_SQL}
+      where ${recent} and ${mainMeeting(sql`k`)}
     )
     select ${ITEM_COLUMNS} from ranked i ${ITEM_JOINS}
     where i.rn = 1
-    order by i.kind_rank, i.date desc, i.council_id
+    order by i.kind_rank, i.only_notes, i.date desc, i.council_id
     limit ${limit}
   `);
 }
@@ -417,22 +434,23 @@ export async function weekAheadAcross(limit = 10): Promise<WeekMeeting[]> {
   );
 }
 
-export interface FortnightOverview {
-  /** Decisions with a plain summary in the last 14 days. */
+export interface LatelyOverview {
+  /** How many days back it goes. */
+  days: Spell;
+  /** Decisions with a plain summary in those days. */
   decisions: number;
   councils: number;
   /** The same decisions by topic, most first. A decision under two topics counts under both. */
   topics: Array<{ topic: string; n: number }>;
 }
 
-/** The home page's overview: how much councils decided in the last fortnight, and on what. */
-export async function fortnightOverview(): Promise<FortnightOverview> {
+/** The home page's overview: how much councils decided lately, and on what. */
+export async function latelyOverview(): Promise<LatelyOverview> {
   "use cache";
   cacheLife("hours");
   cacheTag("meetings");
-  const today = ukToday();
-  const recent = sql`i.date <= ${today} and i.date > ${today}::date - 14
-    and ${PLAIN_DECISION} and i.title !~* ${ROUTINE_TITLE_SQL}`;
+  const days = await decisionSpell();
+  const recent = explainedWithin(days, ukToday());
   const [total, topics] = await Promise.all([
     rows<{ decisions: number; councils: number }>(sql`
       select count(*)::int as decisions, count(distinct i.council_id)::int as councils from search_items i where ${recent}
@@ -441,7 +459,7 @@ export async function fortnightOverview(): Promise<FortnightOverview> {
       select t as topic, count(*)::int as n from search_items i, unnest(i.topics) t where ${recent} group by t order by n desc, t
     `),
   ]);
-  return { decisions: total[0]?.decisions ?? 0, councils: total[0]?.councils ?? 0, topics };
+  return { days, decisions: total[0]?.decisions ?? 0, councils: total[0]?.councils ?? 0, topics };
 }
 
 /** How many main meetings (full Council, and the Cabinet or main committees) are due on each of the next seven days. */

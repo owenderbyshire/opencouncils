@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import { committeeName } from "@/lib/committees";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { PageHeader, Section } from "@/components/page-header";
 import { PrintedText } from "@/components/printed-text";
-import { BlockSkeleton } from "@/components/skeleton";
 import { getMeeting, papersOf, type MeetingDetail } from "@/data/council";
 import { absUrl, href, type Locale } from "@/i18n/config";
 import { Rich } from "@/i18n/rich";
@@ -36,6 +34,9 @@ import { shareMessages } from "@/i18n/messages/share";
 import { meetingLines } from "@/lib/meeting-picture";
 
 type Params = Promise<{ council: string; id: string }>;
+
+// Sent whole, with no part of it left to come later (AGENTS.md, Conventions). tests/whole-pages.test.ts holds this line.
+export const instant = false;
 
 // No generateStaticParams: with it, every meeting page anyone opens is saved as its own copy, and Vercel
 // bills each save (AGENTS.md, Conventions). tests/page-copies.test.ts holds this line.
@@ -72,9 +73,7 @@ export default async function MeetingPage({ params }: PageProps<"/[lang]/[counci
   const locale = await getLocale();
   return (
     <div className="container-page">
-      <Suspense fallback={<BlockSkeleton lines={12} label={common[locale].words.loading} />}>
-        <Meeting locale={locale} params={params} />
-      </Suspense>
+      <Meeting locale={locale} params={params} />
     </div>
   );
 }

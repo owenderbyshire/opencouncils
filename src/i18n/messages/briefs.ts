@@ -3,7 +3,7 @@ import { defineMessages } from "../server";
 
 export const briefMessages = defineMessages({
   en: {
-    title: "This month: an AI overview",
+    title: "At a glance: an AI overview",
     note: "Written by AI in {month} from council records since {from} and official websites.",
     sections: { happening: "What's happening", issues: "Pressing issues", policy: "The policy context" },
     sources: "Sources",
@@ -12,7 +12,7 @@ export const briefMessages = defineMessages({
     official: "Official source",
   },
   cy: {
-    title: "Y mis hwn: trosolwg AI",
+    title: "Cipolwg: trosolwg AI",
     note: "Ysgrifennwyd gan AI ym mis {month} o gofnodion cynghorau ers {from} a gwefannau swyddogol.",
     sections: { happening: "Beth sy'n digwydd", issues: "Materion pwysig", policy: "Y cyd-destun polisi" },
     sources: "Ffynonellau",

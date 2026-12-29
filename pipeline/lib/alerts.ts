@@ -2,8 +2,9 @@
  * What is new for a reader of our emails: agenda items that mention a word they watch for, items on a subject they
  * follow, and meetings of their councils. The same-day alerts and the weekly email both use it.
  *
- * News goes by when a meeting's record last changed, not by when it met, because minutes come out weeks later. An item
- * can be news three times: on an agenda, when its minutes are published, and when they record a decision.
+ * News goes by when a meeting's record last changed, not by when it met, because minutes come out weeks later, and now
+ * and then months later (pipeline/lib/late-minutes.ts). An item can be news three times: on an agenda, when its minutes
+ * are published, and when they record a decision.
  */
 import { sql, type SQL } from "drizzle-orm";
 import { isInitials } from "../../src/lib/email/choices";
@@ -12,6 +13,7 @@ import { decidedSomething, isListedDecision } from "../../src/lib/meeting-record
 import { notAMeeting } from "../../src/lib/not-meetings";
 import { typedForms } from "../../src/lib/search-words";
 import type { JobContext } from "./job";
+import { LATE_KEY, NIGHTLY_DAYS } from "./late-minutes";
 
 /** Between the words of a phrase: any spaces, or a hyphen or dash, so "by election" finds "by-election" and the other way about. */
 const GAP = "[\\s\\u2010-\\u2015-]+";
@@ -53,11 +55,21 @@ export function snippet(text: string | null | undefined, re: RegExp, width = 100
   return `${a > 0 ? "…" : ""}${flat.slice(a, b).trim()}${b < flat.length ? "…" : ""}`;
 }
 
-/** The nightly run reads meetings again for ninety days (pipeline/jobs/meetings.ts). Decisions found later at older ones (pipeline/jobs/past-decisions.ts) aren't news. */
-const DAYS_BACK = 90;
-
 const within = (column: string, councils: readonly string[]) =>
   councils.length ? sql`and ${sql.raw(column)} in (${sql.join(councils.map((c) => sql`${c}`), sql`, `)})` : sql``;
+
+/** When each council's records were first read, with three days for that to end. What was there by then isn't news. */
+const firstRead = (councils: readonly string[]): SQL =>
+  sql`(select council_id, min(detail_fetched_at) + interval '3 days' as until from meetings where true ${within("council_id", councils)} group by council_id)`;
+
+/** The older meetings whose record changed at last (pipeline/lib/late-minutes.ts). */
+const LATE = sql`(
+  select split_part(late, ':', 1), split_part(late, ':', 2)::int from pipeline_state s, jsonb_object_keys(s.value->'found') late where s.key = ${LATE_KEY}
+)`;
+
+/** Whether a meeting `m`, at a council first read at `f`, can be news on `today`. One still to come always can. */
+const canBeNews = (today: string): SQL => sql`(m.date >= ${today}::date or m.detail_fetched_at > f.until)
+  and (m.date >= ${today}::date - ${NIGHTLY_DAYS}::int or (m.council_id, m.id) in ${LATE})`;
 
 export type Stage = "agenda" | "minutes" | "decided";
 
@@ -75,9 +87,10 @@ export type Item = {
 async function items(ctx: JobContext, named: SQL, councils: readonly string[], since: number, today: string): Promise<Item[]> {
   const found = await ctx.db.execute<Item>(sql`
     with recent as materialized (
-      select council_id, id, date, detail_fetched_at as changed from meetings
-      where not cancelled and date >= ${today}::date - ${DAYS_BACK}::int
-        and detail_fetched_at >= ${new Date(since).toISOString()}::timestamptz ${within("council_id", councils)}
+      select m.council_id, m.id, m.date, m.detail_fetched_at as changed
+      from meetings m join ${firstRead(councils)} f on f.council_id = m.council_id
+      where not m.cancelled and ${canBeNews(today)}
+        and m.detail_fetched_at >= ${new Date(since).toISOString()}::timestamptz ${within("m.council_id", councils)}
     ), items as materialized (
       select a.council_id, a.id, a.meeting_id, r.date, r.changed, a.title, a.agenda_text, a.minutes
       from recent r join agenda_items a on a.council_id = r.council_id and a.meeting_id = r.id where not a.is_restricted
@@ -205,6 +218,7 @@ export async function decidedMeetings(ctx: JobContext, council: string, since: n
       c.name_en as "committeeEn", c.name_cy as "committeeCy", s.content->>'overviewEn' as "overviewEn", s.content->>'overviewCy' as "overviewCy",
       jsonb_path_query_array(s.content, '$.items[*].decidedEn') as written, d.titles
     from meetings m
+    join ${firstRead([council])} f on f.council_id = m.council_id
     join committees c on c.council_id = m.council_id and c.id = m.committee_id
     left join lateral (
       select content, created_at from summaries
@@ -215,8 +229,7 @@ export async function decidedMeetings(ctx: JobContext, council: string, since: n
       from decisions x join agenda_items a on a.council_id = x.council_id and a.id = x.agenda_item_id
       where x.council_id = m.council_id and x.meeting_id = m.id and not a.is_restricted
     ) d on true
-    where m.council_id = ${council} and not m.cancelled
-      and m.date between ${today}::date - ${DAYS_BACK}::int and ${today}::date
+    where m.council_id = ${council} and not m.cancelled and m.date <= ${today}::date and ${canBeNews(today)}
       and (m.detail_fetched_at >= ${from}::timestamptz or s.created_at >= ${from}::timestamptz)
     order by ${MAIN} desc, m.date desc, m.id desc`);
   return [...list].flatMap(({ written, titles, ...m }) => (decidedSomething(written ?? [], titles) ? [{ ...m, titles: titles.filter(isListedDecision) }] : []));

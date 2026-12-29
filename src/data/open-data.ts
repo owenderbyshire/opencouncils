@@ -10,6 +10,7 @@ import { isCalendarDate } from "@/lib/params";
 import { GUIDE_COUNCILS } from "@/lib/planning-guide";
 import type { TopicBriefContent } from "@/lib/topic-brief";
 import { readableContent } from "@/lib/readable-digits";
+import { councilOverview } from "@/lib/reorg-claims";
 import { SITE } from "@/lib/site";
 import { roleRows } from "./cabinets";
 import { forwardPlanCoverage, FRESH_DAYS, RECENT_DAYS } from "./forward-plans";
@@ -391,7 +392,7 @@ export async function apiCouncilBriefs(council: string | null): Promise<ApiBrief
     const content = asOfToday(b.content, today, b.createdAt.slice(0, 10));
     return {
       kind: "council", id: b.councilId, month: b.month, writtenAt: b.createdAt, aiWritten: true, label: BRIEF_LABEL,
-      languages: langs(content as unknown as Record<string, unknown>), page: `${SITE.url}/${b.councilId}`, content: withLinks(content, b.councilId),
+      languages: langs(content as unknown as Record<string, unknown>), page: `${SITE.url}/${b.councilId}`, content: withLinks(councilOverview(b.councilId, content, b.createdAt.slice(0, 10)), b.councilId),
     };
   });
 }

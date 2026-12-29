@@ -100,7 +100,7 @@ async function ThisMonth({ locale, params }: { locale: Locale; params: Params })
   return (
     <BriefBlock
       locale={locale}
-      id="this-month"
+      id="overview"
       title={t.title}
       lead={c.summary ? line(c.summary, false) : null}
       sections={BRIEF_SECTIONS.map((k) => ({ title: t.sections[k], lines: c[k].map((p) => line(p, k === "happening")) }))}

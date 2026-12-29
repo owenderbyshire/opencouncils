@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstSentence, firstSentences, SAYS_NONE_SQL, saysNone, saysOnlyNone } from "./summary";
+import { firstSentence, firstSentences, ONLY_NOTES_SQL, SAYS_NONE_SQL, saysNone, saysOnlyNone } from "./summary";
 
 describe("a line that says there was no decision", () => {
   const ONLY = ["No decision was recorded.", "The minute records no resolution.", "The minutes record no decision on this item.", "The minute does not record a decision.", "No formal decision was taken"];
@@ -20,6 +20,14 @@ describe("a line that says there was no decision", () => {
   it("has the same words for the database, with its own sign for the edge of one", () => {
     expect(SAYS_NONE_SQL).not.toContain("\\b");
     expect(SAYS_NONE_SQL.replaceAll("\\y", "\\b")).toBe("^(no (formal |recorded |specific |substantive )?(decisions?|resolutions?|recommendations?)\\b|the minutes? (records? no|do(es)? not (record|give|state))\\b)");
+  });
+});
+
+describe("a decision that only takes note of something", () => {
+  const onlyNotes = new RegExp(ONLY_NOTES_SQL.replaceAll("\\y", "\\b"), "i");
+  it("is told from one that decides something, however it opens", () => {
+    for (const s of ["Cabinet noted the report.", "The Leader's oral report was noted.", "The Committee received and noted the forecast for the year."]) expect(onlyNotes.test(s), s).toBe(true);
+    for (const s of ["Cabinet approved the budget.", "Cabinet noted the forecast. It agreed the draft council tax scheme.", "Council considered the motion, which was rejected."]) expect(onlyNotes.test(s), s).toBe(false);
   });
 });
 

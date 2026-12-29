@@ -71,3 +71,21 @@ describe("sharedFilter vote", () => {
     expect(adur.vote(["Joint Strategic Committee", ""])).toBe("unknown");
   });
 });
+
+describe("Babergh and Mid Suffolk", () => {
+  const babergh = sharedFilter("babergh")!;
+  const midSuffolk = sharedFilter("mid-suffolk")!;
+  const whose = (title: string) => [babergh.committee(title), midSuffolk.committee(title)];
+
+  it("splits the committees by the council they name, in full or by its initials", () => {
+    expect(whose("Babergh Cabinet")).toEqual([true, false]);
+    expect(whose("Mid Suffolk Council")).toEqual([false, true]);
+    expect(whose("BDC Community Governance Review Working Group")).toEqual([true, false]);
+    expect(whose("MSDC Regulatory Sub-Committee")).toEqual([false, true]);
+  });
+
+  it("gives a joint committee to both", () => {
+    expect(whose("Joint Audit and Standards Committee")).toEqual([true, true]);
+    expect(whose("Babergh and Mid Suffolk Joint Scrutiny Committee")).toEqual([true, true]);
+  });
+});

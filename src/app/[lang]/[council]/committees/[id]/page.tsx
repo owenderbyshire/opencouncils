@@ -3,16 +3,13 @@ import { committeeName, placeOnCommittee } from "@/lib/committees";
 import { KindGuideLink, kindNote } from "@/components/take-part";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { MeetingItem } from "@/components/meeting-item";
 import { PageHeader, Section } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
-import { BlockSkeleton, ListSkeleton } from "@/components/skeleton";
 import { getCommittee, listMeetings, papersOf, type CommitteeDetail, type MeetingRow } from "@/data/council";
 import { PAGE_SIZE } from "@/data/db";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
-import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { Rich } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
@@ -25,6 +22,9 @@ import { partyColour, partyName } from "@/lib/parties";
 import { councilFrom, idFrom, isId } from "@/lib/route";
 
 type Params = Promise<{ council: string; id: string }>;
+
+// Sent whole, with no part of it left to come later (AGENTS.md, Conventions). tests/whole-pages.test.ts holds this line.
+export const instant = false;
 
 // No generateStaticParams: with it, every committee page anyone opens is saved as its own copy, and Vercel
 // bills each save (AGENTS.md, Conventions). tests/page-copies.test.ts holds this line.
@@ -47,12 +47,9 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
 
 export default async function CommitteePage({ params, searchParams }: PageProps<"/[lang]/[council]/committees/[id]">) {
   const locale = await getLocale();
-  const loading = common[locale].words.loading;
   return (
     <div className="container-page">
-      <Suspense fallback={<BlockSkeleton lines={8} label={loading} />}>
-        <Committee locale={locale} params={params} searchParams={searchParams} />
-      </Suspense>
+      <Committee locale={locale} params={params} searchParams={searchParams} />
     </div>
   );
 }
@@ -127,9 +124,7 @@ async function Committee({ locale, params, searchParams }: { locale: Locale; par
           </aside>
         )}
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-          <Suspense fallback={<ListSkeleton rows={4} label={common[locale].words.loading} />}>
-            <Meetings locale={locale} councilId={c.id} committee={x} outside={outside} searchParams={searchParams} />
-          </Suspense>
+          <Meetings locale={locale} councilId={c.id} committee={x} outside={outside} searchParams={searchParams} />
         </div>
       </div>
     </>

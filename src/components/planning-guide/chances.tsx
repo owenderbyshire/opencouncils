@@ -69,13 +69,14 @@ export function Time({ words, nation, project, kind, figures, decisions }: Shown
   const said = { ...words, ...wordsFor(nation, project), n: n(mine?.speedBase ?? 0) };
   const enough = !!mine && mine.speedBase >= 10;
   const england = nation === "england";
+  const none = fill(mine?.gaps ? x.gaps : england && !decisions ? x.notRead : x.tooFew, said);
   const [figure, about] = enough
     ? mine.median === null
       ? [x.over, fill(x.undecided, said)]
       : [fill(x.days, { n: mine.median }), fill(x.half, said)]
     : england
-      ? [fill(x.weeks, { n: kind === "mj" ? 13 : 8 }), say(x.legal, fill(decisions ? x.tooFew : x.notRead, said))]
-      : [t.noFigure, fill(x.tooFew, said)];
+      ? [fill(x.weeks, { n: kind === "mj" ? 13 : 8 }), say(x.legal, none)]
+      : [t.noFigure, none];
   const time = england ? figures?.own?.time : undefined;
   const all = time ? time[0] + time[1] + time[2] : 0;
   return (

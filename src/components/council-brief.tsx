@@ -5,6 +5,7 @@ import { href, type Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import { councilBriefMessages } from "@/i18n/messages/briefs";
 import { COUNCIL_BRIEF_SECTIONS } from "@/lib/council-brief";
+import { councilOverview } from "@/lib/reorg-claims";
 import type { BriefPoint } from "@/lib/topic-brief";
 
 /**
@@ -33,7 +34,7 @@ export async function CouncilBrief({ locale, councilId }: { locale: Locale; coun
   const b = await councilBrief(councilId);
   if (!b) return null;
   const t = councilBriefMessages[locale];
-  const c = b.content;
+  const c = councilOverview(councilId, b.content, b.createdAt.slice(0, 10));
   const sources = new Map(c.sources.map((s, i) => [s.id, { ...s, n: i + 1 }]));
   const line = (p: BriefPoint, dated: "record" | "upcoming" | null): BriefLine => {
     const cited = p.sources.map((id) => sources.get(id)).filter((s) => s !== undefined);

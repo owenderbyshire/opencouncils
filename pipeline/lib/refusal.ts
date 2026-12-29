@@ -27,7 +27,7 @@ export interface Reply {
   code?: string;
 }
 
-const BOT_CHECK = /just a moment|cf-chl|captcha|incapsula|verify you are human|checking your browser|azure waf|_Incapsula_/i;
+const BOT_CHECK = /just a moment|cf-chl|captcha|incapsula|verify you are human|human verification|you are being redirected|checking your browser|azure waf|_Incapsula_/i;
 const CERTIFICATE = /CERT|SSL|TLS|SELF_SIGNED|UNABLE_TO_|ALTNAME/i;
 
 /** What one reply from a site's records says about whether we may read it. */

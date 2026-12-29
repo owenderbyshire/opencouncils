@@ -9,6 +9,8 @@ const en = {
   title: "Briefings",
   /** Edau Legal's words (28 December 2026). */
   lede: "A briefing on one council or one subject, written from council records.",
+  /** In Edau Legal's words. It has to come before the order button. */
+  late: "Minutes often come out weeks after a meeting, so a very recent decision may not be in it yet.",
   price: "£10 for one briefing, or £50 for six.",
   soon: "Sent by email, usually within the hour.",
   later: "Sent by email the next morning.",
