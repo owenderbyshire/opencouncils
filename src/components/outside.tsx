@@ -1,5 +1,5 @@
 import { Section } from "@/components/page-header";
-import { partsFrom, SeatsBar } from "@/components/seats";
+import { SeatsBar, yearlyParts } from "@/components/seats";
 import { leadOf, getClimate, getComposition, getWdtkUrl } from "@/data/outside";
 import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
@@ -12,7 +12,7 @@ export async function PartyBalance({ locale, councilId, name }: { locale: Locale
   const t = ukMessages[locale].outside;
   const c = await getComposition(councilId);
   if (!c || !c.seats) return null;
-  const parts = partsFrom(locale, c.parties, t.otherGroups);
+  const parts = yearlyParts(locale, c, t.notGiven);
   const lead = leadOf(c);
   const leader = lead ? (lead.partyId === "other" ? { name: t.otherGroups, plural: true } : partySubject(lead.partyId, null)) : null;
   return (

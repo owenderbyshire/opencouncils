@@ -82,6 +82,9 @@ export function heldSeats(lines: SeatLine[], independents = "Independent"): Held
   return [...by.values()].sort((a, b) => b.seats - a.seats || a.party.localeCompare(b.party));
 }
 
+/** What Open Council Data UK's yearly count calls councillors in no party or group it names. */
+export const YEARLY_INDEPENDENTS = "Independent or other";
+
 function count(parties: HeldSeats[], seats: number): SeatCount {
   const known = parties.reduce((n, p) => n + p.seats, 0);
   return { seats, parties, notGiven: Math.max(0, seats - known), majority: parties.find((p) => p.partyId !== "ind" && p.seats * 2 > seats)?.party ?? null };
@@ -130,7 +133,7 @@ export function partyBalance({ council, own, ownReadOn, yearly }: BalanceInput):
   const { lines, mayor: listed } = wardSeats(own, council);
   const people = lines.reduce((n, l) => n + l.seats, 0);
   const mine = count(heldSeats(lines), yearly.seats);
-  const theirs = count(heldSeats(yearly.parties, "Independent or other"), yearly.seats);
+  const theirs = count(heldSeats(yearly.parties, YEARLY_INDEPENDENTS), yearly.seats);
   const usable = people > 0 && people <= yearly.seats && mine.notGiven <= Math.max(3, yearly.seats / 10) && !!ownReadOn && ownReadOn >= `${yearly.year}-06-01`;
   return {
     ...(usable ? mine : theirs),
