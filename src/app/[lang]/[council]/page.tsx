@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { CouncilCabinetBlock, Named } from "@/components/cabinet";
 import { CouncilBrief } from "@/components/council-brief";
+import { CouncilSeats, councilSize } from "@/components/council-seats";
 import { CouncilTax } from "@/components/council-tax";
 import { Ombudsman } from "@/components/ombudsman";
 import { PlanningPermission } from "@/components/planning-permission";
@@ -25,7 +26,6 @@ import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi } from "@/components/outside";
 import { councilCabinet, leadersOf } from "@/data/cabinets";
 import { comingUp, councilActivity, councilFacts, hasMeetings, lastReadIfLate, papersOf, recentlyDecided } from "@/data/council";
-import { getComposition } from "@/data/outside";
 import { topicStats } from "@/data/search";
 import { Figures } from "@/components/figures";
 import { TOPIC_BY_SLUG, topicName } from "@/lib/topics";
@@ -39,10 +39,7 @@ import { councilInText, councilName, councilShort, inAreas, liveCouncil, type Co
 import { pageMetadata } from "@/lib/metadata";
 import { councilFrom } from "@/lib/route";
 import { rowsFor } from "@/components/seats";
-import { Chamber, chamberGroups } from "@/components/chamber";
-import { graphicsMessages } from "@/i18n/messages/graphics";
 import { seatsNow } from "@/data/elections";
-import { electionFor } from "@data/curated/elections";
 import { ReorgLine } from "@/components/reorg-line";
 import { balanceWords } from "@/lib/balance-words";
 import { balanceOf } from "@/lib/largest-group";
@@ -132,22 +129,8 @@ async function LateLine({ locale, councilId }: { locale: Locale; councilId: stri
   return line ? <p className="mt-3 measure-62 text-small text-ink-2">{line}</p> : null;
 }
 
-/** How many seats the council has, so that an empty one shows as empty. Open Council Data UK counts them each year. */
-async function councilSize(councilId: string): Promise<number | null> {
-  return electionFor(councilId)?.election2022.total ?? (await getComposition(councilId))?.seats ?? null;
-}
-
-/** The council's chamber now: one dot per seat, by party or group, from its own list of current councillors. */
 async function Seats({ locale, params }: { locale: Locale; params: Params }) {
-  const c = await councilFrom(params);
-  const [seats, size] = await Promise.all([seatsNow(), councilSize(c.id)]);
-  const groups = chamberGroups(locale, rowsFor(seats, c.id), size);
-  if (!groups.length) return null;
-  return (
-    <Section id="chamber" icon="council" title={graphicsMessages[locale].chamber.title} className="border-t border-rule">
-      <Chamber locale={locale} name={atStart(councilInText(locale, c))} groups={groups} />
-    </Section>
-  );
+  return <CouncilSeats locale={locale} council={await councilFrom(params)} />;
 }
 
 /**
