@@ -13,7 +13,7 @@ const NATIONAL = new Set(["lab", "con", "ld", "reform", "green", "snp", "pc"]);
 /**
  * Every council as one dot (scripts/build-council-dots.mjs). A council voting on election day is in the colour of the
  * party with the most seats now: filled where it has a majority, a ring where it does not. The rest are small and grey.
- * The figures are in words beside it, so the drawing is an image to assistive technology.
+ * The figures are in words beside it, so a screen reader gets the figure's name alone.
  */
 export function ElectionDots({ locale, voting, compositions }: { locale: Locale; voting: Set<string>; compositions: Composition[] }) {
   const t = electionDayMessages[locale];
@@ -25,8 +25,8 @@ export function ElectionDots({ locale, voting, compositions }: { locale: Locale;
     </svg>
   );
   return (
-    <figure className="m-0">
-      <svg viewBox={`0 0 ${layout.width} ${layout.height}`} role="img" aria-label={t.mapLabel} className="control-dots block h-auto w-full max-w-[24rem]">
+    <figure className="m-0" aria-label={t.mapLabel}>
+      <svg viewBox={`0 0 ${layout.width} ${layout.height}`} aria-hidden="true" className="control-dots block h-auto w-full max-w-[24rem]">
         {CURRENT_COUNCILS.map((c) => {
           const at = DOTS[c.id];
           if (!at) return null;
@@ -35,7 +35,7 @@ export function ElectionDots({ locale, voting, compositions }: { locale: Locale;
           const lead = comp ? leadOf(comp) : null;
           const colour = lead ? (NATIONAL.has(lead.partyId) ? partyColour(lead.partyId) : "var(--party-ind)") : "var(--ink-2)";
           return (
-            <NearLink key={c.id} href={href(locale, councilPath(c.id))} tabIndex={-1} aria-hidden="true">
+            <NearLink key={c.id} href={href(locale, councilPath(c.id))} tabIndex={-1}>
               <title>{c.short}</title>
               {lead?.majority ? <circle cx={at[0]} cy={at[1]} r={r} fill={colour} /> : <circle cx={at[0]} cy={at[1]} r={r - 1} fill="var(--bg)" stroke={colour} strokeWidth={2} />}
             </NearLink>
