@@ -140,7 +140,7 @@ async function councilSize(councilId: string): Promise<number | null> {
 /** The council's chamber now: one dot per seat, by party or group, from its own list of current councillors. */
 async function Seats({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
-  const [seats, size] = await Promise.all([seatsNow(), councilSize(c.id)]);
+  const [seats, size] = await Promise.all([seatsNow(c.id), councilSize(c.id)]);
   const groups = chamberGroups(locale, rowsFor(seats, c.id), size);
   if (!groups.length) return null;
   return (
@@ -158,7 +158,7 @@ async function Seats({ locale, params }: { locale: Locale; params: Params }) {
  */
 async function RunsLine({ locale, councilId }: { locale: Locale; councilId: string }) {
   const t = ukMessages[locale].council;
-  const [seats, size, cabinet] = await Promise.all([seatsNow(), councilSize(councilId), councilCabinet(councilId)]);
+  const [seats, size, cabinet] = await Promise.all([seatsNow(councilId), councilSize(councilId), councilCabinet(councilId)]);
   const top = balanceOf(rowsFor(seats, councilId), size);
   const leaders = cabinet ? leadersOf(cabinet) : [];
   // Nobody is called leader who isn't in the council's records: whoever chairs its Cabinet is named as that.
