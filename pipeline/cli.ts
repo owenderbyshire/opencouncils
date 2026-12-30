@@ -53,6 +53,7 @@ import { councilDataJob } from "./jobs/council-data";
 import { digestJob } from "./jobs/digest";
 import { briefingsJob } from "./jobs/briefings";
 import { expireSubscribersJob } from "./jobs/expire-subscribers";
+import { subscriberCountJob } from "./jobs/subscriber-count";
 import { planningJob } from "./jobs/planning";
 import { statsWalesProbeJob } from "./jobs/statswales-probe";
 import { performanceJob } from "./jobs/performance";
@@ -136,6 +137,7 @@ const JOBS: Record<string, Job> = {
   digest: digestJob,
   briefings: briefingsJob,
   "expire-subscribers": expireSubscribersJob,
+  "subscriber-count": subscriberCountJob,
   planning: planningJob,
   "statswales-probe": statsWalesProbeJob,
   performance: performanceJob,
