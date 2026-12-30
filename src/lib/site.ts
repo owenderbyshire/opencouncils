@@ -1,5 +1,5 @@
 /** The company's registered details, which its websites and business emails have to give (SI 2015/17, regulations 24 and 25). */
-const REGISTERED = "Registered in England and Wales, company number 08107845. Registered office: Wild Meadow Cottage, Bonvilston, Vale of Glamorgan, CF5 6TQ.";
+const REGISTERED = "Datblygu Cyf is registered in England and Wales, company number 08107845. Registered office: Wild Meadow Cottage, Bonvilston, Vale of Glamorgan, CF5 6TQ.";
 
 /** Site-wide settings that aren't secrets. Change them here, not in components. */
 export const SITE = {
