@@ -212,6 +212,8 @@ async function readAuthority(ctx: JobContext, a: ArcusAuthority, firstRun: boole
   if (ctx.args.dry === true) {
     const said = [...byId.values()].map((r) => [`${r.status ?? "-"} | ${r.decision ?? "-"} | ${r.decided ? "dated" : "undated"} | ${arcusState(r) ?? "(PlanIt's)"}`, 1] as const);
     ctx.log(`STATE ${a.id} ${commonWordings(said)}`);
+    // The register's own kinds of application beside ours: "Other" is where certificates, notices and consultations end up.
+    ctx.log(`TYPE ${a.id} ${commonWordings([...byId.values()].map((r) => [`${r.type ?? "-"} | ${idoxAppType(r.type) ?? "-"}`, 1] as const))}`);
   }
   const statuses = new Map([...byId.values()].map((r) => [`${a.planitName}/${r.reference}`, r.status ?? ""]));
   return { apps: [...byId.values()].map((r) => toApplication(a, r)), from, statuses };

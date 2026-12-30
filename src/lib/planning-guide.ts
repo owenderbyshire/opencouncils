@@ -3,7 +3,7 @@
  * refusal reasons held. Records are shown as the councils publish them, addresses included (Owen, 23 December 2026).
  */
 import { policiesIn, reasonKinds } from "../../pipeline/sources/decision-notice";
-import { applicationCode, planningTheme, type PlanningTheme } from "../../pipeline/lib/planning-themes";
+import { applicationCode, HOMES, planningTheme, type PlanningTheme } from "../../pipeline/lib/planning-themes";
 import { planningStatus, type PlanningStatus } from "./planning-status";
 
 /** The councils whose decisions and refusal reasons the guide reads. Cumberland is left out: its register covers part of its area. */
@@ -90,7 +90,6 @@ export type CouncilGuide = {
 const TAKEN_OFF = new Set<string>([]);
 
 const DAY = 86_400_000;
-const HOMES: PlanningTheme[] = ["extension", "loft", "outbuilding", "access", "windows-doors"];
 const APPROVED_SHOWN: PlanningTheme[] = ["extension", "loft", "outbuilding", "new-homes", "change-of-use"];
 
 const cut = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, n).replace(/\s\S*$/, "")}…`);
@@ -134,17 +133,19 @@ export const decidedElsewhere = (a: Pick<GuideApp, "reference" | "description">)
  * comments on another body's application, advice, whether an environmental report is needed, a notice that prior approval
  * will be needed ("answered"), and a few refusals. An objection to another body's application is filed as a refusal.
  */
-export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision"> & { description?: string | null }): PlanningStatus | "answered" {
+export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision"> & { reference?: string; description?: string | null }): PlanningStatus | "answered" {
   const said = a.decision ?? "";
   // "Not lawful" was once read as an approval, and records saved then still say so.
   if (/not lawful/i.test(said)) return "refused";
   const status = planningStatus({ appState: a.state, decidedDate: a.decided, decision: said });
   // Notice of a larger home extension gives its depth, height and eaves. Manchester answers "No Objection" when it may go ahead.
   const larger = /\beaves\b/i.test(a.description ?? "");
-  if (status === "refused" && /\bobject/i.test(said) && !/refus/i.test(said) && !larger) return "answered";
+  // Dumfries and Galloway's own yes or no to a change in a permission (NMV) or an obligation (OBL) is "Raise No Objections" or an objection.
+  const own = /^(?:NMV|OBL)$/i.test(applicationCode(a.reference ?? ""));
+  if (status === "refused" && /\bobject/i.test(said) && !/refus/i.test(said) && !larger && !own) return "answered";
   if (status !== "approved") return status;
-  // Enfield's go-ahead for one is "No Objection PA Not Required".
-  if (/no objection/i.test(said) && (larger || /\bPA not required/i.test(said))) return "approved";
+  // Enfield's go-ahead for a larger extension is "No Objection PA Not Required".
+  if (/no objection/i.test(said) && (larger || own || /\bPA not required/i.test(said))) return "approved";
   if (/no (objection|observation)|\bobs\b|observations|\bcomments?\b|response (sent|issued|given)|\bnoted\b|\b(acknowledged|answered|replied)\b|advice|screening|\bscop(e|ing)\b|\bopinion\b|\beia\b|environmental|\bcall(ed)? in\b|\bcancelled\b/i.test(said)) return "answered";
   // Sheffield and Bristol say only that they have decided a request to agree details, not how, and North Yorkshire "Determined".
   if (/split|part.*refus|refus.*part|^condition application decided|^determined$/i.test(said)) return "decided";
@@ -164,7 +165,7 @@ export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: st
   for (const a of apps) if (!comesFirst(a) && !decidedElsewhere(a) && (!once.has(a.reference) || (a.decided && !once.get(a.reference)!.decided))) once.set(a.reference, a);
   const rows = [...once.values()].map((a) => ({
     ...a,
-    theme: planningTheme(a.description, a.reference, a.type),
+    theme: planningTheme(a.description, a.reference, a.type, a.decision),
     status: outcome(a),
     days: a.start && a.decided && a.decided >= a.start ? Math.round((Date.parse(a.decided) - Date.parse(a.start)) / DAY) : null,
     // One of Erewash's layouts runs the pointer to its reasons into the first of them.

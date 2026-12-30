@@ -30,7 +30,8 @@ describe("why there is no typical time", () => {
 });
 
 it("counts \"Not Lawful\" as a refusal even where an old record says permitted", () => {
-  expect(councilGuide([app(1, { decision: "Not Lawful" })], {}, "2026-12-23").homes.refused).toBe(1);
+  // The extension it was asked for wasn't refused permission: the council wouldn't certify that it needs none.
+  expect(councilGuide([app(1, { decision: "Not Lawful" })], {}, "2026-12-23")).toMatchObject({ themes: { certificate: { approved: 0, refused: 1 } }, homes: { refused: 0 }, others: { refused: 1 } });
 });
 
 it("tidies ward names and a pointer left at the start of a reason", () => {
@@ -109,6 +110,12 @@ describe("answers filed as permissions", () => {
     expect(["Objection", "Raise Objections"].map((d) => said(d, "Rejected"))).toEqual(["answered", "answered"]);
     expect(said("Objection PA Required Permission Refused", "Rejected")).toBe("refused");
     expect(outcome({ state: "Rejected", decided: "2026-08-20", decision: "Objection", description: "Rear extension: depth 6 metres, height to eaves 2.8 metres" })).toBe("refused");
+  });
+  it("reads Dumfries and Galloway's own yes or no to a change it is asked for", () => {
+    const answer = (reference: string, state: string, decision: string) => outcome({ reference, state, decided: "2026-08-20", decision, description: "Non material variation request relating to planning permission 25/0123/FUL" });
+    expect(["26/0123/NMV", "26/0124/OBL"].map((r) => [answer(r, "Permitted", "Raise No Objections"), answer(r, "Rejected", "Raise Objections")])).toEqual([["approved", "refused"], ["approved", "refused"]]);
+    // A telephone company's notice, on which it only comments.
+    expect([answer("26/0125/UTL", "Permitted", "Raise No Objections"), answer("26/0125/UTL", "Rejected", "Raise Objections")]).toEqual(["answered", "answered"]);
   });
 });
 
