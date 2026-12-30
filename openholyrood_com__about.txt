@@ -1,0 +1,118 @@
+https://openholyrood.com/about
+
+Skip to content
+OpenHolyrood
+Search OpenHolyrood
+Topics
+Parliament
+MSPs and parties
+Ministers’ meetings
+About OpenHolyrood
+Every MSP, every vote and every debate, from the Scottish Parliament’s own records. Free to read, with no sign-in.
+Who publishes it
+
+OpenHolyrood is published by Commons&Co, a trading name of Datblygu Cyf (company number 08107845). It is independent of the Scottish Parliament, of the Scottish Government and of every party.
+
+Its sister sites are OpenWestminster, OpenStormont and OpenSenedd. Edau UK follows topics across all four.
+
+Where the records come from
+
+Everything here comes from official sources, and each page links to the record it came from. See when each was last updated.
+
+MSPs, parties, votes, questions, bills and petitions
+the Scottish Parliament’s open data
+Debates
+the Official Report
+What was agreed each day
+the Minutes of Proceedings
+Ministers’ meetings
+the Scottish Government’s published lists
+The constituency a postcode is in
+postcodes.io, from National Records of Scotland’s postcode directory
+
+Parliamentary information is reused under the Scottish Parliament Copyright Licence, and Scottish Government information under the Open Government Licence.
+
+National Records of Scotland’s postcode directory carries its own credits. Contains NRS data © Crown copyright and database right 2026. Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026.
+
+When the records were last updated
+UK time
+MSPs, constituencies and regions
+30 Dec 2026, 09:54
+Chamber votes
+30 Dec 2026, 09:56
+Chamber and committee debates
+30 Dec 2026, 10:12
+Written and oral questions
+30 Dec 2026, 10:16
+Committees, bills and petitions
+30 Dec 2026, 09:56
+What each bill does, its documents and its stage
+30 Dec 2026, 09:56
+Ministers’ engagements
+Last read on 24 December 2026
+Business coming up
+30 Dec 2026, 09:58
+What AI writes
+
+Three things. The first is the short account of what a vote was about. It is written from the wording of the vote and the speeches in the debate, and it is labelled where it appears. It is left out when it disagrees with the official result, and when the record of the debate has not been published yet.
+
+The second is the plain account of a bill and what MSPs argued about it. Each part links to the speech or paper it rests on. A part is left out if it holds a figure its source does not, repeats a speech word for word, or gives an argument without saying who made it.
+
+The third is what happened on a topic in its latest week. Each part links to the speeches and votes it rests on, and is checked in the same way.
+
+These checks are automatic. Nobody reads the text before it appears, so mistakes are possible. Follow its links to check it yourself. Everything else, including every result, comes straight from the official record.
+
+How topics are filed
+
+A speech, question, vote or petition is filed under a topic when it uses one of that topic’s set phrases. A long speech about something else needs several, so a passing mention doesn’t count. Nothing is filed by hand or by AI.
+
+How votes against a party are counted
+
+A member counts as voting against their party when they went the other way from most of their party’s MSPs who voted. Parties don’t publish their instructions, so this is the nearest measure the record allows. A vote their party split evenly on is left out, and so is an abstention.
+
+If something is wrong
+
+Email feedback@datblygu.cymru with the address of the page. We check it against the official record and put it right. Tell us too if a page is hard to use with a screen reader, a keyboard or large text.
+
+Privacy
+
+OpenHolyrood has no accounts and sets no cookies. Page views are counted with Vercel Web Analytics, which uses no cookies.
+
+A postcode you enter is sent to postcodes.io to find your constituency. It is not stored.
+
+The email form at the foot of each page sends your address straight to Edau UK, so this site never receives it. Edau UK’s privacy notice covers what happens next.
+
+If you follow members or subjects by email here, we keep your address and your choices to send those emails, and send them through Resend. Every email has a link to stop them. If you buy an extra, Stripe takes the payment and we keep a note of what you bought; we never see your card details. A briefing’s question is sent to Anthropic’s AI with the records it is written from.
+
+Datblygu Cyf, trading as Commons&Co, is the data controller. It is registered in England and Wales, number 08107845, at Wild Meadow Cottage, Bonvilston, Vale of Glamorgan, CF5 6TQ. Email edau@datblygu.cymru. We send our emails with your consent, and handle anything you buy under our contract with you. If you stop the emails, or never confirm that you want them, we delete your address and choices within 30 days. If you’ve bought something from us, we keep your details with the payment record for at least six years. For everything else, including records about politicians, your rights and how to complain, Edau UK’s privacy notice applies to this site too.
+
+This week across the UK, in your inbox
+
+A free email every Monday: what the UK’s parliaments did last week, with a link to every record.
+
+Email address
+Sign me up
+Leave this empty
+
+Edau UK, run by Commons&Co, sends it. We use your address for this email only. Every email has a link to stop it. Privacy notice
+
+Edau UK
+
+Follow any topic across the UK
+
+Westminster
+Holyrood
+Stormont
+Senedd
+
+See Edau UK for teams
+
+OpenHolyrood is published by Commons&Co, a trading name of Datblygu Cyf. It is independent of the Scottish Parliament and is not run by it or connected to it.
+
+Data from the Scottish Parliament’s open data, votes and Minutes of Proceedings, reused under the Scottish Parliament Copyright Licence. Ministers’ meetings from the Scottish Government, reused under the Open Government Licence.
+
+Datblygu Cyf is registered in England and Wales, company number 08107845.
+
+About
+Report a mistake
+Privacy

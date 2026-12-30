@@ -1,0 +1,8 @@
+200 https://openholyrood.com/about -> openholyrood_com__about-desktop.jpg (4220px, 1360 wide)
+200 https://openholyrood.com/about -> openholyrood_com__about-phone.jpg (6067px, 390 wide)
+200 https://openholyrood.com/ -> openholyrood_com__home-desktop.jpg (3926px, 1360 wide)
+200 https://openholyrood.com/ -> openholyrood_com__home-phone.jpg (5494px, 390 wide)
+200 https://openstormont.com/about -> openstormont_com__about-desktop.jpg (4046px, 1360 wide)
+200 https://openstormont.com/about -> openstormont_com__about-phone.jpg (5858px, 390 wide)
+200 https://openstormont.com/ -> openstormont_com__home-desktop.jpg (4035px, 1360 wide)
+200 https://openstormont.com/ -> openstormont_com__home-phone.jpg (5821px, 390 wide)
