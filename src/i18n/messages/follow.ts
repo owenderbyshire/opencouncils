@@ -28,10 +28,10 @@ export const followMessages = defineMessages({
     privacyNotice: "Privacy notice",
     /** {sender}: the address our emails come from. A new sender's emails often land in junk (Owen's own did, 30 December 2026). */
     sent: "Check your inbox for an email from {sender}.",
-    sentHow: "Press the button in it to start the emails. Nothing more will be sent until you do. It can take a few minutes to arrive.",
+    sentHow: "Press the button in it. What you've just chosen starts once you do. It can take a few minutes to arrive.",
     sentJunk: "Not there? Look in your junk or spam folder. If you find it there, mark it as “Not spam”, so that the next ones reach your inbox.",
     confirmed: "You're signed up. The weekly email goes out on Saturdays, and each one has a link to change what you get.",
-    contacts: "To make sure our emails reach your inbox, add {sender} to your contacts.",
+    contacts: "To help our emails reach your inbox, add {sender} to your contacts.",
     saved: "Your choices are saved.",
     stopped: "You won't get any more emails from OpenCouncils.",
     /** What the form, or a link in an email, couldn't do. The names are also the page's ?error= values. */
@@ -93,10 +93,10 @@ export const followMessages = defineMessages({
     privacy: "Dim ond i anfon y negeseuon hyn rydyn ni'n defnyddio eich cyfeiriad. Mae gan bob e-bost ddolen i'w stopio.",
     privacyNotice: "Hysbysiad preifatrwydd",
     sent: "Edrychwch yn eich mewnflwch am e-bost gan {sender}.",
-    sentHow: "Pwyswch y botwm ynddo i ddechrau'r negeseuon. Ni fydd dim mwy yn cael ei anfon nes i chi wneud hynny. Gall gymryd ychydig funudau i gyrraedd.",
+    sentHow: "Pwyswch y botwm ynddo. Bydd yr hyn rydych newydd ei ddewis yn dechrau wedyn. Gall gymryd ychydig funudau i gyrraedd.",
     sentJunk: "Ddim yno? Edrychwch yn eich ffolder sbam. Os yw yno, nodwch nad sbam yw e, er mwyn i'r rhai nesaf gyrraedd eich mewnflwch.",
     confirmed: "Rydych wedi cofrestru. Mae'r e-bost wythnosol yn mynd allan ar ddydd Sadwrn, ac mae dolen ym mhob un i newid beth rydych chi'n ei gael.",
-    contacts: "I wneud yn siŵr bod ein negeseuon yn cyrraedd eich mewnflwch, ychwanegwch {sender} at eich cysylltiadau.",
+    contacts: "I helpu ein negeseuon i gyrraedd eich mewnflwch, ychwanegwch {sender} at eich cysylltiadau.",
     saved: "Mae eich dewisiadau wedi'u cadw.",
     stopped: "Ni fyddwch yn cael rhagor o negeseuon e-bost gan OpenCouncils.",
     errors: {
