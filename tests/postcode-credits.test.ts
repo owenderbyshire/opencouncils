@@ -6,10 +6,11 @@ import { common } from "@/i18n/messages/common";
 import { dataMessages } from "@/i18n/messages/data";
 import { ukMessages } from "@/i18n/messages/uk";
 import { Rich } from "@/i18n/rich";
+import { POSTCODE_LIST_YEAR } from "@/lib/postcode-data";
 
 vi.mock("next/root-params", () => ({ lang: async () => "en" }));
 
-const OWNERS = ["OS data © Crown copyright and database right 2026", "Royal Mail data © Royal Mail copyright and database right 2026"];
+const OWNERS = [`OS data © Crown copyright and database right ${POSTCODE_LIST_YEAR}`, `Royal Mail data © Royal Mail copyright and database right ${POSTCODE_LIST_YEAR}`];
 
 describe("the postcode data", () => {
   it("is credited in its owners' words under a postcode's answer", () => {

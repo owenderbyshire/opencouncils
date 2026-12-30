@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { COUNCILS } from "@/lib/councils";
+import { inNorthernIreland } from "@/lib/postcode-data";
 import { CURRENT_COUNCILS } from "@/lib/register";
 import { wardNamed } from "@/lib/ward-names";
 import { rows, sql } from "./db";
@@ -55,13 +56,6 @@ export function normalisePostcode(raw: string): string | null {
   if (!/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(s)) return null;
   return `${s.slice(0, -3)} ${s.slice(-3)}`;
 }
-
-/**
- * A postcode in Northern Ireland, whole or half typed. No page or job may look one up, at postcodes.io either: the
- * statistics office's open licence leaves them out, and saying which area one is in needs a licence from Land & Property
- * Services (ons.gov.uk/methodology/geography/licences). A reader chooses the council instead.
- */
-export const inNorthernIreland = (typed: string) => /^\s*BT\s*\d/i.test(typed);
 
 export async function lookupPostcode(postcode: string): Promise<PostcodeResult> {
   "use cache";

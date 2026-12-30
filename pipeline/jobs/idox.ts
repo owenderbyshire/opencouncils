@@ -12,6 +12,7 @@
  */
 import { sql } from "drizzle-orm";
 import { planningApplications } from "../../src/db/schema";
+import { inNorthernIreland } from "../../src/lib/postcode-data";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { commonWordings } from "../lib/public-log";
@@ -168,9 +169,9 @@ async function readApplication(
   };
 }
 
-/** Postcode centres from postcodes.io, a hundred at a time. */
+/** Postcode centres from postcodes.io, a hundred at a time. Northern Ireland's are asked about nowhere: our licence leaves them out. */
 export async function locate(ctx: JobContext, apps: Application[]): Promise<void> {
-  const codes = [...new Set(apps.map((x) => x.postcode).filter((x): x is string => !!x))];
+  const codes = [...new Set(apps.map((x) => x.postcode).filter((x): x is string => !!x && !inNorthernIreland(x)))];
   const where = new Map<string, { lat: number; lng: number }>();
   for (let i = 0; i < codes.length; i += 100) {
     const r = await fetchText("https://api.postcodes.io/postcodes", {

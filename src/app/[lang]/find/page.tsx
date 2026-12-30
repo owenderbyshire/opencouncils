@@ -8,7 +8,7 @@ import { OtherServices } from "@/components/take-part";
 import { BlockSkeleton } from "@/components/skeleton";
 import { getWard } from "@/data/council";
 import { electionDay } from "@/data/election-day";
-import { inNorthernIreland, lookupPostcodeUk, normalisePostcode, type PostcodeCouncil } from "@/data/postcode";
+import { lookupPostcodeUk, normalisePostcode, type PostcodeCouncil } from "@/data/postcode";
 import { today } from "@/data/today";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
@@ -24,6 +24,7 @@ import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { param, type SearchParams } from "@/lib/params";
 import { partyColour, partyName } from "@/lib/parties";
+import { inNorthernIreland } from "@/lib/postcode-data";
 import { councilPath, councilsIn, registerEntry } from "@/lib/register";
 
 export async function generateMetadata(): Promise<Metadata> {
