@@ -248,7 +248,7 @@ const en = {
     noLongerRead: "This council doesn't let automated readers like ours use its meetings website, so we no longer read it. Its meetings, papers and councillors are shown here as we last read them, on {date}. [Its own meetings website](site) has anything newer.",
     /** In place of what its list of meetings and its calendars say elsewhere. */
     meetingsAsRead: "The meetings of {name}'s committees, as we last read them. The main ones have a plain-language summary where we hold their minutes.",
-    dateAsRead: "As we last read the council's own calendar, on {date}. Check its website before you go, as dates can move.",
+    dateAsRead: "As we last read the council's own records, on {date}. Check its website before you go, as dates can move.",
     facts: "About this council",
     gss: "ONS code",
     population: "Population (2020 estimate)",

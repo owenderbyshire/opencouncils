@@ -51,6 +51,7 @@ import { recordRead } from "../lib/reads";
 import { addDays, argNumber, argString, dateWindows, mapLimit, sha1, today } from "../lib/util";
 import {
   attendanceStatus,
+  isCalendar,
   isDeletedMeeting,
   isoToUk,
   parseMeeting,
@@ -132,7 +133,7 @@ export const meetingsJob: Job = {
             failures++;
             return;
           }
-          answered++;
+          if (isCalendar(r.text)) answered++;
           const listed = parseMeetings(r.text);
           if (dry) {
             for (const m of listed) {

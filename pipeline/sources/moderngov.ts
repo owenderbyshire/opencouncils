@@ -314,6 +314,9 @@ export interface MeetingSummary {
   status: string;
 }
 
+/** Whether this is the calendar we asked for. A site that is closed for maintenance, or checks for robots, answers with a page of its own. */
+export const isCalendar = (answer: string): boolean => /<getmeetings[\s/>]/i.test(answer);
+
 export function parseMeetings(xml: string): MeetingSummary[] {
   const doc = parser.parse(xml);
   const out: MeetingSummary[] = [];
