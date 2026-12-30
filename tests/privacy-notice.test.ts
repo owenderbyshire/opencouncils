@@ -60,7 +60,7 @@ describe("the privacy notice", () => {
 describe("who publishes the site", () => {
   it("is Commons&Co, a trading name of Datblygu Cyf, never called a company", () => {
     expect(PUBLISHED_BY).toBe(
-      "OpenCouncils is published by Commons&Co, a trading name of Datblygu Cyf. Datblygu Cyf is registered in England and Wales, company number 08107845. Registered office: Wild Meadow Cottage, Bonvilston, Vale of Glamorgan, CF5 6TQ.",
+      "OpenCouncils is published by Commons&Co, a trading name of Datblygu Cyf. Datblygu Cyf is registered in England and Wales, company number 08107845.",
     );
     expect(SITE.publisher.legalName).toBe("Datblygu Cyf");
   });
