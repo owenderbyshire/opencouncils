@@ -39,6 +39,7 @@ const FINE: Record<string, string[]> = {
     "jobs/planning-planit.ts twice.join",
     "jobs/planning-registers.ts c.name",
     "jobs/planning-sources-report.ts names.join",
+    "jobs/read-days.ts late.join",
     "jobs/refusal-report.ts ids.join",
     "jobs/regulators.ts e.name",
     "jobs/regulators.ts n.name",
