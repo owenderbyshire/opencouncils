@@ -39,6 +39,8 @@ export const RECORDS_SITES: Record<string, RecordsSite> = {
   "central-bedfordshire": { system: "moderngov", url: "https://centralbeds.moderngov.co.uk", answer: "open", asked: "2026-12-27" },
   huntingdonshire: { system: "moderngov", url: "https://democracy.huntingdonshire.gov.uk/moderngov", answer: "open", asked: "2026-12-27" },
   luton: { system: "cmis", url: "https://democracy.luton.gov.uk/cmis5public", answer: "open", asked: "2026-12-27", website: "https://www.luton.gov.uk" },
+  // Silent from 30 November 2026 until it answered on 29 December, and again the day after. What we hold is shown, and each night asks again.
+  medway: { system: "moderngov", url: "https://democracy.medway.gov.uk", answer: "open", asked: "2026-12-29" },
   "mid-suffolk": { system: "moderngov", url: "https://baberghmidsuffolk.moderngov.co.uk", answer: "open", asked: "2026-12-27" },
   "milton-keynes": { system: "moderngov", url: "https://milton-keynes.moderngov.co.uk", answer: "open", asked: "2026-12-27" },
   "north-northamptonshire": { system: "moderngov", url: "https://northnorthants.moderngov.co.uk", answer: "open", asked: "2026-12-27", website: "https://www.northnorthants.gov.uk" },
@@ -111,9 +113,6 @@ export const RECORDS_SITES: Record<string, RecordsSite> = {
   "kingston-upon-hull": { system: "cmis", url: "https://cmis.hullcc.gov.uk/cmis", list: "CouncilanditsCommittees.aspx", answer: "no-answer", asked: "2026-12-27" },
   knowsley: { system: "moderngov", url: "https://councillors.knowsley.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   lambeth: { system: "moderngov", url: "https://moderngov.lambeth.gov.uk", answer: "no-answer", asked: "2026-12-27" },
-  // Read until 30 November 2026, when a census found it silent and took its site for one we can't read, and its pages went.
-  // It stays switched on, so what we hold is shown and each night asks again.
-  medway: { system: "moderngov", url: "https://democracy.medway.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   "mid-devon": { system: "moderngov", url: "https://democracy.middevon.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   "newark-and-sherwood": { system: "moderngov", url: "https://democracy.newark-sherwooddc.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   "newcastle-upon-tyne": { system: "moderngov", url: "https://democracy.newcastle.gov.uk", answer: "no-answer", asked: "2026-12-27" },

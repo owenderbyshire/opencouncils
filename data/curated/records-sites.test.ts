@@ -11,8 +11,6 @@ const OTHER_NAMES = [
   "armagh-city-banbridge-and-craigavon", "fermanagh-and-omagh",
 ];
 
-/** Read before its site went silent, so it stays switched on: what we hold is shown, and each night asks again. */
-const WENT_SILENT = ["medway"];
 /** Switched on before it said no, and it stays so: what we hold is shown, and nothing is asked of it again. */
 const SAID_NO_SINCE = ["anglesey", "caerphilly", "cornwall", "denbighshire", "hillingdon", "wrexham"];
 
@@ -28,8 +26,7 @@ describe("meetings sites settled by hand", () => {
   });
 
   it("reads each one that answers, and none that said no or was silent from the first", () => {
-    for (const [id, s] of sites) expect([id, read.has(id)]).toEqual([id, [...WENT_SILENT, ...SAID_NO_SINCE].includes(id) || (s.answer === "open" && s.system !== "other")]);
-    for (const id of WENT_SILENT) expect(CLEAR_NO.has(RECORDS_SITES[id].answer)).toBe(false);
+    for (const [id, s] of sites) expect([id, read.has(id)]).toEqual([id, SAID_NO_SINCE.includes(id) || (s.answer === "open" && s.system !== "other")]);
     for (const id of Object.keys(CLOSED_WEBSITES)) expect([id, read.has(id)]).toEqual([id, false]);
     for (const answer of Object.values(CLOSED_WEBSITES)) expect(CLEAR_NO.has(answer)).toBe(true);
   });
