@@ -13,12 +13,15 @@ import { formatDate } from "@/i18n/format";
 const KIND =
   /\b(?:accounts|appendix|assessment|audit(?! (?:and|&|committee))|balances|budget(?:ing|s)?|constitution|framework|handbook|minutes|monitoring|mtf[ps]|outturn|plans?|polic(?:y|ies)(?! and)|priorities|programme|proposals|prospectus|reports?|reserves|review|risk register|scheme|statement|strateg(?:y|ies)|summary)\b/i;
 
-/** An email address, a telephone number however it is set out ("020 7000 0000", "(01000) 000000", "+44 1000 000000"), or a postcode. */
-const CONTACT = /@|(?:\+44|(?<![\d./-])(?!\d\d[ -]\d\d[ -]20\d\d)\(?0)(?:[ ()-]{0,2}\d){9,11}(?!\d)|\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b/i;
+/** An email address, a telephone number however it is set out ("020 7000 0000", "(01000) 000000", "+44 1000 000000", "x4321"), or a postcode. */
+const CONTACT = /@|(?:\+44|(?<![\d./-])(?!\d\d[ .-]\d\d[ .-]20\d\d)\(?0)(?:[ ().-]{0,2}\d){9,13}(?!\d)|\bx ?\d{3,5}\b|\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b/i;
 
 /** Whom to ask, or who wrote it: a name follows, unless it is the auditors'. */
 const OFFICER =
   /\b(?:ask for|(?:prepared|presented|produced|written) by(?! (?:accounts commission|audit|cipfa|grant thornton|the)\b)|(?:contact|lead|report(?:ing)?|responsible) (?:author|officer|person)|officer contact|report (?:author|owner))\b|\b(?:author|by|contact|director|from|holder|lead|manager|member|name|officer|owner|sponsor)s?(?:\([^)]*\))?\s*:/i;
+
+/** "Author A Person": a name with nothing between. */
+const AUTHOR = /\b[Aa]uthors?\s+(?:[A-Z][\w.'’-]*\s+)+[A-Z]/;
 
 /** The name of a part, which says nothing of the whole. */
 const PART = /^(?:contents|foreword|introduction|section)\b[\s\d.]*$/i;
@@ -28,7 +31,7 @@ const FORM =
   /\b(?:contact officer|direct dial|e-?mail|enquiries|ext|phone|tel|telephone)\b|\b(?:agenda item|date|meeting|meeting of|report (?:for|of|to)|time|title|to|venue)\s*:|\b(?:date of meeting|report title|reason for decision|version control|for information only|notice of meeting|template)\b/i;
 
 /** Whether a document's words, or its file's, can be the words of a link: no contact details, and nobody's name after "Lead officer". */
-const showable = (text: string): boolean => !CONTACT.test(text) && !OFFICER.test(text);
+const showable = (text: string): boolean => !CONTACT.test(text) && !OFFICER.test(text) && !AUTHOR.test(text);
 
 /** Letters set apart, as some covers are read: "S t a t e m e n t". */
 const SPACED = /(?:(?<!\p{L})\p{L} ){4,}/u;
@@ -122,7 +125,7 @@ export function sourceName({ title, url }: { title: string; url: string | null }
   const at = new URL(url);
   const called = fileWords(at);
   const file = showable(called) ? called : "";
-  const document = /\.(?:pdf|docx?|pptx?|xlsx?|aspx)$/i.test(at.pathname) || /\/(?:documents|downloads?|media)\//i.test(at.pathname);
+  const document = /\.(?:pdf|docx?|pptx?|xlsx?|as[ph]x)$/i.test(at.pathname) || /\/(?:documents?|downloads?|files?|media)\//i.test(at.pathname);
   const clear = readable(given) && !CONTACT.test(given) && !PART.test(given);
   if (!document) return clear ? pageTitle(given) : file || `A page on ${siteOf(url)}`;
 

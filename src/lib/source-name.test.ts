@@ -70,12 +70,14 @@ describe("sourceName", () => {
       "Civic Centre, Example Street, Exampleton ZZ1 1ZZ",
       "Agenda For enquiries on this agenda, please contact:",
       // However a number is set out.
-      ...["020 7000 0000", "(01000) 000000", "(020) 7000 0000", "+44 1000 000000", "+44 (0)20 7000 0000", "01000 000 000", "01000-000000"].map((n) => `Exampleton Budget Report ${n}`),
+      ...["020 7000 0000", "(01000) 000000", "(020) 7000 0000", "+44 1000 000000", "+44 (0)20 7000 0000", "01000 000 000", "01000-000000", "01000.000.000", "0044 1000 000000", "x4000"].map((n) => `Exampleton Budget Report ${n}`),
       // Whom to ask and who wrote it are people's names.
       "Please ask for: A Person Exampleton Budget Report",
       "Lead Officer: A Person, Head of Finance Budget Report",
       "Report Author: A Person Exampleton Budget Report",
       "Budget Report 2026 Prepared by A Person",
+      "Exampleton Budget Report 2026 Author A Person",
+      "Subject: Lead officer A Person, 01000 000000",
       "Exampleton Budget Report Director: A Person",
     ];
     for (const title of contact) {
@@ -84,10 +86,14 @@ describe("sourceName", () => {
       expect(name(title, `${meetings}/s1/D459056801771181.pdf`)).toBe("A document on democracy.exampleton.gov.uk");
     }
     expect(name("Write to a.person@exampleton.gov.uk", "https://www.exampleton.gov.uk/12")).toBe("A page on exampleton.gov.uk");
+    // Papers come at addresses without a file's name too.
+    for (const at of ["Document.ashx?czJKcaeAi5tUFL1DTL2UE4zNRBcoShgo=1", "file/1234/", "document/1234", "downloads/file/12/plan"])
+      expect(name("Report Author: A Person Exampleton Budget Report", `https://www.exampleton.gov.uk/${at}`)).toBe("A document on exampleton.gov.uk");
     // A file's name can hold them as well.
     for (const file of ["Contact A Person 01000 000000", "Report author A Person", "budget-a.person@exampleton.gov.uk"])
       expect(name("1", `https://www.exampleton.gov.uk/media/${encodeURIComponent(file)}.pdf`)).toBe("A document on exampleton.gov.uk");
     // Dates and auditors are neither.
+    expect(name("Budget Report 01.04.2026 to 31.03.2027", "https://www.exampleton.gov.uk/f.pdf")).toBe("Budget Report 01.04.2026 to 31.03.2027");
     expect(name("1", "https://www.exampleton.gov.uk/media/Budget%20Report%2006-05-2026%2010.00.pdf")).toBe("Budget Report 06-05-2026 10.00");
     expect(name("Best Value Exampleton Council Prepared by Audit Scotland March 2026", "https://www.exampleton.gov.uk/f.pdf")).toBe("Best Value Exampleton Council Prepared by Audit Scotland March 2026");
   });
