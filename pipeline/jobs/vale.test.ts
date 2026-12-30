@@ -5,15 +5,25 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import * as schema from "../../src/db/schema";
 import { LATE_KEY, type LateMinutes } from "../lib/late-minutes";
 import { nights } from "../lib/nights.fixture";
-import { VALE_AGENDAS } from "../sources/vale";
+import { parseValeIndex, VALE_AGENDAS, VALE_BASE } from "../sources/vale";
 import { valeId, valeJob, valePaperId } from "./vale";
 
 /** What the council's site answers: its pages, and the words of its minutes, by address. Anything else can't be read. */
 const site = vi.hoisted(() => new Map<string, string>());
-vi.mock("../lib/http", () => ({
-  fetchText: async (url: string) => (site.has(url) ? { ok: true, status: 200, url, text: site.get(url) } : { ok: false, status: 500, url, error: "HTTP 500" }),
-  fetchBytes: async (url: string) => (site.has(url) ? { ok: true, status: 200, url, bytes: Buffer.from(url) } : { ok: false, status: 500, url, error: "HTTP 500" }),
-}));
+/** What it is asked for, and how long we wait for each page that it doesn't give. */
+const asked = vi.hoisted(() => ({ urls: [] as string[], waitMs: 0 }));
+vi.mock("../lib/http", () => {
+  const ask = (url: string) => {
+    asked.urls.push(url);
+    if (site.has(url)) return { ok: true, status: 200, url };
+    if (asked.waitMs) vi.setSystemTime(Date.now() + asked.waitMs);
+    return { ok: false, status: 500, url, error: "HTTP 500" };
+  };
+  return {
+    fetchText: async (url: string) => ({ ...ask(url), text: site.get(url) }),
+    fetchBytes: async (url: string) => ({ ...ask(url), bytes: Buffer.from(url) }),
+  };
+});
 vi.mock("../lib/pdf", async (original) => ({ ...(await original<typeof import("../lib/pdf")>()), pdfText: async (bytes: Buffer) => site.get(bytes.toString()) ?? "" }));
 
 describe("the IDs of the Vale's papers", () => {
@@ -53,6 +63,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a meeting's record counts as ch
     on("2026-11-10");
     await clear();
     site.clear();
+    Object.assign(asked, { urls: [], waitMs: 0 });
     site.set(`${VALE_AGENDAS}/minutes,_agendas_and_reports.aspx`, sample("index.html"));
     site.set(`${VALE_AGENDAS}/agendas/council/council.aspx`, sample("committee-council.html"));
   });
@@ -79,5 +90,44 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a meeting's record counts as ch
     on("2027-01-20");
     expect(await night(2)).toEqual([ID]);
     expect(Object.keys((state.get(LATE_KEY) as LateMinutes | undefined)?.found ?? {})).toEqual(listed);
+  });
+
+  describe("on a night when the site all but stops answering", () => {
+    const OWN_PAGES = `${VALE_BASE}/en/our_council/Council-Structure/councillors`;
+    const isOwnPage = (url: string) => url.startsWith(`${OWN_PAGES}/`);
+    /** Its list of councillors, five times over, as the job takes no list of fewer than forty. */
+    const fortyFive = () => [1, 2, 3, 4, 5].map((n) => sample("councillors.html").replaceAll(/href='([^']*\/)([^']+)'/g, `href='$1${n}-$2'`)).join("");
+    /** Three minutes for every page that doesn't come, as it was on 30 December 2026. */
+    const slowly = async (args?: Record<string, string>) => {
+      site.delete(MEETING);
+      Object.assign(asked, { urls: [], waitMs: 180_000 });
+      const started = Date.now();
+      expect(await changedBy(valeJob, args)).toEqual([]);
+      return (Date.now() - started) / 60_000;
+    };
+    const held = () => db().select({ items: schema.agendaItems.id }).from(schema.agendaItems).where(eq(schema.agendaItems.meetingId, ID));
+
+    beforeEach(async () => {
+      site.set(OWN_PAGES, fortyFive());
+      await night(1);
+    });
+
+    it("stops after half an hour, and keeps what it holds", async () => {
+      const before = await held();
+      expect(before.length).toBeGreaterThan(0);
+      expect(await slowly()).toBe(30);
+      // The two lists, the council's own meetings and ten pages that didn't come.
+      expect(asked.urls).toHaveLength(13);
+      expect(await held()).toEqual(before);
+      expect(await slowly({ minutes: "60" })).toBe(60);
+    });
+
+    it("gives the half hour to its meetings before the councillors' own pages", async () => {
+      expect(asked.urls.filter(isOwnPage)).toHaveLength(45);
+      for (const { url } of parseValeIndex(sample("index.html"))) if (!site.has(url)) site.set(url, "<h1>A Made-up Committee</h1>");
+      expect(await slowly()).toBe(30);
+      expect(asked.urls.filter((url) => /\/agendas\/council\/\d{4}\//.test(url))).toHaveLength(10);
+      expect(asked.urls.filter(isOwnPage)).toEqual([]);
+    });
   });
 });
