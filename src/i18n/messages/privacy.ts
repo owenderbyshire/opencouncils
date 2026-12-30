@@ -1,12 +1,12 @@
 /**
  * The privacy notice (/privacy). Edau Legal wrote the words and Owen approved them on 27 December 2026: a change to what
- * it says goes to Legal first. English only: OpenCouncils serves no Welsh pages, so the Welsh entry repeats the English
+ * it says goes to Legal first. On 30 December Owen changed the company's trading name in "Who we are", and nothing else. English only: OpenCouncils serves no Welsh pages, so the Welsh entry repeats the English
  * to satisfy the type. `**text**` is bold and `[text](key)` a link (src/i18n/rich.tsx).
  */
 import { defineMessages } from "../server";
 
 /** The day the notice was published, or its words last changed. */
-export const NOTICE_WRITTEN = "2026-12-27";
+export const NOTICE_WRITTEN = "2026-12-31";
 
 export const NOTICE_LINKS = {
   email: "mailto:edau@datblygu.cymru",
@@ -34,7 +34,7 @@ function notice(alertsKept: string): Array<{ id: string; title: string; body: Bl
       id: "who",
       title: "Who we are",
       body: [
-        "OpenCouncils is run by Datblygu Cyf, trading as Datblygu Cymru, which is the data controller. It is registered in England and Wales, number 08107845, at Wild Meadow Cottage, Bonvilston, Vale of Glamorgan, CF5 6TQ. Email [edau@datblygu.cymru](email) or phone [0800 955 1282](phone). This notice covers opencouncils.com, the planning guide at [opencouncils.com/planning](planning) and OpenCouncils' emails.",
+        "OpenCouncils is run by Datblygu Cyf, trading as Commons&Co, which is the data controller. It is registered in England and Wales, number 08107845, at Wild Meadow Cottage, Bonvilston, Vale of Glamorgan, CF5 6TQ. Email [edau@datblygu.cymru](email) or phone [0800 955 1282](phone). This notice covers opencouncils.com, the planning guide at [opencouncils.com/planning](planning) and OpenCouncils' emails.",
       ],
     },
     {
