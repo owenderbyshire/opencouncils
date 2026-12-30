@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { prerender } from "react-dom/static";
 import { describe, expect, it, vi } from "vitest";
 import ElectionsPage from "@/app/[lang]/elections/page";
+import RegisterPage from "@/app/[lang]/councils/[id]/page";
 import FindPage from "@/app/[lang]/find/page";
 import { NextElection } from "@/components/next-election";
 import { withAlsoVoting } from "@/lib/also-voting";
@@ -13,13 +14,18 @@ import { CURRENT_COUNCILS } from "@/lib/register";
 import { ALSO_VOTING } from "@data/curated/also-voting";
 import { ELECTION_DAY } from "@data/curated/elections";
 
-const held = vi.hoisted(() => ({ day: null as unknown, today: "2026-12-29", councils: [] as string[], ward: null as { slug: string; nameEn: string } | null }));
+const held = vi.hoisted(() => ({ day: null as unknown, today: "2026-12-29", councils: [] as string[], ward: null as { slug: string; nameEn: string } | null, official: null as string | null }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 vi.mock("next/root-params", () => ({ lang: async () => "en" }));
 vi.mock("@/data/db", () => ({ sql: () => "", one: async () => held.day && { value: held.day }, rows: async () => [], leftOut: (nothing: unknown) => () => nothing }));
 vi.mock("@/data/party-balance", () => ({ partyBalanceRows: async () => [] }));
-vi.mock("@/data/postcode", async (original) => ({ ...(await original<typeof import("@/data/postcode")>()), lookupPostcodeUk: async (postcode: string) => ({ ok: true, postcode, councils: held.councils.map((councilId) => ({ councilId, onsWard: null, wardSlug: held.ward?.slug ?? null, held: false })) }) }));
+// The other sources on a basic council's page, which read tables of their own.
+vi.mock("@/components/ombudsman", () => ({ Ombudsman: () => null }));
+vi.mock("@/components/regulators", () => ({ Regulators: () => null }));
+vi.mock("@/components/council-tax", () => ({ CouncilTax: () => null }));
+vi.mock("@/components/planning-permission", () => ({ PlanningPermission: () => null }));
+vi.mock("@/data/postcode", async (original) => ({ ...(await original<typeof import("@/data/postcode")>()), lookupPostcodeUk: async (postcode: string) => ({ ok: true, postcode, councils: held.councils.map((councilId) => ({ councilId, onsWard: held.official, wardSlug: held.ward?.slug ?? null, held: false })) }) }));
 vi.mock("@/data/council", async (original) => ({ ...(await original<typeof import("@/data/council")>()), getWard: async () => ({ ...held.ward, nameCy: null, councillors: [] }) }));
 vi.mock("@/i18n/format", async (original) => ({ ...(await original<typeof import("@/i18n/format")>()), ukToday: () => held.today }));
 
@@ -81,6 +87,14 @@ describe("a council's own page", () => {
     held.today = ELECTION_DAY;
     expect(await line("york")).toBe("");
   });
+
+  it("says so where we don't read its records", async () => {
+    held.day = list({ leeds: listed });
+    held.today = "2026-12-29";
+    const page = (id: string) => words(createElement(() => RegisterPage({ params: Promise.resolve({ lang: "en", id }) } as never) as never));
+    expect(await page("leeds")).toContain("Next election: Thursday, 6 May 2027. Every council voting that day");
+    expect(await page("surrey")).not.toContain("Next election");
+  });
 });
 
 describe("a reader who asks about the place where they live", () => {
@@ -89,9 +103,9 @@ describe("a reader who asks about the place where they live", () => {
   it("finds the box for a postcode on the page about the election day, until the day comes", async () => {
     held.day = list({ leeds: listed });
     held.today = "2027-05-05";
-    expect(await words(await ElectionsPage({ unfiltered: true } as never))).toContain("1 day to go Is there an election where you live?");
+    expect(await words(await ElectionsPage({ unfiltered: true } as never))).toContain("1 day to go Is there a council election where you live?");
     held.today = ELECTION_DAY;
-    expect(await words(await ElectionsPage({ unfiltered: true } as never))).not.toContain("Is there an election where you live?");
+    expect(await words(await ElectionsPage({ unfiltered: true } as never))).not.toContain("Is there a council election where you live?");
   });
 
   it("is told for each of its councils, also where the answer is no", async () => {
@@ -119,8 +133,27 @@ describe("a reader who asks about the place where they live", () => {
     expect(html).toContain('ZZ1 1ZZ is in <a href="/kent/wards/exampleton">Exampleton</a>, Kent County Council.');
     expect(plain(html)).toContain("This division votes next on Thursday, 6 May 2027.");
     held.ward = { slug: "madeup-green", nameEn: "Madeup Green" };
-    expect(await find()).toContain("ZZ1 1ZZ is in Madeup Green , Kent County Council. The council's next election is on Thursday, 6 May 2027.");
+    expect(await find()).toContain("ZZ1 1ZZ is in Madeup Green , Kent County Council. The council's next election is on Thursday, 6 May 2027. We can't yet tell whether this division votes that day.");
     held.ward = null;
+  });
+
+  it("is told of their ward by its official name, where the council's own isn't held", async () => {
+    held.day = list({ leeds: listed, kent: { ...listed, ballots: ["exampleton"] } });
+    held.councils = ["leeds"];
+    held.official = "Headingley";
+    expect(await find()).toContain("ZZ1 1ZZ is in the area of Leeds City Council. Headingley ward votes next on Thursday, 6 May 2027. Every council voting that day");
+    held.official = "Madeup Green";
+    expect(await find()).toContain("The council's next election is on Thursday, 6 May 2027. We can't yet tell whether Madeup Green ward votes that day.");
+    held.councils = ["kent"];
+    held.official = "Exampleton";
+    expect(await find()).toContain("Exampleton division votes next on Thursday, 6 May 2027.");
+    held.official = null;
+  });
+
+  it("isn't told of new councils that take over only after the day", async () => {
+    held.day = list({ canterbury: listed }, "2027-03-25");
+    held.councils = ["guildford"];
+    expect(await find()).toContain("This council isn't due to hold an election on Thursday, 25 March 2027, unless a seat falls empty before then.");
   });
 
   it("is told nothing while the list hasn't been read, or once the day has come", async () => {

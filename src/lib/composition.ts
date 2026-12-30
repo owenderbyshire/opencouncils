@@ -1,7 +1,7 @@
 /** Who has the most seats on a council, from its seat counts. Pure, so it can be tested. */
-import { balanceOf } from "./largest-group";
+import { balanceOf, type Balance } from "./largest-group";
 import { partySubject } from "./parties";
-import { heldSeats } from "./party-balance";
+import { heldSeats, seatRows } from "./party-balance";
 
 export interface SeatCounts {
   seats: number;
@@ -24,8 +24,11 @@ export interface Lead {
  * were one group, so /elections gave them the most seats in Flintshire, where Labour has.
  */
 export function leadOf(c: SeatCounts): Lead | null {
-  const rows = heldSeats(c.parties).map((p) => ({ partyId: p.partyId, label: p.partyId ? null : p.party, seats: p.seats }));
-  const top = balanceOf(rows, c.seats);
+  return leadIn(balanceOf(seatRows(heldSeats(c.parties)), c.seats));
+}
+
+/** The same from what that rule has already said. */
+export function leadIn(top: Balance | null): Lead | null {
   if (top?.kind !== "largest") return null;
   const party = top.partyId === "ind" ? null : top.partyId;
   return { partyId: party ?? "other", group: top.label, seats: top.seats, majority: top.majority };

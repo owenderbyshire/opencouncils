@@ -1,6 +1,6 @@
 import type { PartyBalanceRow } from "@/data/party-balance";
 import type { ElectionDay } from "./also-voting";
-import { leadOf, type Lead } from "./composition";
+import { leadIn, type Lead } from "./composition";
 import { CURRENT_COUNCILS, type RegisterEntry } from "./register";
 
 /** Who has the most seats on a council going into its election. */
@@ -28,7 +28,7 @@ export function votingCouncils(day: ElectionDay, balances: PartyBalanceRow[]): V
   const leads: VotingCouncils["leads"] = new Map();
   for (const c of voting) {
     const b = c.nation === "Northern Ireland" ? undefined : held.get(c.id);
-    const lead = b ? leadOf({ seats: b.seats, parties: b.parties.map((p) => ({ label: p.party, partyId: p.partyId, seats: p.seats })) }) : null;
+    const lead = b ? leadIn(b.top) : null;
     leads.set(c.id, lead && { ...lead, majority: Boolean(b!.majority), most: lead.majority });
   }
   return { voting, held, leads, noMajority: voting.filter((c) => held.has(c.id) && !held.get(c.id)!.majority) };

@@ -103,7 +103,7 @@ async function CouncilBlock({ locale, postcode, c }: { locale: Locale; postcode:
           t.inCouncil.replace("{postcode}", postcode).replace("{council}", inText(council))
         )}
       </p>
-      <NextElection locale={locale} councilId={c.councilId} ward={ward?.nameEn} evenIfNot />
+      <NextElection locale={locale} councilId={c.councilId} ward={ward?.nameEn ?? c.onsWard ?? undefined} nameIt={!ward} evenIfNot />
       {ward && ward.councillors.length > 0 ? (
         <>
           <h2 className="mt-5 text-h4">{t.yourCouncillors.replace("{council}", inText(council))}</h2>

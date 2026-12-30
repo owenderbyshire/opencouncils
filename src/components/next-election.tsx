@@ -17,11 +17,11 @@ const listed = (ballots: string[] | undefined, councilId: string, ward: string) 
 
 /**
  * The next election day, where this council is on the list of those voting (pipeline/jobs/election-day.ts). Many councils
- * elect only some of their seats at a time, so a ward's page says that the ward votes only where its ballot is listed.
- * `ward` is the name on the council's own list. `evenIfNot` also answers for a council that isn't voting that day, where
- * a reader has asked about a place.
+ * elect only some of their seats at a time, so a ward is said to vote only where its ballot is listed. `ward` is its name,
+ * the council's own or the official one; `nameIt` is for a page that hasn't named it. `evenIfNot` also answers for a
+ * council that isn't voting that day, where a reader has asked about a place.
  */
-export async function NextElection({ locale, councilId, ward, evenIfNot = false }: { locale: Locale; councilId: string; ward?: string; evenIfNot?: boolean }) {
+export async function NextElection({ locale, councilId, ward, nameIt = false, evenIfNot = false }: { locale: Locale; councilId: string; ward?: string; nameIt?: boolean; evenIfNot?: boolean }) {
   const [day, now] = await Promise.all([electionDay(), today()]);
   const council = day?.councils[councilId];
   if (!day || day.date <= now || (!council && !evenIfNot)) return null;
@@ -40,10 +40,12 @@ export async function NextElection({ locale, councilId, ward, evenIfNot = false 
         <Link href={`${href(locale, "/reorganisation")}#${area.id}`}>{ukMessages[locale].reorg.line.confirmedLink}</Link>
       </p>
     );
-  const line = !council ? t.notDue : !ward ? t.councilLine : listed(council.ballots, councilId, ward) ? inAreas(councilId, t.wardLine) : t.wardCouncilLine;
+  const votes = Boolean(council && ward && listed(council.ballots, councilId, ward));
+  const wardLine = votes ? (nameIt ? t.namedWardLine : t.wardLine) : nameIt ? t.namedWardCouncilLine : t.wardCouncilLine;
+  const line = !council ? t.notDue : !ward ? t.councilLine : inAreas(councilId, wardLine);
   return (
-    <p className="mt-2 text-small text-ink-2">
-      {line.replace("{day}", on)} <Link href={href(locale, "/elections")}>{t.councilLink}</Link>
+    <p className="mt-2 measure-62 text-small text-ink-2">
+      {line.replace("{day}", on).replace("{name}", ward ?? "")} <Link href={href(locale, "/elections")}>{t.councilLink}</Link>
     </p>
   );
 }

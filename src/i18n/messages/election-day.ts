@@ -11,7 +11,7 @@ const en = {
   noMajority: "On {n} of them, no party or local group has more than half the seats.",
   days: { one: "day to go", other: "days to go" },
   /** Over a box for a postcode, which /find answers. */
-  findLabel: "Is there an election where you live?",
+  findLabel: "Is there a council election where you live?",
   notYet: "The list of councils voting has not been read yet.",
   mapTitle: "Where the votes are",
   mapLabel: "A map of the UK with one dot for each council. Councils voting are in the colour of the party with the most seats, and the rest are grey. The figures are in the lists beside it.",
@@ -59,7 +59,11 @@ const en = {
   },
   councilLine: "Next election: {day}.",
   wardLine: "This ward votes next on {day}.",
-  wardCouncilLine: "The council's next election is on {day}.",
+  /** Many councils elect only some of their wards at a time, and a ward may be listed under another name. */
+  wardCouncilLine: "The council's next election is on {day}. We can't yet tell whether this ward votes that day.",
+  /** The same two where the page hasn't named the ward. */
+  namedWardLine: "{name} ward votes next on {day}.",
+  namedWardCouncilLine: "The council's next election is on {day}. We can't yet tell whether {name} ward votes that day.",
   /** For a reader who has asked about a place, where the council isn't among those voting. */
   notDue: "This council isn't due to hold an election on {day}, unless a seat falls empty before then.",
   /** The same, where new councils take over before that day. */

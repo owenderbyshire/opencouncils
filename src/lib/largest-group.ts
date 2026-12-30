@@ -1,4 +1,4 @@
-import { isNeutral } from "./party-balance";
+import { isNeutral } from "./parties";
 import { NO_PARTY, type PartySeatsRow } from "./seats";
 
 /** What a council's own list of councillors says about who has the most seats. */

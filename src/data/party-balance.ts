@@ -84,5 +84,7 @@ export async function partyBalanceRows(): Promise<PartyBalanceRow[]> {
 
 export async function apiPartyBalance(council: string | null, page: number, size: number): Promise<ApiList> {
   const all = (await partyBalanceRows()).filter((r) => !council || r.council === council);
-  return { total: all.length, page, pageSize: size, rows: all.slice((page - 1) * size, page * size) as unknown as ApiList["rows"] };
+  // `top` is for our own pages: the counts beside it say the same.
+  const open = all.slice((page - 1) * size, page * size).map((r) => Object.fromEntries(Object.entries(r).filter(([key]) => key !== "top")));
+  return { total: all.length, page, pageSize: size, rows: open as ApiList["rows"] };
 }

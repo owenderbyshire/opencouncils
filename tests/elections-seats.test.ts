@@ -12,7 +12,10 @@ import { electionDay } from "@/data/election-day";
 import { absUrl } from "@/i18n/config";
 import { electionCard } from "@/lib/og/election-picture";
 import { PARTY_COLOURS } from "@/lib/og/party-colours";
+import { balanceOf } from "@/lib/largest-group";
 import { partyBalance } from "@/lib/party-balance";
+import { NO_PARTY } from "@/lib/seats";
+import { votingCouncils } from "@/lib/voting-councils";
 import { ELECTION_DAY } from "@data/curated/elections";
 
 const held = vi.hoisted(() => ({ day: null as unknown, balances: [] as unknown[] }));
@@ -75,7 +78,7 @@ describe("who has the most seats on the councils voting next", () => {
     voting("ashfield", "pembrokeshire", "broxtowe", "melton");
     held.balances = [
       row("ashfield", 9, [["Labour", "lab", 9]], [["Ashfield Independents", null, 6], ["Labour", "lab", 3]]),
-      row("pembrokeshire", 9, [["Labour", "lab", 9]], [["Independent", "ind", 4], ["Unaffiliated", null, 1], ["Labour", "lab", 4]]),
+      row("pembrokeshire", 9, [["Labour", "lab", 9]], [["Independent", "ind", 5], ["Labour", "lab", 4]]),
       // Two local groups with more than half between them are still two groups.
       row("broxtowe", 9, [["Labour", "lab", 9]], [["Labour", "lab", 4], ["Broxtowe Alliance", null, 3], ["Broxtowe Independent Group", null, 2]]),
       row("melton", 9, [["Labour", "lab", 9]], [["Labour", "lab", 4], ["Conservative", "con", 4], ["Green", "green", 1]]),
@@ -87,6 +90,37 @@ describe("who has the most seats on the councils voting next", () => {
     expect(text).toMatch(/Melton No one group ahead 9/);
     expect(text).toContain("On 3 of them, no party or local group has more than half the seats.");
     expect(text).not.toContain("Open Council Data UK");
+  });
+
+  it("names nobody that the council's own page doesn't", async () => {
+    const lists: Record<string, Line[]> = {
+      // Two are listed without a party: with them Conservatives could be level.
+      luton: [["Labour", "lab", 9], ["Conservative", "con", 8], ["", null, 2]],
+      // An empty seat is nobody's.
+      leeds: [["Labour", "lab", 9], ["Conservative", "con", 8], ["Green", "green", 2]],
+      // People in no group are neither a group nor more independents.
+      pembrokeshire: [["Not affiliated to any group", null, 7], ["Independent", "ind", 5], ["Conservative", "con", 6], ["Labour", "lab", 2]],
+      ashfield: [["Unaligned", null, 6], ["Independent", "ind", 8], ["Conservative", "con", 6]],
+      // Whatever party they sit for, someone else would still be behind.
+      melton: [["Labour", "lab", 9], ["Conservative", "con", 6], ["", null, 2], ["Green", "green", 3]],
+    };
+    voting(...Object.keys(lists));
+    held.balances = Object.entries(lists).map(([id, own]) => row(id, 20, [["Labour", "lab", 20]], own));
+    const text = await page();
+    const said = {
+      luton: /Luton No one group ahead 9/,
+      leeds: /Leeds Labour, no majority 9/,
+      pembrokeshire: /Pembrokeshire Conservative, no majority 9/,
+      ashfield: /Ashfield Independents, no majority 9/,
+      melton: /Melton Labour, no majority 9/,
+    };
+    for (const [id, own] of Object.entries(lists)) {
+      expect(text, id).toMatch(said[id as keyof typeof said]);
+      // The council's page: each wording on its list by itself, as src/lib/seats-query.ts gives them.
+      const top = balanceOf(own.map(([label, partyId, seats]) => ({ partyId, label: partyId ? null : label || NO_PARTY, seats })), 20);
+      const lead = votingCouncils((await electionDay())!, held.balances as never).leads.get(id);
+      expect(lead && lead.seats, id).toBe(top?.kind === "largest" ? top.seats : null);
+    }
   });
 });
 
