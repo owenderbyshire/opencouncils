@@ -13,15 +13,24 @@ import { formatDate } from "@/i18n/format";
 const KIND =
   /\b(?:accounts|appendix|assessment|audit(?! (?:and|&|committee))|balances|budget(?:ing|s)?|constitution|framework|handbook|minutes|monitoring|mtf[ps]|outturn|plans?|polic(?:y|ies)(?! and)|priorities|programme|proposals|prospectus|reports?|reserves|review|risk register|scheme|statement|strateg(?:y|ies)|summary)\b/i;
 
-/** An email address, a telephone number however it is set out ("020 7000 0000", "(01000) 000000", "+44 1000 000000", "x4321"), or a postcode. */
-const CONTACT = /@|(?:\+44|(?<![\d./-])(?!\d\d[ .-]\d\d[ .-]20\d\d)\(?0)(?:[ ().-]{0,2}\d){9,13}(?!\d)|\bx ?\d{3,5}\b|\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b/i;
+/** An email address, a telephone number however it is set out ("020 7000 0000", "(01000) 000000", "+44 1000 000000"), an extension or a postcode. A date and a version, "06.05.26 10.00" and "v0.4 2026-2031", are none of these. */
+const CONTACT = new RegExp(
+  [
+    "@",
+    String.raw`(?:\+44|(?<!\d|\d[./-]|\bv)(?!\d\d[ ./-]\d\d[ ./-](?:20)?\d\d(?!\d))\(?0)(?:[ ()./–-]{0,3}\d){9,13}(?!\d)`,
+    String.raw`\bext(?:n|ension)?\.? ?\d{2,6}\b`,
+    String.raw`\bx\d{3,5}\b|(?<!\d )\bx (?!(?:19|20)\d\d\b)\d{4,5}\b`,
+    String.raw`\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b`,
+  ].join("|"),
+  "i",
+);
 
-/** Whom to ask, or who wrote it: a name follows, unless it is the auditors'. */
+/** Whom to ask, who wrote it or whom it is about: a name follows, unless it is the auditors'. */
 const OFFICER =
-  /\b(?:ask for|(?:prepared|presented|produced|written) by(?! (?:accounts commission|audit|cipfa|grant thornton|the)\b)|(?:contact|lead|report(?:ing)?|responsible) (?:author|officer|person)|officer contact|report (?:author|owner))\b|\b(?:author|by|contact|director|from|holder|lead|manager|member|name|officer|owner|sponsor)s?(?:\([^)]*\))?\s*:/i;
+  /\b(?:ask for|report by(?! the\b)|(?:approved|completed|prepared|presented|produced|written) by(?! (?:accounts commission|audit|cipfa|grant thornton|the)\b)|(?:case|contact|lead|report(?:ing)?|responsible) (?:author|officer|person)|officer contact|report (?:author|owner))\b|\b(?:agent|applicant|author|by|complainant|contact|director|from|holder|landlord|lead|licensee|manager|member|name|objector|officer|owner|petitioner|sponsor)s?(?:\([^)]*\))?\s*:/i;
 
-/** "Author A Person": a name with nothing between. */
-const AUTHOR = /\b[Aa]uthors?\s+(?:[A-Z][\w.'’-]*\s+)+[A-Z]/;
+/** "Author A Person", "AUTHOR(S) – A PERSON": a name without a colon. Not "Library Author Talks". */
+const AUTHOR = /\b(?:[Aa]uthor|AUTHOR)(?:s|S|\([sS]\))?[\s–-]+(?!(?:Events?|Talks?|Visits?)\b)(?:\p{Lu}[\p{L}.'’-]*\s+)+\p{Lu}/u;
 
 /** The name of a part, which says nothing of the whole. */
 const PART = /^(?:contents|foreword|introduction|section)\b[\s\d.]*$/i;
@@ -91,7 +100,7 @@ function fileWords(url: URL): string {
     // A name that can't be read back stays as it is.
   }
   if (/\.aspx?$/i.test(name)) return "";
-  name = name.replace(/\.(?:pdf|docx?|pptx?|xlsx?|html?)$/i, "");
+  name = name.replace(/\.(?:pdf|docx?|od[pst]|pptx?|rtf|xlsx?|html?)$/i, "");
   const cut = name.length >= CUT;
   if (!name.includes(" ")) name = name.replace(/(?<!\d)-|-(?!\d)/g, " ");
   name = name.replace(/(?<=\d\d)_(?=\d\d)/g, "-").replace(/_/g, " ");
@@ -125,7 +134,7 @@ export function sourceName({ title, url }: { title: string; url: string | null }
   const at = new URL(url);
   const called = fileWords(at);
   const file = showable(called) ? called : "";
-  const document = /\.(?:pdf|docx?|pptx?|xlsx?|as[ph]x)$/i.test(at.pathname) || /\/(?:documents?|downloads?|files?|media)\//i.test(at.pathname);
+  const document = /\.(?:pdf|docx?|od[pst]|pptx?|rtf|xlsx?|as[ph]x)$|\/(?:assets|docs|documents?|downloads?|files?|getmedia|media)\/|\/download$/i.test(at.pathname);
   const clear = readable(given) && !CONTACT.test(given) && !PART.test(given);
   if (!document) return clear ? pageTitle(given) : file || `A page on ${siteOf(url)}`;
 

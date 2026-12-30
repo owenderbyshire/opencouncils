@@ -70,13 +70,17 @@ describe("sourceName", () => {
       "Civic Centre, Example Street, Exampleton ZZ1 1ZZ",
       "Agenda For enquiries on this agenda, please contact:",
       // However a number is set out.
-      ...["020 7000 0000", "(01000) 000000", "(020) 7000 0000", "+44 1000 000000", "+44 (0)20 7000 0000", "01000 000 000", "01000-000000", "01000.000.000", "0044 1000 000000", "x4000"].map((n) => `Exampleton Budget Report ${n}`),
+      ...["020 7000 0000", "(01000) 000000", "(020) 7000 0000", "+44 1000 000000", "+44 (0)20 7000 0000", "01000 000 000", "01000-000000", "01000.000.000", "0044 1000 000000", "01000 - 000000", "01000–000000", "01000/000000", "Tel.01000 000000", "x4000", "x 4000", "extn 4000", "ext. 12"].map((n) => `Exampleton Budget Report ${n}`),
       // Whom to ask and who wrote it are people's names.
       "Please ask for: A Person Exampleton Budget Report",
       "Lead Officer: A Person, Head of Finance Budget Report",
       "Report Author: A Person Exampleton Budget Report",
       "Budget Report 2026 Prepared by A Person",
-      "Exampleton Budget Report 2026 Author A Person",
+      ...["Author", "AUTHOR", "Author(s)", "Authors –", "Author -"].map((w) => `Exampleton Budget Report 2026 ${w} A Person`),
+      "EXAMPLETON BUDGET REPORT AUTHOR A PERSON",
+      "Exampleton Budget Report Author Élodie Person",
+      ...["Case Officer", "Approved by", "Completed by", "Report by"].map((w) => `Exampleton Budget Report 2026 ${w} A Person`),
+      "Licensing Report Applicant: Mr A Person 12 Example Road",
       "Subject: Lead officer A Person, 01000 000000",
       "Exampleton Budget Report Director: A Person",
     ];
@@ -87,13 +91,14 @@ describe("sourceName", () => {
     }
     expect(name("Write to a.person@exampleton.gov.uk", "https://www.exampleton.gov.uk/12")).toBe("A page on exampleton.gov.uk");
     // Papers come at addresses without a file's name too.
-    for (const at of ["Document.ashx?czJKcaeAi5tUFL1DTL2UE4zNRBcoShgo=1", "file/1234/", "document/1234", "downloads/file/12/plan"])
+    for (const at of ["Document.ashx?czJKcaeAi5tUFL1DTL2UE4zNRBcoShgo=1", "file/1234/", "document/1234", "downloads/file/12/plan", "download?id=1", "getmedia/1/plan", "docs/1", "report.odt"])
       expect(name("Report Author: A Person Exampleton Budget Report", `https://www.exampleton.gov.uk/${at}`)).toBe("A document on exampleton.gov.uk");
     // A file's name can hold them as well.
     for (const file of ["Contact A Person 01000 000000", "Report author A Person", "budget-a.person@exampleton.gov.uk"])
       expect(name("1", `https://www.exampleton.gov.uk/media/${encodeURIComponent(file)}.pdf`)).toBe("A document on exampleton.gov.uk");
     // Dates and auditors are neither.
-    expect(name("Budget Report 01.04.2026 to 31.03.2027", "https://www.exampleton.gov.uk/f.pdf")).toBe("Budget Report 01.04.2026 to 31.03.2027");
+    for (const title of ["Budget Report 01.04.2026 to 31.03.2027", "Budget Report 06.05.26 10.00", "Accounts 01.04.26-31.03.27", "Plan v0.4 2026-2031", "Budget Report Appendix X 2026/27", "Waste Plan 3 x 240 litre bins", "Library Author Talks Programme", "Budget Report by the Chief Executive"])
+      expect(name(title, "https://www.exampleton.gov.uk/f.pdf")).toBe(title);
     expect(name("1", "https://www.exampleton.gov.uk/media/Budget%20Report%2006-05-2026%2010.00.pdf")).toBe("Budget Report 06-05-2026 10.00");
     expect(name("Best Value Exampleton Council Prepared by Audit Scotland March 2026", "https://www.exampleton.gov.uk/f.pdf")).toBe("Best Value Exampleton Council Prepared by Audit Scotland March 2026");
   });
