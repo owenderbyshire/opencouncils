@@ -9,6 +9,6 @@
  * check says when a listed council has meetings again).
  */
 export const KNOWN_QUIET: Record<string, { since: string; reason: string }> = {
-  bridgend: { since: "2026-11-28", reason: "no meetings read; its web pages could not be read either (robots.txt)" },
-  flintshire: { since: "2026-11-28", reason: "no meetings read; its web pages could not be read either (robots.txt)" },
+  bridgend: { since: "2026-11-28", reason: "no meetings read: its meetings site never answers us, not even with its robots.txt, which isn't a no" },
+  flintshire: { since: "2026-11-28", reason: "no meetings read: its meetings site never answers us, not even with its robots.txt, which isn't a no" },
 };
