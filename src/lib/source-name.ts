@@ -13,8 +13,12 @@ import { formatDate } from "@/i18n/format";
 const KIND =
   /\b(?:accounts|appendix|assessment|audit(?! (?:and|&|committee))|balances|budget(?:ing|s)?|constitution|framework|handbook|minutes|monitoring|mtf[ps]|outturn|plans?|polic(?:y|ies)(?! and)|priorities|programme|proposals|prospectus|reports?|reserves|review|risk register|scheme|statement|strateg(?:y|ies)|summary)\b/i;
 
-/** An email address, a telephone number or a postcode. */
-const CONTACT = /@|\b0\d{2,4}[ -]?\d{3}[ -]?\d{3,4}\b|\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b/i;
+/** An email address, a telephone number however it is set out ("020 7000 0000", "(01000) 000000", "+44 1000 000000"), or a postcode. */
+const CONTACT = /@|(?:\+44|(?<![\d./-])(?!\d\d[ -]\d\d[ -]20\d\d)\(?0)(?:[ ()-]{0,2}\d){9,11}(?!\d)|\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b/i;
+
+/** Whom to ask, or who wrote it: a name follows, unless it is the auditors'. */
+const OFFICER =
+  /\b(?:ask for|(?:prepared|presented|produced|written) by(?! (?:accounts commission|audit|cipfa|grant thornton|the)\b)|(?:contact|lead|report(?:ing)?|responsible) (?:author|officer|person)|officer contact|report (?:author|owner))\b|\b(?:author|by|contact|director|from|holder|lead|manager|member|name|officer|owner|sponsor)s?(?:\([^)]*\))?\s*:/i;
 
 /** The name of a part, which says nothing of the whole. */
 const PART = /^(?:contents|foreword|introduction|section)\b[\s\d.]*$/i;
@@ -22,6 +26,9 @@ const PART = /^(?:contents|foreword|introduction|section)\b[\s\d.]*$/i;
 /** The boxes at the head of a report, and whom it says to ask. */
 const FORM =
   /\b(?:contact officer|direct dial|e-?mail|enquiries|ext|phone|tel|telephone)\b|\b(?:agenda item|date|meeting|meeting of|report (?:for|of|to)|time|title|to|venue)\s*:|\b(?:date of meeting|report title|reason for decision|version control|for information only|notice of meeting|template)\b/i;
+
+/** Whether a document's words, or its file's, can be the words of a link: no contact details, and nobody's name after "Lead officer". */
+const showable = (text: string): boolean => !CONTACT.test(text) && !OFFICER.test(text);
 
 /** Letters set apart, as some covers are read: "S t a t e m e n t". */
 const SPACED = /(?:(?<!\p{L})\p{L} ){4,}/u;
@@ -40,13 +47,20 @@ const pageTitle = (title: string): string =>
     .replace(/\s+[-–|] (?:www\.)?[\w-]+(?:\.[\w-]+)*\.gov\.(?:uk|wales|scot)$/i, "")
     .replace(/^[\s*]+|[\s*]+$/g, "");
 
+/** What a number at the front counts, where it isn't the page's: "30 Year HRA Business Plan", "20 mph limits". */
+const COUNTED = String.raw`(?:days?|hours?|key|miles?|minutes?|months?|mph|per|point|priorities|steps?|things|to|ways|weeks?|years?|yrs?)\b`;
+const PAGE_NUMBER = new RegExp(String.raw`^(?:page \d+(?: of \d+)?(?: -)?|p a g e|more info|\d{1,3}(?= \p{L})(?! ${COUNTED}))\s*`, "iu");
+
+/** How secret a document is: "OFFICIAL [Sensitive]". "PUBLIC" is one too, but not in "PUBLIC HEALTH ANNUAL REPORT" or "Public libraries". */
+const MARKING = /^(?:OFFICIAL\b#?(?: \[[^\]]*\]| \d+)?|PUBLIC\b(?:#| \[[^\]]*\]| \d+|(?= \p{Lu}?\p{Ll})))\s+/u;
+
 /** First words without what stands on every page: its number, how secret it is, the council's web address. */
 const firstWords = (title: string): string =>
   title
     .replace(/^\(Public Pack\)\s*/i, "")
     .replace(/^[Tt]his (?:report is|document was classified as:?) /, "")
-    .replace(/^(?:OFFICIAL|PUBLIC)\b#?(?: \[[^\]]*\]| \d+)?\s+/, "")
-    .replace(/^(?:page \d+(?: of \d+)?(?: -)?|p a g e|more info|\d{1,3}(?= \p{L}))\s*/iu, "")
+    .replace(MARKING, "")
+    .replace(PAGE_NUMBER, "")
     .replace(/(?:https?:\/\/)?(?:www\.)?[\w-]+(?:\.[\w-]+)*\.(?:gov|llyw|nhs|org|parliament)\.(?:uk|cymru|wales|scot)\b/gi, "")
     .replace(/\s+(?:a report by:.*|(?:\d+ )*(?:contents|foreword)(?: introduction)?|page \d+(?: of \d+)?|\d\.)$/i, "")
     .replace(/\s+/g, " ")
@@ -89,9 +103,10 @@ function fileWords(url: URL): string {
     name = `${paper}, ${on}`;
   }
   name = name
-    // The council's own number in front, "2600016 - " or "3. ", and what an editor adds behind, "FINAL", "v2".
-    .replace(/^(?:\d{1,2}\. ?|(?=\S*\d{4})[A-Z\d.]+(?: -)? +)(?=[\p{L}\d])/u, "")
-    .replace(/(?:\s+(?:accessible|eng|english|final|web|v\d+(?:\.\d+)?|\d|-))+$/i, "")
+    // The council's own number in front, "2600016 - " or "3. ", and what an editor adds behind, "FINAL", "v2". A year in
+    // front and the number of an appendix or a part stay: without them two documents would have one name.
+    .replace(/^(?:\d{1,2}\. ?|(?!(?:19|20)\d\d(?:-\d\d(?:\d\d)?)? )(?=\S*\d{4})[A-Z\d.]+(?: -)? +)(?=[\p{L}\d])/u, "")
+    .replace(/(?:\s+(?:accessible|eng|english|final|web|v\d+(?:\.\d+)?|(?<!\b(?:annexe?|app(?:endix|x)?|area|book|chapter|item|no|number|option|part|period|phase|quarter|schedule|section|sheet|stage|table|tier|vol(?:ume)?|zone) )\d|-))+$/i, "")
     .replace(/\b20(\d\d)(?:20)?(\d\d)\b/g, (years, a: string, b: string) => (Number(b) === Number(a) + 1 ? `20${a}-${b}` : years))
     .replace(/\s+/g, " ")
     .trim();
@@ -105,7 +120,8 @@ export function sourceName({ title, url }: { title: string; url: string | null }
   const given = spaced(title);
   if (!url || !URL.canParse(url)) return pageTitle(given);
   const at = new URL(url);
-  const file = fileWords(at);
+  const called = fileWords(at);
+  const file = showable(called) ? called : "";
   const document = /\.(?:pdf|docx?|pptx?|xlsx?|aspx)$/i.test(at.pathname) || /\/(?:documents|downloads?|media)\//i.test(at.pathname);
   const clear = readable(given) && !CONTACT.test(given) && !PART.test(given);
   if (!document) return clear ? pageTitle(given) : file || `A page on ${siteOf(url)}`;
@@ -117,10 +133,10 @@ export function sourceName({ title, url }: { title: string; url: string | null }
 
   if (/\((?:papers|minutes)\)$/.test(file)) return file;
   const about = subject(given);
-  if (about && !CONTACT.test(about)) return about;
+  if (about && showable(about)) return about;
 
   const words = firstWords(given);
-  const usable = clear && readable(words) && !PART.test(words) && !FORM.test(given) && !SPACED.test(given);
+  const usable = clear && showable(words) && readable(words) && !PART.test(words) && !FORM.test(given) && !SPACED.test(given);
   if (usable && (KIND.test(words) || (words.split(" ").length >= 4 && !LETTERHEAD.test(words)))) return words;
   if (file && (!usable || KIND.test(file))) return file;
   return usable ? words : `A document on ${siteOf(url)}`;
