@@ -58,7 +58,7 @@ export const followMessages = defineMessages({
       keywordCount: "Words to watch for: {n}",
       instant: "Alerts on the day we find a match",
       button: "Confirm and start the emails",
-      ignore: "If this wasn't you, ignore this email and nothing more will be sent.",
+      ignore: "If this wasn't you, ignore this email and nothing will change.",
     },
     confirmPage: {
       title: "Confirm your email alerts",
@@ -122,7 +122,7 @@ export const followMessages = defineMessages({
       keywordCount: "Geiriau i gadw llygad amdanyn nhw: {n}",
       instant: "Rhybuddion ar y diwrnod y byddwn ni'n dod o hyd i rywbeth sy'n cyfateb",
       button: "Cadarnhau a dechrau'r negeseuon",
-      ignore: "Os nad chi oedd hyn, anwybyddwch yr e-bost hwn ac ni fydd dim mwy yn cael ei anfon.",
+      ignore: "Os nad chi oedd hyn, anwybyddwch yr e-bost hwn ac ni fydd dim yn newid.",
     },
     confirmPage: {
       title: "Cadarnhau eich rhybuddion e-bost",
