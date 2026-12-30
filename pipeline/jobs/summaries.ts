@@ -17,7 +17,7 @@
  *
  * Adapted from OpenSenedd's pipeline/jobs/summaries.ts.
  *
- *   pnpm pipeline summaries [--council cardiff] [--limit 30] [--minutes 200] [--meeting 12345] [--retry-failed]
+ *   pnpm pipeline summaries [--council cardiff] [--limit 30] [--minutes 100] [--meeting 12345] [--retry-failed]
  *   pnpm pipeline summaries --dry-run   # counts the meetings without a summary and the room left; spends nothing
  *
  * A summary written from minutes the council has since taken back is taken down at the start of every run
@@ -669,8 +669,8 @@ export const summariesJob: Job = {
     }
     const client = new Anthropic();
     const limit = argNumber(ctx.args, "limit") ?? 30;
-    // Stop starting new summaries in time for the run to finish well inside the workflow's limit.
-    const deadline = Date.now() + (argNumber(ctx.args, "minutes") ?? 200) * 60_000;
+    // Stop starting new summaries well inside the two hours that a job of the daily run may take (../lib/oversee.ts).
+    const deadline = Date.now() + (argNumber(ctx.args, "minutes") ?? 100) * 60_000;
     const retryFailed = ctx.args["retry-failed"] === true;
 
     // The cap counts real spending, from the ledger, checked before every call so runs side by side can't pass it.

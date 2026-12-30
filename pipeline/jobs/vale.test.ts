@@ -129,5 +129,40 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a meeting's record counts as ch
       expect(asked.urls.filter((url) => /\/agendas\/council\/\d{4}\//.test(url))).toHaveLength(10);
       expect(asked.urls.filter(isOwnPage)).toEqual([]);
     });
+
+    /** Every committee's page but one comes, with nothing on it. */
+    const listOf = () => parseValeIndex(sample("index.html"));
+    const answerForAll = () => {
+      for (const { url } of listOf()) if (!site.has(url)) site.set(url, "<h1>A Made-up Committee</h1>");
+    };
+
+    it("keeps the members of a committee whose own page doesn't come", async () => {
+      answerForAll();
+      for (const url of asked.urls.filter(isOwnPage)) site.set(url, sample("councillor-asbrey.html"));
+      await night(2);
+      const places = () => db().select({ committee: schema.committeeMembers.committeeId, who: schema.committeeMembers.councillorId }).from(schema.committeeMembers).orderBy(schema.committeeMembers.committeeId, schema.committeeMembers.councillorId);
+      const before = await places();
+      expect(new Set(before.map((p) => p.committee)).size).toBeGreaterThan(1);
+      site.delete(listOf().find((l) => valeId(l.url) === before[0].committee)!.url);
+      await night(3);
+      expect(await places()).toEqual(before);
+    });
+
+    it("leaves an older meeting's new minutes for a night with time for its reports too", async () => {
+      const papers = await db().select({ url: schema.documents.url, title: schema.documents.title, item: schema.documents.agendaItemId }).from(schema.documents).where(eq(schema.documents.meetingId, ID));
+      const reports = papers.filter((d) => d.item !== null);
+      const read = async () => (await db().select({ text: schema.documents.text }).from(schema.documents).where(eq(schema.documents.meetingId, ID))).filter((d) => d.text).length;
+      site.set(papers.find((d) => d.title === "Minutes")!.url, sample("minutes-council-26-10-05.txt"));
+      answerForAll();
+      // All that is left to ask for is the reports, and the first takes the whole half hour.
+      for (const { url } of await db().select({ url: schema.meetings.sourceUrl }).from(schema.meetings)) if (!site.has(url!)) site.set(url!, "<h1>A Made-up Meeting</h1>");
+      on("2027-01-20");
+      Object.assign(asked, { urls: [], waitMs: 1_800_000 });
+      expect(await changedBy(valeJob)).not.toContain(ID);
+      for (const { url } of reports) site.set(url, "The words of a report");
+      Object.assign(asked, { urls: [], waitMs: 0 });
+      expect(await changedBy(valeJob)).toContain(ID);
+      expect(await read()).toBeGreaterThan(1);
+    });
   });
 });
