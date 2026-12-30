@@ -286,9 +286,12 @@ export function FamilyFooter({ locale }: { locale: Locale }) {
         <p>
           {f.publishedBy}{" "}
           <a href={SITE.publisher.url} rel="noopener">
-            {SITE.publisher.name}
+            {SITE.publisher.tradingName}
           </a>
-          . <Rich text={f.sisterNote} links={{ sister: SITE.sister.url }} />
+          , a trading name of {SITE.publisher.legalName}. {SITE.publisher.registered}
+        </p>
+        <p className="mt-2">
+          <Rich text={f.sisterNote} links={{ sister: SITE.sister.url }} />
         </p>
       </div>
     </div>
