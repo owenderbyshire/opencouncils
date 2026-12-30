@@ -16,6 +16,8 @@ export const DAILY_SEQUENCE = [
   "past-decisions",
   "cmis",
   "cmis-papers",
+  // After every reader of the councils' own sites.
+  "read-days",
   "executive-posts",
   "forward-plans",
   "election-day",

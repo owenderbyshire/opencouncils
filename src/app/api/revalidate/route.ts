@@ -19,7 +19,7 @@ import { canSend } from "@/lib/email/send";
 import { onSale } from "@/lib/on-sale";
 
 const TAG =
-  /^(meetings|councillors|committees|reference|planning|consultations|topics|councils|meeting:[a-z-]{2,40}:\d{1,10})$/;
+  /^(meetings|councillors|committees|reference|planning|consultations|topics|councils|read-days|meeting:[a-z-]{2,40}:\d{1,10})$/;
 
 function authorised(header: string | null): boolean {
   const secret = process.env.REVALIDATE_SECRET;

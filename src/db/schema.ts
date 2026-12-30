@@ -939,9 +939,10 @@ export const plannedDecisions = pgTable(
 );
 
 /**
- * When each council's executive posts ("executive-posts") and forthcoming
- * decisions ("forward-plan") were last looked for, and what came back, so the
- * site can say when a council was last read and why another is not shown.
+ * When each council's executive posts ("executive-posts"), forthcoming
+ * decisions ("forward-plan") and calendar of meetings ("calendar") were last
+ * looked for, and what came back, so the site can say when a council was last
+ * read and why another is not shown.
  */
 export const sourceReads = pgTable(
   "source_reads",
