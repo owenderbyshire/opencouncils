@@ -1,0 +1,122 @@
+https://www.opencouncils.com/about
+
+Skip to content
+OpenCouncils
+
+Every council in the UK
+
+Councils
+All UK councils
+Find your councillors
+Leaders and Cabinets
+Elections, May 2027
+Inspections and interventions
+Councils being reorganised
+Compare councils
+Decisions
+Latest business
+Topics
+Planning guide
+Search
+Follow
+Alerts and weekly email
+How councils work
+About
+About OpenCouncils
+Open data
+Dark mode
+
+Beta OpenCouncils reads the councils' own data every day, but if something looks wrong please tell us at feedback@datblygu.cymru.
+
+Search every council
+About OpenCouncils
+We make the public records of the UK's councils easy to follow: who runs each council, what it is deciding and what the watchdogs say. Independent, free and run on public data.
+Where the information comes from
+
+Every council publishes its meetings, agendas, reports and minutes. Many use a committee system called ModernGov, which also offers the same information as open data. We read that data every day. For a few councils on a system called CMIS, we read the lists of meetings, committees and councillors from its pages. For two of them, Norwich and Warwick, we read the agendas, papers and minutes too.
+
+Councillors, wards, committees, meeting dates, attendance and the papers for each meeting come straight from the council. Nothing is estimated. Where we hold nothing, we say so.
+
+Two things are read from pages on a council's own website instead: the posts its Cabinet members hold, where the open data doesn't give them, and its list of the decisions it plans to take. We read these openly, under our own name.
+
+How the summaries are written
+
+Councils don't publish a word-for-word record of what is said in meetings. Instead they publish minutes: a short official record of what each meeting decided. Once the minutes are out, we use AI to explain each decision and the reasons given for it in plain English. Before then, for the main meetings, the summary explains what the reports on the agenda propose, and says plainly that nothing has been decided yet.
+
+Many councils publish the decisions on their own first, a few days after a meeting. Where they do, the meeting's page gives them word for word until the minutes come.
+
+The AI is given only that meeting's minutes and reports. It is told to state a decision only when the minutes record one, and every item links to the documents it was written from. Any sentence with a number or a name that can't be found in those papers is removed automatically. Summaries can still contain mistakes, so the official papers are always one click away.
+
+Summaries cover the main meetings, such as the full Council, the Cabinet or main decision-making committees, scrutiny and planning, and other committees' meetings from the last year. There is a monthly spending limit, so some meetings wait for a summary.
+
+Declarations of interest
+
+When councillors declare an interest at a meeting, the minutes record it. We read those declarations from the minutes and link each one to the councillor when the name matches exactly one councillor.
+
+Which councils are covered
+
+We list every principal council in England, Scotland, Wales and Northern Ireland. Councils whose records we read in full have pages for their councillors, committees, meetings and papers. The rest have a short page from the official register of councils until we connect them.
+
+Not every part of every council's record is complete yet. Meeting history goes back several years for some councils and only a few weeks for others. Some councils' websites block downloads of their reports, so their summaries rest on the minutes alone. A few publish agendas or minutes in a form we can't read yet: their pages list the meetings and link to the council's own. Where a council's councillors or meetings haven't loaded, its pages say so.
+
+What is free, and what we sell
+
+Every page is free to read, and so are the Saturday email and the open data. We also sell extras for people who need more: what they give you and what they cost.
+
+Data status
+
+When each part of the daily update last ran. "With gaps" means that some councils' pages couldn't be read that day.
+
+Update	Last run	Result
+Meetings, agendas and minutes	28 Dec 2026	Running
+Councillors, committees and Cabinet posts	28 Dec 2026	Completed with gaps
+Decisions councils plan to take	28 Dec 2026	Completed with gaps
+Election dates and results	28 Dec 2026	Completed
+What the watchdogs say	28 Dec 2026	Completed
+Council tax	28 Dec 2026	Completed
+AI summaries of meetings	29 Dec 2026	Completed
+AI overviews of topics and councils	28 Dec 2026	Completed
+Search	28 Dec 2026	Completed
+Privacy
+
+Our privacy notice says what we hold about people who use the site and people named in council records, how long we keep it, and how to have it put right or deleted.
+
+Contact
+
+Spotted a mistake, or want your council covered sooner? Email feedback@datblygu.cymru.
+
+This week across the UK, in your inbox
+
+A free email every Monday: what the UK's parliaments did last week, with a link to every record.
+
+Email address
+Sign me up
+Leave this empty
+
+Edau UK sends it, from Datblygu Cyf, trading as Commons&Co. Your address is used for this email only, and every email has a link to stop it. Privacy notice
+
+Edau UK
+
+Follow any topic across the UK
+
+Westminster
+Holyrood
+Stormont
+Senedd
+
+See Edau UK for teams
+
+OpenCouncils
+
+OpenCouncils is an independent project. It is not run or endorsed by any council or government.
+
+Contains public sector information licensed under the Open Government Licence v3.0. Other content: All rights reserved, except where the open data page says otherwise.
+
+Get email alerts
+About OpenCouncils
+Privacy
+Contact
+
+Published by Commons&Co, a trading name of Datblygu Cyf. Datblygu Cyf is registered in England and Wales, company number 08107845.
+
+For Welsh councils in more depth, in English and Welsh, see OpenCouncil.

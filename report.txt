@@ -1,0 +1,8 @@
+200 https://www.opencouncils.com/about -> opencouncils_com__about-desktop.jpg (3681px, 1360 wide)
+200 https://www.opencouncils.com/about -> opencouncils_com__about-phone.jpg (5782px, 390 wide)
+200 https://www.opencouncils.com/privacy -> opencouncils_com__privacy-desktop.jpg (3985px, 1360 wide)
+200 https://www.opencouncils.com/privacy -> opencouncils_com__privacy-phone.jpg (6277px, 390 wide)
+200 https://www.opencouncils.com/cardiff -> opencouncils_com__cardiff-desktop.jpg (6872px, 1360 wide)
+200 https://www.opencouncils.com/cardiff -> opencouncils_com__cardiff-phone.jpg (9000px, 390 wide)
+200 https://www.opencouncils.com/planning -> opencouncils_com__planning-desktop.jpg (4120px, 1360 wide)
+200 https://www.opencouncils.com/planning -> opencouncils_com__planning-phone.jpg (6387px, 390 wide)
