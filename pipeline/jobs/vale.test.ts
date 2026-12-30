@@ -136,33 +136,73 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a meeting's record counts as ch
       for (const { url } of listOf()) if (!site.has(url)) site.set(url, "<h1>A Made-up Committee</h1>");
     };
 
-    it("keeps the members of a committee whose own page doesn't come", async () => {
+    it("keeps the members of a committee whose own page doesn't come, until the council's list leaves it out", async () => {
       answerForAll();
       for (const url of asked.urls.filter(isOwnPage)) site.set(url, sample("councillor-asbrey.html"));
       await night(2);
       const places = () => db().select({ committee: schema.committeeMembers.committeeId, who: schema.committeeMembers.councillorId }).from(schema.committeeMembers).orderBy(schema.committeeMembers.committeeId, schema.committeeMembers.councillorId);
       const before = await places();
       expect(new Set(before.map((p) => p.committee)).size).toBeGreaterThan(1);
-      site.delete(listOf().find((l) => valeId(l.url) === before[0].committee)!.url);
+      const silent = listOf().find((l) => valeId(l.url) === before[0].committee)!.url;
+      site.delete(silent);
       await night(3);
       expect(await places()).toEqual(before);
+      site.set(`${VALE_AGENDAS}/minutes,_agendas_and_reports.aspx`, sample("index.html").replaceAll(silent.replace(VALE_BASE, ""), "#"));
+      await night(4);
+      expect(await places()).toEqual(before.filter((p) => p.committee !== before[0].committee));
     });
 
-    it("leaves an older meeting's new minutes for a night with time for its reports too", async () => {
+    /** Months after it met a meeting's minutes are out, and every page comes but its reports. Gives the reports' addresses. */
+    const minutesOutLate = async () => {
       const papers = await db().select({ url: schema.documents.url, title: schema.documents.title, item: schema.documents.agendaItemId }).from(schema.documents).where(eq(schema.documents.meetingId, ID));
-      const reports = papers.filter((d) => d.item !== null);
-      const read = async () => (await db().select({ text: schema.documents.text }).from(schema.documents).where(eq(schema.documents.meetingId, ID))).filter((d) => d.text).length;
       site.set(papers.find((d) => d.title === "Minutes")!.url, sample("minutes-council-26-10-05.txt"));
       answerForAll();
-      // All that is left to ask for is the reports, and the first takes the whole half hour.
       for (const { url } of await db().select({ url: schema.meetings.sourceUrl }).from(schema.meetings)) if (!site.has(url!)) site.set(url!, "<h1>A Made-up Meeting</h1>");
       on("2027-01-20");
+      return papers.filter((d) => d.item !== null).map((d) => d.url);
+    };
+    const documentsHeld = () => db().select({ title: schema.documents.title, text: schema.documents.text }).from(schema.documents).where(eq(schema.documents.meetingId, ID));
+    const reportsRead = async () => (await documentsHeld()).filter((d) => d.text).length;
+
+    it("saves an older meeting's new minutes at once, and reads its reports the night after", async () => {
+      const reports = await minutesOutLate();
+      // The first report takes the whole half hour.
       Object.assign(asked, { urls: [], waitMs: 1_800_000 });
-      expect(await changedBy(valeJob)).not.toContain(ID);
-      for (const { url } of reports) site.set(url, "The words of a report");
+      expect(await changedBy(valeJob)).toContain(ID);
+      expect(asked.urls.filter((url) => reports.includes(url))).toHaveLength(1);
+      for (const url of reports) site.set(url, "The words of a report");
       Object.assign(asked, { urls: [], waitMs: 0 });
       expect(await changedBy(valeJob)).toContain(ID);
-      expect(await read()).toBeGreaterThan(1);
+      expect(await reportsRead()).toBe(reports.length);
+      asked.urls = [];
+      expect(await changedBy(valeJob)).toEqual([]);
+      expect(asked.urls).not.toContain(MEETING);
+    });
+
+    it("asks for reports that don't come on one more night and no more, and calls nothing changed by it", async () => {
+      const reports = await minutesOutLate();
+      const nightly = async () => {
+        asked.urls = [];
+        const changed = (await changedBy(valeJob)).includes(ID);
+        return [changed, asked.urls.filter((url) => reports.includes(url)).length];
+      };
+      expect(await nightly()).toEqual([true, reports.length]);
+      expect(await nightly()).toEqual([false, reports.length]);
+      expect(await nightly()).toEqual([false, 0]);
+    });
+
+    it("keeps a meeting's decision notice, and reads its reports, when its committee's own page doesn't come", async () => {
+      const LIST = `${VALE_AGENDAS}/agendas/council/council.aspx`;
+      const notices = async () => (await documentsHeld()).filter((d) => d.title === "Decision notice").length;
+      site.set(LIST, sample("committee-council.html").replace(/(26-10-05\.aspx">[^<]*<\/a>\])/, `$1 [<a href="/Documents/Council/2026/26-10-05/Notice.pdf">View Decision Notice</a>]`));
+      await night(2);
+      expect(await notices()).toBe(1);
+      const reports = await minutesOutLate();
+      for (const url of reports) site.set(url, "The words of a report");
+      site.delete(LIST);
+      expect(await changedBy(valeJob)).toContain(ID);
+      expect(await notices()).toBe(1);
+      expect(await reportsRead()).toBe(reports.length);
     });
   });
 });

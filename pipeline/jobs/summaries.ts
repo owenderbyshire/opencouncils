@@ -922,6 +922,7 @@ export const summariesJob: Job = {
       if (failedChanged) await ctx.setState(failedKey(council.id), failed);
       if (Date.now() > deadline) {
         ctx.count("stoppedForTime");
+        ctx.log("Its time is up. The summaries still to write wait for the next run, or for one by hand with more --minutes");
         break;
       }
     }

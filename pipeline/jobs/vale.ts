@@ -47,6 +47,9 @@ const COUNCIL = "vale-of-glamorgan";
 const INDEX = `${VALE_AGENDAS}/minutes,_agendas_and_reports.aspx`;
 /** Raise it when pipeline/sources/vale.ts learns to read something new: every meeting held is then read again, some each night. */
 const READER = "v2";
+/** Before the mark of an older meeting that was saved without all its reports, so that it is looked at once more and no more than that. */
+const REPORTS_MISSING = "reports-missing-";
+const DECISION_NOTICE = "Decision notice";
 const MAX_DOC_CHARS = 60_000;
 const MAX_DOCS_PER_MEETING = 25;
 /**
@@ -303,8 +306,10 @@ export const valeJob: Job = {
     const recent = sql`date between ${recentFrom}::date and ${addDays(now, 30)}::date`;
     // After six months without minutes a meeting is looked at every thirty days, by its number, so not all on one night.
     const waiting = sql`(not minutes_published and (date >= ${addDays(now, -180)}::date or id % 30 = (${now}::date - date '2026-01-01') % 30))`;
-    const todo = await ctx.db.execute<{ id: number; url: string; date: string; hash: string | null; minutes: boolean; agenda: boolean }>(sql`
-      select id, source_url as url, date::text as date, detail_hash as hash, minutes_published as minutes, agenda_published as agenda
+    const todo = await ctx.db.execute<{ id: number; url: string; date: string; hash: string | null; minutes: boolean; agenda: boolean; kind: Committee["kind"] | null; notice: string | null }>(sql`
+      select id, source_url as url, date::text as date, detail_hash as hash, minutes_published as minutes, agenda_published as agenda,
+        (select c.kind from committees c where c.council_id = meetings.council_id and c.id = meetings.committee_id) as kind,
+        (select d.url from documents d where d.council_id = meetings.council_id and d.meeting_id = meetings.id and d.title = ${DECISION_NOTICE} limit 1) as notice
       from meetings
       where council_id = ${COUNCIL} and source_url is not null and date >= ${from}
         and (detail_fetched_at is null or ${recent} or ${waiting} or detail_hash is null or detail_hash not like ${`${READER}-%`}
@@ -333,19 +338,21 @@ export const valeJob: Job = {
         return;
       }
       const m = parseValeMeeting(r.text);
-      const kind = kindOf.get(row.id) ?? "other";
+      // When its committee's own page didn't come tonight, what we hold of it stands.
+      const kind = kindOf.get(row.id) ?? row.kind ?? "other";
       const { byItem, before, attended, unread } = await readMinutes(ctx, visit, row.url, m, people);
       // A page or minutes that can't be read today never empties what was read before: it is tried again tomorrow.
       if ((unread && row.minutes) || (!m.items.length && row.agenda)) {
         ctx.count("keptAsHeld");
         return;
       }
-      const notice = decisionNotices.get(row.id);
+      const notice = kindOf.has(row.id) ? decisionNotices.get(row.id) : (row.notice ?? undefined);
       // The page itself is never the same twice, so what was read from it, with its minutes, tells whether anything has changed.
       const hash = `${READER}-${sha1(JSON.stringify([m, [...byItem], [...before], [...attended], notice ?? null]))}`;
 
       // Report text, for meetings that get a summary or a preview.
       const docText = new Map<number, { text: string; pages: number }>();
+      let short = false;
       const inPreviewWindow = row.date >= recentFrom && row.date <= addDays(now, 30);
       if (SUMMARISED_KINDS.has(kind) && row.date >= reportsFrom && (byItem.size || inPreviewWindow)) {
         const existing = new Set(
@@ -358,11 +365,7 @@ export const valeJob: Job = {
         );
         const wanted = m.items.flatMap((i) => i.documents).filter((d) => !existing.has(valePaperId(d.url, row))).slice(0, MAX_DOCS_PER_MEETING);
         for (const d of wanted) {
-          if (visit.late()) {
-            // Once its minutes are in, a meeting this old isn't looked at tomorrow. So it waits for a night with time for all its reports.
-            if (row.date <= recentFrom) return void ctx.count("keptAsHeld");
-            continue;
-          }
+          if (visit.late()) continue;
           try {
             const text = await visit.pdf(d.url);
             if (!text) {
@@ -375,12 +378,18 @@ export const valeJob: Job = {
             ctx.count("documentFailures");
           }
         }
+        short = wanted.some((d) => !docText.has(valePaperId(d.url, row)));
       }
 
+      // A recent meeting is looked at again tomorrow. One this old isn't, once its minutes are in, so it gets one more night for the reports it lacks.
+      const tried = row.hash?.startsWith(REPORTS_MISSING) ?? false;
+      const mark = short && !tried && row.date <= recentFrom ? `${REPORTS_MISSING}${hash}` : hash;
+
       // Not stamped again: `detail_fetched_at` is when what we hold last changed, and the emails and the open data go by it.
-      if (hash === row.hash && !docText.size && ctx.args.force !== true) {
+      if (hash === row.hash?.replace(REPORTS_MISSING, "") && !docText.size && ctx.args.force !== true) {
         // Its committee's list gives its day anew each night, but its own page has the last word.
-        if (m.date && m.date !== row.date) await ctx.db.update(meetings).set({ date: m.date }).where(and(eq(meetings.councilId, COUNCIL), eq(meetings.id, row.id)));
+        const put = { ...(m.date && m.date !== row.date ? { date: m.date } : {}), ...(mark !== row.hash ? { detailHash: mark } : {}) };
+        if (Object.keys(put).length) await ctx.db.update(meetings).set(put).where(and(eq(meetings.councilId, COUNCIL), eq(meetings.id, row.id)));
         ctx.count("unchanged");
         return;
       }
@@ -408,7 +417,7 @@ export const valeJob: Job = {
           ),
           ...m.papers.map((d) => ({ id: valePaperId(d.url, row), agendaItemId: null, title: d.title || "Report", url: d.url })),
           ...(m.minutes ? [{ id: valeId(m.minutes), agendaItemId: null, title: "Minutes", url: m.minutes }] : []),
-          ...(notice ? [{ id: valeId(notice), agendaItemId: null, title: "Decision notice", url: notice }] : []),
+          ...(notice ? [{ id: valeId(notice), agendaItemId: null, title: DECISION_NOTICE, url: notice }] : []),
         ].filter((d, i, all) => all.findIndex((x) => x.id === d.id) === i);
         const ids = docRows.map((d) => d.id);
         await tx
@@ -455,7 +464,7 @@ export const valeJob: Job = {
             location: m.venue,
             agendaPublished: m.items.length > 0,
             minutesPublished: byItem.size > 0,
-            detailHash: hash,
+            detailHash: mark,
             detailFetchedAt: new Date(),
           })
           .where(and(eq(meetings.councilId, COUNCIL), eq(meetings.id, row.id)));
