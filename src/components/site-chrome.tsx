@@ -52,6 +52,7 @@ function navItems(locale: Locale) {
 const NAV_ICONS: Record<string, IconName> = {
   "/councils": "council",
   "/cabinets": "party",
+  "/authorities": "council",
   "/reorganisation": "compare",
   "/find": "find",
   "/#councils": "council",

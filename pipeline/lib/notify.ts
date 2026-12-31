@@ -23,10 +23,11 @@ export async function notifyOwner(
     return;
   }
   // One email per subject per day: remembered in pipeline_state.
+  // Named in full, because a job over the authorities' tables (pipeline/jobs/authorities.ts) must see the same day's email.
   const stateKey = `notify:${key}`;
   const today = new Date().toISOString().slice(0, 10);
   const prev = await ctx.db.execute<{ value: string }>(
-    sql`select value::text as value from pipeline_state where key = ${stateKey}`,
+    sql`select value::text as value from public.pipeline_state where key = ${stateKey}`,
   );
   if (prev[0]?.value?.includes(today)) return;
   try {
@@ -45,7 +46,7 @@ export async function notifyOwner(
     });
     if (!res.ok) throw new Error(`${res.status}`);
     await ctx.db.execute(sql`
-      insert into pipeline_state (key, value) values (${stateKey}, ${JSON.stringify(today)}::jsonb)
+      insert into public.pipeline_state (key, value) values (${stateKey}, ${JSON.stringify(today)}::jsonb)
       on conflict (key) do update set value = excluded.value
     `);
   } catch (err) {

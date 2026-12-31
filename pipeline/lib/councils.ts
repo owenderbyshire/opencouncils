@@ -12,7 +12,7 @@ export function councilsFor(ctx: JobContext): ModernGovCouncil[] {
   const only = argString(ctx.args, "council");
   // --council takes one id or several separated by commas.
   const ids = only ? only.split(",").map((s) => s.trim()).filter(Boolean) : null;
-  const list = ACTIVE_COUNCILS.filter((c) => !ids || ids.includes(c.id)) as ModernGovCouncil[];
+  const list = (ctx.bodies?.list.filter((c) => c.moderngovBase) ?? ACTIVE_COUNCILS).filter((c) => !ids || ids.includes(c.id)) as ModernGovCouncil[];
   if (ids && !list.length) throw new Error(`No active ModernGov council called "${only}"`);
   return list;
 }
@@ -23,7 +23,7 @@ export function councilsFor(ctx: JobContext): ModernGovCouncil[] {
  */
 export function recordCouncilsFor(ctx: JobContext): CouncilConfig[] {
   const only = argString(ctx.args, "council");
-  const list = RECORD_COUNCILS.filter((c) => !only || c.id === only);
+  const list = (ctx.bodies?.list ?? RECORD_COUNCILS).filter((c) => !only || c.id === only);
   if (only && !list.length) throw new Error(`No active council called "${only}"`);
   return list;
 }

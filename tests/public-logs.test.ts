@@ -84,6 +84,7 @@ const FINE: Record<string, string[]> = {
   "the names of our own jobs": ["lib/oversee.ts steps.join"],
   "the names of a file's columns": ["jobs/arcus.ts ARCUS_FIELDS.join", "jobs/planning-appeals.ts head.join", "jobs/planning-registers.ts head.join", "sources/results-archive.ts absent.join"],
   "our own words, or the start of a reply that refuses us": [
+    "jobs/authorities.ts troubles.join",
     "jobs/arcus.ts act.error",
     "jobs/arcus.ts info.actions?.[0]?.error",
     "jobs/arcus.ts reply",

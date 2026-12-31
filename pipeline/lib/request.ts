@@ -3,6 +3,7 @@
  * set sent back to it, and its redirects followed by hand. Only http.ts and robots.ts use it. Everything else asks
  * through http.ts, which waits its turn at each site and stays out where the site's robots.txt says so.
  */
+import { AUTHORITIES, siteOf } from "../../data/curated/authorities";
 import { ACTIVE_COUNCILS } from "../../data/curated/councils";
 
 export const USER_AGENT =
@@ -49,7 +50,7 @@ function storeCookies(host: string, res: Response) {
  * loop. Those links are read over HTTPS from the start.
  */
 const HTTPS_HOSTS = new Set(
-  ACTIVE_COUNCILS.flatMap((c) => [c.moderngovBase, c.welshBase]).flatMap((u) => {
+  [...ACTIVE_COUNCILS.flatMap((c) => [c.moderngovBase, c.welshBase]), ...AUTHORITIES.flatMap((a) => a.sources.map(siteOf))].flatMap((u) => {
     if (!u) return [];
     try {
       return [new URL(u).host];

@@ -7,6 +7,7 @@
 import { eq } from "drizzle-orm";
 import { createDb, type Db } from "../../src/db/client";
 import { pipelineRuns, pipelineState } from "../../src/db/schema";
+import type { CouncilConfig } from "../../data/curated/councils";
 import { startWatches, type Watch } from "./fingerprint";
 import { forPublicLog, publicLine } from "./public-log";
 
@@ -21,6 +22,14 @@ export interface JobContext {
   setState: (key: string, value: unknown) => Promise<void>;
   /** Tags of website caches that should be refreshed after this run. */
   touched: Set<string>;
+  /** Set where a council job reads bodies that aren't councils, into tables of their own (pipeline/jobs/authorities.ts). */
+  bodies?: {
+    list: CouncilConfig[];
+    /** Their summaries' own monthly cap, in pence. The ledger is in their own tables, so neither cap counts the other's spending. */
+    summaryCapPence: number;
+    /** Said to the model after its instructions, which are about councils: what the body with this id is. */
+    about: (id: string) => string;
+  };
 }
 
 export interface Job {
@@ -46,14 +55,18 @@ export class PartialFailure extends Error {
 
 let shared: ReturnType<typeof createDb> | null = null;
 
+export function pipelineDbUrl(): string {
+  const url = process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+  if (!url)
+    throw new Error(
+      "DATABASE_URL (or DATABASE_URL_DIRECT) must be set for the pipeline",
+    );
+  return url;
+}
+
 export function pipelineDb() {
   if (!shared) {
-    const url = process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
-    if (!url)
-      throw new Error(
-        "DATABASE_URL (or DATABASE_URL_DIRECT) must be set for the pipeline",
-      );
-    shared = createDb(url, {
+    shared = createDb(pipelineDbUrl(), {
       max: Number(process.env.PIPELINE_DB_POOL ?? 8),
       idleTimeout: 60,
     });

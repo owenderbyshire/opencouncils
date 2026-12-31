@@ -102,16 +102,33 @@ export interface ApiMeetingsExport {
  * CDN answer a repeat within a quarter of an hour.
  */
 export async function apiMeetingsExport(council: string | null, from: string | null, to: string | null, after: string | null, size: number, changedSince: string | null = null): Promise<ApiMeetingsExport> {
+  return meetingsExport("public", council ? [council] : LIVE_COUNCILS.map((c) => c.id), from, to, after, size, changedSince, (m) => {
+    const site = liveCouncil(m.council);
+    return { sourceUrl: site ? meetingUrl(site, m.id) : null, page: `${SITE.url}/${m.council}/meetings/${m.id}` };
+  });
+}
+
+/** The list for one part of the database: the councils' tables, or the strategic authorities', which have the same shape (src/data/authorities.ts). */
+export async function meetingsExport(
+  part: "public" | "authorities",
+  live: string[],
+  from: string | null,
+  to: string | null,
+  after: string | null,
+  size: number,
+  changedSince: string | null,
+  linksOf: (m: { council: string; id: number }) => { sourceUrl: string | null; page: string },
+): Promise<ApiMeetingsExport> {
+  const at = (table: string) => sql.raw(`${part}.${table}`);
   const f = dateOr(from, "2000-01-01");
   const t = dateOr(to, "2100-01-01");
-  const live = council ? [council] : LIVE_COUNCILS.map((c) => c.id);
   const cursor = parseCursor(after);
   const since = changedMoment(changedSince);
   const where = sql`m.council_id in ${live} and m.date between ${f}::date and ${t}::date and m.status is distinct from ${REMOVED_STATUS} ${
     since
       ? sql`and (m.detail_fetched_at >= ${since}::timestamptz
           or m.date >= (${since}::timestamptz at time zone 'Europe/London')::date - ${CALENDAR_DAYS}::int
-          or exists (select 1 from summaries s where s.council_id = m.council_id and s.meeting_id = m.id and s.created_at >= ${since}::timestamptz))`
+          or exists (select 1 from ${at("summaries")} s where s.council_id = m.council_id and s.meeting_id = m.id and s.created_at >= ${since}::timestamptz))`
       : sql``
   }`;
   const [found, n] = await Promise.all([
@@ -121,28 +138,24 @@ export async function apiMeetingsExport(council: string | null, from: string | n
         m.source_url as "sourceUrl", m.recording_url as "recordingUrl",
         coalesce((select json_agg(json_build_object(
           'id', a.id, 'number', a.number, 'title', a.title, 'minute', a.minutes,
-          'decision', (select d.text from decisions d where d.council_id = a.council_id and d.agenda_item_id = a.id),
+          'decision', (select d.text from ${at("decisions")} d where d.council_id = a.council_id and d.agenda_item_id = a.id),
           'documents', coalesce((select json_agg(json_build_object('title', x.title, 'url', x.url) order by x.id)
-            from documents x where x.council_id = a.council_id and x.agenda_item_id = a.id), '[]'::json)
-        ) order by a.seq) from agenda_items a where a.council_id = m.council_id and a.meeting_id = m.id), '[]'::json) as items,
-        (select s.content from summaries s where s.council_id = m.council_id and s.meeting_id = m.id order by s.created_at desc limit 1) as summary,
+            from ${at("documents")} x where x.council_id = a.council_id and x.agenda_item_id = a.id), '[]'::json)
+        ) order by a.seq) from ${at("agenda_items")} a where a.council_id = m.council_id and a.meeting_id = m.id), '[]'::json) as items,
+        (select s.content from ${at("summaries")} s where s.council_id = m.council_id and s.meeting_id = m.id order by s.created_at desc limit 1) as summary,
         coalesce((select json_agg(json_build_object('councillorId', a.councillor_id, 'status', a.status, 'role', a.role))
-          from attendance a where a.council_id = m.council_id and a.meeting_id = m.id), '[]'::json) as attendance
-      from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
+          from ${at("attendance")} a where a.council_id = m.council_id and a.meeting_id = m.id), '[]'::json) as attendance
+      from ${at("meetings")} m join ${at("committees")} c on c.council_id = m.council_id and c.id = m.committee_id
       where ${where} ${cursor ? sql`and (m.council_id, m.id) > (${cursor.council}, ${cursor.id})` : sql``}
       order by m.council_id, m.id limit ${size}`),
     one<{ n: number }>(sql`
-      select count(*)::int as n from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id where ${where}`),
+      select count(*)::int as n from ${at("meetings")} m join ${at("committees")} c on c.council_id = m.council_id and c.id = m.committee_id where ${where}`),
   ]);
   const page = cutPage(found, size);
   const out = page.rows.map((m) => {
-    const site = liveCouncil(m.council);
-    return {
-      ...m,
-      // The council's own page for the meeting: the one it was read from, or its ModernGov page.
-      sourceUrl: m.sourceUrl ?? (site ? meetingUrl(site, m.id) : null),
-      page: `${SITE.url}/${m.council}/meetings/${m.id}`,
-    };
+    const links = linksOf(m);
+    // The council's own page for the meeting: the one it was read from, or its ModernGov page.
+    return { ...m, sourceUrl: m.sourceUrl ?? links.sourceUrl, page: links.page };
   });
   const last = out[out.length - 1];
   return { total: n?.n ?? 0, pageSize: size, after: page.more && last ? cursorOf(last) : null, rows: out };

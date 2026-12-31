@@ -61,7 +61,7 @@ describe("a page made ahead of time comes whole", () => {
 
 describe("a page made on request comes whole", () => {
   it("reads the pages", () => {
-    expect([...asked].sort()).toEqual(["[...missing]", "[council]/committees/[id]", "[council]/councillors/[id]", "[council]/meetings/[id]", "[council]/wards/[slug]"]);
+    expect([...asked].sort()).toEqual(["[...missing]", "[council]/committees/[id]", "[council]/councillors/[id]", "[council]/meetings/[id]", "[council]/wards/[slug]", "authorities/[id]/meetings/[meeting]"]);
   });
 
   it.each(asked)("%s holds nothing back", (route) => {
