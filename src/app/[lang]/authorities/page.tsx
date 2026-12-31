@@ -66,16 +66,19 @@ export default async function AuthoritiesPage() {
           </tbody>
         </table>
       </Section>
-      <Section id="missing" title={t.missingTitle.replace("{n}", n(missing.length))} className="border-t border-rule">
-        <p className="mb-4 measure-62 text-ink-2">{t.missingLede}</p>
-        <ul className="rows measure-72">
-          {missing.map((a) => (
-            <li key={a.id} className="py-3">
-              <p className="font-semibold">{a.site ? <a href={a.site}>{a.name}</a> : a.name}</p>
-            </li>
-          ))}
-        </ul>
-      </Section>
+      {missing.length ? (
+        <details id="missing" className="border-t border-rule">
+          <summary className="cursor-pointer py-4 font-semibold">{t.missingTitle.replace("{n}", n(missing.length))}</summary>
+          <p className="mb-4 measure-62 text-ink-2">{t.missingLede}</p>
+          <ul className="rows measure-72">
+            {missing.map((a) => (
+              <li key={a.id} className="py-3">
+                <p className="font-semibold">{a.site ? <a href={a.site}>{a.name}</a> : a.name}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </div>
   );
 }

@@ -16,7 +16,7 @@ const en = {
   planFive: "Up to five councils, £50 a month",
   planTopic: "Topic watch: one subject across every council we read, £150 a month",
   topicLegend: "Subject to watch",
-  topicHint: "An alert on the day we find a decision on this subject at any council we read, and the decisions planned on it at councils whose lists we can read, in your Saturday email.",
+  topicHint: "An alert on the day we find a decision on this subject at any council we read, and the decisions planned on it at councils whose lists we have, in your Saturday email.",
   topicLine: "Your topic watch follows {topic} across every council we read.",
   topicAcross: "{topic}, across every council we read",
   topicNext: "Your next payment is due on {date}.",

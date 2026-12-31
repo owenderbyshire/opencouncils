@@ -133,7 +133,7 @@ export const plansMessages = defineMessages({
       meetings: "Council meetings about the plan",
       meetingsLede: "Recent council and committee meetings with an item on the development plan.",
       meetingsNone: "No meetings with an item on the development plan have been found.",
-      problems: "Some documents couldn't be read: {list}. The figures above may be incomplete.",
+      problems: "We don't have some documents: {list}. The figures above may be incomplete.",
       checked: "The plan's details were last checked on {date}.",
       sources: "Sources",
       allPlans: "All local development plans",

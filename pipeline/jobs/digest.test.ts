@@ -56,7 +56,7 @@ describe("a council that has said no to us", () => {
     const told = new Set<string>();
     const m = week({ councils: [{ id: "cornwall", decided: stoppedSection("en", "cornwall", told)!, coming: "nothing new" }, { id: "leeds", ...quiet }] })!;
     expect(m.text).toContain("CORNWALL");
-    expect(m.text).toContain("We no longer read this council");
+    expect(m.text).toContain("No newer records for now");
     expect(m.text).toContain("https://democracy.cornwall.gov.uk");
     expect(m.text).toContain("Nothing new this week: Leeds.");
     for (const key of m.shown) told.add(key);

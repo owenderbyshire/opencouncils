@@ -38,7 +38,7 @@ const en = {
     lede: "The Government has stepped in at {interventions} English councils or combined authorities, is inspecting {inspections} more and has put {notices} on notice.",
     ledeCare: "The care regulator has rated adult social care at {rated} councils.",
     ledeChildren: "Ofsted has judged children's services at {children}.",
-    notYet: "The regulators' lists have not been read yet.",
+    notYet: "We don't have the regulators' lists yet.",
     mapTitle: "Where the Government has acted",
     mapLabel: "Every UK council as a dot, with the English councils the Government has stepped in at, is inspecting or has put on notice marked",
     keyIntervention: "Stepped in or inspecting",

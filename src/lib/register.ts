@@ -1,6 +1,6 @@
 import { CURRENT_COUNCILS, REGISTER, SHADOW_COUNCILS, platformOf, registerEntry, type CouncilKind, type Nation, type RegisterEntry } from "@data/curated/councils";
 import combined from "@data/curated/combined-authorities.json";
-import { CLOSED_WEBSITES, RECORDS_SITES } from "@data/curated/records-sites";
+import { RECORDS_SITES } from "@data/curated/records-sites";
 import { liveCouncil } from "./councils";
 import { REORG_AREAS } from "./reorganisation";
 
@@ -41,17 +41,14 @@ export function standingOf(c: RegisterEntry): Standing {
   return { is: "gone", on: end.endsWith("-03-31") ? `${end.slice(0, 4)}-04-01` : end, to: c.replacedBy.map(registerEntry).filter((x) => x !== undefined) };
 }
 
-/** Why the records of a council without full pages aren't here, where we know, and the page a reader can find them on. */
-export function whyMissing(id: string): { why: "saidNo" | "websiteSaidNo" | "noAnswer" | "ownSystem"; site: string } | null {
-  const held = RECORDS_SITES[id];
-  if (held) {
-    if (held.system === "other") return { why: "ownSystem", site: held.url };
-    // One that answers is about to be switched on.
-    if (held.answer !== "open") return { why: held.answer === "no-answer" || held.answer === "faulty" ? "noAnswer" : "saidNo", site: held.url };
-    return null;
-  }
-  const website = platformOf(id)?.website;
-  return CLOSED_WEBSITES[id] && website ? { why: "websiteSaidNo", site: website } : null;
+/**
+ * Where a reader finds the records of a council we don't have them for: its own meetings website, or its website where we know no
+ * more. The page never says why we don't (Owen, 31 December 2026); that is in data/curated/records-sites.ts.
+ */
+export function ownRecords(id: string): { on: "meetings" | "website"; site: string } | null {
+  const p = platformOf(id);
+  if (p?.base) return { on: RECORDS_SITES[id]?.system === "other" ? "website" : "meetings", site: p.base };
+  return p?.website ? { on: "website", site: p.website } : null;
 }
 
 /** What councils of a kind do. Northern Ireland's districts do less than England's, so a list with both gives both. */

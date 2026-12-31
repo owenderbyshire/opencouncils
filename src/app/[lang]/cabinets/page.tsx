@@ -81,7 +81,7 @@ async function Body({ locale, filters: sp }: { locale: Locale; filters: SearchPa
 /**
  * The page's figures and its lead. The lead counts the people who lead a council by party, in the order the site's
  * charts use: national parties by name, independents and local groups together. A second sentence names the councils
- * whose records name nobody, and a third counts those whose records we haven't been able to read.
+ * whose records name nobody.
  */
 function Summary({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
   const t = cabinetMessages[locale];
@@ -104,7 +104,6 @@ function Summary({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
     ...(unrecorded ? [part(unrecorded, t.leadNoPartyOne, t.leadNoParty)] : []),
   ];
   const readable = all.filter((c) => c.readOn);
-  const unread = all.length - readable.length;
   const unnamed = readable.filter((c) => !leadersOf(c).length).map((c) => sortName(locale, c.councilId)).sort((x, y) => x.localeCompare(y, locale));
   const byCommittees = all.filter((c) => c.byCommittees).length;
   return (
@@ -120,7 +119,6 @@ function Summary({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
       <p className="mt-6 measure-62 text-read">
         {leaders.length ? fill(t.lead, { n: formatNumber(locale, leaders.length), list: formatList(locale, parts) }) : t.leadNone}
         {leaders.length && unnamed.length ? ` ${unnamed.length <= 5 ? fill(t.leadMissing, { councils: formatList(locale, unnamed, { places: true }) }) : fill(t.leadMissingMany, { n: formatNumber(locale, unnamed.length) })}` : ""}
-        {unread ? ` ${unread === 1 ? t.leadUnreadOne : fill(t.leadUnread, { n: formatNumber(locale, unread) })}` : ""}
       </p>
       {byCommittees > 1 ? (
         <p className="mt-3 measure-62 text-small text-ink-2">
@@ -143,12 +141,39 @@ function Summary({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
 
 const councilLink = (locale: Locale, council: string, topic?: string) => href(locale, "/cabinets") + queryString({ council, topic });
 
+/** The councils whose records we don't have, folded away under one line. */
+function Unread({ locale, councils, className }: { locale: Locale; councils: CouncilCabinet[]; className: string }) {
+  const t = cabinetMessages[locale];
+  if (!councils.length) return null;
+  return (
+    <details className={className}>
+      <summary className="cursor-pointer py-3 text-small">{councils.length === 1 ? t.unreadOne : fill(t.unread, { n: formatNumber(locale, councils.length) })}</summary>
+      <p className="measure-68 pb-3 text-small text-ink-2">
+        <CouncilList locale={locale} councils={councils} />
+      </p>
+    </details>
+  );
+}
+
+/** Councils in a line, each a link to who runs it. */
+const CouncilList = ({ locale, councils }: { locale: Locale; councils: CouncilCabinet[] }) =>
+  [...councils]
+    .sort((a, b) => sortName(locale, a.councilId).localeCompare(sortName(locale, b.councilId), locale))
+    .map((c, i) => (
+      <span key={c.councilId}>
+        {i ? ", " : ""}
+        <Link href={councilLink(locale, c.councilId)} scroll={false}>
+          {sortName(locale, c.councilId)}
+        </Link>
+      </span>
+    ));
+
 /** Who leads each council: the first eight, the rest one click away. */
 function Leaders({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
   const t = cabinetMessages[locale];
   // Councils whose records name somebody come first, so the open rows always say something.
   const named = (c: CouncilCabinet) => (leadersOf(c).length ? 0 : 1);
-  const sorted = [...all].sort((a, b) => named(a) - named(b) || sortName(locale, a.councilId).localeCompare(sortName(locale, b.councilId), locale));
+  const sorted = all.filter((c) => c.readOn).sort((a, b) => named(a) - named(b) || sortName(locale, a.councilId).localeCompare(sortName(locale, b.councilId), locale));
   const table = (list: CouncilCabinet[], head: boolean) => (
     <table className="data-table data-table-stack">
       <thead className={head ? undefined : "visually-hidden"}>
@@ -191,7 +216,7 @@ function Leaders({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
                 </>
               ) : (
                 <td colSpan={2} className="text-ink-2">
-                  {c.readOn ? t.leaderUnknown : t.leaderUnread}
+                  {t.leaderUnknown}
                   {c.byCommittees ? `. ${t.committees.none}` : ""}
                   {c.chairedBy ? (
                     <>
@@ -215,6 +240,7 @@ function Leaders({ locale, all }: { locale: Locale; all: CouncilCabinet[] }) {
           <div className="border-t border-rule">{table(sorted.slice(8), false)}</div>
         </details>
       ) : null}
+      <Unread locale={locale} councils={all.filter((c) => !c.readOn)} className="border-t border-rule" />
     </Section>
   );
 }
@@ -301,21 +327,10 @@ function TopicView({ locale, all, topic }: { locale: Locale; all: CouncilCabinet
   const t = cabinetMessages[locale];
   const leads = topicLeads(all, topic).sort((a, b) => sortName(locale, a.councilId).localeCompare(sortName(locale, b.councilId), locale) || a.m.name.localeCompare(b.m.name, locale));
   const withLead = new Set(leads.map((l) => l.councilId));
-  const byName = (a: CouncilCabinet, b: CouncilCabinet) => sortName(locale, a.councilId).localeCompare(sortName(locale, b.councilId), locale);
   // Councils whose records name portfolios, none of them for this topic; and councils whose records name none at all, which can't be matched.
-  const without = all.filter((c) => !withLead.has(c.councilId) && c.members.some((m) => m.portfolio)).sort(byName);
-  const unknown = all.filter((c) => c.readOn && !c.members.some((m) => m.portfolio) && !c.byCommittees).sort(byName);
-  const unread = all.filter((c) => !c.readOn).sort(byName);
-  const byCommittees = all.filter((c) => c.byCommittees).sort(byName);
-  const councilList = (list: CouncilCabinet[]) =>
-    list.map((c, i) => (
-      <span key={c.councilId}>
-        {i ? ", " : " "}
-        <Link href={councilLink(locale, c.councilId)} scroll={false}>
-          {sortName(locale, c.councilId)}
-        </Link>
-      </span>
-    ));
+  const without = all.filter((c) => !withLead.has(c.councilId) && c.members.some((m) => m.portfolio));
+  const unknown = all.filter((c) => c.readOn && !c.members.some((m) => m.portfolio) && !c.byCommittees);
+  const byCommittees = all.filter((c) => c.byCommittees);
   // Ten rows on first view, the rest one click away.
   const leadTable = (list: typeof leads, head: boolean) => (
     <table className="data-table data-table-stack">
@@ -380,28 +395,20 @@ function TopicView({ locale, all, topic }: { locale: Locale; all: CouncilCabinet
       )}
       {leads.length && without.length ? (
         <p className="mt-4 measure-68 text-small text-ink-2">
-          {t.topicMissing}
-          {councilList(without)}.
+          {t.topicMissing} <CouncilList locale={locale} councils={without} />.
         </p>
       ) : null}
       {unknown.length ? (
         <p className="mt-2 measure-68 text-small text-ink-2">
-          {t.topicUnknown}
-          {councilList(unknown)}.
+          {t.topicUnknown} <CouncilList locale={locale} councils={unknown} />.
         </p>
       ) : null}
       {byCommittees.length ? (
         <p className="mt-2 measure-68 text-small text-ink-2">
-          {t.committees.topic}
-          {councilList(byCommittees)}.
+          {t.committees.topic} <CouncilList locale={locale} councils={byCommittees} />.
         </p>
       ) : null}
-      {unread.length ? (
-        <p className="mt-2 measure-68 text-small text-ink-2">
-          {t.topicUnread}
-          {councilList(unread)}.
-        </p>
-      ) : null}
+      <Unread locale={locale} councils={all.filter((c) => !c.readOn)} className="mt-2" />
     </Section>
   );
 }

@@ -112,7 +112,7 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
           </a>
         </p>
       ) : null}
-      <NeverReadLine locale={locale} councilId={c.id} />
+      <NoRecordsLine locale={locale} councilId={c.id} />
       <RunsLine locale={locale} councilId={c.id} />
       <NextElection locale={locale} councilId={c.id} />
       <ReorgLine locale={locale} councilId={c.id} />
@@ -121,10 +121,10 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
 }
 
 
-/** Says that the council's records were never read, where we hold none. Those that have stopped have their line above the page (LastRead). */
-async function NeverReadLine({ locale, councilId }: { locale: Locale; councilId: string }) {
+/** Says that we don't have the council's records, where we hold none. Those that have stopped have their line above the page (LastRead). */
+async function NoRecordsLine({ locale, councilId }: { locale: Locale; councilId: string }) {
   const [meetings, facts] = await Promise.all([hasMeetings(councilId), councilFacts(councilId)]);
-  return meetings || facts.councillors ? null : <p className="mt-3 measure-62 text-small text-ink-2">{ukMessages[locale].council.neverRead}</p>;
+  return meetings || facts.councillors ? null : <p className="mt-3 measure-62 text-small text-ink-2">{ukMessages[locale].council.notYet}</p>;
 }
 
 async function Seats({ locale, params }: { locale: Locale; params: Params }) {

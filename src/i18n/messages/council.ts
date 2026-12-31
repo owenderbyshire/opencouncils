@@ -16,7 +16,7 @@ export const councilMessages = defineMessages({
       elsewhereWales: "OpenCouncil: {name}'s full record in English and Welsh, with planning, spending and how the council is doing",
       fullRecord: "{name}'s full record, in English and Welsh, is on OpenCouncil.",
       lede: "Meetings, decisions and councillors of {name}, from the council's own published papers.",
-      /** Where we can't read its minutes, which decisions come from. */
+      /** Where we don't have its minutes, which decisions come from. */
       ledeUnread: "Meetings, committees and councillors of {name}, from the council's own website.",
       /** Where we hold none of its own records. */
       ledeOutside: "What other public records say about {name}.",
@@ -34,18 +34,18 @@ export const councilMessages = defineMessages({
       compareLink: "Compare with other councils",
       seatsLabel: "The {n} councillors now, by party, from the council's own list. Empty seats are left out.",
     },
-    /** What a list says when it is empty because we can't read the council's papers. */
+    /** What a list says when it is empty because we don't have the council's papers. Never why (src/i18n/messages/uk.ts, notYet). */
     unread: {
-      minutes: "We can't read {name}'s minutes yet, so its decisions aren't listed here. [Its own meetings website](official) has any it has published.",
-      agendas: "We can't read {name}'s agendas and minutes yet, so its business and decisions aren't listed here. [Its own meetings website](official) has any it has published.",
+      minutes: "We don't have {name}'s minutes yet, so its decisions aren't listed here. [Its own meetings website](official) has any it has published.",
+      agendas: "We don't have {name}'s agendas and minutes yet, so its business and decisions aren't listed here. [Its own meetings website](official) has any it has published.",
     },
     /** What a page of the council's records says where we hold none of them. */
     noRecords: {
       ledes: {
-        meetings: "We haven't been able to read {name}'s own records, so its meetings are missing here.",
-        councillors: "We haven't been able to read {name}'s own records, so its councillors are missing here.",
-        committees: "We haven't been able to read {name}'s own records, so its committees are missing here.",
-        cabinet: "We haven't been able to read {name}'s own records, so its Cabinet is missing here.",
+        meetings: "We don't have {name}'s meetings yet.",
+        councillors: "We don't have {name}'s councillors yet.",
+        committees: "We don't have {name}'s committees yet.",
+        cabinet: "We don't have {name}'s Cabinet yet.",
       },
       /** A link to the same page of the site that has them. */
       sister: {
@@ -82,8 +82,8 @@ export const councilMessages = defineMessages({
       lede: "Every meeting of {name}'s committees. Meetings of the full Council, the Cabinet, scrutiny and planning committees get a plain-language summary once their minutes are published.",
       ledeCommittees: "Every meeting of {name}'s committees. Meetings of the full Council, its main committees and the planning committee get a plain-language summary once their minutes are published.",
       ledeUnread: {
-        minutes: "Every meeting of {name}'s committees. We can't read the council's minutes yet, so there are no summaries of what was decided. Each meeting links to the council's own page for it.",
-        agendas: "Every meeting of {name}'s committees. We can't read the council's agendas and minutes yet. Each meeting links to the council's own page for it, which has the papers.",
+        minutes: "Every meeting of {name}'s committees. We don't have the council's minutes yet, so there are no summaries of what was decided. Each meeting links to the council's own page for it.",
+        agendas: "Every meeting of {name}'s committees. We don't have the council's agendas and minutes yet. Each meeting links to the council's own page for it, which has the papers.",
       },
       filterKind: "Show",
       filterWhen: "When",
@@ -158,22 +158,22 @@ export const councilMessages = defineMessages({
       /** Why there is no summary of what was decided (src/lib/meeting-record.ts). */
       gaps: {
         unsummarised: "We have no plain-language summary of this meeting. The council's minutes are below, under each item.",
-        unread: "We can't read this council's minutes yet, so this page can't say what was decided. [The council's own page for this meeting](official) has any it has published.",
-        asDocument: "The council has published the minutes, but not in a form we can read. [Its own page for this meeting](official) has them.",
+        unread: "We don't have this council's minutes yet, so this page can't say what was decided. [The council's own page for this meeting](official) has any it has published.",
+        asDocument: "The council has published the minutes, but we don't have them here yet. [Its own page for this meeting](official) has them.",
         awaited:
           "We don't have the minutes of this meeting yet. They are the council's official record of what was decided. Once it publishes them, usually a few weeks after the meeting, a plain-language summary appears here.",
         none: "We hold no minutes for this meeting, so this page can't say what was decided. [The council's own page for it](official) has what the council has published.",
       },
       /** The same, after the decisions the council published on their own. */
       afterDecisions: {
-        unread: "We can't read this council's minutes yet. [Its own page for this meeting](official) has any it has published.",
-        asDocument: "It has published the minutes too, but not in a form we can read. [Its own page for this meeting](official) has them.",
+        unread: "We don't have this council's minutes yet. [Its own page for this meeting](official) has any it has published.",
+        asDocument: "It has published the minutes too, but we don't have them here yet. [Its own page for this meeting](official) has them.",
         awaited: "The minutes, the official record of the meeting, usually follow within a few weeks. A plain-language summary appears here once they're out.",
         none: "We hold no minutes for this meeting. [The council's own page for it](official) has what the council has published.",
       },
       summaryAhead: "A plain-language summary of what was decided appears here once the council publishes the minutes, usually a few weeks after the meeting.",
       unreadTitle: "Agenda and minutes",
-      unread: "We can't read this council's agendas and minutes yet. [Its own page for this meeting](official) has any it has published.",
+      unread: "We don't have this council's agendas and minutes yet. [Its own page for this meeting](official) has any it has published.",
       agendaTitle: "Agenda",
       agendaAhead: "We hold no agenda for this meeting yet. Councils usually publish one about a week before.",
       agendaNone: "We hold no agenda for this meeting. [The council's own page for it](official) has what the council has published.",
@@ -297,7 +297,7 @@ export const councilMessages = defineMessages({
       since: "Current term began",
       committeesTitle: "Committees",
       committeesNone: "Not on any committee in the council's list.",
-      committeesUnavailable: "This council doesn't publish committee membership in a form OpenCouncils can read.",
+      committeesUnavailable: "We don't have this councillor's committees yet.",
       attendanceTitle: "Attendance",
       attendanceLede:
         "Meetings since {from} where the council recorded who attended and they were expected as a member. Sending a substitute counts as an absence; attending as someone else's substitute isn't counted.",
@@ -375,15 +375,15 @@ export const councilMessages = defineMessages({
       seatsLabel: "Y {n} cynghorydd nawr, fesul plaid, o restr y cyngor ei hun. Mae seddi gwag wedi'u gadael allan.",
     },
     unread: {
-      minutes: "Allwn ni ddim darllen cofnodion {name} eto, felly dyw ei benderfyniadau ddim wedi'u rhestru yma. Mae unrhyw rai y mae wedi'u cyhoeddi ar [ei wefan cyfarfodydd ei hun](official).",
-      agendas: "Allwn ni ddim darllen agendâu a chofnodion {name} eto, felly dyw ei fusnes a'i benderfyniadau ddim wedi'u rhestru yma. Mae unrhyw rai y mae wedi'u cyhoeddi ar [ei wefan cyfarfodydd ei hun](official).",
+      minutes: "Does gennym ni ddim cofnodion {name} eto, felly dyw ei benderfyniadau ddim wedi'u rhestru yma. Mae unrhyw rai y mae wedi'u cyhoeddi ar [ei wefan cyfarfodydd ei hun](official).",
+      agendas: "Does gennym ni ddim agendâu a chofnodion {name} eto, felly dyw ei fusnes a'i benderfyniadau ddim wedi'u rhestru yma. Mae unrhyw rai y mae wedi'u cyhoeddi ar [ei wefan cyfarfodydd ei hun](official).",
     },
     noRecords: {
       ledes: {
-        meetings: "Dydyn ni ddim wedi gallu darllen cofnodion {name} ei hun, felly mae ei gyfarfodydd ar goll yma.",
-        councillors: "Dydyn ni ddim wedi gallu darllen cofnodion {name} ei hun, felly mae ei gynghorwyr ar goll yma.",
-        committees: "Dydyn ni ddim wedi gallu darllen cofnodion {name} ei hun, felly mae ei bwyllgorau ar goll yma.",
-        cabinet: "Dydyn ni ddim wedi gallu darllen cofnodion {name} ei hun, felly mae ei Gabinet ar goll yma.",
+        meetings: "Does gennym ni ddim cyfarfodydd {name} eto.",
+        councillors: "Does gennym ni ddim cynghorwyr {name} eto.",
+        committees: "Does gennym ni ddim pwyllgorau {name} eto.",
+        cabinet: "Does gennym ni ddim Cabinet {name} eto.",
       },
       sister: {
         meetings: "Cyfarfodydd {name} ar OpenCouncil, ein gwefan ar gyfer Cymru",
@@ -419,8 +419,8 @@ export const councilMessages = defineMessages({
       lede: "Pob cyfarfod o bwyllgorau {name}. Mae cyfarfodydd y Cyngor llawn, y Cabinet, a'r pwyllgorau craffu a chynllunio yn cael crynodeb clir unwaith y caiff eu cofnodion eu cyhoeddi.",
       ledeCommittees: "Pob cyfarfod o bwyllgorau {name}. Mae cyfarfodydd y Cyngor llawn, ei brif bwyllgorau a'r pwyllgor cynllunio yn cael crynodeb clir unwaith y caiff eu cofnodion eu cyhoeddi.",
       ledeUnread: {
-        minutes: "Pob cyfarfod o bwyllgorau {name}. Allwn ni ddim darllen cofnodion y cyngor eto, felly does dim crynodebau o'r hyn a benderfynwyd. Mae pob cyfarfod yn cysylltu â thudalen y cyngor ei hun ar ei gyfer.",
-        agendas: "Pob cyfarfod o bwyllgorau {name}. Allwn ni ddim darllen agendâu a chofnodion y cyngor eto. Mae pob cyfarfod yn cysylltu â thudalen y cyngor ei hun ar ei gyfer, lle mae'r papurau.",
+        minutes: "Pob cyfarfod o bwyllgorau {name}. Does gennym ni ddim cofnodion y cyngor eto, felly does dim crynodebau o'r hyn a benderfynwyd. Mae pob cyfarfod yn cysylltu â thudalen y cyngor ei hun ar ei gyfer.",
+        agendas: "Pob cyfarfod o bwyllgorau {name}. Does gennym ni ddim agendâu a chofnodion y cyngor eto. Mae pob cyfarfod yn cysylltu â thudalen y cyngor ei hun ar ei gyfer, lle mae'r papurau.",
       },
       filterKind: "Dangos",
       filterWhen: "Pryd",
@@ -486,21 +486,21 @@ export const councilMessages = defineMessages({
       agendaOnly: "yr agenda",
       gaps: {
         unsummarised: "Does gennym ni ddim crynodeb mewn iaith glir o'r cyfarfod hwn. Mae cofnodion y cyngor isod, o dan bob eitem.",
-        unread: "Allwn ni ddim darllen cofnodion y cyngor hwn eto, felly all y dudalen hon ddim dweud beth gafodd ei benderfynu. Mae unrhyw rai y mae wedi'u cyhoeddi ar [dudalen y cyngor ei hun ar gyfer y cyfarfod](official).",
-        asDocument: "Mae'r cyngor wedi cyhoeddi'r cofnodion, ond nid mewn ffurf y gallwn ni ei darllen. Maen nhw ar [ei dudalen ei hun ar gyfer y cyfarfod](official).",
+        unread: "Does gennym ni ddim cofnodion y cyngor hwn eto, felly all y dudalen hon ddim dweud beth gafodd ei benderfynu. Mae unrhyw rai y mae wedi'u cyhoeddi ar [dudalen y cyngor ei hun ar gyfer y cyfarfod](official).",
+        asDocument: "Mae'r cyngor wedi cyhoeddi'r cofnodion, ond dydyn nhw ddim gennym ni yma eto. Maen nhw ar [ei dudalen ei hun ar gyfer y cyfarfod](official).",
         awaited:
           "Dyw cofnodion y cyfarfod hwn ddim gennym ni eto. Nhw yw cofnod swyddogol y cyngor o'r hyn a benderfynwyd. Pan fydd yn eu cyhoeddi, ychydig wythnosau ar ôl y cyfarfod fel arfer, bydd crynodeb mewn iaith glir yn ymddangos yma.",
         none: "Does gennym ni ddim cofnodion ar gyfer y cyfarfod hwn, felly all y dudalen hon ddim dweud beth gafodd ei benderfynu. Mae'r hyn y mae'r cyngor wedi'i gyhoeddi ar [ei dudalen ei hun ar ei gyfer](official).",
       },
       afterDecisions: {
-        unread: "Allwn ni ddim darllen cofnodion y cyngor hwn eto. Mae unrhyw rai y mae wedi'u cyhoeddi ar [ei dudalen ei hun ar gyfer y cyfarfod](official).",
-        asDocument: "Mae wedi cyhoeddi'r cofnodion hefyd, ond nid mewn ffurf y gallwn ni ei darllen. Maen nhw ar [ei dudalen ei hun ar gyfer y cyfarfod](official).",
+        unread: "Does gennym ni ddim cofnodion y cyngor hwn eto. Mae unrhyw rai y mae wedi'u cyhoeddi ar [ei dudalen ei hun ar gyfer y cyfarfod](official).",
+        asDocument: "Mae wedi cyhoeddi'r cofnodion hefyd, ond dydyn nhw ddim gennym ni yma eto. Maen nhw ar [ei dudalen ei hun ar gyfer y cyfarfod](official).",
         awaited: "Mae'r cofnodion, sef cofnod swyddogol y cyfarfod, fel arfer yn dilyn o fewn ychydig wythnosau. Bydd crynodeb mewn iaith glir yn ymddangos yma pan fyddan nhw allan.",
         none: "Does gennym ni ddim cofnodion ar gyfer y cyfarfod hwn. Mae'r hyn y mae'r cyngor wedi'i gyhoeddi ar [ei dudalen ei hun ar ei gyfer](official).",
       },
       summaryAhead: "Bydd crynodeb mewn iaith glir o'r hyn a benderfynwyd yn ymddangos yma pan fydd y cyngor yn cyhoeddi'r cofnodion, ychydig wythnosau ar ôl y cyfarfod fel arfer.",
       unreadTitle: "Agenda a chofnodion",
-      unread: "Allwn ni ddim darllen agendâu a chofnodion y cyngor hwn eto. Mae unrhyw rai y mae wedi'u cyhoeddi ar [ei dudalen ei hun ar gyfer y cyfarfod](official).",
+      unread: "Does gennym ni ddim agendâu a chofnodion y cyngor hwn eto. Mae unrhyw rai y mae wedi'u cyhoeddi ar [ei dudalen ei hun ar gyfer y cyfarfod](official).",
       agendaTitle: "Agenda",
       agendaAhead: "Does gennym ni ddim agenda ar gyfer y cyfarfod hwn eto. Mae cynghorau fel arfer yn cyhoeddi un tua wythnos ymlaen llaw.",
       agendaNone: "Does gennym ni ddim agenda ar gyfer y cyfarfod hwn. Mae'r hyn y mae'r cyngor wedi'i gyhoeddi ar [ei dudalen ei hun ar ei gyfer](official).",
@@ -620,7 +620,7 @@ export const councilMessages = defineMessages({
       since: "Dechreuodd y tymor presennol",
       committeesTitle: "Pwyllgorau",
       committeesNone: "Ddim ar unrhyw bwyllgor yn rhestr y cyngor.",
-      committeesUnavailable: "Nid yw'r cyngor hwn yn cyhoeddi aelodaeth pwyllgorau mewn ffurf y gall OpenCouncils ei darllen.",
+      committeesUnavailable: "Does gennym ni ddim pwyllgorau'r cynghorydd hwn eto.",
       attendanceTitle: "Presenoldeb",
       attendanceLede:
         "Cyfarfodydd ers {from} lle cofnododd y cyngor bwy oedd yno ac roedd disgwyl iddyn nhw fod yno fel aelod. Mae anfon dirprwy yn cyfrif fel absenoldeb; nid yw bod yn bresennol fel dirprwy i rywun arall yn cyfrif.",

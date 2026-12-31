@@ -15,8 +15,8 @@ const PAGES: RecordsPage[] = ["meetings", "councillors", "committees", "cabinet"
 const bridgend = liveCouncil("bridgend")!;
 
 describe("a page of records we don't hold", () => {
-  it("says that they are missing here, in both languages", () => {
-    expect(noRecordsLede("en", bridgend, "councillors")).toBe("We haven't been able to read Bridgend's own records, so its councillors are missing here.");
+  it("says that we don't have them yet, in both languages", () => {
+    expect(noRecordsLede("en", bridgend, "councillors")).toBe("We don't have Bridgend's councillors yet.");
     for (const page of PAGES) for (const locale of ["en", "cy"] as const) expect(noRecordsLede(locale, bridgend, page)).not.toMatch(/[{}\d]/);
   });
 

@@ -19,7 +19,7 @@ import { edauUkArea } from "@/lib/edau-uk";
 import { pageMetadata } from "@/lib/metadata";
 import { atLeastOne } from "@/lib/params";
 import { atStart } from "@/lib/parties";
-import { REGISTER, combinedAuthorityOf, councilPath, kindLines, registerEntry, standingOf, whyMissing, type RegisterEntry } from "@/lib/register";
+import { REGISTER, combinedAuthorityOf, councilPath, kindLines, registerEntry, standingOf, ownRecords, type RegisterEntry } from "@/lib/register";
 import { platformOf } from "@data/curated/councils";
 
 /** Register pages for councils without full pages, current and past. */
@@ -80,7 +80,7 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ id: 
   if (liveCouncil(id)) redirect(href(locale, `/${id}`));
   const t = ukMessages[locale].council;
   const p = platformOf(id);
-  const missing = c.current ? whyMissing(id) : null;
+  const own = c.current ? ownRecords(id) : null;
   const name = (cid: string) => registerEntry(cid)?.short ?? cid;
   const links = (ids: string[]) =>
     ids.map((x, i) => (
@@ -107,7 +107,9 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ id: 
     <>
       <PageHeader title={c.name} lede={kindOf(locale, c)} />
       {c.current || c.shadow ? <p className="mb-3 measure-62 text-body text-ink-2">{kindLines(ukMessages[locale], c.kind, c.nation)}</p> : null}
-      <p className="measure-62 text-body text-ink-2">{missing ? <Rich text={t.missing[missing.why]} links={{ site: missing.site }} /> : standingLine(locale, c)}</p>
+      <p className="measure-62 text-body text-ink-2">
+        {standingLine(locale, c)} {own ? <Rich text={t.readThem[own.on]} links={{ site: own.site }} /> : null}
+      </p>
       <NextElection locale={locale} councilId={id} />
       <ReorgLine locale={locale} councilId={id} />
       {/* The register gives nothing more on Northern Ireland's old councils. */}
