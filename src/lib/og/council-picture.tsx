@@ -83,7 +83,7 @@ export function councilCard(locale: Locale, name: string, address: string, pictu
 
 /** The link preview for every page about a council: its name, who has most seats, and every seat by party, sourced and dated. Null where no seat's party is known. */
 export async function councilPreview(locale: Locale, councilId: string): Promise<ImageResponse | null> {
-  const row = (await partyBalanceRows()).find((r) => r.council === councilId);
+  const [row] = await partyBalanceRows(councilId);
   if (!row?.parties.length) return null;
   const address = absUrl(locale, councilPath(councilId)).replace(/^https?:\/\/(?:www\.)?/, "");
   return new ImageResponse(councilCard(locale, row.councilName, address, councilPicture(locale, row)), {

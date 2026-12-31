@@ -15,12 +15,13 @@ export interface PartySeats {
   seats: number;
 }
 
-export async function seatsNow(): Promise<PartySeats[]> {
+/** For one council, or for all of them. */
+export async function seatsNow(councilId?: string): Promise<PartySeats[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("councillors");
   // The council overviews count seats with the same query (pipeline/jobs/council-briefs.ts).
-  return rows<PartySeats>(currentSeatsQuery());
+  return rows<PartySeats>(currentSeatsQuery(councilId));
 }
 
 /** Days from today (UK) to polling day; 0 on the day, negative afterwards. */

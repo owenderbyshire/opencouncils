@@ -142,7 +142,7 @@ async function Seats({ locale, params }: { locale: Locale; params: Params }) {
  */
 async function RunsLine({ locale, councilId }: { locale: Locale; councilId: string }) {
   const t = ukMessages[locale].council;
-  const [seats, size, cabinet] = await Promise.all([seatsNow(), councilSize(councilId), councilCabinet(councilId)]);
+  const [seats, size, cabinet] = await Promise.all([seatsNow(councilId), councilSize(councilId), councilCabinet(councilId)]);
   const top = balanceOf(rowsFor(seats, councilId), size);
   const leaders = cabinet ? leadersOf(cabinet) : [];
   // Nobody is called leader who isn't in the council's records: whoever chairs its Cabinet is named as that.
@@ -179,8 +179,7 @@ async function YearGlance({ locale, params }: { locale: Locale; params: Params }
   const c = await councilFrom(params);
   if (saidNo(c.id)) return null;
   const t = ukMessages[locale].council;
-  const [activity, stats] = await Promise.all([councilActivity(), topicStats(c.id)]);
-  const a = activity.find((x) => x.councilId === c.id);
+  const [[a], stats] = await Promise.all([councilActivity(c.id), topicStats(c.id)]);
   if (!a || !a.meetings) return null;
   const topics = stats
     .filter((x) => x.topic !== "council-running" && TOPIC_BY_SLUG.has(x.topic))
@@ -247,9 +246,9 @@ async function Overview({ locale, params }: { locale: Locale; params: Params }) 
 /** Who runs the council, and what it has said is coming to its Cabinet: each shown only where the council's records give it. */
 async function WhoAndWhat({ locale, params }: { locale: Locale; params: Params }) {
   const c = await councilFrom(params);
-  const [cabinet, coverage] = await Promise.all([councilCabinet(c.id), forwardPlanCoverage()]);
+  const [cabinet, [plan]] = await Promise.all([councilCabinet(c.id), forwardPlanCoverage(c.id)]);
   const hasCabinet = Boolean(cabinet?.members.length || cabinet?.byCommittees);
-  const hasPlan = coverage.some((x) => x.councilId === c.id && x.shown);
+  const hasPlan = Boolean(plan?.shown);
   if (!hasCabinet && !hasPlan) return null;
   // Side by side only when both are there: one alone takes the full width.
   return (

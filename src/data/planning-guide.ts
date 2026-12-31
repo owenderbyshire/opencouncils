@@ -10,11 +10,11 @@ import { one, rows, sql } from "./db";
 
 const state = async <T>(key: string): Promise<T | null> => (await one<{ value: T }>(sql`select value from pipeline_state where key = ${key}`))?.value ?? null;
 
-/** The councils whose own register we read. Some registers list no decision notices, and so give no reasons. */
-async function ownRegisters(): Promise<OwnRegisters> {
+/** The councils whose own register we read, or one of them. Some registers list no decision notices, and so give no reasons. */
+async function ownRegisters(id?: string): Promise<OwnRegisters> {
   const [read, told] = await Promise.all([
-    rows<{ id: string; day: string }>(sql`select authority as id, max(updated_at)::date::text as day from planning_applications where start_date >= ${GUIDE_FROM}::date group by authority`),
-    rows<{ key: string }>(sql`select key from pipeline_state where key like 'planning-reasons:%' and jsonb_path_exists(value, '$.*.reasons[0]')`),
+    rows<{ id: string; day: string }>(sql`select authority as id, max(updated_at)::date::text as day from planning_applications where ${id ? sql`authority = ${id} and` : sql``} start_date >= ${GUIDE_FROM}::date group by authority`),
+    rows<{ key: string }>(sql`select key from pipeline_state where ${id ? sql`key = ${`planning-reasons:${id}`}` : sql`key like 'planning-reasons:%'`} and jsonb_path_exists(value, '$.*.reasons[0]')`),
   ]);
   const reasons = new Set(told.map((r) => r.key.replace("planning-reasons:", "")));
   return Object.fromEntries(read.filter((r) => (GUIDE_COUNCILS as readonly string[]).includes(r.id)).map((r) => [r.id, { day: r.day, reasons: reasons.has(r.id) }]));
@@ -109,6 +109,7 @@ export async function planningOf(councilId: string): Promise<CouncilPlanning | n
   "use cache";
   cacheLife("days");
   cacheTag("reference");
-  const place = (await planningPlaces()).find((p) => p.id === councilId);
-  return place ? councilPlanning(place, (await held()).figures) : null;
+  const [figures, more, own] = await Promise.all([state<PlanningFigures>("planning-figures"), others(), ownRegisters(councilId)]);
+  const place = guidePlaces(figures ?? {}, more, own).find((p) => p.id === councilId);
+  return place ? councilPlanning(place, figures ?? {}) : null;
 }

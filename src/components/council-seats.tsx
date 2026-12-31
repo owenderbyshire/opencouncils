@@ -21,7 +21,7 @@ export async function councilSize(councilId: string): Promise<number | null> {
  * is shown for those, with its date, as it is on the page of a council we don't read at all.
  */
 export async function CouncilSeats({ locale, council }: { locale: Locale; council: CouncilConfig }) {
-  const [seats, size] = await Promise.all([seatsNow(), councilSize(council.id)]);
+  const [seats, size] = await Promise.all([seatsNow(council.id), councilSize(council.id)]);
   const groups = chamberGroups(locale, rowsFor(seats, council.id), size);
   if (!groups.length) return <PartyBalance locale={locale} councilId={council.id} name={councilName(locale, council)} className="border-t border-rule" />;
   return (

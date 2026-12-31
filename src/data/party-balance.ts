@@ -8,10 +8,10 @@ import { cabinetParties, partyBalance, type HeldSeats, type OwnLine, type PartyB
 import { partyName } from "@/lib/parties";
 import { IS_ELECTED_MAYOR } from "@/lib/seats-query";
 import { SITE } from "@/lib/site";
-import { allCabinets, leadersOf } from "./cabinets";
+import { allCabinets, councilCabinet, leadersOf } from "./cabinets";
 import { rows, sql } from "./db";
 import type { ApiList } from "./open-data";
-import { listCompositions } from "./outside";
+import { getComposition, listCompositions } from "./outside";
 
 /**
  * Who holds each council now: its seats by party, its elected mayor's party, and the parties on its Cabinet
@@ -36,7 +36,8 @@ export interface PartyBalanceRow extends PartyBalance {
   page: string;
 }
 
-export async function partyBalanceRows(): Promise<PartyBalanceRow[]> {
+/** Every council's, or that of the one named. */
+export async function partyBalanceRows(only?: string): Promise<PartyBalanceRow[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("councillors", "committees", "meetings", "reference");
@@ -44,12 +45,12 @@ export async function partyBalanceRows(): Promise<PartyBalanceRow[]> {
     rows<OwnLine & { councilId: string; readOn: string }>(sql`
       select p.council_id as "councilId", case when not ${IS_ELECTED_MAYOR} then p.ward_slug end as ward, nullif(trim(p.party_label), '') as label,
         p.party_id as "partyId", count(*)::int as seats, (max(p.updated_at) at time zone 'Europe/London')::date::text as "readOn"
-      from councillors p where p.current and p.name !~* '\\mvacan(t|cy|cies)\\M' group by 1, 2, 3, 4`),
-    listCompositions(),
-    allCabinets(),
+      from councillors p where p.current and p.name !~* '\\mvacan(t|cy|cies)\\M' ${only ? sql`and p.council_id = ${only}` : sql``} group by 1, 2, 3, 4`),
+    only ? getComposition(only).then((c) => (c ? [c] : [])) : listCompositions(),
+    only ? councilCabinet(only).then((c) => (c ? [c] : [])) : allCabinets(),
   ]);
   const out: PartyBalanceRow[] = [];
-  for (const c of CURRENT_COUNCILS) {
+  for (const c of CURRENT_COUNCILS.filter((x) => !only || x.id === only)) {
     const lines = own.filter((o) => o.councilId === c.id);
     const balance = partyBalance({
       council: { id: c.id, mayor: ELECTED_MAYORS.has(c.id) },
