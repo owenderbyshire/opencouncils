@@ -133,6 +133,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("their part of the database", ()
     expect(of(SCHEMA)).toEqual(of("public"));
   });
 
+  it("is where every connection writes, a new one in the middle of a run too", async () => {
+    const { db, client } = theirs();
+    const at = async () => [...(await db.execute<{ at: string; pid: number }>(sql`select current_schema() as at, pg_backend_pid() as pid`))][0];
+    const first = await at();
+    await night.db().execute(sql`select pg_terminate_backend(${first.pid})`);
+    await new Promise((done) => setTimeout(done, 200));
+    const second = await at().catch(at);
+    await client.end();
+    expect([first.at, second.at, second.pid === first.pid]).toEqual([SCHEMA, SCHEMA, false]);
+  });
+
   it("is the only place the job writes to", async () => {
     await expect(readAuthorities(context({ authority: "lancashire", "no-summaries": true }).ctx, night.db())).rejects.toThrow(/writes to "public"/);
   });

@@ -15,7 +15,8 @@ export function createDb(url: string, opts: { max?: number; idleTimeout?: number
     idle_timeout: opts.idleTimeout ?? 20,
     connect_timeout: 15,
     prepare: false,
-    ...(opts.schema ? { connection: { search_path: opts.schema } } : {}),
+    // As an option, on every connection it opens: the database's host drops a bare search_path without a word (31 December 2026).
+    ...(opts.schema ? { connection: { options: `-c search_path=${opts.schema}` } } : {}),
     onnotice: () => {},
   });
   const db = drizzle(client, { schema, casing: undefined });
