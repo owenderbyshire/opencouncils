@@ -3,6 +3,7 @@
  * council and the reorganisation tracker. English only: OpenCouncils serves no
  * Welsh pages, so the Welsh entries repeat the English to satisfy the type.
  */
+import { POSTCODE_LIST_YEAR } from "@/lib/postcode-data";
 import { defineMessages } from "../server";
 
 const en = {
@@ -289,7 +290,7 @@ const en = {
   },
   find: {
     title: "Find your councils and councillors",
-    lede: "Enter any UK postcode to see which councils cover it, which ward it is in and who represents it.",
+    lede: "Enter a postcode to see which councils cover it, which ward it is in and who represents it.",
     placeholder: "For example M2 5DB",
     notFound: "We couldn't find that postcode. Check it and try again.",
     unavailable: "The postcode service didn't answer. Try again in a moment.",
@@ -301,7 +302,12 @@ const en = {
     wardUnmatched: "The Office for National Statistics calls this area {ward}. We couldn't match that to one of the council's wards.",
     notLive: "We don't hold {council}'s councillors yet.",
     councilPage: "About {council}",
-    source: "Postcode lookup by postcodes.io, using data from the Office for National Statistics.",
+    /** For a postcode there, whole or half typed: see `inNorthernIreland` in src/lib/postcode-data.ts. */
+    northernIreland: "We can't look up Northern Ireland postcodes yet. Choose your council below.",
+    northernIrelandVotes: "All {n} vote next on {day}.",
+    northernIrelandUnsure: "Not sure which is yours? [Find my area](nisra), by Northern Ireland's statistics agency, will tell you.",
+    /** In the words its owners ask for (ons.gov.uk/methodology/geography/licences). */
+    source: `Postcode lookup by [postcodes.io](pcio). Source: Office for National Statistics licensed under the [Open Government Licence v.3.0](ogl). Contains OS data © Crown copyright and database right ${POSTCODE_LIST_YEAR}. Contains Royal Mail data © Royal Mail copyright and database right ${POSTCODE_LIST_YEAR}.`,
   },
 };
 

@@ -1,4 +1,5 @@
 /** Strings for the open data page. */
+import { POSTCODE_LIST_YEAR } from "@/lib/postcode-data";
 import { defineMessages } from "../server";
 
 export const dataMessages = defineMessages({
@@ -6,8 +7,7 @@ export const dataMessages = defineMessages({
     title: "Open data",
     lede: "Everything OpenCouncils collects is free to download: meetings, decisions and councillors from every council whose records we read. The licence below says what you may reuse.",
     licenceTitle: "Licence",
-    licence:
-      "Council records are public sector information, published under the [Open Government Licence v3.0](ogl). The plain-language summaries are written by OpenCouncils with the help of AI and are free to reuse. Please credit \"OpenCouncils\" and link to the page the data came from. Party balance for every council comes from [Open Council Data UK](ocd) (Creative Commons Attribution-ShareAlike), climate plans from [CAPE](cape) by mySociety and Climate Emergency UK, freedom of information pages from mySociety's [WhatDoTheyKnow](wdtk) authorities list (Creative Commons Attribution-ShareAlike), and postcode lookups from [postcodes.io](pcio) using Office for National Statistics data. Reuse of those parts follows their licences. Planning applications have no licence stated: these records come from councils' own planning registers, so check the original register before reusing them. Our [planning guide](guide) also shows applications gathered by [UK PlanIt](planit), which aren't in the downloads.",
+    licence: `Council records are public sector information, published under the [Open Government Licence v3.0](ogl). The plain-language summaries are written by OpenCouncils with the help of AI and are free to reuse. Please credit "OpenCouncils" and link to the page the data came from. Party balance for every council comes from [Open Council Data UK](ocd) (Creative Commons Attribution-ShareAlike), climate plans from [CAPE](cape) by mySociety and Climate Emergency UK, freedom of information pages from mySociety's [WhatDoTheyKnow](wdtk) authorities list (Creative Commons Attribution-ShareAlike), and postcode lookups from [postcodes.io](pcio), using Office for National Statistics data that contains OS data © Crown copyright and database right ${POSTCODE_LIST_YEAR} and Royal Mail data © Royal Mail copyright and database right ${POSTCODE_LIST_YEAR}. Reuse of those parts follows their licences. Planning applications have no licence stated: these records come from councils' own planning registers, so check the original register before reusing them. Our [planning guide](guide) also shows applications gathered by [UK PlanIt](planit), which aren't in the downloads.`,
     downloadsTitle: "Download",
     downloadsLede: "Spreadsheet files (CSV) of the latest records. Each file opens in Excel, Numbers or Google Sheets.",
     downloads: {

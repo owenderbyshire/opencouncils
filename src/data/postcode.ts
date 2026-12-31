@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { councilWithCode } from "@data/curated/councils";
 import { COUNCILS } from "@/lib/councils";
+import { inNorthernIreland } from "@/lib/postcode-data";
 import { wardNamed } from "@/lib/ward-names";
 import { rows, sql } from "./db";
 
@@ -60,6 +61,7 @@ export async function lookupPostcode(postcode: string): Promise<PostcodeResult> 
   "use cache";
   cacheLife("pipeline");
   cacheTag("reference");
+  if (inNorthernIreland(postcode)) return { ok: false, reason: "notWales" };
   let data: { result?: { country?: string; admin_ward?: string; admin_district?: string; latitude?: number | null; longitude?: number | null; codes?: { admin_district?: string; lsoa?: string } } };
   try {
     const res = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}`, {
@@ -103,7 +105,7 @@ export function onsCodeFor(councilId: string): string | null {
 export type PostcodeCouncil = { councilId: string; onsWard: string | null; wardSlug: string | null; held: boolean };
 
 export type UkPostcodeResult =
-  | { ok: false; reason: "invalid" | "notFound" | "unavailable" | "noCouncil" }
+  | { ok: false; reason: "invalid" | "notFound" | "unavailable" | "noCouncil" | "northernIreland" }
   | { ok: true; postcode: string; councils: PostcodeCouncil[] };
 
 async function wardIn(councilId: string, official: string | null | undefined): Promise<PostcodeCouncil> {
@@ -119,8 +121,9 @@ async function wardIn(councilId: string, official: string | null | undefined): P
 }
 
 /**
- * Any UK postcode to the councils it sits in: the local council, and in two-tier England the county council too,
- * matched by the ONS codes in the council register. Its ward is matched by name (src/lib/ward-names.ts).
+ * A postcode in England, Scotland or Wales to the councils it sits in: the local council, and in two-tier England the
+ * county council too, matched by the ONS codes in the council register. Its ward is matched by name
+ * (src/lib/ward-names.ts). For one in Northern Ireland nobody is asked: see `inNorthernIreland`.
  */
 export async function lookupPostcodeUk(postcode: string): Promise<UkPostcodeResult> {
   "use cache";
@@ -138,6 +141,10 @@ export async function lookupPostcodeUk(postcode: string): Promise<UkPostcodeResu
       codes?: { admin_district?: string; admin_county?: string };
     };
   };
+  if (inNorthernIreland(postcode)) {
+    cacheLife("pipeline");
+    return { ok: false, reason: "northernIreland" };
+  }
   let data: Reply;
   try {
     const res = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}`, {
