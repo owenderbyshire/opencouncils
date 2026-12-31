@@ -48,6 +48,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL).concurrent("a sequence of jobs",
     expect(log).toContain("stuck was cut short (SIGKILL). A new process goes on after it. Jobs left: 3");
   });
 
+  it("goes on after one that takes longer than a job may, though it isn't stuck", async ({ expect }) => {
+    const { log, ...r } = await run("slow");
+    expect(r, log).toEqual({ code: 1, jobs: ["one ok", "two ok"], tags: 3 });
+    expect(log).toMatch(/waits has taken \d+ minutes, so its process is stopped[^]*waits was cut short \(SIGKILL\)\. A new process goes on after it\. Jobs left: 1/);
+  });
+
   it("stops at the fourth process, and says what isn't done", async ({ expect }) => {
     const { log, ...r } = await run("hopeless");
     expect(r, log).toEqual({ code: 1, jobs: ["one ok"], tags: 0 });

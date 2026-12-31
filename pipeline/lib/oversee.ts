@@ -6,7 +6,12 @@
  * catch. The day's summaries, its emails and the refresh of the site's pages were never reached.
  *
  * So when the process at work ends before its last job, another takes the sequence up after the one that was cut short. The same when it has
- * been stuck for a quarter of an hour. Either way the run ends as failed, so that somebody looks.
+ * been stuck for a quarter of an hour.
+ *
+ * And the same when one job of the daily run has taken two hours. On 30 December 2026 one council's site had all but stopped answering, its
+ * job waited nearly four hours for 80 pages, and GitHub stopped the whole run at its limit, before the summaries and the emails.
+ *
+ * Whichever it was, the run ends as failed, so that somebody looks.
  */
 import { fork } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -30,9 +35,12 @@ export interface Limits {
   pause: number;
   /** The most processes that one run may use. By then the fault isn't passing. */
   processes: number;
+  /** Beats that one job of a sequence may take before it is cut short. A sequence that isn't named may take as long as it needs: a backfill reads years. */
+  longest: Record<string, number>;
 }
 
-export const LIMITS: Limits = { beat: 5_000, said: 12, stopped: 180, pause: 60_000, processes: 4 };
+/** The longest that a job of the daily run has taken and ended well is 51 minutes (December 2026). GitHub stops the run after 340. */
+export const LIMITS: Limits = { beat: 5_000, said: 12, stopped: 180, pause: 60_000, processes: 4, longest: { daily: 1_440 } };
 
 /** Set for a process at work: the tags that the one before it had come to. */
 const HANDED_ON = "PIPELINE_HANDED_ON";
@@ -58,14 +66,20 @@ export function keepTelling(word: () => Word, limits: Limits): () => void {
 }
 
 /** One process at work, to its end. */
-function atWork(argv: string[], tags: string[], limits: Limits, say: (msg: string) => void): Promise<{ last: Word | null; code: number; how: string }> {
+function atWork(name: string, argv: string[], tags: string[], limits: Limits, say: (msg: string) => void): Promise<{ last: Word | null; code: number; how: string }> {
   return new Promise((resolve) => {
     const child = fork(process.argv[1], argv, { env: { ...process.env, [HANDED_ON]: JSON.stringify(tags) } });
     let last: Word | null = null;
     let silent = 0;
+    /** Beats since it came to the job it is at. */
+    let spent = 0;
     const stuck = () => `stuck for ${Math.round((silent * limits.beat) / 1000)} seconds in ${last?.step ?? "its last steps"}`;
     const clock = setInterval(() => {
       if (!last) return;
+      if (++spent === limits.longest[name]) {
+        say(`${last.step ?? "its last steps"} has taken ${Math.round((spent * limits.beat) / 60_000)} minutes, so its process is stopped`);
+        child.kill("SIGKILL");
+      }
       silent++;
       if (silent === limits.said) say(`${stuck()} so far`);
       if (silent !== limits.stopped) return;
@@ -75,6 +89,7 @@ function atWork(argv: string[], tags: string[], limits: Limits, say: (msg: strin
     child.on("message", (word: Word) => {
       if (silent >= limits.said) say(`moving again: it was ${stuck()}`);
       silent = 0;
+      if (word.step !== last?.step) spent = 0;
       last = word;
     });
     const ended = (code: number | null, how: string) => {
@@ -96,7 +111,7 @@ export async function oversee(name: string, steps: readonly string[], argv: read
   let args = [...argv];
   let tags: string[] = [];
   for (let n = 1; ; n++) {
-    const { last, code, how } = await atWork(args, tags, limits, say);
+    const { last, code, how } = await atWork(name, args, tags, limits, say);
     // It never came to a job, so the fault is in the code or in how it was called, and the next one would end the same way.
     if (!last) return code || 1;
     if (last.step === null) return n > 1 ? 1 : code;
