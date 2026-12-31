@@ -64,12 +64,17 @@ export const HOMES: PlanningTheme[] = ["extension", "notice", "loft", "outbuildi
 const SAYS_CERTIFICATE = /\bcert(?:ificate)?\b|\blawful\b/i;
 /**
  * Notice of a larger extension at the back of a home, which needs no application in England: the council asks the neighbours and has
- * 42 days to say no. It has to give how far out and how high the extension is, and the answer is about "prior approval". Among the
- * home extensions held on 24 December 2026 this told 570. Ten of those weren't at a home, four of them in England. Another storey on
- * a house is asked for in much the same words, but the council has eight weeks for that, as for an application.
+ * 42 days to say no. Four things tell it, whatever type the council or UK PlanIt gives it: what it calls itself, the measurements it
+ * has to give, the answer, and the letters in its reference (Enfield's PRH, Ealing's PALHE, Leeds's DHH). Among the extensions held on
+ * 24 December 2026 none of the 6,293 filed as full applications had any of these, and 572 others did, eleven of them not at a home.
  */
-const NOTICE = /\bprior (?:approval|notif)|\blarger (?:home|house|householder)\b|\bhouseholder (?:prior|notif)|\bmaximum (?:height|depth)\b|\beaves\b.*\b(?:height|high|depth|metres?|\d ?m)\b|\b(?:height|high|depth)\b.*\beaves\b/i;
-const ANSWERS_NOTICE = /\bprior (?:approval|notif)|\bP ?D\b|\blarger home|\bapproval (?:is )?(?:not )?required\b|\bnot required\b/i;
+const SAYS_NOTICE = /\bprior (?:approval|notif)|\blarger (?:home|house|householder)\b|\bhouseholder (?:prior|notif)/i;
+const MEASURED = /^(?=.*\beaves\b)(?=(?:.*?\d ?(?:mm?|metres?|meters?)\b){2})/i;
+const ANSWERS_NOTICE = /\bprior (?:approval|notif)|\bG?P ?DO?\b|\bgen(?:eral)? permitted|\blarger home|\b(?:PA|approval) (?:is )?(?:not )?required\b|\bnot required\b/i;
+const NOTICE_CODE = /^(?:DHH|GPD[OE]?|HH(?:E|NOT)|HPN|NOT|PALHE|PDE|PN[AEHX]?|PNHH|PREHH|PRH)$/i;
+/** Another storey on a house is asked for in much the same words, but the council has eight weeks for that, as for an application. */
+const isNotice = (d: string, reference: string, decision: string): boolean =>
+  !/\badditional store?y/i.test(d) && (SAYS_NOTICE.test(d) || MEASURED.test(d) || ANSWERS_NOTICE.test(decision) || NOTICE_CODE.test(applicationCode(reference)));
 /** Signs that an application is about an earlier one: how the council files it, or a mention of what was approved. */
 const FILED_AS_CHANGE = /(?<![a-z])(?:P?(?:NM|VAR)[a-z]*|(?:AMEND|MINOR|MOD|NONMAT|VOC|VRC)[a-z]*|S(?:42|73)[a-z]?)[^a-z]*$/i;
 const NAMES_EARLIER = /\b\d{2,4}\/\d{2,}|(?<!\bas )\bamend|(?<!\bprior )\bapprov(?:ed|al)\b|\bprevious|\brenewal\b|\bsubstitut|\bin place of\b|\bchanges? (?:in|to)\b(?! (?:the )?use\b)/i;
@@ -94,10 +99,10 @@ export function planningTheme(description: string | null, reference = "", type: 
   if (CERTIFICATE.test(applicationCode(reference)) || CERTIFICATE_LAST.test(reference) || SAYS_CERTIFICATE.test(decision ?? "")) return "certificate";
   // On a home, "Permitted Development" answers the question whether permission is needed. Elsewhere, and where the extension's
   // depth and height to the eaves are given, it answers a notice of work that the rules allow.
-  if (/\bpermitted development\b/i.test(decision ?? "") && HOMES.includes(words) && !/\beaves\b|\bprior (?:approval|notif)/i.test(d)) return "certificate";
-  if (words === "extension" && type !== "Full" && type !== "Amendment" && !/\badditional store?y/i.test(d) && (NOTICE.test(d) || ANSWERS_NOTICE.test(decision ?? ""))) return "notice";
+  if (/(?<!\bgen(?:eral)? )\bpermitted development\b/i.test(decision ?? "") && HOMES.includes(words) && !/\beaves\b|\bprior (?:approval|notif)/i.test(d)) return "certificate";
+  const work = words === "extension" && isNotice(d, reference, decision ?? "") ? "notice" : words;
   // UK PlanIt also gives this type to certificates of what goes on already, changes of use and applications made after the
   // work: about a third of a sample of 400 on 29 December 2026.
-  if (type === "Amendment" && words !== "certificate") return FILED_AS_CHANGE.test(reference) || NAMES_EARLIER.test(d) ? "amendment" : GOES_ON.test(d) ? "certificate" : words;
-  return words;
+  if (type === "Amendment" && words !== "certificate") return FILED_AS_CHANGE.test(reference) || NAMES_EARLIER.test(d) ? "amendment" : GOES_ON.test(d) ? "certificate" : work;
+  return work;
 }

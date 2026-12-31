@@ -67,8 +67,15 @@ describe("what an application is for", () => {
     expect(said("Prior approval for a larger home extension for a single storey rear extension", null, "Prior Approval: REFUSED")).toBe("notice");
     for (const answer of ["Not Required", "Prior Approval Not Required", "P D Householder not required", "PD - App with Conditions Larger Homes Ex", "Approval is required and is Approved", "No Objection PA Not Required"])
       expect([answer, said("Single storey rear extension", "Other", answer)]).toEqual([answer, "notice"]);
+    // Some councils file them as full applications, and some answer with a plain yes or no.
+    expect(said("Erection of a single storey rear extension, which would extend beyond the rear wall of the original house by 4.00 metres, for which the maximum height would be 3.34 metres, and for which the height of the eaves would be 3 metres", "Full")).toBe("notice");
+    expect(said("5.00m single storey rear extension, 3.60m to ridge height and 2.50m to eaves", "Full", "Refused")).toBe("notice");
+    for (const answer of ["Objection PA Required Permission Refused", "GPD Conditional Approval (No Objections)", "Gen Permitted Development (Conditional)"]) expect([answer, said("Rear extension", "Full", answer)]).toEqual([answer, "notice"]);
+    for (const reference of ["26/04791/PRH", "PALHE/2026/0123", "26/06508/DHH", "26/02937/GPDO", "NOT/2026/0546"]) expect([reference, planningTheme("Single storey rear extension", reference, "Full", "Refused")]).toEqual([reference, "notice"]);
     // An application may mention the eaves too, and other work has notices of its own.
     expect(said("First floor extension, raising the eaves and ridge height", "Full")).toBe("extension");
+    expect(said("Two storey side extension with eaves to match, 1m from the boundary", "Full", "Approve with Conditions")).toBe("extension");
+    for (const reference of ["26/00123/HOU", "26/00123/HH", "HPA/26/00123", "PA/26/00123", "26/00123/FULH"]) expect([reference, planningTheme("Single storey rear extension", reference, "Full", "Refused")]).toEqual([reference, "extension"]);
     expect(said("Single storey rear extension", "Other", "Approve")).toBe("extension");
     expect(said("Prior notification for the erection of an agricultural building", "Outline", "Prior Approval Not Required")).toBe("farm");
     expect(said("Loft conversion with rear dormer", "Outline", "Not Required")).toBe("loft");
@@ -163,8 +170,8 @@ describe("what an application is for", () => {
     const decided = (description: string, decision: string, reference = "26/00123") => planningTheme(description, reference, "Full", decision);
     for (const said of ["Is Lawful (proposed)", "Not Lawful", "SECTION 191 / 192 REQUIRED (CERTIFICATE REFUSED)", "Lawful Dev. Cert. Granted (proposed)", "Issue Cert. of Lawfulness", "Permitted Development"]) expect([said, decided("Loft conversion with rear dormer", said)]).toEqual([said, "certificate"]);
     // None of these is about a certificate: two notices of a larger extension, and one of a farm building.
-    expect(decided("Single storey rear extension", "Prior Approval Unlawful and Refused")).toBe("extension");
-    expect(decided("Rear extension: depth 6 metres, maximum height 3 metres, height to eaves 2.8 metres", "Permitted Development")).toBe("extension");
+    expect(decided("Single storey rear extension", "Prior Approval Unlawful and Refused")).toBe("notice");
+    expect(decided("Rear extension: depth 6 metres, maximum height 3 metres, height to eaves 2.8 metres", "Permitted Development")).toBe("notice");
     expect(decided("Erection of agricultural storage building", "AGR Permitted Development")).toBe("farm");
     expect(decided("Loft conversion with rear dormer", "Approved")).toBe("loft");
   });
@@ -176,6 +183,6 @@ describe("what an application is for", () => {
 
   it("knows Manchester's certificates, which only the register's kind of application tells from the rest", () => {
     const at = (reference: string, type: string) => planningTheme("Erection of a single-storey rear extension.", reference, type);
-    expect([at("PLA-2026-000001", "Other"), at("PLA-2026-000001", "Full"), at("NOT-2026-000001", "Other"), at("PL/2026/0001", "Other")]).toEqual(["certificate", "extension", "extension", "extension"]);
+    expect([at("PLA-2026-000001", "Other"), at("PLA-2026-000001", "Full"), at("NOT-2026-000001", "Other"), at("PL/2026/0001", "Other")]).toEqual(["certificate", "extension", "notice", "extension"]);
   });
 });
