@@ -201,6 +201,17 @@ describe("a site that asks us to wait", () => {
     expect(readingReport().waits).toEqual([]);
   });
 
+  it("is sat out when a fault came first, which asked for no wait", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-31T14:31:00Z") });
+    const answers = [{ status: 503 }, { status: 429, retryAfter: "120" }, { text: "one" }];
+    sites = new Proxy({}, { get: (_, url: string) => (url.endsWith("/robots.txt") ? undefined : answers.shift()) });
+    const { fetchText, readingReport } = await afresh();
+    const page = fetchText("https://busy.example/1");
+    await vi.advanceTimersByTimeAsync(130_000);
+    expect(await page).toMatchObject({ ok: true, text: "one" });
+    expect(readingReport().waits).toEqual([]);
+  });
+
   it("is left alone when it says so again straight after such a wait", async () => {
     vi.useFakeTimers({ now: new Date("2026-12-31T14:31:00Z") });
     sites = { "https://busy.example/1": { status: 429, retryAfter: "90" } };
@@ -229,6 +240,7 @@ describe("a site that asks us to wait", () => {
     ["600, 600", "", 600_000],
     [null, "Please wait for at least 10 mins.", 600_000],
     [null, "Slow down: retry in 90s", 90_000],
+    [null, "Too many requests, retry after 500ms", 0],
     [null, "Wait 3 months", 0],
     ["99999999999", "", 86_400_000],
     [null, "Service unavailable", 0],

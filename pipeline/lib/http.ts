@@ -102,7 +102,7 @@ export function waitAskedFor(retryAfter: string | null, words: string): number {
   // Sent twice, it comes as "600, 600".
   const seconds = /^\d+(?=\s*(?:,|$))/.exec(header)?.[0];
   const inHeader = seconds ? Number(seconds) * 1000 : Date.parse(header) - Date.now();
-  const said = /\b(?:wait|again|retry)(?: for| in| after)?(?: at least| about)? (\d+) ?(s|m|h)(?:ec|econd|in|inute|r|our)?s?\b/i.exec(words);
+  const said = /\b(?:wait|again|retry)(?: for| in| after)?(?: at least| about)? (\d+) ?(s|m(?!s\b)|h)(?:ec|econd|in|inute|r|our)?s?\b/i.exec(words);
   const inWords = said ? Number(said[1]) * UNITS[said[2].toLowerCase() as keyof typeof UNITS] : 0;
   return Math.min(DAY_MS, Math.max(0, inWords, inHeader || 0));
 }
@@ -197,6 +197,7 @@ async function ask<T>(url: string, opts: FetchOptions, read: (res: Response) => 
   const retries = opts.retries ?? 3;
   let lastError = "";
   let lastStatus: number | null = null;
+  let told = 0;
 
   /** While the site is left alone: when it may be asked again. */
   const leftAlone = (): Extract<FetchResult, { ok: false }> | null => {
@@ -231,7 +232,7 @@ async function ask<T>(url: string, opts: FetchOptions, read: (res: Response) => 
       // Client errors other than rate limiting are not worth retrying.
       if (res.status !== 429 && res.status < 500) break;
       const wait = waitAskedFor(res.headers.get("retry-after"), why);
-      if (wait > LONGEST_WAITS_MS[Math.min(attempt, LONGEST_WAITS_MS.length - 1)]) {
+      if (wait > LONGEST_WAITS_MS[Math.min(told, LONGEST_WAITS_MS.length - 1)]) {
         const until = Date.now() + wait;
         resting.set(host, until);
         if (!slowedDown.has(host)) slower.set(host, Math.max(pause, 1000) * 2);
@@ -239,6 +240,7 @@ async function ask<T>(url: string, opts: FetchOptions, read: (res: Response) => 
         waits.push(`${host}: ${Math.round(wait / 60_000)} minutes, at request ${nth}`);
         return { ok: false, status: res.status, url, error: lastError, until: new Date(until) };
       }
+      if (wait) told++;
       const state = hosts.get(host)!;
       state.notBefore = Math.max(state.notBefore, Date.now() + wait);
     } catch (err) {
