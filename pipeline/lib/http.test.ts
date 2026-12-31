@@ -167,6 +167,50 @@ describe("a site that asks us to wait", () => {
     expect(await pauses(fetchText, "https://busy.example")).toEqual([4, 4]);
   });
 
+  it("is slowed down once, however often it says so, and a page that isn't asked for takes no time", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-31T14:31:00Z") });
+    vi.stubEnv("PIPELINE_HOST_SPACING_MS", "2000");
+    sites = { "https://busy.example/0": { status: 429, retryAfter: "600" } };
+    const { fetchText } = await afresh();
+    for (let n = 0; n < 3; n++) {
+      const refused = fetchText("https://busy.example/0");
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await refused).toMatchObject({ ok: false, status: 429 });
+      // No clock moves here, so a pause for any of them would never end.
+      const unasked = await Promise.all(Array.from({ length: 20 }, (_, i) => fetchText(`https://busy.example/${i + 1}`)));
+      expect(unasked.every((r) => !r.ok && r.until)).toBe(true);
+      await vi.advanceTimersByTimeAsync(600_000);
+    }
+    expect(await pauses(fetchText, "https://busy.example")).toEqual([4, 4]);
+  });
+
+  it("is given a wait of a few minutes by every request, and no page is lost by it", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-31T14:31:00Z") });
+    let times = 0;
+    sites = Object.fromEntries([1, 2, 3, 4].map((n) => [`https://busy.example/${n}`, { text: String(n) }]));
+    sites["https://busy.example/1"] = { get status() { return times++ ? 200 : 429; }, retryAfter: "90" };
+    const { fetchText, readingReport } = await afresh();
+    const all = Promise.all([1, 2, 3, 4].map((n) => fetchText(`https://busy.example/${n}`)));
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect((await all).map((r) => r.ok)).toEqual([true, true, true, true]);
+    const after = askedAt.filter((_, i) => !asked[i].endsWith("/robots.txt")).map((at, _, [first]) => (at - first) / 1000);
+    // Two were on their way when it said so.
+    expect(after).toHaveLength(5);
+    expect(after.slice(0, 2)).toEqual([0, 0]);
+    expect(Math.min(...after.slice(2))).toBeGreaterThanOrEqual(90);
+    expect(readingReport().waits).toEqual([]);
+  });
+
+  it("is left alone when it says so again straight after such a wait", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-31T14:31:00Z") });
+    sites = { "https://busy.example/1": { status: 429, retryAfter: "90" } };
+    const { fetchText } = await afresh();
+    const refused = fetchText("https://busy.example/1");
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(await refused).toMatchObject({ ok: false, status: 429, until: expect.any(Date) });
+    expect(pages()).toHaveLength(2);
+  });
+
   it("keeps the pause that the Vale of Glamorgan's site needs from the start", async () => {
     vi.useFakeTimers({ now: new Date("2026-12-31T14:31:00Z") });
     sites = {};
@@ -182,6 +226,11 @@ describe("a site that asks us to wait", () => {
     [null, "Too many requests. Try again in 30 seconds.", 30_000],
     [null, "Please retry after 1 hour", 3_600_000],
     ["5", TOO_MANY, 600_000],
+    ["600, 600", "", 600_000],
+    [null, "Please wait for at least 10 mins.", 600_000],
+    [null, "Slow down: retry in 90s", 90_000],
+    [null, "Wait 3 months", 0],
+    ["99999999999", "", 86_400_000],
     [null, "Service unavailable", 0],
     ["soon", "10 minutes ago", 0],
   ])("says how long in its Retry-After (%s) or its words (%s)", async (header, words, ms) => {

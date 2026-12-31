@@ -8,8 +8,8 @@
  * - Limits concurrency and spaces requests per host so we never hammer the
  *   councils' servers.
  * - Retries transient failures (network errors, 429, 5xx) with backoff.
- * - Leaves a site alone for as long as it asks us to ("Please wait 10 minutes"), whichever job wants its pages, and asks it
- *   half as fast from then on.
+ * - Leaves a site alone for as long as it asks us to ("Please wait 10 minutes"), whichever of the run's jobs wants its pages, and
+ *   after more than a few minutes' wait asks it half as fast for the rest of the run. Another run going on at that moment isn't told.
  * - Optionally caches responses on disk (PIPELINE_HTTP_CACHE=1) so parsers can
  *   be re-run during development without re-fetching.
  *
@@ -42,6 +42,8 @@ interface HostState {
   lastStart: number;
   /** How often the site has been asked for something in this run. */
   asked: number;
+  /** When it may be asked again, after a wait that is short enough to sit out. */
+  notBefore: number;
 }
 
 const hosts = new Map<string, HostState>();
@@ -81,25 +83,35 @@ async function pauseFor(url: string): Promise<number> {
 const resting = new Map<string, number>();
 const waits: string[] = [];
 
-/** The longest wait that a request sits out itself. A longer one is up to the job, which is given the time (`until`). */
-const LONGEST_WAIT_MS = 60_000;
+/**
+ * The longest waits that a request sits out itself: four minutes the first time, and one when it is told again. A longer one is
+ * up to the job, which is given the time (`until`).
+ */
+const LONGEST_WAITS_MS = [240_000, 60_000];
 
-const UNITS = { second: 1000, minute: 60_000, hour: 3_600_000 };
+/** Sites asked half as fast since they told us to wait for longer than that: once in a run, however often they say it. */
+const slowedDown = new Set<string>();
+
+const UNITS = { s: 1000, m: 60_000, h: 3_600_000 };
+/** No run lasts a day, and a timer can't count more than 24 of them. */
+const DAY_MS = 86_400_000;
 
 /** How long a site that turns us away asks us to wait, in milliseconds: from its `Retry-After`, in seconds or as a time, or from its words. */
 export function waitAskedFor(retryAfter: string | null, words: string): number {
   const header = retryAfter?.trim() ?? "";
-  const inHeader = /^\d+$/.test(header) ? Number(header) * 1000 : Date.parse(header) - Date.now();
-  const said = /\b(?:wait|again|retry) (?:for |in |after )?(\d+) (second|minute|hour)/i.exec(words);
+  // Sent twice, it comes as "600, 600".
+  const seconds = /^\d+(?=\s*(?:,|$))/.exec(header)?.[0];
+  const inHeader = seconds ? Number(seconds) * 1000 : Date.parse(header) - Date.now();
+  const said = /\b(?:wait|again|retry)(?: for| in| after)?(?: at least| about)? (\d+) ?(s|m|h)(?:ec|econd|in|inute|r|our)?s?\b/i.exec(words);
   const inWords = said ? Number(said[1]) * UNITS[said[2].toLowerCase() as keyof typeof UNITS] : 0;
-  return Math.max(0, inWords, inHeader || 0);
+  return Math.min(DAY_MS, Math.max(0, inWords, inHeader || 0));
 }
 
 /** Waits for a turn at a site. One that asks for a longer pause is asked for one page at a time. */
 async function acquire(host: string, pause: number): Promise<() => void> {
   let st = hosts.get(host);
   if (!st) {
-    st = { active: 0, queue: [], lastStart: 0, asked: 0 };
+    st = { active: 0, queue: [], lastStart: 0, asked: 0, notBefore: 0 };
     hosts.set(host, st);
   }
   const state = st;
@@ -109,6 +121,8 @@ async function acquire(host: string, pause: number): Promise<() => void> {
   state.active++;
   const wait = state.lastStart + pause - Date.now();
   if (wait > 0) await sleep(wait);
+  // A wait that one request was told of holds for the one beside it.
+  while (state.notBefore > Date.now()) await sleep(state.notBefore - Date.now());
   state.lastStart = Date.now();
   return () => {
     state.active--;
@@ -184,12 +198,22 @@ async function ask<T>(url: string, opts: FetchOptions, read: (res: Response) => 
   let lastError = "";
   let lastStatus: number | null = null;
 
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    const release = await acquire(host, pause);
+  /** While the site is left alone: when it may be asked again. */
+  const leftAlone = (): Extract<FetchResult, { ok: false }> | null => {
     const until = resting.get(host) ?? 0;
-    if (until > Date.now()) {
+    if (until <= Date.now()) return null;
+    return { ok: false, status: lastStatus, url, error: lastError || `${host} has asked us to wait, so the page was not asked for`, until: new Date(until) };
+  };
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    // Before its turn, which would only cost a pause, and again once it comes.
+    const early = leftAlone();
+    if (early) return early;
+    const release = await acquire(host, pause);
+    const late = leftAlone();
+    if (late) {
       release();
-      return { ok: false, status: lastStatus, url, error: lastError || `${host} has asked us to wait, so the page was not asked for`, until: new Date(until) };
+      return late;
     }
     const nth = ++hosts.get(host)!.asked;
     const controller = new AbortController();
@@ -207,14 +231,16 @@ async function ask<T>(url: string, opts: FetchOptions, read: (res: Response) => 
       // Client errors other than rate limiting are not worth retrying.
       if (res.status !== 429 && res.status < 500) break;
       const wait = waitAskedFor(res.headers.get("retry-after"), why);
-      if (wait > LONGEST_WAIT_MS) {
+      if (wait > LONGEST_WAITS_MS[Math.min(attempt, LONGEST_WAITS_MS.length - 1)]) {
         const until = Date.now() + wait;
         resting.set(host, until);
-        slower.set(host, Math.max(pause, 1000) * 2);
+        if (!slowedDown.has(host)) slower.set(host, Math.max(pause, 1000) * 2);
+        slowedDown.add(host);
         waits.push(`${host}: ${Math.round(wait / 60_000)} minutes, at request ${nth}`);
         return { ok: false, status: res.status, url, error: lastError, until: new Date(until) };
       }
-      if (wait > 0) await sleep(wait);
+      const state = hosts.get(host)!;
+      state.notBefore = Math.max(state.notBefore, Date.now() + wait);
     } catch (err) {
       if (err instanceof ClosedByRobots) return closed(err);
       lastError =

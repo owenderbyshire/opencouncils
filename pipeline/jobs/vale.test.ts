@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import * as schema from "../../src/db/schema";
 import { LATE_KEY, type LateMinutes } from "../lib/late-minutes";
 import { nights } from "../lib/nights.fixture";
+import { addDays } from "../lib/util";
 import { parseValeIndex, VALE_AGENDAS, VALE_BASE } from "../sources/vale";
 import { valeId, valeJob, valePaperId } from "./vale";
 
@@ -72,6 +73,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a meeting's record counts as ch
   const ITS_TURN = "2027-01-19";
 
   const on = (day: string) => vi.setSystemTime(new Date(`${day}T12:00:00Z`));
+  /** The meetings that the emails are told of, though they met months ago. */
+  const listed = () => Object.keys((state.get(LATE_KEY) as LateMinutes | undefined)?.found ?? {});
 
   beforeAll(() => void vi.useFakeTimers({ toFake: ["Date"] }));
   afterAll(() => void vi.useRealTimers());
@@ -98,14 +101,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a meeting's record counts as ch
   it.each([
     ["is on the emails' list when its minutes come out months late", null, [`vale-of-glamorgan:${ID}`]],
     ["isn't on it when they are found because our reader has changed", "v0-read-by-an-earlier-one", []],
-  ])("%s", async (_, readBefore, listed) => {
+  ])("%s", async (_, readBefore, news) => {
     await night(1);
     if (readBefore) await db().update(schema.meetings).set({ detailHash: readBefore });
     const [minutes] = await db().select({ url: schema.documents.url }).from(schema.documents).where(eq(schema.documents.title, "Minutes"));
     site.set(minutes.url, sample("minutes-council-26-10-05.txt"));
     on(ITS_TURN);
     expect(await night(2)).toEqual([ID]);
-    expect(Object.keys((state.get(LATE_KEY) as LateMinutes | undefined)?.found ?? {})).toEqual(listed);
+    expect(listed()).toEqual(news);
   });
 
   describe("on a night when the site all but stops answering", () => {
@@ -228,6 +231,19 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a meeting's record counts as ch
       expect(await nightly()).toEqual([true, true]);
     });
 
+    it("puts minutes on the emails' list when they come the night after their address did", async () => {
+      await minutesOutLate();
+      const [{ url }] = await db().select({ url: schema.documents.url }).from(schema.documents).where(eq(schema.documents.title, "Minutes"));
+      const minutes = site.get(url)!;
+      site.delete(url);
+      await changedBy(valeJob);
+      expect(listed()).toEqual([]);
+      site.set(url, minutes);
+      on("2027-01-20");
+      expect(await changedBy(valeJob)).toContain(ID);
+      expect(listed()).toEqual([`vale-of-glamorgan:${ID}`]);
+    });
+
     it("keeps a meeting's decision notice, and reads its reports, when its committee's own page doesn't come", async () => {
       const LIST = `${VALE_AGENDAS}/agendas/council/council.aspx`;
       const notices = async () => (await documentsHeld()).filter((d) => d.title === "Decision notice").length;
@@ -294,6 +310,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a meeting's record counts as ch
     asked.urls = [];
     await night(2);
     expect(asked.urls).not.toContain(REFUSED);
+    // On its turn weeks later the site gives it: what it holds has been out for months, so the emails aren't told.
+    asked.refused = [];
+    site.set(REFUSED, sample("meeting-council-26-10-05.html"));
+    on(addDays("2026-01-01", 330 + (valeId(REFUSED) % 30)));
+    expect(await night(3)).toEqual([valeId(REFUSED)]);
+    expect(listed()).toEqual([]);
   });
 
   it("is asked for once a week when six weeks have gone by without its minutes, and every night until then", async () => {

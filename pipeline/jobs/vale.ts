@@ -499,8 +499,9 @@ export const valeJob: Job = {
       ctx.count("meetingsRead");
       if (byItem.size) ctx.count("minuted");
       if (byItem.size && !row.minutes && row.date < addDays(now, -NIGHTLY_DAYS)) ctx.count("lateMinutes");
-      // What an earlier READER missed may have been there for months.
-      if (hash !== row.hash && row.hash?.startsWith(`${READER}-`)) await late?.changed(COUNCIL, row, true);
+      // What an earlier READER missed, or the site refused until now, may have been there for months, so it isn't news for the emails.
+      const was = row.hash?.replace(REPORTS_MISSING, "");
+      if (hash !== was && was?.startsWith(`${READER}-`) && was !== `${READER}-refused`) await late?.changed(COUNCIL, row, true);
       ctx.touched.add(`meeting:${COUNCIL}:${row.id}`);
     });
 
