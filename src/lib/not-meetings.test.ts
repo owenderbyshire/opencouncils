@@ -44,6 +44,11 @@ describe("what a council files among its meetings that isn't one", () => {
     ]);
   });
 
+  it("keeps a forum where councillors put their questions in person", () => {
+    is(["Member Forum - Questions & Statements from Councillors"]);
+    not(["City Council Meeting Questions and Answers"]);
+  });
+
   it("knows documents, notices and lists", () => {
     not([
       "Constitution",
