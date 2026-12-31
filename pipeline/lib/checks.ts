@@ -45,3 +45,7 @@ export function measureProblems(
 export function runsOn(name: string): boolean {
   return name.length > 90 || /@|\b(?:address|e-?mail|tel(?:ephone)?|phone|mobile|fax|party|biography) ?:|\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b/i.test(name);
 }
+
+/** What to do once the election day, which is set by hand, is over: /elections and its picture would go on saying that councils are due to vote on it. */
+export const electionDayOver = (day: string, today: string): string | null =>
+  today > day ? `the council elections of ${day} are over: set the next ELECTION_DAY in data/curated/elections.ts, and take the councils that voted off data/curated/also-voting.ts` : null;

@@ -28,6 +28,11 @@ const en = {
   councilSourceYearly: "Seats: Open Council Data UK, after the May {year} elections",
   councilOtherGroups: "{n} other groups",
   councilNotGiven: "Empty or unknown",
+  electionsLine: "{n} councils are due to hold an election on {date}",
+  electionsKey: "Each dot is a council. Those voting are in the colour of the party with the most seats, filled where it has a majority.",
+  electionsSource: "Elections: Democracy Club. Seats: the councils' own lists and Open Council Data UK. Last read on {date}.",
+  /** Where a council is there because of data/curated/also-voting.ts. */
+  electionsSourceAdded: "Elections: Democracy Club and the Government's timetable. Seats: the councils' own lists and Open Council Data UK. Last read on {date}.",
 };
 
 export const shareMessages = defineMessages({ en, cy: en });

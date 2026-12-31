@@ -33,17 +33,26 @@ export interface CouncilElection {
   organisation?: string;
 }
 
-/** One entry per council from a page of results: by the register's code. Cancelled and deleted elections are left out. */
+/** A by-election's ballot: "local.cardiff.adamsdown.by.2027-05-06". */
+const isByElection = (ballot: string) => ballot.split(".")[3] === "by";
+
+/**
+ * One entry per council from a page of results: by the register's code. Cancelled and deleted elections are left out, and
+ * so are by-elections held on the same day: a council with nothing else that day isn't holding its election.
+ */
 export function parseElections(results: RawElection[], date: string): Map<string, CouncilElection> {
   const out = new Map<string, CouncilElection>();
   for (const r of results) {
     if (r.poll_open_date !== date || r.cancelled || r.deleted || r.organisation?.organisation_type !== "local-authority") continue;
+    const listed = Array.isArray(r.children) ? r.children : [];
+    const ballots = listed.filter((c) => !isByElection(c));
+    if (listed.length && !ballots.length) continue;
     const slug = r.voting_system?.slug?.toLowerCase() ?? null;
     out.set(r.organisation.official_identifier, {
       id: r.election_id,
-      wards: Array.isArray(r.children) ? r.children.length : 0,
+      wards: ballots.length,
       organisation: r.organisation.url?.replace(/^http:/, "https:"),
-      ballots: Array.isArray(r.children) ? r.children.map((c) => c.split(".")[2]).filter((w): w is string => !!w) : [],
+      ballots: ballots.map((c) => c.split(".")[2]).filter((w): w is string => !!w),
       system: slug === "fptp" ? "fptp" : slug === "stv" ? "stv" : null,
     });
   }
