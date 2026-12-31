@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { subscribers } from "@/db/schema";
-import { addTo, LIMITS, type Choices } from "./choices";
+import { addTo, LIMITS, noRoom, type Choices } from "./choices";
 
 /** Confirmation emails the whole site may send in an hour, so the form can't be used to send mail in bulk. */
 export const CONFIRM_CEILING_PER_HOUR = 40;
@@ -88,30 +88,36 @@ export function askToFollow(db: Db, email: string, c: Choices, lang: string): Pr
   });
 }
 
-/** Called when the confirmation email could not be sent, so that trying again sends one and doesn't wait ten minutes. */
+/**
+ * Called when the confirmation email didn't go, or may not have, so that trying again sends one and doesn't wait ten minutes.
+ * The hour's count still has it, because it may have gone.
+ */
 export async function linkNotSent(db: Db, id: string): Promise<void> {
-  await save(db, "failed confirmation email", (tx) => tx.update(subscribers).set({ confirmSentAt: null }).where(eq(subscribers.id, id)));
+  await save(db, "failed confirmation email", (tx) => tx.update(subscribers).set({ confirmSentAt: new Date(Date.now() - AGAIN_AFTER_MS) }).where(eq(subscribers.id, id)));
 }
 
 /**
  * Follows the link in the confirmation email: the waiting choices become the reader's. For someone already getting the
  * emails they are added, so following a second council from its page doesn't drop the first. A link used before confirms
- * nothing new, and can't restart emails someone has stopped.
+ * nothing new, and can't restart emails someone has stopped. "full": saved, but their list had no room for all of it.
  */
-export function confirmReader(db: Db, id: string): Promise<Saved> {
+export function confirmReader(db: Db, id: string): Promise<Saved | "full"> {
   return save(db, "confirmation", async (tx) => {
     const [r] = await tx.select().from(subscribers).where(eq(subscribers.id, id));
     if (!r) return "unknown";
     if (!linkUnused(r)) return r.status === "active" ? "saved" : "unknown";
     const following = r.status === "active";
+    const next = {
+      councils: following ? addTo(r.councils, r.pendingCouncils, LIMITS.councils) : (r.pendingCouncils ?? r.councils),
+      topics: following ? addTo(r.topics, r.pendingTopics, LIMITS.topics) : (r.pendingTopics ?? r.topics),
+      keywords: following ? addTo(r.keywords, r.pendingKeywords, LIMITS.keywords) : (r.pendingKeywords ?? r.keywords),
+    };
     await tx
       .update(subscribers)
       .set({
         status: "active",
         confirmedAt: r.confirmedAt ?? new Date(),
-        councils: following ? addTo(r.councils, r.pendingCouncils, LIMITS.councils) : (r.pendingCouncils ?? r.councils),
-        topics: following ? addTo(r.topics, r.pendingTopics, LIMITS.topics) : (r.pendingTopics ?? r.topics),
-        keywords: following ? addTo(r.keywords, r.pendingKeywords, LIMITS.keywords) : (r.pendingKeywords ?? r.keywords),
+        ...next,
         instant: (following && r.instant) || (r.pendingInstant ?? r.instant),
         lang: r.pendingLang ?? r.lang,
         pendingCouncils: null,
@@ -121,7 +127,7 @@ export function confirmReader(db: Db, id: string): Promise<Saved> {
         pendingLang: null,
       })
       .where(eq(subscribers.id, id));
-    return "saved";
+    return noRoom(r.pendingCouncils, next.councils) || noRoom(r.pendingTopics, next.topics) || noRoom(r.pendingKeywords, next.keywords) ? "full" : "saved";
   });
 }
 

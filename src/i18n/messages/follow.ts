@@ -32,6 +32,9 @@ export const followMessages = defineMessages({
     sentJunk: "Not there? Look in your junk or spam folder. If you find it there, mark it as “Not spam”, so that the next ones reach your inbox.",
     confirmed: "You're signed up. The weekly email goes out on Saturdays, and each one has a link to change what you get.",
     contacts: "To help our emails reach your inbox, add {sender} to your contacts.",
+    /** After a confirmation that added to a list already near its limits (LIMITS in src/lib/email/choices.ts). */
+    full: "Your list was full, so not everything you just chose is on it. It has room for {councils} councils and {words} words or phrases.",
+    change: "Change your list",
     saved: "Your choices are saved.",
     stopped: "You won't get any more emails from OpenCouncils.",
     /** What the form, or a link in an email, couldn't do. The names are also the page's ?error= values. */
@@ -44,6 +47,8 @@ export const followMessages = defineMessages({
       link: "That link didn't work. It may be out of date. Sign up again below.",
       gone: "We have deleted the address this link was for, so we send nothing to it. You can sign up again below.",
       send: "We couldn't send the confirmation email just now. Please try again later.",
+      /** The email service was asked and gave no answer. */
+      unsure: "The email service is slow to answer, so we can't be sure your email has gone. Look in your inbox in a few minutes, and in your junk or spam folder. If it isn't there, sign up again.",
       save: "We couldn't save that just now. Please try again in a few minutes.",
       busy: "A lot of people are signing up just now. Please try again in an hour.",
     },
@@ -97,6 +102,8 @@ export const followMessages = defineMessages({
     sentJunk: "Ddim yno? Edrychwch yn eich ffolder sbam. Os yw yno, nodwch nad sbam yw e, er mwyn i'r rhai nesaf gyrraedd eich mewnflwch.",
     confirmed: "Rydych wedi cofrestru. Mae'r e-bost wythnosol yn mynd allan ar ddydd Sadwrn, ac mae dolen ym mhob un i newid beth rydych chi'n ei gael.",
     contacts: "I helpu ein negeseuon i gyrraedd eich mewnflwch, ychwanegwch {sender} at eich cysylltiadau.",
+    full: "Roedd eich rhestr yn llawn, felly dyw popeth rydych newydd ei ddewis ddim arni. Mae lle i {councils} cyngor a {words} gair neu ymadrodd.",
+    change: "Newid eich rhestr",
     saved: "Mae eich dewisiadau wedi'u cadw.",
     stopped: "Ni fyddwch yn cael rhagor o negeseuon e-bost gan OpenCouncils.",
     errors: {
@@ -108,6 +115,7 @@ export const followMessages = defineMessages({
       link: "Wnaeth y ddolen honno ddim gweithio. Efallai ei bod wedi dyddio. Cofrestrwch eto isod.",
       gone: "Rydym wedi dileu'r cyfeiriad yr oedd y ddolen hon ar ei gyfer, felly dydyn ni ddim yn anfon dim ato. Gallwch gofrestru eto isod.",
       send: "Doedd dim modd anfon yr e-bost cadarnhau ar hyn o bryd. Rhowch gynnig arall arni nes ymlaen.",
+      unsure: "Mae'r gwasanaeth e-bost yn araf yn ateb, felly allwn ni ddim bod yn siŵr bod eich e-bost wedi mynd. Edrychwch yn eich mewnflwch ymhen ychydig funudau, ac yn eich ffolder sbam. Os nad yw yno, cofrestrwch eto.",
       save: "Doedd dim modd cadw hynny ar hyn o bryd. Rhowch gynnig arall arni ymhen ychydig funudau.",
       busy: "Mae llawer o bobl yn cofrestru ar hyn o bryd. Rhowch gynnig arall arni ymhen awr.",
     },

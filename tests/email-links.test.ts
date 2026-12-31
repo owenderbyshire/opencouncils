@@ -46,6 +46,10 @@ describe("a link in an email", () => {
     expect(goesTo(await confirm.POST(press(link("confirm"))))).toBe("303 ?error=save");
     expect(goesTo(await stop.POST(press(link("stop"))))).toBe("303 ?error=save");
   });
+  it("says so when a list had no room for everything that was confirmed", async () => {
+    readers.confirmReader.mockResolvedValue("full");
+    expect(goesTo(await confirm.POST(press(link("confirm"))))).toBe(`303 ?u=r1&t=${emailToken("manage", "r1")}&confirmed=1&full=1`);
+  });
   it("needs its own signature", async () => {
     expect(goesTo(await stop.POST(press(link("stop", emailToken("confirm", "r1")))))).toBe("303 ?error=link");
     expect(goesTo(await confirm.POST(press(link("confirm", "made-up"))))).toBe("303 ?error=link");

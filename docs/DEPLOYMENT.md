@@ -42,7 +42,9 @@ Environment variables:
 
 They go out once the settings above are in both GitHub and Vercel, and the sender's domain is verified in Resend. Each night the `checks` job asks the website whether it can save a sign-up, send the confirmation email and take a mail program's stop button, and fails with what is missing. It can't see whether Resend has verified the domain: a sign-up on `/follow` shows that.
 
-Resend's free plan sends 100 emails a day, shared by every site on the account. When a Saturday's weekly emails reach that, the rest go on Sunday and Monday.
+An email that gets no answer from Resend, or a fault, is asked for up to four times, and for up to 18 seconds while Resend says that it is still at work on it, always with the same key, so that it is sent once (`src/lib/email/send.ts`). When it still may or may not have gone, the sign-up form says so and lets the reader ask again.
+
+Every site on the Resend account shares its allowance. When a Saturday's weekly emails reach that, the rest go on Sunday and Monday.
 
 ## Neon
 
