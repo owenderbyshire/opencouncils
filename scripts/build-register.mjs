@@ -69,8 +69,14 @@ const SHORT = {
   "the-scottish-borders": "Scottish Borders",
   "vale-of-glamorgan": "Vale of Glamorgan",
 };
-/** Full names the register misspells, or that the council itself doesn't use. */
-const NAME = { gwynedd: "Cyngor Gwynedd", "kings-lynn-and-west-norfolk": "Borough Council of King's Lynn and West Norfolk" };
+/** Full names the register misspells, or that the council itself doesn't use. Three places became cities in 2022, and their councils changed their names. */
+const NAME = {
+  colchester: "Colchester City Council",
+  gwynedd: "Cyngor Gwynedd",
+  "kings-lynn-and-west-norfolk": "Borough Council of King's Lynn and West Norfolk",
+  "milton-keynes": "Milton Keynes City Council",
+  "southend-on-sea": "Southend-on-Sea City Council",
+};
 
 /** The register's type codes, grouped the way the site talks about them. */
 const KIND = {
@@ -106,7 +112,7 @@ const councils = rows.map((r) => {
   return {
     id,
     code: r["local-authority-code"],
-    name: NAME[id] ?? r["official-name"].trim(),
+    name: NAME[id] ?? r["official-name"].trim().replace(/\s+/g, " "),
     short: SHORT[id] ?? nice,
     ...(SHORT[id] ? { also: nice } : {}),
     nation: r.nation,
