@@ -108,12 +108,8 @@ export const AUTHORITIES: readonly Authority[] = [
     short: "Sussex and Brighton",
     sources: [{ id: "sussex-and-brighton", main: /Authority Board$/, from: { system: "council", council: "east-sussex", committees: [649] } }],
   },
-  {
-    id: "tees-valley",
-    name: "Tees Valley Combined Authority",
-    short: "Tees Valley",
-    sources: [{ id: "tees-valley", main: /^Cabinet$/, from: { system: "papers", site: "tees-valley", page: "https://teesvalley-ca.gov.uk/about/leadership/cabinet-boards-committees/meetings/" } }],
-  },
+  // Its pages opened by hand on 31 December 2026, then its site met the first run with a bot check, so nothing of its was ever stored. Its reader stays for the day it agrees.
+  { id: "tees-valley", name: "Tees Valley Combined Authority", short: "Tees Valley", site: "https://teesvalley-ca.gov.uk/about/leadership/cabinet-boards-committees/meetings/", sources: [], why: "bot-check" },
   { id: "west-midlands", name: "West Midlands Combined Authority", short: "West Midlands", site: "https://governance.wmca.org.uk", sources: [], why: "bot-check" },
   {
     id: "west-of-england",
