@@ -15,4 +15,6 @@ export const KNOWN_QUIET: Record<string, { since: string; reason: string }> = {
   flintshire: { since: "2026-11-28", reason: "no meetings read; its web pages could not be read either (robots.txt)" },
   wrexham: { since: "2026-11-28", reason: "no meetings read; its web pages could not be read either (robots.txt)" },
   anglesey: { since: "2026-11-28", reason: "no meetings read; its ModernGov site has moved or refuses the pipeline" },
+  medway: { since: "2026-11-30", reason: "its meetings site gives us no answer (asked again on 27 and 29 December), and nothing of it is held" },
+  "malvern-hills": { since: "2026-12-21", reason: "its meetings site gives us no answer, by http or https, and was last read on 10 December. The council's website still links to it" },
 };

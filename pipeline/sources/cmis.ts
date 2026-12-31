@@ -212,10 +212,10 @@ export interface CmisProfile {
 }
 
 /** Words that come before a label and belong to it: "Home Address:". */
-const BEFORE_A_LABEL = "Home|Work|Office|Business|Council|Correspondence|Contact|Postal|Private|First|Political";
+const BEFORE_A_LABEL = "Home|Work|Office|Business|Council|Correspondence|Contact|Postal|Private|First|Political|Electoral";
 /** The labels on a councillor's page. */
 const LABEL = new RegExp(
-  String.raw`(?:\b(?:${BEFORE_A_LABEL})\s+)?\b(?:Party|Group|Ward|Elected|Address|E-?mail|Tel(?:ephone)?|Phone|Mobile|Fax|Biography|Details|Information|Roles?|Surger(?:y|ies)|Web ?site|Twitter|Facebook)\s*:`,
+  String.raw`(?:\b(?:${BEFORE_A_LABEL})\s+)?\b(?:Party|Group|Ward|Division|Elected|Address|E-?mail|Tel(?:ephone)?|Phone|Mobile|Fax|Biography|Details|Information|Roles?|Surger(?:y|ies)|Web ?site|Twitter|Facebook)\s*:`,
   "gi",
 );
 /** Whether some text is only the first word of a label. */
@@ -228,6 +228,9 @@ export const startsALabel = (s: string) => new RegExp(`^(?:${BEFORE_A_LABEL})$`,
 export function isPlainName(s: string): boolean {
   return s.length <= 70 && !/[@:\d]|\bc\/o\b/i.test(s.replace(/^(?:Ward )?\d{1,2}\b/i, ""));
 }
+
+/** The label in front of a councillor's ward. A county council's wards are called divisions. */
+const WARD = /^(?:Ward|(?:Electoral )?Division)\s*:/i;
 
 /**
  * A councillor's own page: "Party:", its value, "Ward:", its value, then whatever the council adds. Each label and each
@@ -242,9 +245,9 @@ export function parseCmisProfile(html: string): CmisProfile & { unread: boolean 
     .map((p) => p.replace(/\s+/g, " ").trim())
     .filter(Boolean);
   const isLabel = (p: string | undefined) => p !== undefined && p.search(LABEL) === 0;
-  const party = pieces.findIndex((p, i) => /^(?:Political )?Party\s*:/i.test(p) && pieces.slice(i + 1, i + 5).some((q) => /^Ward\s*:/i.test(q)));
+  const party = pieces.findIndex((p, i) => /^(?:Political )?Party\s*:/i.test(p) && pieces.slice(i + 1, i + 5).some((q) => WARD.test(q)));
   if (party < 0) return { party: null, ward: null, unread: false };
-  const ward = pieces.findIndex((p, i) => i > party && /^Ward\s*:/i.test(p));
+  const ward = pieces.findIndex((p, i) => i > party && WARD.test(p));
   const value = (at: number) => {
     const same = pieces[at].replace(/^[^:]*:\s*/, "");
     const v = same || (isLabel(pieces[at + 1]) ? "" : (pieces[at + 1] ?? ""));

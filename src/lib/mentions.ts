@@ -48,6 +48,18 @@ export function namePattern(who: { given: string[]; surname: string; mayor: bool
   return `${title}${who.shared ? `(?:${word(first)}|${word(first[0])}[a-z]?)${gap}` : ""}${others}${word(who.surname)}`;
 }
 
+/** Titles a name can run on from, where a text has lost the space between them: "CllrExample". */
+const RUN_ON = ["councillor", "councillors", "cllr", "cllrs", "cynghorwyr", "cynghorydd", "alderman", "aldermen", "alderwoman", "alderwomen", "mayor"];
+
+/**
+ * The words that every text `namePattern` can match has to hold, for the index of words in agendas: the surname, with its
+ * apostrophe or without it, on its own or run on from a title. Written as `websearch_to_tsquery` reads it.
+ */
+export function surnameSearch(surname: string): string {
+  const ways = [...new Set([surname, surname.replace(/'/g, "")])];
+  return ["", ...RUN_ON].flatMap((title) => ways.map((way) => `"${title}${way}"`)).join(" or ");
+}
+
 /** Anyone's name after a councillor's title, for telling whether a line says more than who was there. */
 const PEOPLE = /(?:[Cc]ouncillors?|COUNCILLORS?|[Cc]llrs?\.?|CLLRS?\.?|[Cc]ynghorydd|[Cc]ynghorwyr|[Aa]lderman|ALDERMAN|[Mm]ayor|MAYOR)\s+(?:Dr\.?\s+)?(?:\p{Lu}[\p{L}\p{M}'’.-]*\s*){1,4}/gu;
 /** What only introduces: "written notice of which has been given by", "in accordance with Council Procedure Rule 16.1". */

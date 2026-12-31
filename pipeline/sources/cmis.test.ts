@@ -88,6 +88,13 @@ describe("cmis parsers", () => {
     expect(parseCmisProfile("<p>Party:</p><p>Independent</p><p>Ward:</p><p>Address:</p><p>1 Made Up Street</p>")).toEqual({ party: "Independent", ward: null, unread: false });
   });
 
+  // Nottinghamshire's pages, read on 29 December 2026.
+  it("reads a county councillor's division as the ward", () => {
+    const page = (label: string) => `<div><span>Elected:</span> <span>01 May 2025</span><br/><span>Party:</span> <span>Example Party</span><br/><span>${label}:</span>
+      <span>Example East</span><br/><span>Address:</span> <span>1 Made Up Street</span><br/><span>Job Title:</span> <span>Councillor</span></div>`;
+    for (const label of ["Division", "Electoral Division"]) expect(parseCmisProfile(page(label)), label).toEqual({ party: "Example Party", ward: "Example East", unread: false });
+  });
+
   it("leaves out text that can't be a name, and says so", () => {
     expect(parseCmisProfile("<p>Party: Independent Ward: Example 1 Made Up Street AB1 2CD</p>")).toEqual({ party: "Independent", ward: null, unread: true });
     for (const name of ["Bishop's Example", "Ward 1 - Example", "St. Mary's & Example", "Example (North)", "Fochabers Lhanbryde", "Sutton Reddicap"]) expect(isPlainName(name), name).toBe(true);

@@ -3,6 +3,8 @@
  * emails) and the pipeline (the weekly email and same-day alerts). Without
  * EMAIL_SETTINGS nothing is sent and the caller is told so.
  */
+import { SITE } from "../site";
+
 export interface Email {
   to: string;
   subject: string;
@@ -50,6 +52,8 @@ export async function sendEmail(m: Email): Promise<Sent> {
         body: JSON.stringify({
           from: sender(),
           to: m.to,
+          // Our own domain receives no email, so an answer goes to the address we read.
+          reply_to: SITE.contactEmail,
           subject: m.subject,
           html: m.html,
           text: m.text,

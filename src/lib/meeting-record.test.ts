@@ -10,7 +10,7 @@ const READS = { agendas: true, minutes: true };
 const NO_MINUTES = { agendas: true, minutes: false };
 const NOTHING = { agendas: false, minutes: false };
 
-const item = (minutes: string | null = null, title = "Budget") => ({ id: 1, number: null, title, agendaText: null, minutes, decision: null, documents: [] });
+const item = (minutes: string | null = null, title = "Budget") => ({ id: 1, number: null, title, minutes, decision: null, documents: [] });
 const summary = (mode: "minutes" | "preview" = "minutes") => ({ mode, overviewEn: "", overviewCy: "", items: [] });
 const declaration = { councillorId: null, name: "A. Person", kind: "personal", natureEn: null, natureCy: null, agendaItemId: null, item: null };
 

@@ -7,8 +7,8 @@ import { ukMessages } from "@/i18n/messages/uk";
 import { inText } from "@/lib/councils";
 import { atStart, partySubject } from "@/lib/parties";
 
-/** Party balance and control from Open Council Data UK, for councils whose own records we don't read. */
-export async function PartyBalance({ locale, councilId, name }: { locale: Locale; councilId: string; name: string }) {
+/** Party balance and control from Open Council Data UK, where we hold no list of the council's own or its list gives no parties. */
+export async function PartyBalance({ locale, councilId, name, className }: { locale: Locale; councilId: string; name: string; className?: string }) {
   const t = ukMessages[locale].outside;
   const c = await getComposition(councilId);
   if (!c || !c.seats) return null;
@@ -16,7 +16,7 @@ export async function PartyBalance({ locale, councilId, name }: { locale: Locale
   const lead = leadOf(c);
   const leader = lead ? (lead.partyId === "other" ? { name: t.otherGroups, plural: true } : partySubject(lead.partyId, null)) : null;
   return (
-    <Section title={t.balanceTitle} icon="councillors">
+    <Section title={t.balanceTitle} icon="councillors" className={className}>
       {leader && <p className="mb-4 measure-62">{(lead!.majority ? t.majority : t.largest)[leader.plural ? "many" : "one"].replace("{party}", atStart(leader.name))}</p>}
       <div className="max-w-[40rem]">
         <SeatsBar locale={locale} parts={parts} label={t.balanceLabel.replace("{council}", atStart(inText(name))).replace("{n}", String(c.seats))} />
