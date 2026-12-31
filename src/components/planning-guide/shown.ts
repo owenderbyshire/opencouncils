@@ -4,6 +4,7 @@ import type { Kind, PlaceFacts } from "@/lib/planning-pages";
 import type { NationKey, PlaceWords } from "@/lib/planning-places";
 import type { Guidance } from "@/planning-guide/guidance";
 import { planningFiguresMessages } from "@/i18n/messages/planning-figures";
+import { fill } from "@/lib/fill";
 import type { ProjectId } from "@/lib/planning-projects";
 
 const t = planningFiguresMessages.en;
@@ -52,6 +53,19 @@ export const wordsFor = (nation: NationKey, project: ProjectId): { name: string;
 
 /** The council's own records of this kind of project. Schemes of ten homes or more can't be told apart in them. */
 export const counted = ({ project, decisions }: Pick<Shown, "project" | "decisions">) => (project === "change-of-use" ? decisions?.uses : project === "major" ? null : decisions?.themes[project]) ?? null;
+
+/**
+ * What became of the notices of a larger rear extension, which England's rules allow without an application. Null where a
+ * council has answered fewer than ten: some councils never say which of their records are notices.
+ */
+export function noticesSay(nation: NationKey, themes: CouncilGuide["themes"] | undefined, words: PlaceWords): string | null {
+  const c = themes?.notice;
+  if (nation !== "england" || !c || c.approved + c.refused < 10) return null;
+  const x = t.approval;
+  const no = c.refused === 0 ? x.noneRefused : c.refused === 1 ? x.oneRefused : fill(x.someRefused, { n: c.refused });
+  const said = fill(x.notices, { ...words, yes: c.approved, no });
+  return c.median !== null && c.speedBase >= 10 ? `${said} ${fill(x.noticesHalf, { n: c.median })}` : said;
+}
 
 /** Under this many decisions a share says little. */
 export const FEW = 30;

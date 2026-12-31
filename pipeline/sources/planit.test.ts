@@ -27,6 +27,20 @@ describe("planit", () => {
   });
 });
 
+describe("the kind of application", () => {
+  const read = (app_type: string, other_fields: Record<string, unknown>) => toApplication({ id: "highland" }, { name: "Highland/1", app_type, other_fields }, UK)?.appType;
+  it("is a certificate where the council's own register says so, whatever PlanIt files it under", () => {
+    expect(read("Full", { application_type: "Certificate of Lawfulness (Proposed)" })).toBe("Certificate");
+    expect(read("Amendment", { application_type: "Lawful Development Certificate - Existing" })).toBe("Certificate");
+    expect(read("Other", { application_type: "CLP", development_type: "Certificates of Lawful Development" })).toBe("Certificate");
+  });
+  it("is PlanIt's otherwise", () => {
+    expect(read("Full", { application_type: "Householder" })).toBe("Full");
+    expect(read("Other", { application_type: "Prior Notification" })).toBe("Other");
+    expect(read("Amendment", {})).toBe("Amendment");
+  });
+});
+
 describe("reading the rest of the UK", () => {
   it("keeps to the evening, in London's time", () => {
     expect(mayRead(new Date("2026-12-23T17:59:00Z"))).toBe(false);

@@ -148,6 +148,11 @@ const en = {
       days: "{n} days",
       projects: { extension: "Home extensions", loft: "Lofts and dormers", outbuilding: "Garden buildings", "new-homes": "New homes", "change-of-use": "Changes of use" },
       note: "Applications received from {from}, from {register}, last read on {read}. We sort them by the words in their description, so a few will be in the wrong group.",
+      /**
+       * Beside the official times, where ours come from UK PlanIt: it gives the earlier of the day an application came in and the day it
+       * was complete (www.planit.org.uk/dictionary, start_date). The registers we read ourselves give the day it was complete.
+       */
+      clock: "We count the days from when an application was logged. The normal limit runs from when it was complete, which can be later.",
       ownRegister: "the {council}'s own register",
       planit: "[UK PlanIt](https://www.planit.org.uk), which collects them from councils' registers",
       scotland: "Refusals often take longer than approvals, so more may follow.",

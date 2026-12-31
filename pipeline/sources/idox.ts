@@ -6,6 +6,7 @@
  * pipeline/fixtures/idox/ (Monmouthshire).
  */
 import { parse } from "node-html-parser";
+import { certificateKind } from "../lib/planning-themes";
 
 export interface IdoxListItem {
   keyVal: string;
@@ -95,7 +96,8 @@ export function idoxAppType(type: string | null): string | null {
   if (/advert/.test(t)) return "Advertising";
   if (/telecom/.test(t)) return "Telecoms";
   if (/outline/.test(t)) return "Outline";
-  if (/certificate|lawful|prior (approval|notification)|screening|scoping|notification|agricultural determination|consultation|county matter|demolition determination/.test(t)) return "Other";
+  if (certificateKind(t)) return "Certificate";
+  if (/lawful|prior (approval|notification)|screening|scoping|notification|agricultural determination|consultation|county matter|demolition determination/.test(t)) return "Other";
   if (/householder|full|planning permission|change of use|variation|removal of condition|reserved matters|minor|major|section 73|s73|retrospective/.test(t)) return "Full";
   return "Other";
 }

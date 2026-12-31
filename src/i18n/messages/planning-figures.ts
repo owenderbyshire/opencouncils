@@ -97,6 +97,12 @@ const en = {
     across: "Across {nation} it was {share}.",
     together: "The official count puts all home projects together.",
     since: "Among {projects} received since June, {the} has approved {yes} and refused {no}.",
+    /** After the figures for home extensions, which leave these out. */
+    notices: "Some larger rear extensions need only a notice to the {council}, which has 42 days to say no. We count those apart: {yes} could go ahead and {no}.",
+    noneRefused: "none were refused",
+    oneRefused: "1 was refused",
+    someRefused: "{n} were refused",
+    noticesHalf: "Half were answered within {n} days.",
   },
   time: {
     title: "How long it takes",
@@ -109,7 +115,7 @@ const en = {
     gaps: "The records for too many recent {projects} {where} don't say what was decided, or when, so we can't give a typical time.",
     legal: "is the normal limit set in law.",
     notRead: "We have not read {the}'s decisions, so we can't give a typical time.",
-    bar: "The bar covers all {n} of {the}'s decisions in the year. {share} met a longer deadline that was agreed along the way, so be ready to be asked for more time.",
+    bar: "The bar covers all {n} of {the}'s decisions in the year, timed from when each application was complete. {share} met a longer deadline that was agreed along the way, so be ready to be asked for more time.",
   },
   from: "Decisions from {span}, from [{source}](page). They leave out applications that were withdrawn.",
   recentFrom: "Recent decisions come from {register}, for applications received from 15 June 2026 and last read on {read}. We sort them by the words in their description, so a few will be in the wrong group.",
@@ -276,6 +282,7 @@ const en = {
     note: "The ten largest groups, out of {n} applications.",
     names: {
       extension: "Home extensions",
+      notice: "Notices of a larger extension",
       conditions: "Sign-off of conditions",
       trees: "Work to protected trees",
       certificate: "Proof that work is lawful",
