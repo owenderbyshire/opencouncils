@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { measureProblems, periodStartYear, runsOn } from "./checks";
+import { electionDayOver, measureProblems, periodStartYear, runsOn } from "./checks";
 
 describe("figure checks", () => {
   it("reads the start year of a period", () => {
@@ -28,5 +28,13 @@ describe("names that run on", () => {
   });
   it("finds an address, an email address or a label after a name", () => {
     for (const name of ["Example Quay Address: 1 Made Up Street", "Example Quay Home Telephone: 00000", "Example Quay 1 Made Up Street AB1 2CD", "Example Quay AB12 3CD", "Example Quay someone@council.example", "Example Quay ".repeat(8)]) expect(runsOn(name), name).toBe(true);
+  });
+});
+
+describe("electionDayOver", () => {
+  it("speaks up the day after, and not before", () => {
+    expect(electionDayOver("2027-05-06", "2026-12-30")).toBeNull();
+    expect(electionDayOver("2027-05-06", "2027-05-06")).toBeNull();
+    expect(electionDayOver("2027-05-06", "2027-05-07")).toContain("set the next ELECTION_DAY");
   });
 });

@@ -12,13 +12,15 @@ export type SiteAnswer =
   | "bot-check"
   /** It answered that we are forbidden. */
   | "forbidden"
+  /** The council told us so itself, when Owen asked for access. */
+  | "in-writing"
   /** It answered, but with an error or a certificate that can't be trusted. */
   | "faulty"
   /** Nothing came back, which may be a fault, a slow server or a network that drops us: not known to be a refusal. */
   | "no-answer";
 
 /** The answers that count as a clear no. */
-export const CLEAR_NO: ReadonlySet<SiteAnswer> = new Set(["robots", "bot-check", "forbidden"]);
+export const CLEAR_NO: ReadonlySet<SiteAnswer> = new Set(["robots", "bot-check", "forbidden", "in-writing"]);
 
 export interface Reply {
   status: number | null;

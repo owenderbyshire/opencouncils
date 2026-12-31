@@ -6,7 +6,8 @@
  * code, unrouted: the proxy answers "not found" for them, and for the data
  * behind the planning map, and the sitemap leaves them out. The planning
  * guide (/planning and /planning/<council>) and the topic page
- * /topics/planning are for every council, so they are not among them.
+ * /topics/planning are for every council, so they are not among them, and nor
+ * is /elections, which has a share picture under its address.
  */
 export const WALES_ONLY =
-  /^\/(consultations|performance|issues)(\/|$)|^\/planning\/(application|league|map|plans)(\/|$)|^\/api\/planning\/live(\/|$)|^\/elections\/|^\/compare\/[^/]+|^\/(?!api\/|topics\/|planning\/)[a-z0-9-]+\/(planning|performance|money|area|issues)(\/|$)/;
+  /^\/(consultations|performance|issues)(\/|$)|^\/planning\/(application|league|map|plans)(\/|$)|^\/api\/planning\/live(\/|$)|^\/elections\/(?!opengraph-image$)|^\/compare\/[^/]+|^\/(?!api\/|topics\/|planning\/)[a-z0-9-]+\/(planning|performance|money|area|issues)(\/|$)/;

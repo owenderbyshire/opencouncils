@@ -1,0 +1,1 @@
+CREATE INDEX "agenda_items_words_idx" ON "agenda_items" USING gin (to_tsvector('simple', regexp_replace(title || ' ' || left(coalesce(agenda_text, ''), 4000), '[^[:alpha:]]+', ' ', 'g')));

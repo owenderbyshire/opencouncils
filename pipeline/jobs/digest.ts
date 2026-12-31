@@ -1,7 +1,8 @@
 /**
  * The weekly email, sent on Saturday morning by the daily run: what is new since the reader's last one. First the words
  * they watch for, then each council they follow (meetings whose decisions have come out, and those coming up), then
- * their subjects. A week with nothing to tell them brings no email.
+ * their subjects. A week with nothing to tell them brings no email. Of a council that has said no to us they are told
+ * once that nothing more will come.
  *
  *   pnpm pipeline digest              # sends only on Saturday (UK)
  *   pnpm pipeline digest --now        # sends whatever the day, to readers who haven't had one in the past four days
@@ -13,9 +14,11 @@
  */
 import { and, eq, like, sql } from "drizzle-orm";
 import { councilConfig } from "../../data/curated/councils";
+import { saidNo } from "../../data/curated/records-sites";
 import { TOPIC_BY_SLUG } from "../../data/curated/topics";
 import { alertLog, subscribers } from "../../src/db/schema";
 import { formatDate, ukToday } from "../../src/i18n/format";
+import { meetingsSiteUrl } from "../../src/lib/official-urls";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { dayMonth, letter, page, type Entry, type Group, type Lang, type Letter, type Section } from "../lib/letter";
 import { sendEach, sending } from "../lib/mailing";
@@ -42,6 +45,9 @@ const L = {
     words: "Words you're watching for",
     topics: "Your subjects",
     quiet: (names: string) => `Nothing new this week: ${names}.`,
+    stopped: "We no longer read this council",
+    stoppedSite: "Its own meetings website",
+    stoppedWhy: "The council doesn't let automated readers like ours use its meetings website, so nothing new from it will reach you here. Its website has its meetings, agendas and minutes.",
   },
   cy: {
     title: "Yr wythnos hon yn eich cynghorau",
@@ -61,6 +67,9 @@ const L = {
     words: "Geiriau rydych chi'n cadw llygad amdanyn nhw",
     topics: "Eich pynciau",
     quiet: (names: string) => `Dim byd newydd yr wythnos hon: ${names}.`,
+    stopped: "Dydyn ni ddim yn darllen y cyngor hwn bellach",
+    stoppedSite: "Ei wefan gyfarfodydd ei hun",
+    stoppedWhy: "Nid yw'r cyngor yn gadael i ddarllenwyr awtomatig fel ein rhai ni ddefnyddio ei wefan gyfarfodydd, felly ni fydd dim byd newydd ganddo yn eich cyrraedd yma. Mae ei gyfarfodydd, ei agendâu a'i gofnodion ar ei wefan.",
   },
 } as const;
 
@@ -99,6 +108,15 @@ export function plannedSection(lang: Lang, on: { council: string } | { topic: st
       url: p.url,
     })) satisfies Entry[],
   };
+}
+
+/** Told once to each reader who follows a council that has said no to us, and null from then on. */
+export function stoppedSection(lang: Lang, id: string, told: ReadonlySet<string>): Section | null {
+  const key = `week:no-longer-read:${id}`;
+  const c = councilConfig(id);
+  if (!c || told.has(key)) return null;
+  const l = L[lang];
+  return { title: l.stopped, total: 1, entries: [{ key, order: 0, label: councilName(lang, id), head: l.stoppedSite, url: meetingsSiteUrl(c) ?? c.website, body: [l.stoppedWhy] }] };
 }
 
 export type CouncilWeek = { id: string; decided: Part; coming: Part; planned?: Section };
@@ -201,6 +219,11 @@ export const digestJob: Job = {
         for (const name of r.keywords) words.push({ name, part: await room.word(reader, name) });
         const councils: CouncilWeek[] = [];
         for (const id of followed) {
+          if (saidNo(id)) {
+            const stopped = stoppedSection(lang, id, reader.told);
+            if (stopped) councils.push({ id, decided: stopped, coming: "nothing new" });
+            continue;
+          }
           const plan = monitored.get(r.id)?.includes(id) ? await plannedDecisions(ctx, { council: id }, today) : [];
           councils.push({
             id,

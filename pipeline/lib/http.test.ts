@@ -68,6 +68,17 @@ describe("asking a site for a page", () => {
     expect(readingReport()).toEqual({ agreed: ["councils read while we ask for access: 2 pages at 1 site"], closed: ["councillorsupport.bedford.gov.uk: 1 page"] });
   });
 
+  it("asks nothing of a site whose council told us no, not even its robots.txt", async () => {
+    sites = { "https://a.example/page": { to: "https://www.cornwall.gov.uk/page" } };
+    const { fetchText, fetchJson, fetchBytes } = await afresh();
+    const feed = "https://democracy.cornwall.gov.uk/mgWebService.asmx/GetCommittees";
+    expect(await fetchText(feed)).toMatchObject({ ok: false, status: null, closed: true });
+    expect(await fetchJson(feed.replace("https", "http"))).toMatchObject({ ok: false });
+    expect(await fetchBytes("https://democracy.cornwall.gov.uk/documents/s1/a.pdf")).toMatchObject({ ok: false });
+    expect(await fetchText("https://a.example/page")).toMatchObject({ ok: false, closed: true });
+    expect(asked).toEqual(["https://a.example/robots.txt", "https://a.example/page"]);
+  });
+
   it("needs no robots.txt to agree where the site gave us a key", async () => {
     sites = { "https://a.example/robots.txt": { text: CLOSED }, "https://a.example/feed": { text: "[]" } };
     const { fetchJson } = await afresh();

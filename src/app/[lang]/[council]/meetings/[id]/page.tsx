@@ -13,7 +13,7 @@ import { common } from "@/i18n/messages/common";
 import { councilMessages } from "@/i18n/messages/council";
 import { pickText } from "@/i18n/pick";
 import { getLocale } from "@/i18n/server";
-import { councilName, councilShort, liveCouncil, type CouncilConfig } from "@/lib/councils";
+import { councilName, councilShort, liveCouncil, saidNo, type CouncilConfig } from "@/lib/councils";
 import { excerpt, pageMetadata } from "@/lib/metadata";
 import { shownKind } from "@/lib/main-committees";
 import { decidedGap, decidedOn, decidedSomething, declarationsPart, lineOutcome, papersUnread, type DecidedGap } from "@/lib/meeting-record";
@@ -94,7 +94,9 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
   const unread = papersUnread(m, held);
   // Held, and its papers readable: the page says what was decided and who came, or that we don't know.
   const record = !m.cancelled && !ahead && !unread && !outside;
-  const gap = decidedGap(m, held);
+  // Whether its papers can still reach us. They can't once the council has said no to our reading them.
+  const more = !saidNo(c.id);
+  const gap = decidedGap(m, held, more);
   const declarations = declarationsPart(m);
   const written = m.summary && m.summary.mode !== "preview" ? m.summary.items.map((i) => i.decidedEn) : [];
   const anyDecided = decidedSomething(written, m.items.filter((i) => i.decision).map((i) => i.title));
@@ -174,7 +176,7 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
                 t.meeting.outside.previewNote
               ) : (
                 <>
-                  {t.meeting.previewNote} {gap === "awaited" ? t.meeting.previewNext : <Rich text={t.meeting.gaps[gap]} links={links} />}
+                  {t.meeting.previewNote} {gap === "awaited" ? t.meeting.previewNext : ahead && !more ? null : <Rich text={t.meeting.gaps[gap]} links={links} />}
                 </>
               )}
             </p>
@@ -197,10 +199,10 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
             <Agenda locale={locale} m={m} listed={decided} issues={SHOW_ISSUES ? new Map((await issuesForMeeting(c.id, m.id)).map((x) => [x.agendaItemId, x])) : new Map()} />
           ) : (
             <p className="measure-62 text-ink-2">
-              <Rich text={outside ? t.meeting.outside.none : ahead ? t.meeting.agendaAhead : t.meeting.agendaNone} links={links} />
+              <Rich text={outside ? t.meeting.outside.none : ahead && more ? t.meeting.agendaAhead : t.meeting.agendaNone} links={links} />
             </p>
           )}
-          {ahead && !outside && !m.cancelled && !m.summary && held.minutes ? <p className="mt-4 measure-62 text-small text-ink-2">{t.meeting.summaryAhead}</p> : null}
+          {ahead && more && !outside && !m.cancelled && !m.summary && held.minutes ? <p className="mt-4 measure-62 text-small text-ink-2">{t.meeting.summaryAhead}</p> : null}
         </Section>
       ) : null}
 
@@ -240,7 +242,7 @@ async function Meeting({ locale, params }: { locale: Locale; params: Params }) {
         </Section>
       ) : null}
 
-      {outside ? null : (
+      {outside || !more ? null : (
         <Section id="follow" title={engageMessages[locale].followTitle} className="border-t border-rule">
           <FollowLinks locale={locale} ics={`/feeds/${c.id}-committee-${m.committeeId}.ics`} />
         </Section>

@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { CommitteeKind } from "@/db/schema";
 import { ukToday } from "@/i18n/format";
 import { isRoutineItem, tidyTitle } from "@/lib/agenda";
+import { LIVE_COUNCILS, saidNo } from "@/lib/councils";
 import { SPELLS, spellFor, type Spell } from "@/lib/lately";
 import { leadMeeting, mainMeeting } from "@/lib/main-committees";
 import { notAMeeting } from "@/lib/not-meetings";
@@ -399,6 +400,13 @@ export interface WeekMeeting {
 }
 
 /**
+ * Leaves out the councils that have said no to us. Their dates may have moved since we last read them, so they stand on
+ * the council's own pages, which say so, and in no list with the others'.
+ */
+const STOPPED = LIVE_COUNCILS.filter((c) => saidNo(c.id)).map((c) => c.id);
+const stillRead = STOPPED.length ? sql`and m.council_id not in (${sql.join(STOPPED.map((id) => sql`${id}`), sql`, `)})` : sql``;
+
+/**
  * Full Council and Cabinet meetings in the next seven days (or those of the
  * main committees, where a council has no Cabinet), one a council while others
  * wait, each with its first items on a subject (housing, schools, the budget).
@@ -425,7 +433,7 @@ export async function weekAheadAcross(limit = 10): Promise<WeekMeeting[]> {
     from meetings m
       join committees c on c.council_id = m.council_id and c.id = m.committee_id and ${leadMeeting(sql`c`)} and not ${notAMeeting(sql`c`)}
       left join per p on p.council_id = m.council_id and p.meeting_id = m.id
-    where not m.cancelled and m.date >= ${today} and m.date < ${today}::date + 7
+    where not m.cancelled and m.date >= ${today} and m.date < ${today}::date + 7 ${stillRead}
     order by m.date, m.start_time nulls last, m.council_id, m.id
   `);
   return pickForWeek(
@@ -474,7 +482,7 @@ export async function weekDayCounts(): Promise<Array<{ date: string; n: number }
     left join (
       select m.id, m.council_id, m.date from meetings m
       join committees c on c.council_id = m.council_id and c.id = m.committee_id and ${leadMeeting(sql`c`)} and not ${notAMeeting(sql`c`)}
-      where not m.cancelled and m.date >= ${today} and m.date < ${today}::date + 7
+      where not m.cancelled and m.date >= ${today} and m.date < ${today}::date + 7 ${stillRead}
     ) m on m.date = d::date
     group by d order by d
   `);
@@ -561,7 +569,7 @@ export async function mainMeetingsAhead(days: number, opts: { council?: string; 
     from meetings m join committees c on c.council_id = m.council_id and c.id = m.committee_id
     where m.date >= ${today} and m.date < ${today}::date + ${days}::int and not m.cancelled and not ${notAMeeting(sql`c`)}
       and c.kind in (${sql.join(kinds.map((k) => sql`${k}`), sql`, `)})
-      ${opts.council ? sql`and m.council_id = ${opts.council}` : sql``}
+      ${opts.council ? sql`and m.council_id = ${opts.council}` : stillRead}
     order by m.date, m.start_time nulls last, m.council_id, c.name_en, m.id
   `);
   const page = meetings.slice(offsetFor(opts.page), offsetFor(opts.page) + PAGE_SIZE);

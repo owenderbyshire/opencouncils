@@ -12,6 +12,14 @@ describe("the email that asks someone to confirm", () => {
     for (const s of [text, html]) expect(s).not.toContain("made-up phrase");
   });
 
+  it("asks for our address to be added to their contacts, and says nothing of junk or spam", () => {
+    const { text, html } = confirmEmail("en", "r1", choices, false);
+    for (const s of [text, html]) {
+      expect(s).toContain("add alerts@opencouncils.com to your contacts");
+      expect(s).not.toMatch(/junk|spam/i);
+    }
+  });
+
   it("says when same-day alerts need a council monitor", () => {
     expect(confirmEmail("en", "r1", choices, true).text).toContain("- Alerts on the day we find a match, while you have a council monitor\n");
   });

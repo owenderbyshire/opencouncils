@@ -5,15 +5,15 @@
  *   pnpm pipeline daily            # everything the nightly schedule runs
  *   pnpm pipeline list             # show available jobs
  *   pnpm pipeline daily --council cardiff
+ *   pnpm pipeline daily --after meeting-details   # only the jobs after that one, to finish a run that broke off there
  *
  * Each job records its outcome in the pipeline_runs table. When jobs change
  * data, the CLI tells the website which cached pages to refresh (if
  * SITE_URL and REVALIDATE_SECRET are set).
  */
 import "dotenv/config";
-import { readingReport } from "./lib/http";
-import { closePipelineDb, runJob, type Job } from "./lib/job";
-import { forPublicLog } from "./lib/public-log";
+import type { Job } from "./lib/job";
+import { runPipeline } from "./lib/run";
 import { seedJob } from "./jobs/seed";
 import { committeesJob } from "./jobs/committees";
 import { councillorsJob } from "./jobs/councillors";
@@ -48,7 +48,6 @@ import { compositionsJob } from "./jobs/compositions";
 import { climateJob } from "./jobs/climate";
 import { wdtkJob } from "./jobs/wdtk";
 import { placesJob } from "./jobs/places";
-import { revalidateSite } from "./lib/revalidate";
 import { DAILY_SEQUENCE } from "./sequences";
 import { councilDataJob } from "./jobs/council-data";
 import { digestJob } from "./jobs/digest";
@@ -198,65 +197,4 @@ export function registerSequence(name: string, steps: string[]) {
   SEQUENCES[name] = steps;
 }
 
-function parseArgs(argv: string[]) {
-  const args: Record<string, string | boolean> = {};
-  const positional: string[] = [];
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a.startsWith("--")) {
-      const key = a.slice(2);
-      const next = argv[i + 1];
-      if (next !== undefined && !next.startsWith("--")) {
-        args[key] = next;
-        i++;
-      } else {
-        args[key] = true;
-      }
-    } else positional.push(a);
-  }
-  return { args, positional };
-}
-
-async function main() {
-  const { args, positional } = parseArgs(process.argv.slice(2));
-  const name = positional[0];
-  if (!name || name === "list" || name === "help") {
-    console.log("Jobs:");
-    for (const j of Object.values(JOBS))
-      console.log(`  ${j.name.padEnd(14)} ${j.description}`);
-    console.log("Sequences:");
-    for (const [k, v] of Object.entries(SEQUENCES))
-      console.log(`  ${k.padEnd(14)} ${v.join(" → ")}`);
-    return;
-  }
-  const steps = SEQUENCES[name] ?? [name];
-  const touched = new Set<string>();
-  let worst: "ok" | "partial" | "failed" = "ok";
-  for (const step of steps) {
-    const job = JOBS[step];
-    if (!job) throw new Error(`Unknown job: ${step}`);
-    const r = await runJob(job, args, touched);
-    if (r.status === "failed") worst = "failed";
-    else if (r.status === "partial" && worst === "ok") worst = "partial";
-    // A failed step doesn't stop a sequence: later steps work from whatever
-    // data is already in the database, and each failure is recorded.
-  }
-  // Pages a robots.txt closes: those read because someone agreed to it, and those left alone.
-  const { agreed, closed } = readingReport();
-  for (const line of agreed) console.log(`read by agreement, ${line}`);
-  if (closed.length) console.warn(`${process.env.GITHUB_ACTIONS ? "::warning title=robots.txt::" : ""}not asked for, as the site's robots.txt closes it: ${closed.join("; ")}`);
-  if (touched.size && args["no-revalidate"] !== true)
-    await revalidateSite([...touched]);
-  await closePipelineDb();
-  if (worst === "failed") process.exitCode = 1;
-}
-
-/** Anything that got past a job. Printed whole, an error would show the values of the query that failed. */
-async function stop(err: unknown) {
-  console.error(forPublicLog(err));
-  await closePipelineDb().catch(() => {});
-  process.exit(1);
-}
-process.on("unhandledRejection", stop);
-process.on("uncaughtException", stop);
-main().catch(stop);
+runPipeline(JOBS, SEQUENCES);

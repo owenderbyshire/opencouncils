@@ -7,7 +7,7 @@ import type { MonitorRow } from "@/data/monitors";
 import type { Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber } from "@/i18n/format";
 import { monitorMessages } from "@/i18n/messages/monitors";
-import { LIVE_COUNCILS, councilShort } from "@/lib/councils";
+import { LIVE_COUNCILS, councilShort, saidNo } from "@/lib/councils";
 import { monitorLive, monitoredCouncils, stripeRunning, watchedTopics } from "@/lib/monitors/access";
 import { TOPICS, topicName } from "@/lib/topics";
 import { MONITOR_PLANS, monitorPlan, type MonitorPlan } from "@/lib/monitors/plans";
@@ -61,9 +61,9 @@ export async function MonitorPanel({
     const c = LIVE_COUNCILS.find((x) => x.id === id);
     return c ? councilShort(locale, c) : id;
   };
-  // Only councils whose agendas and minutes we hold can be monitored (papersHeld, worked out each night).
+  // Only councils whose agendas and minutes we hold (papersHeld, worked out each night) and still read can be monitored.
   const [held, plans] = await Promise.all([papersHeld(), forwardPlanCoverage()]);
-  const readable = (id: string) => Boolean(held[id]?.agendas && held[id]?.minutes);
+  const readable = (id: string) => Boolean(held[id]?.agendas && held[id]?.minutes) && !saidNo(id);
   const choosable = following.filter((id) => LIVE_COUNCILS.some((c) => c.id === id) && readable(id));
   /** How many councils we read, for the line under what a monitor gives (Edau Legal, 27 December 2026). */
   const reach = {

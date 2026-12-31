@@ -9,6 +9,7 @@
  * "$" the end of the address.
  */
 import { agreementFor, type AgreedRead } from "../../data/curated/agreed-reads";
+import { toldNo } from "../../data/curated/councils";
 import { preferHttps, request, USER_AGENT } from "./request";
 
 /** The name councils would use for us in a robots.txt group: the first word of the User-Agent. */
@@ -30,6 +31,7 @@ export interface RobotsRules {
 
 const ALLOW_ALL: RobotsRules = { allows: () => true, crawlDelay: null };
 const NOT_KNOWN: RobotsRules = { allows: () => false, crawlDelay: null, unknown: true };
+const CLOSED: RobotsRules = { allows: () => false, crawlDelay: null };
 
 /**
  * The rules a reply to a request for robots.txt gives. No robots.txt (a 4xx
@@ -128,8 +130,9 @@ async function readRules(origin: string): Promise<RobotsRules> {
 
 const cache = new Map<string, Promise<RobotsRules>>();
 
-/** A site's rules, read once per run. */
+/** A site's rules, read once per run. One whose council told us no is closed whole, and isn't asked even for these. */
 export function robotsFor(origin: string): Promise<RobotsRules> {
+  if (toldNo(origin)) return Promise.resolve(CLOSED);
   let rules = cache.get(origin);
   if (!rules) {
     rules = readRules(origin);

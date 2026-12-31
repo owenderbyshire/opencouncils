@@ -23,6 +23,13 @@ describe("parseElections", () => {
     expect(parseElections([{ ...one, cancelled: true }], "2027-05-06").size).toBe(0);
     expect(parseElections([one], "2026-05-07").size).toBe(0);
   });
+  it("leaves out by-elections, and a council that holds nothing else that day", () => {
+    const one = { ...page.results[0], election_id: "local.testshire.2027-05-06" };
+    const ballots = ["local.testshire.exampleton.2027-05-06", "local.testshire.madeup-green.by.2027-05-06"];
+    const [got] = parseElections([{ ...one, children: ballots }], "2027-05-06").values();
+    expect(got).toMatchObject({ wards: 1, ballots: ["exampleton"] });
+    expect(parseElections([{ ...one, children: ballots.slice(1) }], "2027-05-06").size).toBe(0);
+  });
 });
 
 describe("ward boundaries", () => {

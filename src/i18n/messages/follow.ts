@@ -26,8 +26,12 @@ export const followMessages = defineMessages({
     save: "Save my choices",
     privacy: "We use your address only to send these emails. Every email has a link to stop them.",
     privacyNotice: "Privacy notice",
-    sent: "Check your inbox. We've sent you an email with a link to confirm. Nothing more will be sent until you follow it. If it isn't there in a few minutes, look in your junk folder.",
+    /** {sender}: the address our emails come from. A new sender's emails often land in junk (Owen's own did, 30 December 2026). */
+    sent: "Check your inbox for an email from {sender}.",
+    sentHow: "Press the button in it. What you've just chosen starts once you do. It can take a few minutes to arrive.",
+    sentJunk: "Not there? Look in your junk or spam folder. If you find it there, mark it as “Not spam”, so that the next ones reach your inbox.",
     confirmed: "You're signed up. The weekly email goes out on Saturdays, and each one has a link to change what you get.",
+    contacts: "To help our emails reach your inbox, add {sender} to your contacts.",
     saved: "Your choices are saved.",
     stopped: "You won't get any more emails from OpenCouncils.",
     /** What the form, or a link in an email, couldn't do. The names are also the page's ?error= values. */
@@ -54,7 +58,7 @@ export const followMessages = defineMessages({
       keywordCount: "Words to watch for: {n}",
       instant: "Alerts on the day we find a match",
       button: "Confirm and start the emails",
-      ignore: "If this wasn't you, ignore this email and nothing more will be sent.",
+      ignore: "If this wasn't you, ignore this email and nothing will change.",
     },
     confirmPage: {
       title: "Confirm your email alerts",
@@ -88,8 +92,11 @@ export const followMessages = defineMessages({
     save: "Cadw fy newisiadau",
     privacy: "Dim ond i anfon y negeseuon hyn rydyn ni'n defnyddio eich cyfeiriad. Mae gan bob e-bost ddolen i'w stopio.",
     privacyNotice: "Hysbysiad preifatrwydd",
-    sent: "Edrychwch yn eich mewnflwch. Rydyn ni wedi anfon e-bost atoch gyda dolen i gadarnhau. Ni fydd dim mwy yn cael ei anfon nes i chi ei dilyn. Os nad yw yno ymhen ychydig funudau, edrychwch yn eich ffolder sbam.",
+    sent: "Edrychwch yn eich mewnflwch am e-bost gan {sender}.",
+    sentHow: "Pwyswch y botwm ynddo. Bydd yr hyn rydych newydd ei ddewis yn dechrau wedyn. Gall gymryd ychydig funudau i gyrraedd.",
+    sentJunk: "Ddim yno? Edrychwch yn eich ffolder sbam. Os yw yno, nodwch nad sbam yw e, er mwyn i'r rhai nesaf gyrraedd eich mewnflwch.",
     confirmed: "Rydych wedi cofrestru. Mae'r e-bost wythnosol yn mynd allan ar ddydd Sadwrn, ac mae dolen ym mhob un i newid beth rydych chi'n ei gael.",
+    contacts: "I helpu ein negeseuon i gyrraedd eich mewnflwch, ychwanegwch {sender} at eich cysylltiadau.",
     saved: "Mae eich dewisiadau wedi'u cadw.",
     stopped: "Ni fyddwch yn cael rhagor o negeseuon e-bost gan OpenCouncils.",
     errors: {
@@ -115,7 +122,7 @@ export const followMessages = defineMessages({
       keywordCount: "Geiriau i gadw llygad amdanyn nhw: {n}",
       instant: "Rhybuddion ar y diwrnod y byddwn ni'n dod o hyd i rywbeth sy'n cyfateb",
       button: "Cadarnhau a dechrau'r negeseuon",
-      ignore: "Os nad chi oedd hyn, anwybyddwch yr e-bost hwn ac ni fydd dim mwy yn cael ei anfon.",
+      ignore: "Os nad chi oedd hyn, anwybyddwch yr e-bost hwn ac ni fydd dim yn newid.",
     },
     confirmPage: {
       title: "Cadarnhau eich rhybuddion e-bost",

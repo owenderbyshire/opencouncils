@@ -5,6 +5,7 @@
 import { absUrl, EN_ORIGIN } from "../../src/i18n/config";
 import { formatNumber } from "../../src/i18n/format";
 import { emailToken } from "../../src/lib/email/token";
+import { PUBLISHED_BY } from "../../src/lib/site";
 
 export type Lang = "en" | "cy";
 
@@ -152,7 +153,7 @@ function write(lang: Lang, readerId: string, { subject, title, under, groups, qu
     text.push(quiet, "");
   }
 
-  const foot = [...(shown.some((e) => e.ai) ? [l.aiNote] : []), l.foot];
+  const foot = [...(shown.some((e) => e.ai) ? [l.aiNote] : []), l.foot, PUBLISHED_BY];
   rows.push(`<tr><td style="padding:28px 32px 28px;font-size:13px;line-height:1.55;color:${C.ink3}">${foot.map((f) => `<p style="margin:0 0 10px">${esc(f)}</p>`).join("")}<p style="margin:0">${esc(l.why)} ${link(manage, l.change)}. ${link(unsubscribe, l.stop)}.</p></td></tr>`);
   text.push(...foot, "", l.why, `${l.change}: ${manage}`, `${l.stop}: ${unsubscribe}`);
 

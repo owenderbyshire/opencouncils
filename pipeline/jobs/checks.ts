@@ -27,13 +27,15 @@
  *   readers (robots.txt, a challenge page) is a warning: the pipeline does not work round a refusal and keeps the
  *   last good page with its date. Any other failure to read is a problem;
  * - someone who signed up for the email alerts today would get them (pipeline/lib/alerts-ready.ts);
- * - no address is held past the 30 days the privacy notice gives (pipeline/lib/expire-subscribers.ts).
+ * - no address is held past the 30 days the privacy notice gives (pipeline/lib/expire-subscribers.ts);
+ * - the next election day, which is set by hand (data/curated/elections.ts), is not over.
  *
  *   pnpm pipeline checks
  */
 import { sql } from "drizzle-orm";
 import { ACTIVE_COUNCILS, councilConfig, RECORD_COUNCILS } from "../../data/curated/councils";
 import { COMMITTEE_COUNCILS } from "../../data/curated/committee-councils";
+import { ELECTION_DAY } from "../../data/curated/elections";
 import PLATFORMS from "../../data/curated/platforms.json";
 import { KNOWN_QUIET } from "../../data/curated/known-quiet";
 import { MEASURES } from "../../data/curated/performance";
@@ -41,7 +43,7 @@ import { cabinetOf } from "../../src/lib/main-committees";
 import { summaryMismatches, type MeetingSummaryContent } from "../../src/lib/summary";
 import { slugify } from "../lib/text";
 import { alertsProblems } from "../lib/alerts-ready";
-import { measureProblems, runsOn } from "../lib/checks";
+import { electionDayOver, measureProblems, runsOn } from "../lib/checks";
 import { EXPIRY_STATE, type ExpiryState, promiseBroken } from "../lib/expire-subscribers";
 import { PartialFailure, type Job } from "../lib/job";
 import type { PerformanceData } from "./performance";
@@ -207,6 +209,9 @@ export const checksJob: Job = {
     problems.push(...(await alertsProblems()).map((p) => `email alerts: ${p}`));
     if (await promiseBroken(ctx.db, await ctx.getState<ExpiryState>(EXPIRY_STATE), today))
       problems.push("email alerts: an address that stopped them, or never confirmed, is still held after the 30 days the privacy notice gives (expire-subscribers)");
+
+    const over = electionDayOver(ELECTION_DAY, today);
+    if (over) problems.push(over);
 
     ctx.count("problems", problems.length);
     for (const p of problems) ctx.warn(p);

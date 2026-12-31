@@ -19,6 +19,7 @@ import { planningOf, planningPlaces } from "@/data/planning-guide";
 import * as schema from "@/db/schema";
 import { ukToday } from "@/i18n/format";
 import { addDays } from "@/lib/forward-plan";
+import type { PartyBalance } from "@/lib/party-balance";
 import { councilPlanning } from "@/lib/planning-pages";
 import { WALES_ONLY } from "@/lib/wales-only";
 import type { PlanningFigures } from "../pipeline/jobs/planning-figures";
@@ -126,6 +127,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("one council's records, asked fo
     }
   }, 60_000);
 
+  /** Parties level on seats come in no set order. */
+  const inAnyOrder = (b: PartyBalance) => ({ ...b, top: b.top?.kind === "level" ? { ...b.top, groups: new Set(b.top.groups) } : b.top });
+
   it("are the same as its part of every council's", async () => {
     site.db = night.db();
     const [activity, cabinets, held, coverage, plans] = [await councilActivity(), await allCabinets(), await papersHeld(), await forwardPlanCoverage(), await plannedDecisions()];
@@ -147,7 +151,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("one council's records, asked fo
       expect(await forwardPlanCoverage(id), id).toEqual(coverage.filter((c) => c.councilId === id));
       // Parties level on seats come in no set order.
       expect(new Set(await seatsNow(id)), id).toEqual(new Set(seats.filter((s) => s.councilId === id)));
-      expect(await partyBalanceRows(id), id).toEqual(balances.filter((b) => b.council === id));
+      expect((await partyBalanceRows(id)).map(inAnyOrder), id).toEqual(balances.filter((b) => b.council === id).map(inAnyOrder));
       const place = places.find((p) => p.id === id);
       expect(await planningOf(id), id).toEqual(place ? councilPlanning(place, FIGURES) : null);
       const own = await plannedDecisions(id);

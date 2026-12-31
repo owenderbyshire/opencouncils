@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PUBLISHED_BY, SITE } from "../src/lib/site";
 import { KEPT_DAYS, PROMISED_DAYS } from "../pipeline/lib/expire-subscribers";
 
 const deleting = vi.hoisted(() => ({ since: null as string | null }));
@@ -25,9 +26,9 @@ describe("the privacy notice", () => {
 
   it("says who we are and how to reach us", async () => {
     const said = await words();
-    expect(said).toContain("OpenCouncils is run by Datblygu Cyf, trading as Datblygu Cymru, which is the data controller.");
+    expect(said).toContain("OpenCouncils is run by Datblygu Cyf, trading as Commons&Co, which is the data controller.");
     expect(said).toContain("Email edau@datblygu.cymru or phone 0800 955 1282.");
-    expect(said).toContain("Last updated: 27 December 2026");
+    expect(said).toContain("Last updated: 31 December 2026");
   });
 
   it("says that addresses are kept until we're asked, until the job that deletes them has done it once", async () => {
@@ -38,11 +39,11 @@ describe("the privacy notice", () => {
 
   it("gives the promise once it has, with the day that changed, and nothing else changes", async () => {
     const before = (await words()).split("\n");
-    deleting.since = "2026-12-30";
+    deleting.since = "2027-01-10";
     const after = (await words()).split("\n");
     const changed = after.filter((line, i) => line !== before[i]);
     expect(changed).toEqual([
-      "Last updated: 30 December 2026",
+      "Last updated: 10 January 2027",
       `Email alerts, and any record of the advert or site that brought you here: until you stop the emails. If you stop them, or never confirm your sign-up, we delete these within ${PROMISED_DAYS} days.`,
     ]);
     expect(KEPT_DAYS).toBeLessThan(PROMISED_DAYS);
@@ -53,5 +54,14 @@ describe("the privacy notice", () => {
     const { NOTICE_LINKS, privacyMessages } = await import("@/i18n/messages/privacy");
     const named = [...JSON.stringify(privacyMessages.en).matchAll(/\]\((\w+)\)/g)].map((m) => m[1]);
     expect(new Set(named)).toEqual(new Set(Object.keys(NOTICE_LINKS)));
+  });
+});
+
+describe("who publishes the site", () => {
+  it("is Commons&Co, a trading name of Datblygu Cyf, never called a company", () => {
+    expect(PUBLISHED_BY).toBe(
+      "OpenCouncils is published by Commons&Co, a trading name of Datblygu Cyf. Datblygu Cyf is registered in England and Wales, company number 08107845.",
+    );
+    expect(SITE.publisher.legalName).toBe("Datblygu Cyf");
   });
 });

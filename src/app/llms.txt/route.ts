@@ -28,7 +28,7 @@ export function GET(): Response {
     "",
     "## Publisher",
     "",
-    `Published by [${SITE.publisher.name}](${SITE.publisher.url}) with the other Open sites: OpenSenedd, OpenCouncil, OpenCharity and OpenEconomy.`,
+    `Published by [${SITE.publisher.tradingName}](${SITE.publisher.url}), a trading name of ${SITE.publisher.legalName}, which also publishes OpenSenedd, OpenCouncil, OpenCharity and OpenEconomy.`,
     "",
   ].join("\n");
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" } });

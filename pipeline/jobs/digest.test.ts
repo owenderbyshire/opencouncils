@@ -3,7 +3,7 @@ import type { Section } from "../lib/letter";
 
 vi.mock("next/root-params", () => ({ lang: async () => "en" }));
 
-const { issueFor, plannedSection, weeklyLetter } = await import("./digest");
+const { issueFor, plannedSection, stoppedSection, weeklyLetter } = await import("./digest");
 
 type Parts = Parameters<typeof weeklyLetter>[4];
 const week = (parts: Partial<Parts>) => weeklyLetter("en", "r1", "2026-12-06", "2026-12-12", { words: [], councils: [], watched: [], topics: [], ...parts });
@@ -48,6 +48,19 @@ describe("the weekly email", () => {
       topics: [{ name: "Housing", part: "in the email already" }, { name: "Planning", part: "nothing new" }],
     })!;
     expect(m.text).toContain("Nothing new this week: “zebra”, Leeds, Oldham, Planning.");
+  });
+});
+
+describe("a council that has said no to us", () => {
+  it("is named once to those who follow it, with where to look instead", () => {
+    const told = new Set<string>();
+    const m = week({ councils: [{ id: "cornwall", decided: stoppedSection("en", "cornwall", told)!, coming: "nothing new" }, { id: "leeds", ...quiet }] })!;
+    expect(m.text).toContain("CORNWALL");
+    expect(m.text).toContain("We no longer read this council");
+    expect(m.text).toContain("https://democracy.cornwall.gov.uk");
+    expect(m.text).toContain("Nothing new this week: Leeds.");
+    for (const key of m.shown) told.add(key);
+    expect(stoppedSection("en", "cornwall", told)).toBeNull();
   });
 });
 

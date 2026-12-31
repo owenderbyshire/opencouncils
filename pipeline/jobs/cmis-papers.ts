@@ -18,7 +18,7 @@ import { fetchBytes, fetchText } from "../lib/http";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { lateMinutes, NIGHTLY_DAYS } from "../lib/late-minutes";
 import { dayIn, likeness, minutesHead, readDecisionPaper, readMinutesPaper, resolvedPart, type MinutesHead, type PublishedDecision } from "../lib/minutes-paper";
-import { pdfText } from "../lib/pdf";
+import { pdfText, withoutTrailingBlanks } from "../lib/pdf";
 import { addDays, argNumber, argString, mapLimit, sha1, today } from "../lib/util";
 import { agendaAmong, agendaItems as itemsOnAgenda, itemsFromPapers, paperKey, parseCmisAttendance, parseCmisMeetingPage, placePapers, type CmisAttendee, type CmisItem, type CmisPaper } from "../sources/cmis-papers";
 import { SUMMARISED_KINDS } from "../sources/moderngov";
@@ -135,10 +135,7 @@ async function readPdf(url: string): Promise<string | null> {
   const b = await fetchBytes(url);
   if (!b.ok) return null;
   if (!(b.bytes[0] === 0x25 && b.bytes[1] === 0x50 && b.bytes[2] === 0x44 && b.bytes[3] === 0x46)) return "";
-  return pdfText(b.bytes).then(
-    (text) => text.replace(/[ \t]+\n/g, "\n"),
-    () => "",
-  );
+  return pdfText(b.bytes).then(withoutTrailingBlanks, () => "");
 }
 
 interface Reading {

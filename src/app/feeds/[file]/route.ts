@@ -14,16 +14,19 @@
  * Add ?lang=cy for Welsh. Paths with a file extension skip the locale proxy.
  */
 import type { NextRequest } from "next/server";
+import { lastReadIfLate } from "@/data/council";
 import { plannedDecisions } from "@/data/forward-plans";
 import { latestItems, newestMatches, upcomingAcrossWales, type ItemRow } from "@/data/search";
 import { absUrl, type Locale } from "@/i18n/config";
+import { formatDate } from "@/i18n/format";
 import { common } from "@/i18n/messages/common";
 import { forwardPlanMessages } from "@/i18n/messages/forward-plans";
+import { ukMessages } from "@/i18n/messages/uk";
 import { walesMessages } from "@/i18n/messages/wales";
 import { pickText } from "@/i18n/pick";
 import { opening, tidyMinute, tidyTitle } from "@/lib/agenda";
 import { committeeName } from "@/lib/committees";
-import { councilConfig, councilName, councilShort, liveCouncil } from "@/lib/councils";
+import { councilConfig, councilName, councilShort, liveCouncil, saidNo } from "@/lib/councils";
 import { meetingUrl } from "@/lib/official-urls";
 import { searchText } from "@/lib/params";
 import { isId } from "@/lib/route";
@@ -89,6 +92,8 @@ const ics = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace
 async function calendar(locale: Locale, councilId: string, committee?: number): Promise<Response> {
   const c = councilConfig(councilId)!;
   const meetings = await upcomingAcrossWales(180, councilId, committee);
+  const last = saidNo(councilId) ? await lastReadIfLate(councilId) : null;
+  const asRead = last ? [ukMessages[locale].council.dateAsRead.replace("{date}", formatDate(locale, last)), ""] : [];
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
   const lines = [
     "BEGIN:VCALENDAR",
@@ -128,7 +133,7 @@ async function calendar(locale: Locale, councilId: string, committee?: number): 
       m.startTime ? `DTSTART;TZID=Europe/London:${day}T${m.startTime.replace(":", "")}00` : `DTSTART;VALUE=DATE:${day}`,
       `SUMMARY:${ics(name)}`,
       ...(m.location ? [`LOCATION:${ics(m.location)}`] : []),
-      `DESCRIPTION:${ics([...m.agenda, "", page, official ?? ""].join("\n").trim())}`,
+      `DESCRIPTION:${ics([...asRead, ...m.agenda, "", page, official ?? ""].join("\n").trim())}`,
       `URL:${page}`,
       "END:VEVENT",
     );
