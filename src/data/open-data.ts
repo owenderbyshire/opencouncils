@@ -263,7 +263,9 @@ export async function apiPlanning(authority: string | null, from: string | null,
   const where = sql`${OWN_REGISTER} and coalesce(p.start_date, '2000-01-01') >= ${dateOr(from, "2000-01-01")}::date ${authority ? sql`and p.authority = ${authority}` : sql``}`;
   const [list, n, held] = await Promise.all([
     rows<Row>(sql`
-      select p.id, p.authority, p.reference, p.address, p.postcode, p.description, p.app_type as "type", p.app_state as "state",
+      select p.id, p.authority, p.reference, p.address, p.postcode, p.description,
+        -- A certificate stays under "Other" in this list, as it was before we told them apart, for those who read the field.
+        case p.app_type when 'Certificate' then 'Other' else p.app_type end as "type", p.app_state as "state",
         p.start_date::text as received, p.decided_date::text as decided, p.decision, p.ward, p.lat::float8 as lat, p.lng::float8 as lng,
         p.url as "councilUrl", p.meeting_id as "committeeMeetingId"
       from planning_applications p where ${where}
