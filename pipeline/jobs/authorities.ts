@@ -9,7 +9,8 @@
  * 4. Plain-language summaries for 1 and 2, under a cap of their own of £10 a month (Owen, 31 December 2026), apart from
  *    the councils' £60. Those in 3 come with the summaries the councils' run wrote.
  *
- *   pnpm pipeline authorities [--authority hull-and-east-yorkshire] [--from 2026-01-01] [--no-summaries]
+ *   pnpm pipeline authorities [--authority hull-and-east-yorkshire] [--from 2026-01-01] [--again] [--no-summaries]
+ *     # --again: also minutes read once and settled, after READER was raised
  *   pnpm pipeline authorities --summaries-dry-run   # reads nothing: counts the meetings without a summary and the room left
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -22,7 +23,7 @@ import { fetchBytes, fetchText } from "../lib/http";
 import { PartialFailure, pipelineDbUrl, type Job, type JobContext } from "../lib/job";
 import { pdfText } from "../lib/pdf";
 import { addDays, argString, mapLimit, sha1, today } from "../lib/util";
-import { hullMeeting, hullShelf, numberFor, paperItems, teesValleyCommittees, teesValleyMeetings, teesValleyName, type PaperMeeting } from "../sources/authority-papers";
+import { actionColumn, hullMeeting, hullShelf, numberFor, paperItems, teesValleyCommittees, teesValleyMeetings, teesValleyName, type PaperMeeting } from "../sources/authority-papers";
 import { committeeKind } from "../sources/moderngov";
 import { committeesJob } from "./committees";
 import { DAYS_AHEAD, DAYS_BACK, meetingDetailsJob, meetingsJob, SETTLED_DAYS } from "./meetings";
@@ -34,8 +35,8 @@ export const SCHEMA = "authorities";
 export const AUTHORITY_SUMMARIES_GBP = 10;
 /** Minutes of a run that its summaries may take. The job has two hours in the daily run, and the reading comes first. */
 const SUMMARY_MINUTES = 40;
-/** Raise when paperItems learns another way that minutes are set out: every meeting in the window is then read again. */
-const READER = 1;
+/** Raise when paperItems or actionColumn learns another way that minutes are set out: the meetings of the last weeks are then read again, and older ones by one run with `--again`. */
+const READER = 2;
 
 /** What the AI is told these bodies are. London's two aren't councils working together. */
 export const aboutBody = (id: string): string => (id === "greater-london" ? ASSEMBLY : id === "greater-london-mayor" ? MAYORS_BOARDS : ABOUT);
@@ -155,7 +156,7 @@ async function readPapers(ctx: JobContext, { authority, source }: Found): Promis
     return null;
   };
   const held = new Map((await ctx.db.select().from(meetings).where(eq(meetings.councilId, source.id))).map((m) => [m.id, m]));
-  const settled = (id: number, date: string) => date < addDays(today(), -SETTLED_DAYS) && held.get(id)?.minutesPublished === true;
+  const settled = (id: number, date: string) => ctx.args.again !== true && date < addDays(today(), -SETTLED_DAYS) && held.get(id)?.minutesPublished === true;
   const first = await read(source.from.page);
   if (!first) throw new PartialFailure(`${source.id}: its page of meetings could not be read`);
 
@@ -224,7 +225,7 @@ async function readPapers(ctx: JobContext, { authority, source }: Found): Promis
         const b = await fetchBytes(d.url);
         if (!b.ok) return without("minutesNotFetched");
         // A web page or a damaged file where the minutes should be is this meeting's trouble alone.
-        const text = Buffer.from(b.bytes.subarray(0, 1024)).includes("%PDF") ? await pdfText(b.bytes).catch(() => null) : null;
+        const text = Buffer.from(b.bytes.subarray(0, 1024)).includes("%PDF") ? await minutesText(b.bytes).catch(() => null) : null;
         if (text === null) return without("minutesNotReadable");
         const found = paperItems(text);
         if (!found.length) ctx.count("minutesNotUnderstood");
@@ -248,6 +249,11 @@ async function readPapers(ctx: JobContext, { authority, source }: Found): Promis
     }
   }
   if (pages.failed || unread) throw new PartialFailure(`${source.id}: ${pages.failed} pages and the minutes of ${unread} meetings could not be read`);
+}
+
+/** The words of a PDF of minutes, without the column that says who is to do what. */
+async function minutesText(pdf: Uint8Array): Promise<string> {
+  return pdfText(pdf, { within: actionColumn(await pdfText(pdf, { places: true })) ?? undefined });
 }
 
 async function store(ctx: JobContext, councilId: string, m: Listed, items: Array<{ number: string; title: string; minutes: string }>, hash: string | null): Promise<void> {

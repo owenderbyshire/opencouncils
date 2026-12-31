@@ -10,10 +10,14 @@ const MOST_MS = 120_000;
 /** The most text that one may come to. A drawing is set out with blanks: a made-up one, a single page with 5,000 small labels, came to 93 MB. */
 const MOST_BYTES = 100_000_000;
 
-export function pdfText(bytes: Uint8Array, opts: { layout?: boolean } = {}): Promise<string> {
+/**
+ * `within`: only what is printed in the first so many points across the page, for a table whose last column would otherwise
+ * run into the one before it. `places`: every word with where it is on its page, in place of the text.
+ */
+export function pdfText(bytes: Uint8Array, opts: { layout?: boolean; within?: number; places?: boolean } = {}): Promise<string> {
   return new Promise((resolve, reject) => {
     // Layout keeps table columns apart; without it, two-column prose reads in order.
-    const p = spawn("pdftotext", [...(opts.layout === false ? [] : ["-layout"]), "-enc", "UTF-8", "-", "-"], { timeout: MOST_MS, killSignal: "SIGKILL" });
+    const p = spawn("pdftotext", [...(opts.places ? ["-bbox"] : opts.layout === false ? [] : ["-layout"]), ...(opts.within ? ["-x", "0", "-y", "0", "-W", String(Math.floor(opts.within)), "-H", "5000"] : []), "-enc", "UTF-8", "-", "-"], { timeout: MOST_MS, killSignal: "SIGKILL" });
     const out: Buffer[] = [];
     const err: Buffer[] = [];
     let size = 0;

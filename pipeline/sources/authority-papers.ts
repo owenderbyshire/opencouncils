@@ -138,6 +138,8 @@ export function dottedDay(text: string): string | null {
   return m && Number(m[2]) <= 12 && Number(m[3]) <= 31 ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : null;
 }
 
+const DECISION_SHEET = /\bdecisions? sheet\b/i;
+
 export function hullMeeting(html: string, page: string, id: number): (PaperMeeting & { committee: string }) | null {
   const parts = new Map<string, HTMLElement>();
   for (const dt of parse(html).querySelectorAll("dt")) {
@@ -157,9 +159,10 @@ export function hullMeeting(html: string, page: string, id: number): (PaperMeeti
     location: words("venue") || null,
     status: statusIn(`${words("date")} ${words("time")} ${words("venue")}`),
     documents,
-    minutes: minutes.filter((l) => !isRecording(l.url) && !ofAnotherDay(l, date)),
+    // A sheet of decisions is a table of four columns, which would be read as minutes and wrongly.
+    minutes: minutes.filter((l) => !isRecording(l.url) && !ofAnotherDay(l, date) && !DECISION_SHEET.test(l.title)),
     agenda: agenda.length > 0,
-    decisions: notice.length > 0,
+    decisions: notice.length > 0 || minutes.some((l) => DECISION_SHEET.test(l.title)),
     recordingUrl: [...agenda, ...rest, ...notice, ...minutes].find((l) => isRecording(l.url))?.url ?? null,
     committee: words("committee"),
   };
@@ -174,7 +177,7 @@ export interface PaperItem {
 }
 
 /** What is printed on every page: "Anything is possible   2", "OFFICIAL", the head of Hull's columns. */
-const PRINTED = /^\s*(?:anything is possible\s*\d*|official|this document was classi\S*ed as:.*|minute\s+description\/decision\s+action|no\.\s+by\/deadline)\s*$/i;
+const PRINTED = /^\s*(?:anything is possible\s*\d*|official|this document was classi\S*ed as:.*|minute\s+description\/decision(?:\s+action)?|no\.(?:\s+by\/deadline)?)\s*$/i;
 /** Tees Valley's Cabinet: "TVCA   APOLOGIES FOR ABSENCE", with the minute's number below, "55/26". Its scrutiny committee breaks that number over two lines, "10/26-" and "27". */
 const ABOVE = /^\s*[A-Z]{2,8}\s{2,}(\S.*)$/;
 const NUMBER_BELOW = /^\s*(\d{1,3}\/(?:20)?\d{2})(?:(-)\s*)?(?:\s{2,}(\S.*))?$/;
@@ -182,6 +185,22 @@ const NUMBER_BELOW = /^\s*(\d{1,3}\/(?:20)?\d{2})(?:(-)\s*)?(?:\s{2,}(\S.*))?$/;
 const BESIDE = /^\s*(?:([A-Z]{2,8})\s+)?(\d{1,3}\/(?:20)?\d{2})\s{2,}(\S.*)$/;
 const NUMBER_ALONE = /^\s*\d{1,3}\/(?:20)?\d{2}(?=\s)/;
 const CAPITALS = /^\s*(?=.*[A-Z\d])[^a-z]+$/;
+
+/**
+ * Where the last column of Hull's minutes starts, in points across the page: "Action by/Deadline", who is to do what. Its
+ * words stand so close to the decision beside them that the text ran them together ("supports the proposal in Interim
+ * principle"), so the minutes are read without it. Null for a document with no such column. `places` is `pdfText`'s.
+ */
+export function actionColumn(places: string): number | null {
+  const words = [...places.matchAll(/<word xMin="([\d.]+)" yMin="[\d.]+" xMax="([\d.]+)"[^>]*>([^<]*)<\/word>/g)].map((m) => ({ from: Number(m[1]), to: Number(m[2]), word: m[3] }));
+  const middle = words.find((w) => /^description\/decision$/i.test(w.word));
+  const head = middle && words.find((w) => /^by\/deadline$/i.test(w.word) && w.from > middle.from);
+  if (!head) return null;
+  // The heading is in the middle of its column. The column starts where many words do and few run across, a little to the left.
+  const score = (x: number) => words.filter((w) => Math.abs(w.from - x) < 1).length - words.filter((w) => w.from < x - 1 && w.to > x + 1).length;
+  const start = Array.from({ length: 31 }, (_, n) => head.from - n).reduce((best, x) => (score(x) > score(best) ? x : best));
+  return start - 1;
+}
 
 /** The minute of each item, or none where the document isn't set out in a way we know. Nothing is guessed. */
 export function paperItems(text: string): PaperItem[] {
@@ -203,6 +222,9 @@ export function paperItems(text: string): PaperItem[] {
   });
   // Printed at the foot of the last minute, and no part of it.
   while (lines.length && (!lines[lines.length - 1].trim() || /^\s*CHAIR CLOSED THE MEETING\b/.test(lines[lines.length - 1]))) lines.pop();
+  // Hull's notice of when decisions take effect, printed across the page under the table, is no part of the last minute.
+  const notice = lines.findIndex((l) => /^\s*The above (?:executive )?decisions will come into (?:force|effect)\b/i.test(l));
+  if (notice > (starts.at(-1)?.line ?? 0)) lines.length = notice;
   if (starts.length >= 3)
     return starts.flatMap((s, i) => {
       const own = lines.slice(s.body, starts[i + 1]?.line ?? lines.length);

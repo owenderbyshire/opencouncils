@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hullMeeting, hullShelf, paperItems, teesValleyCommittees, teesValleyMeetings, teesValleyName } from "./authority-papers";
+import { actionColumn, hullMeeting, hullShelf, paperItems, teesValleyCommittees, teesValleyMeetings, teesValleyName } from "./authority-papers";
 
 // Set out as the two sites and their minutes are, with made-up words and people.
 const TV = "https://example.org/meetings/";
@@ -34,8 +34,8 @@ describe("Hull and East Yorkshire's directory", () => {
 
   it("reads a meeting's page", () => {
     const html = `<dl><dt>Committee</dt><dd>Executive Board</dd><dt>Date</dt><dd>2026.09.02</dd><dt>Venue</dt><dd>The Guildhall</dd>
-      <dt>Agenda</dt><dd><a href="/a.pdf">Agenda</a></dd><dt>Minutes</dt><dd><a href="/m1.pdf">2026.07.17 minutes</a><a href="/m2.pdf">2026.09.02 minutes</a></dd></dl>`;
-    expect(hullMeeting(html, HULL, 55)).toMatchObject({ date: "2026-09-02", location: "The Guildhall", agenda: true, minutes: [{ url: "https://example.org/m2.pdf" }] });
+      <dt>Agenda</dt><dd><a href="/a.pdf">Agenda</a></dd><dt>Minutes</dt><dd><a href="/m1.pdf">2026.07.17 minutes</a><a href="/m2.pdf">2026.09.02 minutes</a><a href="/s.pdf">2026.09.02 - Executive Board Decision Sheet (171KB)</a></dd></dl>`;
+    expect(hullMeeting(html, HULL, 55)).toMatchObject({ date: "2026-09-02", location: "The Guildhall", agenda: true, decisions: true, minutes: [{ url: "https://example.org/m2.pdf" }] });
     expect(hullMeeting("<p>Not found</p>", HULL, 55)).toBeNull();
   });
 });
@@ -50,6 +50,23 @@ describe("minutes", () => {
   it("reads a number beside the title, with a long title going on below", () => {
     const text = `15/26   APOLOGIES\n        None.\n16/26   REVIEW OF THE HOUSING\n        PLAN\n        Agreed – that the plan be kept.\n17/26   ANY OTHER BUSINESS\n        None.`;
     expect(paperItems(text).map((i) => i.title)).toEqual(["APOLOGIES", "REVIEW OF THE HOUSING PLAN", "ANY OTHER BUSINESS"]);
+  });
+
+  it("finds where Hull's column of who is to do what starts", () => {
+    const word = (x: number, y: number, w: string) => `    <word xMin="${x}.250000" yMin="${y}.100000" xMax="${x + 20}.0" yMax="${y + 12}.0">${w}</word>`;
+    const page = [word(92, 300, "Minute"), word(214, 300, "Description/Decision"), word(441, 300, "Action"), word(425, 312, "By/Deadline")];
+    // Where more words happen to start, but others run across: the middle column.
+    const body = [380, 390, 397, 397, 397, 397].map((x, n) => word(x, 500 + n, "plan"));
+    const cells = [...body, word(395, 400, "in"), word(418, 400, "Interim"), word(418, 412, "Director"), word(120, 412, "principle")];
+    expect(actionColumn([...page, ...cells].join("\n"))).toBeCloseTo(417, 0);
+    // Nothing to do in the whole document: the heading's own start.
+    expect(actionColumn(page.join("\n"))).toBeCloseTo(424, 0);
+    expect(actionColumn([word(92, 300, "Minute"), word(418, 400, "Interim")].join("\n"))).toBeNull();
+  });
+
+  it("leaves out the notice of when decisions take effect, under the last minute", () => {
+    const text = `1. APOLOGIES\n   None.\n2. A NEW BUS ROUTE\n   Agreed – that the route be run.\n3. OTHER BUSINESS\n   Agreed – that the plan be kept.\n\nThe above Executive Decisions will come into force after five working days.`;
+    expect(paperItems(text).at(-1)?.minutes).toBe("Agreed – that the plan be kept.");
   });
 
   it("gives nothing for a layout it doesn't know", () => {
