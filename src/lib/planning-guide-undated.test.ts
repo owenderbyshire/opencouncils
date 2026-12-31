@@ -92,12 +92,20 @@ describe("answers filed as permissions", () => {
     for (const d of ["Application Permitted", "Approve with Conditions", "Prior Approval Not Required", "Telecom PA NOT Required", "Not Required", "PRIOR APPROVAL IS REQUIRED AND GRANTED", "Prior Approval Required and Approved", "Z10 Prior Approval Required/Approved", "Planning permission not required", "Part Discharged", "NO PRIOR APPROVAL REQUIRED", "PRIOR APPROVAL REQUIRED AND TO APPROVE WITH CONDITIONS", "Prior Approval Required and Given", "Prior Approval No Jurisdiction (GPDO)", "No Objection PA Not Required", "Approved BNG Not Required", "Permission not required"]) expect([d, said(d)]).toEqual([d, "approved"]);
   });
   it("sets aside answers that permit nothing", () => {
-    for (const d of ["Prior Approval IS required", "AGR Planning Permission Required", "No Objection", "Raise No Objection", "Screening Application EIA not required", "Z20 EIA-Development not requiring ES", "Scoping Opinion", "Advice Given", "Fringe Comments", "Response sent", "Response Issued", "Response Given", "NOTED", "Opinion Issued", "Scope agreed", "LPA resp. to Notification - No Comment", "National Park Call In", "Cancelled", "No observations (OBS)", "INSUFFICIENT INFORMATION - PRIOR APPROVAL CRITERIA NOT MET", "Prior Approval Requires Permission", "Replied", "Letter-Replied/Responded to", "Enquiry Answered", "Telecoms notification acknowledged"]) expect([d, said(d)]).toEqual([d, "answered"]);
+    for (const d of ["Prior Approval IS required", "AGR Planning Permission Required", "No Objection", "Raise No Objection", "Screening Application EIA not required", "Z20 EIA-Development not requiring ES", "Scoping Opinion", "Advice Given", "Fringe Comments", "Response sent", "Response Issued", "Response Given", "NOTED", "Opinion Issued", "Scope agreed", "LPA resp. to Notification - No Comment", "National Park Call In", "Cancelled", "No observations (OBS)", "INSUFFICIENT INFORMATION - PRIOR APPROVAL CRITERIA NOT MET", "Prior Approval Requires Permission", "Replied", "Letter-Replied/Responded to", "Enquiry Answered", "Telecoms notification acknowledged", "Commented on Proposal", "Response"]) expect([d, said(d)]).toEqual([d, "answered"]);
   });
   it("keeps Manchester's go-ahead for a larger home extension, which it words as no objection", () => {
     const answer = (description: string) => outcome({ state: "Permitted", decided: "2026-08-20", decision: "No Objection", description });
     expect(answer("Prior approval for a rear extension: depth 6 metres, maximum height 3 metres, height to eaves 2.8 metres")).toBe("approved");
     expect(answer("Consultation from a neighbouring council about 40 homes")).toBe("answered");
+  });
+  it("counts refusals that PlanIt or the register files as something else", () => {
+    // Hounslow's, of a certificate and of a notice.
+    expect(["LAWFNOTGRANT", "PRIOR APPROVAL DOES NOT COMPLY"].map((d) => said(d))).toEqual(["refused", "refused"]);
+    // Manchester's, of a notice. Its register gives these no state, or still "Undecided".
+    const away = (state: string | null, description: string) => outcome({ state, decided: "2026-08-10", decision: "Turn Away", description });
+    const larger = "Prior notification of proposed larger home extension projecting 5m to the rear with a maximum height of 3.6m and a height at eaves of 2.5m.";
+    expect([away(null, larger), away("Undecided", larger), away(null, "Erection of a dwelling")]).toEqual(["refused", "refused", "decided"]);
   });
   it("counts a refusal as one, and a split decision as neither", () => {
     expect(["Discharge of Planning Condition Refused", "Not Lawful"].map((d) => said(d, "Conditions"))).toEqual(["refused", "refused"]);
@@ -126,6 +134,7 @@ describe("what somebody else decides", () => {
     { reference: "26/00123/S36", description: "Section 36 Consultation: an offshore wind farm", state: "Rejected", decision: "Raise Objections" },
     { reference: "APP/2026/0123", description: "Consultation under Section 37 of The Electricity Act 1989 for 400kV overhead lines", state: "Rejected", decision: "Objection" },
     { reference: "26/00124", description: "Consultation from a neighbouring council about 40 homes", state: "Undecided", decided: null, decision: null },
+    { reference: "26/00125/CAA", description: "Consultation with adjoining authority - Full planning permission for 100 dwellings", decision: "Response" },
   ];
   it("is left out, whatever the council said of it", () => {
     for (const x of theirs) expect([x.reference, decidedElsewhere(app(1, x))]).toEqual([x.reference, true]);
