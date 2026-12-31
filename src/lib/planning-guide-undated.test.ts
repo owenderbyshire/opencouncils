@@ -102,6 +102,8 @@ describe("answers filed as permissions", () => {
   it("counts refusals that PlanIt or the register files as something else", () => {
     // Hounslow's, of a certificate and of a notice.
     expect(["LAWFNOTGRANT", "PRIOR APPROVAL DOES NOT COMPLY"].map((d) => said(d))).toEqual(["refused", "refused"]);
+    // Another council's words for a notice outside the rules, which its return to the Government doesn't count as refused.
+    expect(["Does Not Comply", "Prior Approval Does Not Comply"].map((d) => said(d))).toEqual(["answered", "answered"]);
     // Manchester's, of a notice. Its register gives these no state, or still "Undecided".
     const away = (state: string | null, description: string) => outcome({ state, decided: "2026-08-10", decision: "Turn Away", description });
     const larger = "Prior notification of proposed larger home extension projecting 5m to the rear with a maximum height of 3.6m and a height at eaves of 2.5m.";
