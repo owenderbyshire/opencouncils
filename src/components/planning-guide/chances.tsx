@@ -76,7 +76,7 @@ export function Time({ words, nation, project, kind, figures, decisions }: Shown
   const [figure, about] = enough
     ? mine.median === null
       ? [x.over, fill(x.undecided, said)]
-      : [fill(x.days, { n: mine.median }), fill(x.half, said)]
+      : [fill(x.days, { n: mine.median }), fill(decisions?.why ? x.halfOwn : x.half, said)]
     : england
       ? [fill(x.weeks, { n: kind === "mj" ? 13 : 8 }), say(x.legal, none)]
       : [t.noFigure, none];
