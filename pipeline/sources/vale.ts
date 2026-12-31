@@ -6,6 +6,7 @@
  */
 import { parse, type HTMLElement } from "node-html-parser";
 import { decisionOf } from "../lib/decided";
+import { marksInPlace } from "../lib/text";
 import { isProceduralItem } from "./moderngov";
 
 export const VALE_BASE = "https://www.valeofglamorgan.gov.uk";
@@ -421,7 +422,7 @@ export function joinLines(text: string): string {
   const out: string[] = [];
   let above = "";
   let blank = false;
-  for (const line of text.split("\n")) {
+  for (const line of marksInPlace(text).split("\n")) {
     const words = line.trim();
     if (!words) {
       blank = true;

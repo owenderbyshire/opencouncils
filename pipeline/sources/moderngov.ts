@@ -16,7 +16,7 @@ import { parse } from "node-html-parser";
 import type { AttendanceStatus, CommitteeKind } from "../../src/db/schema";
 import { withoutOwnName, type OwnName } from "../../src/lib/own-name";
 import { tidyParty } from "../../src/lib/parties";
-import { decodeEntities, htmlToText, slugify } from "../lib/text";
+import { decodeEntities, htmlToText, oneLine, slugify } from "../lib/text";
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -385,7 +385,7 @@ function docs(a: Record<string, unknown>): MeetingDocument[] {
     .filter((d) => !bool(d.isrestricted) && !bool(d.isurl))
     .map((d) => ({
       id: int(d.attachmentid) ?? 0,
-      title: str(d.title).replace(/\s+/g, " "),
+      title: oneLine(str(d.title)),
       url: withSlash(str(d.url)),
       published: ukDate(d.publicationdate),
       isDecisionAttachment: bool(d.isdecisionattachment),
@@ -416,7 +416,7 @@ export function parseMeeting(xml: string): MeetingDetail | null {
         id: int(a.agendaitemid) ?? 0,
         seq: i + 1,
         number,
-        title: str(a.agendaitemtitle).replace(/\s+/g, " "),
+        title: oneLine(str(a.agendaitemtitle)),
         isDecision: bool(a.isdecision),
         isRestricted: bool(a.isrestricted),
         declarationCount: int(a.declarationcount) ?? 0,
@@ -440,7 +440,7 @@ export function parseMeeting(xml: string): MeetingDetail | null {
     date: ukDate(m.meetingdate),
     time: startTime(m.meetingtime) ?? startTime(m.meetingactualstarttime),
     status: str(m.meetingstatus),
-    location: str(m.meetinglocation) || null,
+    location: oneLine(str(m.meetinglocation)) || null,
     agendaPublished: bool(m.agendapublished),
     minutesPublished: bool(m.minutepublished),
     decisionsPublished: bool(m.decisionpublished),

@@ -16,6 +16,7 @@ export function nights(name: string) {
   let client: postgres.Sql;
   let db: Db;
   const state = new Map<string, unknown>();
+  const touched = new Set<string>();
 
   beforeAll(async () => {
     const url = process.env.TEST_DATABASE_URL!;
@@ -38,6 +39,8 @@ export function nights(name: string) {
     db: () => db,
     /** What the job keeps from one night to the next, by key. */
     state,
+    /** The parts of the site that its last night asked to have made again. */
+    touched,
     /** Empties the meetings and all that belongs to them, and what the job keeps. */
     async clear(): Promise<void> {
       state.clear();
@@ -47,11 +50,12 @@ export function nights(name: string) {
     async changedBy(job: Job, args: JobContext["args"] = {}): Promise<number[]> {
       await db.update(schema.meetings).set({ detailFetchedAt: LONG_AGO }).where(isNotNull(schema.meetings.detailFetchedAt));
       const stats: Record<string, number> = {};
+      touched.clear();
       const ctx = {
         db,
         args,
         stats,
-        touched: new Set<string>(),
+        touched,
         log: () => {},
         warn: () => {},
         count: (k: string, n = 1) => void (stats[k] = (stats[k] ?? 0) + n),
