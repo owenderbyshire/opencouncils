@@ -17,7 +17,7 @@ export async function councilSize(councilId: string): Promise<number | null> {
 
 /**
  * Who sits on the council now: one dot per seat, by party or group, from its own list of current councillors. Some
- * lists give no parties (North Somerset's), and some we can't read (Medway's). Open Council Data UK's yearly count
+ * lists give no parties (North Somerset's), and some we can't read. Open Council Data UK's yearly count
  * is shown for those, with its date, as it is on the page of a council we don't read at all.
  */
 export async function CouncilSeats({ locale, council }: { locale: Locale; council: CouncilConfig }) {

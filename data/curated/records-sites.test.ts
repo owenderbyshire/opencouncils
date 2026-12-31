@@ -11,10 +11,8 @@ const OTHER_NAMES = [
   "armagh-city-banbridge-and-craigavon", "fermanagh-and-omagh",
 ];
 
-/** Read before its site went silent, so it stays switched on: what we hold is shown, and each night asks again. */
-const WENT_SILENT = ["medway"];
-/** Read until it said no, so it stays switched on: what we hold is shown, and nothing is asked of it again. */
-const SAID_NO_SINCE = ["cornwall"];
+/** Switched on before it said no, and it stays so: what we hold is shown, and nothing is asked of it again. */
+const SAID_NO_SINCE = ["anglesey", "caerphilly", "cornwall", "denbighshire", "hillingdon", "wrexham"];
 
 const sites = Object.entries(RECORDS_SITES);
 const read = new Set(RECORD_COUNCILS.map((c) => c.id));
@@ -28,8 +26,7 @@ describe("meetings sites settled by hand", () => {
   });
 
   it("reads each one that answers, and none that said no or was silent from the first", () => {
-    for (const [id, s] of sites) expect([id, read.has(id)]).toEqual([id, [...WENT_SILENT, ...SAID_NO_SINCE].includes(id) || (s.answer === "open" && s.system !== "other")]);
-    for (const id of WENT_SILENT) expect(CLEAR_NO.has(RECORDS_SITES[id].answer)).toBe(false);
+    for (const [id, s] of sites) expect([id, read.has(id)]).toEqual([id, SAID_NO_SINCE.includes(id) || (s.answer === "open" && s.system !== "other")]);
     for (const id of Object.keys(CLOSED_WEBSITES)) expect([id, read.has(id)]).toEqual([id, false]);
     for (const answer of Object.values(CLOSED_WEBSITES)) expect(CLEAR_NO.has(answer)).toBe(true);
   });
@@ -54,7 +51,7 @@ describe("meetings sites settled by hand", () => {
 
   it("gives the roots of sites, each clearly the council's own but for nine checked by hand", () => {
     for (const [id, s] of sites) expect([id, s.url]).toEqual([id, expect.stringMatching(/^https:\/\/[a-z0-9.-]+(?:\/[A-Za-z0-9_-]+)*\/?$/)]);
-    const other = sites.filter(([id, s]) => !isOwnAddress(s.url, platformOf(id)?.website ?? null, registerEntry(id)!)).map(([id]) => id);
+    const other = sites.filter(([id, s]) => !isOwnAddress(s.url, councilConfig(id)?.website || null, registerEntry(id)!)).map(([id]) => id);
     expect(other).toEqual(OTHER_NAMES);
   });
 });
