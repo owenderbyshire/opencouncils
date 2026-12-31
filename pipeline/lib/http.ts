@@ -8,6 +8,8 @@
  * - Limits concurrency and spaces requests per host so we never hammer the
  *   councils' servers.
  * - Retries transient failures (network errors, 429, 5xx) with backoff.
+ * - Leaves a site alone for as long as it asks us to ("Please wait 10 minutes"), whichever job wants its pages, and asks it
+ *   half as fast from then on.
  * - Optionally caches responses on disk (PIPELINE_HTTP_CACHE=1) so parsers can
  *   be re-run during development without re-fetching.
  *
@@ -31,13 +33,15 @@ export type FetchResult =
       fromCache: boolean;
       fetchedAt: Date;
     }
-  /** `closed`: the page was not asked for, because the site's robots.txt closes it. */
-  | { ok: false; status: number | null; url: string; error: string; closed?: true };
+  /** `closed`: the page was not asked for, because the site's robots.txt closes it. `until`: the site has asked us to wait, and is asked for nothing before then. */
+  | { ok: false; status: number | null; url: string; error: string; closed?: true; until?: Date };
 
 interface HostState {
   active: number;
   queue: Array<() => void>;
   lastStart: number;
+  /** How often the site has been asked for something in this run. */
+  asked: number;
 }
 
 const hosts = new Map<string, HostState>();
@@ -55,21 +59,47 @@ function sleep(ms: number) {
 const LONGEST_PAUSE_MS = 10_000;
 
 /**
+ * The pause at each site that has told us we ask too often, which is then asked for one page at a time. On 31 December 2026 the
+ * Vale of Glamorgan's gave 27 pages in three minutes, and then nothing but "Rate limit exceeded. Please wait 10 minutes before
+ * retrying" for as long as we went on asking, every minute for half an hour. This is 24 pages in ten minutes.
+ */
+const slower = new Map([["www.valeofglamorgan.gov.uk", 25_000]]);
+
+/**
  * How long to leave between two requests to a site. One whose robots.txt says no, and that we read because somebody
  * agreed to it, gets the pause that file asks for, up to ten seconds.
  */
 async function pauseFor(url: string): Promise<number> {
   const { host, origin } = new URL(preferHttps(url));
-  if (!agreedAt(host)) return DEFAULT_SPACING_MS;
+  const pause = Math.max(DEFAULT_SPACING_MS, slower.get(host) ?? 0);
+  if (!agreedAt(host)) return pause;
   const { crawlDelay } = await robotsFor(origin);
-  return Math.max(DEFAULT_SPACING_MS, Math.min((crawlDelay ?? 0) * 1000, LONGEST_PAUSE_MS));
+  return Math.max(pause, Math.min((crawlDelay ?? 0) * 1000, LONGEST_PAUSE_MS));
+}
+
+/** Sites that have told us to come back later, and when; and each time that one did, for the end of the run's log. */
+const resting = new Map<string, number>();
+const waits: string[] = [];
+
+/** The longest wait that a request sits out itself. A longer one is up to the job, which is given the time (`until`). */
+const LONGEST_WAIT_MS = 60_000;
+
+const UNITS = { second: 1000, minute: 60_000, hour: 3_600_000 };
+
+/** How long a site that turns us away asks us to wait, in milliseconds: from its `Retry-After`, in seconds or as a time, or from its words. */
+export function waitAskedFor(retryAfter: string | null, words: string): number {
+  const header = retryAfter?.trim() ?? "";
+  const inHeader = /^\d+$/.test(header) ? Number(header) * 1000 : Date.parse(header) - Date.now();
+  const said = /\b(?:wait|again|retry) (?:for |in |after )?(\d+) (second|minute|hour)/i.exec(words);
+  const inWords = said ? Number(said[1]) * UNITS[said[2].toLowerCase() as keyof typeof UNITS] : 0;
+  return Math.max(0, inWords, inHeader || 0);
 }
 
 /** Waits for a turn at a site. One that asks for a longer pause is asked for one page at a time. */
 async function acquire(host: string, pause: number): Promise<() => void> {
   let st = hosts.get(host);
   if (!st) {
-    st = { active: 0, queue: [], lastStart: 0 };
+    st = { active: 0, queue: [], lastStart: 0, asked: 0 };
     hosts.set(host, st);
   }
   const state = st;
@@ -118,15 +148,19 @@ const agreedPages = new Map<string, Map<string, number>>();
 const closedPages = new Map<string, number>();
 const addOne = (pages: Map<string, number>, host: string) => pages.set(host, (pages.get(host) ?? 0) + 1);
 
-/** The same in words, for the end of the run's log. */
-export function readingReport(): { agreed: string[]; closed: string[] } {
+/** The same in words, for the end of the run's log, with the sites that asked us to wait. */
+export function readingReport(): { agreed: string[]; closed: string[]; waits: string[] } {
   return {
     agreed: [...agreedPages].map(([name, sites]) => `${name}: ${[...sites.values()].reduce((a, b) => a + b, 0)} pages at ${sites.size} ${sites.size === 1 ? "site" : "sites"}`),
     closed: [...closedPages].map(([host, n]) => `${host}: ${n} ${n === 1 ? "page" : "pages"}`),
+    waits,
   };
 }
 
 type Answer<T> = { ok: true; status: number; url: string; fetchedAt: Date; body: T } | Extract<FetchResult, { ok: false }>;
+
+/** Sits out the time that a site has asked for. */
+export const waitUntil = (until: Date) => sleep(Math.max(0, until.getTime() - Date.now()) + 1000);
 
 /** Asks for a page, and up to `retries` times more where the fault may pass: rate limiting, a server error or no answer. */
 async function ask<T>(url: string, opts: FetchOptions, read: (res: Response) => Promise<T>): Promise<Answer<T>> {
@@ -152,6 +186,12 @@ async function ask<T>(url: string, opts: FetchOptions, read: (res: Response) => 
 
   for (let attempt = 0; attempt <= retries; attempt++) {
     const release = await acquire(host, pause);
+    const until = resting.get(host) ?? 0;
+    if (until > Date.now()) {
+      release();
+      return { ok: false, status: lastStatus, url, error: lastError || `${host} has asked us to wait, so the page was not asked for`, until: new Date(until) };
+    }
+    const nth = ++hosts.get(host)!.asked;
     const controller = new AbortController();
     const timer = setTimeout(
       () => controller.abort(),
@@ -166,9 +206,15 @@ async function ask<T>(url: string, opts: FetchOptions, read: (res: Response) => 
       lastError = why ? `HTTP ${res.status}: ${why}` : `HTTP ${res.status}`;
       // Client errors other than rate limiting are not worth retrying.
       if (res.status !== 429 && res.status < 500) break;
-      const retryAfter = Number(res.headers.get("retry-after"));
-      if (Number.isFinite(retryAfter) && retryAfter > 0)
-        await sleep(Math.min(retryAfter, 60) * 1000);
+      const wait = waitAskedFor(res.headers.get("retry-after"), why);
+      if (wait > LONGEST_WAIT_MS) {
+        const until = Date.now() + wait;
+        resting.set(host, until);
+        slower.set(host, Math.max(pause, 1000) * 2);
+        waits.push(`${host}: ${Math.round(wait / 60_000)} minutes, at request ${nth}`);
+        return { ok: false, status: res.status, url, error: lastError, until: new Date(until) };
+      }
+      if (wait > 0) await sleep(wait);
     } catch (err) {
       if (err instanceof ClosedByRobots) return closed(err);
       lastError =
@@ -252,7 +298,7 @@ export async function fetchJson<T = unknown>(
 /** Downloads a binary file (a spreadsheet, say). Cached like text in development. */
 export async function fetchBytes(
   url: string,
-): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; error: string }> {
+): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; error: string; until?: Date }> {
   const cacheKey = `${url}#bytes`;
   if (CACHE_ON) {
     try {
@@ -266,7 +312,7 @@ export async function fetchBytes(
   }
   if (OFFLINE) return { ok: false, error: "offline: not in cache" };
   const r = await ask(url, { accept: "*/*", timeoutMs: 120_000 }, async (res) => new Uint8Array(await res.arrayBuffer()));
-  if (!r.ok) return { ok: false, error: r.error };
+  if (!r.ok) return { ok: false, error: r.error, until: r.until };
   await keep(cacheKey, r.body);
   return { ok: true, bytes: r.body };
 }

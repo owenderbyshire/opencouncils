@@ -4,15 +4,17 @@
  * ModernGov. Records go into the same tables as every other council's, with
  * IDs made from each page's address, and link back to the council's pages.
  *
- *   pnpm pipeline vale [--from 2022-05-01] [--limit 150] [--minutes 30] [--force]
+ *   pnpm pipeline vale [--from 2022-05-01] [--limit 150] [--minutes 40] [--force]
  *   pnpm pipeline vale --dry [--from 2022-05-01]   # reads every meeting, says how it differs from what is held and stores nothing
+ *
+ * Its site gets about 140 requests an hour (pipeline/lib/http.ts), so reading every meeting again, or a dry run of them all, takes hours.
  */
 import { and, eq, notInArray, sql } from "drizzle-orm";
 import { councilConfig } from "../../data/curated/councils";
 import { agendaItems, attendance, committeeMembers, committees, councillors, decisions, documents, meetings, wards } from "../../src/db/schema";
 import { slugify } from "../lib/text";
 import { noReportsKey } from "../lib/history-marks";
-import { fetchBytes, fetchText } from "../lib/http";
+import { fetchBytes, fetchText, waitUntil } from "../lib/http";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { lateMinutes, NIGHTLY_DAYS } from "../lib/late-minutes";
 import { pdfText, withoutTrailingBlanks } from "../lib/pdf";
@@ -46,19 +48,23 @@ const COUNCILLORS = `${VALE_BASE}/en/our_council/Council-Structure/councillors`;
 
 const COUNCIL = "vale-of-glamorgan";
 const INDEX = `${VALE_AGENDAS}/minutes,_agendas_and_reports.aspx`;
-/** Raise it when pipeline/sources/vale.ts learns to read something new: every meeting held is then read again, some each night. */
+/** Raise it when pipeline/sources/vale.ts learns to read something new: every meeting held is then read again, some each night, or by hand with --minutes 300. */
 const READER = "v2";
-/** Before the mark of an older meeting that was saved without all its reports, so that it is looked at once more and no more than that. */
+/** Before the mark of an older meeting that was saved without its minutes' text or all its reports, so that it is looked at the next night too, and no more than that. */
 const REPORTS_MISSING = "reports-missing-";
 const DECISION_NOTICE = "Decision notice";
 const MAX_DOC_CHARS = 60_000;
 const MAX_DOCS_PER_MEETING = 25;
 /**
- * Minutes that the council's site gets in one run. It needs fifteen at most on a normal night. On 30 December 2026 it had all but stopped
- * answering: each page was asked for four times and waited for three minutes, eighty of them before the first meeting's own, and the whole
- * night's run came to its limit here, before the summaries and the emails.
+ * Minutes that the council's site gets in one run. A normal night's eighty or so pages, one at a time and twenty-five seconds apart
+ * (pipeline/lib/http.ts), take about thirty-five. With no limit here the whole night's run came to its own on 30 December 2026, before the
+ * summaries and the emails.
  */
-const MINUTES = 30;
+const MINUTES = 40;
+/** For how long after it a meeting's page is read again every night: councils correct their papers. */
+const NIGHTLY = 45;
+/** The last councillor whose own page was read: the next night goes on from there. */
+const LAST_COUNCILLOR = "vale-last-councillor";
 
 /** A stable positive 31-bit ID from a page's address. */
 export function valeId(url: string): number {
@@ -72,24 +78,39 @@ export function valePaperId(url: string, meeting: { url: string; date: string })
   return valeId(elsewhere ? `${meeting.url}#${url}` : url);
 }
 
-/** Asks the council's site for pages and papers for as long as there is time. What isn't asked for is left for the next night. */
+/**
+ * Asks the council's site for pages and papers for as long as there is time. What isn't asked for is left for its next turn.
+ * When the site asks us to wait, the visit waits as long as it says and goes on, or ends there when that is longer than it has.
+ */
 class Visit {
   notAsked = 0;
-  constructor(private readonly until = Infinity) {}
+  /** The site asked for a longer wait than the visit had left. */
+  sentAway = false;
+  constructor(private readonly end = Infinity) {}
 
   /** Whether its time is up, counting the page that isn't asked for because of it. */
   late(): boolean {
-    if (Date.now() < this.until) return false;
+    if (!this.sentAway && Date.now() < this.end) return false;
     this.notAsked++;
     return true;
   }
 
-  async page(url: string) {
-    return this.late() ? null : fetchText(url, { fresh: true });
+  private async patiently<T extends { ok: true } | { ok: false; until?: Date }>(ask: () => Promise<T>): Promise<T | null> {
+    while (!this.late()) {
+      const r = await ask();
+      if (r.ok || !r.until) return r;
+      if (r.until.getTime() < this.end) await waitUntil(r.until);
+      else this.sentAway = true;
+    }
+    return null;
+  }
+
+  page(url: string) {
+    return this.patiently(() => fetchText(url, { fresh: true }));
   }
 
   async pdf(url: string): Promise<string | null> {
-    const b = this.late() ? null : await fetchBytes(url);
+    const b = await this.patiently(() => fetchBytes(url));
     if (!b?.ok) return null;
     return withoutTrailingBlanks(await pdfText(b.bytes)).trim();
   }
@@ -107,7 +128,8 @@ interface Committee {
 
 /** Every committee with the meetings its page lists, and the IDs of all on the council's list, with those whose page didn't come. */
 async function readCommittees(visit: Visit, from: string, problems: string[]): Promise<{ found: Committee[]; onItsList: Set<number> }> {
-  const index = await fetchText(INDEX, { fresh: true });
+  const index = await visit.page(INDEX);
+  if (!index) throw new PartialFailure("the site asked us to wait for longer than there was, so nothing was read");
   if (!index.ok) throw new Error(`Vale index unavailable: ${index.error}`);
   const links = parseValeIndex(index.text);
   if (links.length < 10) throw new Error(`Vale index lists only ${links.length} committees: the page may have changed`);
@@ -197,10 +219,10 @@ async function compare(ctx: JobContext, from: string): Promise<void> {
   );
   await mapLimit(found.flatMap((c) => c.meetings), 2, async (link) => {
     const page = link.url.split("/agendas/")[1];
-    const r = await fetchText(link.url, { fresh: true });
-    if (!r.ok) {
+    const r = await visit.page(link.url);
+    if (!r?.ok) {
       ctx.count("pagesFailed");
-      ctx.log(`${page}: ${r.error}`);
+      ctx.log(`${page}: ${r?.error}`);
       return;
     }
     const m = parseValeMeeting(r.text);
@@ -233,8 +255,8 @@ export const valeJob: Job = {
 
     // 0. Councillors and wards, from the councillors page.
     let people: Person[] = [];
-    const cr = await fetchText(COUNCILLORS, { fresh: true });
-    const listed = cr.ok ? parseValeCouncillors(cr.text) : [];
+    const cr = await visit.page(COUNCILLORS);
+    const listed = cr?.ok ? parseValeCouncillors(cr.text) : [];
     if (listed.length >= 40) {
       people = listed.map((c) => ({ ...c, id: valeId(c.url) }));
       const seats = new Map<string, { name: string; seats: number }>();
@@ -273,7 +295,7 @@ export const valeJob: Job = {
         .where(and(eq(councillors.councilId, COUNCIL), notInArray(councillors.id, people.map((c) => c.id))));
       ctx.count("councillors", people.length);
       ctx.touched.add("councillors");
-    } else problems.push(`councillors page: ${cr.ok ? `only ${listed.length} councillors found` : cr.error}`);
+    } else if (cr) problems.push(`councillors page: ${cr.ok ? `only ${listed.length} councillors found` : cr.error}`);
 
     // 1. Committees.
     const { found, onItsList } = await readCommittees(visit, from, problems);
@@ -304,10 +326,11 @@ export const valeJob: Job = {
 
     // 3. Each meeting's page and minutes: new meetings, then recent ones and those still waiting for minutes, then the
     // rest that an earlier READER read, newest first.
-    const recentFrom = addDays(now, -60);
+    const recentFrom = addDays(now, -NIGHTLY);
     const recent = sql`date between ${recentFrom}::date and ${addDays(now, 30)}::date`;
-    // After six months without minutes a meeting is looked at every thirty days, by its number, so not all on one night.
-    const waiting = sql`(not minutes_published and (date >= ${addDays(now, -180)}::date or id % 30 = (${now}::date - date '2026-01-01') % 30))`;
+    // One still without minutes is then looked at every week, and after six months every thirty days, by its number, so not all on one night.
+    const itsTurn = (days: number) => sql`id % ${sql.raw(String(days))} = (${now}::date - date '2026-01-01') % ${sql.raw(String(days))}`;
+    const waiting = sql`(not minutes_published and case when date >= ${addDays(now, -180)}::date then ${itsTurn(7)} else ${itsTurn(30)} end)`;
     const todo = await ctx.db.execute<{ id: number; url: string; date: string; hash: string | null; minutes: boolean; agenda: boolean; kind: Committee["kind"] | null; notice: string | null }>(sql`
       select id, source_url as url, date::text as date, detail_hash as hash, minutes_published as minutes, agenda_published as agenda,
         (select c.kind from committees c where c.council_id = meetings.council_id and c.id = meetings.committee_id) as kind,
@@ -329,13 +352,15 @@ export const valeJob: Job = {
       const r = await visit.page(row.url);
       if (!r) return;
       if (!r.ok) {
-        // A page the council lists and doesn't have. What is held is kept, and it is looked for again while it waits for minutes.
-        if (r.status === 404 || r.status === 410) {
+        // A page the council lists and doesn't have, or one that its site refuses us and that we never read. What is held is kept, and it is
+        // looked for again while it waits for minutes.
+        const refused = r.status === 403 && !row.hash;
+        if (r.status === 404 || r.status === 410 || refused) {
           await ctx.db
             .update(meetings)
-            .set({ detailHash: `${READER}-missing`, detailFetchedAt: new Date() })
+            .set({ detailHash: `${READER}-${refused ? "refused" : "missing"}`, detailFetchedAt: new Date() })
             .where(and(eq(meetings.councilId, COUNCIL), eq(meetings.id, row.id)));
-          ctx.count("pagesMissing");
+          ctx.count(refused ? "pagesRefused" : "pagesMissing");
         } else failed.push(`${row.url.split("/agendas/")[1]} (${r.error})`);
         return;
       }
@@ -354,7 +379,7 @@ export const valeJob: Job = {
 
       // Report text, for meetings that get a summary or a preview.
       const docText = new Map<number, { text: string; pages: number }>();
-      let short = false;
+      let short = unread;
       const inPreviewWindow = row.date >= recentFrom && row.date <= addDays(now, 30);
       if (SUMMARISED_KINDS.has(kind) && row.date >= reportsFrom && (byItem.size || inPreviewWindow)) {
         const existing = new Set(
@@ -380,10 +405,10 @@ export const valeJob: Job = {
             ctx.count("documentFailures");
           }
         }
-        short = wanted.some((d) => !docText.has(valePaperId(d.url, row)));
+        short ||= wanted.some((d) => !docText.has(valePaperId(d.url, row)));
       }
 
-      // A recent meeting is looked at again tomorrow. One this old isn't, once its minutes are in, so it gets one more night for the reports it lacks.
+      // A recent meeting is looked at again tomorrow. One this old isn't, once its minutes are in, so it gets one more night for what it lacks.
       const tried = row.hash?.startsWith(REPORTS_MISSING) ?? false;
       const mark = short && !tried && row.date <= recentFrom ? `${REPORTS_MISSING}${hash}` : hash;
 
@@ -479,17 +504,23 @@ export const valeJob: Job = {
       ctx.touched.add(`meeting:${COUNCIL}:${row.id}`);
     });
 
-    // 4. Each councillor's own page: contact details, committees and the council's own attendance record. Last, as they matter less than a
-    // new agenda when there isn't time for both.
+    // 4. Councillors' own pages: contact details, committees and the council's own attendance record, a seventh of them each night, going on
+    // from the last one read. Last, as they matter less than a new agenda when there isn't time for both.
     if (people.length) {
       // A committee on the council's list whose own page didn't come tonight keeps its members.
       const held = await ctx.db.select({ id: committees.id }).from(committees).where(eq(committees.councilId, COUNCIL));
       const committeeIds = new Set(held.map((c) => c.id).filter((id) => onItsList.has(id)));
+      const last = (await ctx.getState<number>(LAST_COUNCILLOR)) ?? 0;
+      const inOrder = [...people].sort((a, b) => Number(a.id <= last) - Number(b.id <= last) || a.id - b.id);
       let read = 0;
-      for (const c of people) {
+      const unread: string[] = [];
+      for (const c of ctx.args.force === true ? inOrder : inOrder.slice(0, Math.ceil(people.length / 7))) {
         const r = await visit.page(c.url);
-        if (!r?.ok) {
-          if (r) problems.push(`councillor ${c.id}'s page: ${r.error}`);
+        // Its turn comes tomorrow.
+        if (!r) continue;
+        await ctx.setState(LAST_COUNCILLOR, c.id);
+        if (!r.ok) {
+          unread.push(r.error);
           continue;
         }
         const p = parseValeProfile(r.text);
@@ -514,13 +545,14 @@ export const valeJob: Job = {
         read++;
       }
       ctx.count("councillor pages", read);
-      if (read < people.length * 0.8) problems.push(`only ${read} of ${people.length} councillor pages read`);
+      if (unread.length > read / 4) problems.push(`only ${read} of ${read + unread.length} councillor pages read (${unread[0]})`);
     }
 
     ctx.touched.add("committees");
     ctx.touched.add("meetings");
     if (failed.length) problems.push(`${failed.length} meeting pages could not be fetched: ${failed.slice(0, 3).join(", ")}`);
-    if (visit.notAsked) problems.push(`its ${minutes} minutes were up, so ${visit.notAsked} pages wait for the next night`);
+    if (visit.notAsked)
+      problems.push(`${visit.sentAway ? `the site asked us to wait for longer than was left of its ${minutes} minutes` : `its ${minutes} minutes were up`}, so ${visit.notAsked} pages wait for their next turn`);
     if (problems.length) throw new PartialFailure(problems.join("; "));
   },
 };
