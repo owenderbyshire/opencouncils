@@ -201,6 +201,9 @@ const en = {
     majority: { one: "{party} has a majority.", many: "{party} have a majority." },
     largest: { one: "{party} has the most seats, without a majority.", many: "{party} have the most seats, without a majority." },
     otherGroups: "Independents and local groups",
+    /** The yearly count puts councillors in no party together with groups it doesn't name. */
+    independents: "Independents and others",
+    notGiven: "Empty or unknown",
     climateTitle: "Climate",
     emergency: "The council declared a climate emergency on {date}.",
     neutral: "It aims to be carbon neutral by {year}.",

@@ -72,6 +72,17 @@ export const atStart = (phrase: string) => phrase.charAt(0).toUpperCase() + phra
 /** A party or group as a council writes it, without brackets around the whole or a full stop after it: Hertfordshire's list gives "(Restore Britain)". */
 export const tidyParty = (label: string) => label.trim().replace(/^\(([^()]*)\)$/, "$1").replace(/\.$/, "").trim();
 
+/** Words that say someone belongs to no group. A label made only of these is an independent; one with a name in it is a group. */
+const NEUTRAL = new Set(
+  "a affiliated alinio aligned alone an any council councillor councillors ei group grouped groups heb in independent independents individual is member members no non nonaligned not of or other parties party political stand the to unaffiliated unaligned ungrouped with".split(" "),
+);
+
+/** Whether a council's wording says only that someone is in no party or group: "Unaffiliated", "Not a member of any political group". */
+export function isNeutral(label: string): boolean {
+  const words = label.toLowerCase().match(/\p{L}+/gu) ?? [];
+  return words.length > 0 && words.every((w) => NEUTRAL.has(w));
+}
+
 /** Words only the Welsh half of a group's name has. Plaid Cymru has the one name in both languages. */
 const WELSH = /\b(?:plaid|blaid|gr[wŵ]p|annibynnol|aelodau|cynghrair|gyntaf|heb|tir)\b/i;
 

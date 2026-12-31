@@ -2,7 +2,7 @@
  * A written briefing, as stored on its order and sent by email. Every point
  * cites the records it rests on; the email lists those records with links.
  */
-import { SITE } from "../site";
+import { PUBLISHED_BY, SITE } from "../site";
 import type { BriefingKind } from "./config";
 
 export interface BriefingPoint {
@@ -87,6 +87,8 @@ export function briefingEmail(c: BriefingContent, ref: string, manageLink: strin
     "",
     `Your briefings and credits: ${manageLink}`,
     `Questions or a problem with this briefing: ${SITE.contactEmail}, quoting ${ref}.`,
+    "",
+    PUBLISHED_BY,
   ];
 
   const point = (p: BriefingPoint) =>
@@ -113,6 +115,7 @@ ${sections.map(section).join("\n")}
 <h2 style="margin:28px 0 8px;font-family:${SERIF};font-size:18px;font-weight:600">Sources</h2>
 <ol style="margin:0;padding-left:22px;font-size:14px;line-height:1.5">${c.sources.map(source).join("")}</ol>
 <p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:${C.ink3}"><a href="${esc(manageLink)}" style="color:${C.link}">Your briefings and credits</a>. Questions or a problem with this briefing: ${esc(SITE.contactEmail)}, quoting ${esc(ref)}.</p>
+<p style="margin:14px 0 0;font-size:12px;line-height:1.5;color:${C.ink3}">${esc(PUBLISHED_BY)}</p>
 </td></tr></table></td></tr></table></body></html>`;
   return { subject, html, text: textLines.join("\n") };
 }
@@ -124,13 +127,14 @@ export function briefingFailedEmail(subjectName: string, ref: string, manageLink
     `We couldn't write your briefing on ${subjectName} (reference ${ref}). Your credit has been returned, so you can order again.`,
     `This usually means we hold too few records on the subject for the period. If it happens again, write to ${SITE.contactEmail} quoting ${ref}.`,
   ];
-  const text = [...body, "", `Your briefings and credits: ${manageLink}`].join("\n\n");
+  const text = [...body, "", `Your briefings and credits: ${manageLink}`, PUBLISHED_BY].join("\n\n");
   const html = `<!doctype html><html lang="en"><body style="margin:0;padding:24px 12px;background:${C.bg};font-family:${SANS};color:${C.ink}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:#fff;border-radius:10px"><tr><td style="padding:28px">
 <p style="margin:0;font-family:${SERIF};font-size:17px;font-weight:600">${esc(SITE.name)}</p>
 ${body.map((b) => `<p style="margin:16px 0 0;font-size:15px;line-height:1.5">${esc(b)}</p>`).join("")}
 <p style="margin:20px 0 0"><a href="${esc(manageLink)}" style="color:${C.link}">Your briefings and credits</a></p>
+<p style="margin:14px 0 0;font-size:12px;line-height:1.5;color:${C.ink3}">${esc(PUBLISHED_BY)}</p>
 </td></tr></table></td></tr></table></body></html>`;
   return { subject, html, text };
 }

@@ -1,7 +1,5 @@
-import type { Composition } from "@/data/outside";
 import { href, type Locale } from "@/i18n/config";
 import { electionDayMessages } from "@/i18n/messages/election-day";
-import { leadOf } from "@/lib/composition";
 import { partyColour } from "@/lib/parties";
 import { councilPath, CURRENT_COUNCILS } from "@/lib/register";
 import layout from "@data/curated/council-dots.json";
@@ -12,12 +10,11 @@ const NATIONAL = new Set(["lab", "con", "ld", "reform", "green", "snp", "pc"]);
 
 /**
  * Every council as one dot (scripts/build-council-dots.mjs). A council voting on election day is in the colour of the
- * party with the most seats now: filled where it has a majority, a ring where it does not. The rest are small and grey.
- * The figures are in words beside it, so the drawing is an image to assistive technology.
+ * party with the most seats: filled where it has a majority, a ring where it does not, and a grey ring where nobody is
+ * ahead. The rest are small and grey. The figures are in words beside it, so a screen reader gets the figure's name alone.
  */
-export function ElectionDots({ locale, voting, compositions }: { locale: Locale; voting: Set<string>; compositions: Composition[] }) {
+export function ElectionDots({ locale, voting }: { locale: Locale; voting: Map<string, { partyId: string; majority: boolean } | null> }) {
   const t = electionDayMessages[locale];
-  const byId = new Map(compositions.map((c) => [c.councilId, c]));
   const r = layout.radius;
   const key = (fill: boolean, small = false) => (
     <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
@@ -25,17 +22,16 @@ export function ElectionDots({ locale, voting, compositions }: { locale: Locale;
     </svg>
   );
   return (
-    <figure className="m-0">
-      <svg viewBox={`0 0 ${layout.width} ${layout.height}`} role="img" aria-label={t.mapLabel} className="control-dots block h-auto w-full max-w-[24rem]">
+    <figure className="m-0" aria-label={t.mapLabel}>
+      <svg viewBox={`0 0 ${layout.width} ${layout.height}`} aria-hidden="true" className="control-dots block h-auto w-full max-w-[24rem]">
         {CURRENT_COUNCILS.map((c) => {
           const at = DOTS[c.id];
           if (!at) return null;
           if (!voting.has(c.id)) return <circle key={c.id} cx={at[0]} cy={at[1]} r={r - 2.6} fill="var(--rule-strong)" opacity={0.7} />;
-          const comp = c.nation === "Northern Ireland" ? undefined : byId.get(c.id);
-          const lead = comp ? leadOf(comp) : null;
+          const lead = voting.get(c.id);
           const colour = lead ? (NATIONAL.has(lead.partyId) ? partyColour(lead.partyId) : "var(--party-ind)") : "var(--ink-2)";
           return (
-            <NearLink key={c.id} href={href(locale, councilPath(c.id))} tabIndex={-1} aria-hidden="true">
+            <NearLink key={c.id} href={href(locale, councilPath(c.id))} tabIndex={-1}>
               <title>{c.short}</title>
               {lead?.majority ? <circle cx={at[0]} cy={at[1]} r={r} fill={colour} /> : <circle cx={at[0]} cy={at[1]} r={r - 1} fill="var(--bg)" stroke={colour} strokeWidth={2} />}
             </NearLink>

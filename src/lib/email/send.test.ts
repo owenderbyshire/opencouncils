@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SITE } from "../site";
 import { sendEmail } from "./send";
 
 const email = { to: "someone@example.test", subject: "Hello", html: "<p>Hello</p>", text: "Hello" };
@@ -17,19 +18,25 @@ afterEach(() => {
   vi.useRealTimers();
 });
 async function send() {
-  const sent = sendEmail(email);
+  const result = sendEmail(email);
   await vi.runAllTimersAsync();
-  return sent;
+  return result;
 }
+
+/** What the email service was last asked to send. */
+const sent = () => JSON.parse(String((post.mock.calls.at(-1) as unknown as [string, RequestInit])[1].body));
 
 describe("sending an email", () => {
   it("comes from us, unless another sender is set", async () => {
-    const from = () => JSON.parse(String((post.mock.calls.at(-1) as unknown as [string, RequestInit])[1].body)).from;
     await send();
-    expect(from()).toBe("OpenCouncils <alerts@opencouncils.com>");
+    expect(sent().from).toBe("OpenCouncils <alerts@opencouncils.com>");
     process.env.ALERTS_FROM = "Someone <a@example.test>";
     await send();
-    expect(from()).toBe("Someone <a@example.test>");
+    expect(sent().from).toBe("Someone <a@example.test>");
+  });
+  it("can be answered: a reply goes to the address we read", async () => {
+    await send();
+    expect(sent().reply_to).toBe(SITE.contactEmail);
   });
   it("waits its turn when the account is sending too fast", async () => {
     post.mockImplementationOnce(says(429, "rate_limit_exceeded")).mockImplementationOnce(says(429, "rate_limit_exceeded"));

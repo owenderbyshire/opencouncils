@@ -130,6 +130,15 @@ export function registerEntry(id: string): RegisterEntry | undefined {
   return REGISTER.find((c) => c.id === id);
 }
 
+/** Codes newer than the ones in the register: Barnsley's and Sheffield's changed on 1 April 2025, when the boundary between them moved. */
+export const NEWER_CODES: Record<string, string> = { E08000038: "barnsley", E08000039: "sheffield" };
+
+/** The council of today that an official (ONS) code stands for, be it the register's code or a newer one. */
+export function councilWithCode(code: string | null | undefined): RegisterEntry | undefined {
+  if (!code) return undefined;
+  return CURRENT_COUNCILS.find((c) => c.gss === code || c.id === NEWER_CODES[code]);
+}
+
 /**
  * Councils outside Wales switched on for full pages. Kept short while the
  * pipeline is proven at UK scale; the census fills platforms.json for all.

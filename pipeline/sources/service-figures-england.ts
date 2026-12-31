@@ -3,7 +3,7 @@
  * reader finds its columns by their headings and refuses a file it doesn't recognise, so the figures already held stay.
  * The files mark a gap in several ways ("..", "[x]", "[z]", "[c]"): anything that isn't a plain number is a gap.
  */
-import { CURRENT_COUNCILS } from "../../data/curated/councils";
+import { CURRENT_COUNCILS, NEWER_CODES } from "../../data/curated/councils";
 import type { Beside, EnglandNote, Tier } from "../../data/curated/service-figures-england";
 import { councilMatcher } from "../lib/council-names";
 import type { Sheet } from "./ods";
@@ -41,8 +41,8 @@ const KIND = new Map(ENGLISH.map((c) => [c.id, c.kind]));
 export const runs = (tier: Tier): string[] => ENGLISH.filter((c) => c.kind !== (tier === "county" ? "district" : "county")).map((c) => c.id).sort();
 
 const BY_GSS = new Map(ENGLISH.filter((c) => c.gss).map((c) => [c.gss!, c.id]));
-/** Codes in the files that the register doesn't hold: Barnsley's and Sheffield's since April 2025, and the old county's for Buckinghamshire. */
-const OTHER_CODES: Record<string, string> = { E08000038: "barnsley", E08000039: "sheffield", E10000002: "buckinghamshire" };
+/** Codes in the files that the register doesn't hold: the newer ones, and the old county's for Buckinghamshire. */
+const OTHER_CODES: Record<string, string> = { ...NEWER_CODES, E10000002: "buckinghamshire" };
 export const ENGLAND = "E92000001";
 export const englishCouncil = (code: string | undefined): string | null => BY_GSS.get((code ?? "").trim()) ?? OTHER_CODES[(code ?? "").trim()] ?? null;
 

@@ -1,3 +1,10 @@
+/**
+ * The company, for the footer and the foot of emails. Owen's choice of 30 December 2026: no address here until the company's registered office has moved.
+ * The privacy notice and the terms of sale give the address, because a company's website has to (SI 2015/17, regulations 24
+ * and 25).
+ */
+const REGISTERED = "Datblygu Cyf is registered in England and Wales, company number 08107845.";
+
 /** Site-wide settings that aren't secrets. Change them here, not in components. */
 export const SITE = {
   name: "OpenCouncils",
@@ -7,8 +14,18 @@ export const SITE = {
    */
   url: "https://opencouncils.com",
   contactEmail: "feedback@datblygu.cymru",
-  /** Who runs the site. `name` is how a page says it; search engines are given the trading name and the company apart. */
-  publisher: { name: "Datblygu Cyf, trading as Datblygu Cymru", tradingName: "Datblygu Cymru", legalName: "Datblygu Cyf", url: "https://datblygu.cymru" },
+  /**
+   * Who publishes the site. Commons&Co is a trading name of Datblygu Cyf, not a company (Owen, 30 December 2026): never
+   * write "Ltd" after it. `name` is how a page says it; search engines are given the trading name and the company apart.
+   * Datblygu Cyf stays the seller and the data controller: the terms and the privacy notice name it themselves.
+   */
+  publisher: {
+    name: "Commons&Co, a trading name of Datblygu Cyf",
+    tradingName: "Commons&Co",
+    legalName: "Datblygu Cyf",
+    url: "https://commonsandco.com",
+    registered: REGISTERED,
+  },
   /** opencouncil.wales, the Welsh sister site whose data OpenCouncils reuses for Wales. */
   sister: { name: "OpenCouncil", url: "https://opencouncil.wales" },
 };
@@ -39,3 +56,6 @@ export function familyUrl(id: FamilyId, locale: "en" | "cy"): string {
 
 /** Edau, the data store beneath the Open sites. The family footer is the only place that links to it. */
 export const EDAU_URL = "https://edau.wales";
+
+/** The line that closes our emails: who publishes the site, and the company's registered details. */
+export const PUBLISHED_BY = `${SITE.name} is published by ${SITE.publisher.name}. ${SITE.publisher.registered}`;
