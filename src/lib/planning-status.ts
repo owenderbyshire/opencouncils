@@ -82,7 +82,7 @@ export function committeeDecidedSql(alias = "p"): SQL {
 }
 
 /** Application types left out of every league measure: they are nearly always granted, or aren't new proposals. */
-export const LEAGUE_EXCLUDED_TYPES = ["Conditions", "Trees", "Amendment", "Other"];
+export const LEAGUE_EXCLUDED_TYPES = ["Conditions", "Trees", "Amendment", "Certificate", "Other"];
 
 /** Whole days from received to decided, or null when either is missing or the decision comes first. */
 export function durationDays(received: string | null, decided: string | null): number | null {

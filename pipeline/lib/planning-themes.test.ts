@@ -127,6 +127,11 @@ describe("what an application is for", () => {
     expect(decided("Loft conversion with rear dormer", "Approved")).toBe("loft");
   });
 
+  it("takes a register's word that it is a certificate, whatever the work or the number", () => {
+    expect(planningTheme("Single storey rear extension", "APP/2026/0001", "Certificate")).toBe("certificate");
+    expect(planningTheme("Use of garage as a hair salon", "2026/92546", "Certificate", "Approve")).toBe("certificate");
+  });
+
   it("knows Manchester's certificates, which only the register's kind of application tells from the rest", () => {
     const at = (reference: string, type: string) => planningTheme("Erection of a single-storey rear extension.", reference, type);
     expect([at("PLA-2026-000001", "Other"), at("PLA-2026-000001", "Full"), at("NOT-2026-000001", "Other"), at("PL/2026/0001", "Other")]).toEqual(["certificate", "extension", "extension", "extension"]);

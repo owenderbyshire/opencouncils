@@ -50,11 +50,13 @@ const CERTIFICATE = /^(?:CL(?:[DEPU]|D[EP]|[EP]U|[EP]?UD|UP|W[EP]|OPUD)?|CPL|LAW
 /** The same, by letters that can name an area where they come first: Croydon's LP and LE, Enfield's CEA and CEU, County Durham's CPO. */
 const CERTIFICATE_LAST = /(?<![a-z])(?:CE[AU]|COL|CP[EO]|CPRO|[EP]LD|L[EP]|LUC[EP]|PCL[EO])$/i;
 /**
- * Manchester's certificates say so nowhere but in the register's own kind of application, which our reader keeps as "Other"
- * together with notices and other matters. Those are numbered NOT and OTH there, so what is numbered PLA is a certificate:
- * all 123 held on 29 December 2026.
+ * Manchester's certificates say so nowhere but in the register's own kind of application, which our reader kept as "Other"
+ * until January 2027, together with notices and other matters. Those are numbered NOT and OTH there, so what is numbered
+ * PLA is a certificate: all 123 held on 29 December. For applications not read since then.
  */
 const MANCHESTERS = /^PLA-\d{4}-\d+$/;
+/** A register's own name for a kind of application, where it asks the council to certify that something is lawful. */
+export const certificateKind = (kind: string): boolean => /certificate|\blawful/i.test(kind);
 /** Work on somebody's own home. */
 export const HOMES: PlanningTheme[] = ["extension", "loft", "outbuilding", "access", "windows-doors"];
 /** What some councils answer to one, whatever the application says: "Is Lawful (proposed)", "Certificate Refused". */
@@ -70,6 +72,8 @@ const NAMES_EARLIER = /\b\d{2,4}\/\d{2,}|(?<!\bas )\bamend|(?<!\bprior )\bapprov
 const GOES_ON = /^(?!.*\bchang(?:e|ing)\b)(?!.*\bclass\b.*\bas\b.*\bclass\b)(?:\W*(?:the )?(?:(?:existing|continued|continuing) )?use (?:of|as)\b|.*\bexisting use\b|.*\(existing\))/i;
 
 export function planningTheme(description: string | null, reference = "", type: string | null = null, decision: string | null = null): PlanningTheme {
+  // Ours alone: stored where the council's own register says so.
+  if (type === "Certificate") return "certificate";
   if (type === "Trees" || /\/TPO$|\/TCA$/i.test(reference)) return "trees";
   if (type === "Heritage") return "listed";
   if (type === "Advertising") return "adverts";

@@ -8,6 +8,7 @@
  *   GET /api/applics/json?auth=... applications, newest first, up to 5,000 a page
  */
 import { PLANNING_AUTHORITIES, type PlanningAuthority } from "../../data/curated/planning-authorities";
+import { certificateKind } from "../lib/planning-themes";
 
 export const PLANIT = "https://www.planit.org.uk";
 
@@ -87,11 +88,15 @@ export interface Bounds {
 const WALES: Bounds = { lat: [51.3, 53.5], lng: [-5.5, -2.6] };
 export const UK: Bounds = { lat: [49.8, 61], lng: [-8.7, 1.9] };
 
+const otherFields = (r: Record<string, unknown>) => (r.other_fields && typeof r.other_fields === "object" ? r.other_fields : {}) as Record<string, unknown>;
+/** What the council's own register calls this kind of application, where PlanIt passes it on. */
+export const registerKinds = (r: Record<string, unknown>): string[] => [otherFields(r).application_type, otherFields(r).development_type].flatMap((x) => str(x) ?? []);
+
 /** One PlanIt record as an application of ours. Records without a name are dropped. */
 export function toApplication(authority: Pick<PlanningAuthority, "id">, r: Record<string, unknown>, within: Bounds = WALES): Application | null {
   const name = str(r.name);
   if (!name) return null;
-  const other = (r.other_fields && typeof r.other_fields === "object" ? r.other_fields : {}) as Record<string, unknown>;
+  const other = otherFields(r);
   const loc = r.location as { coordinates?: [number, number] } | null | undefined;
   const lng = num(r.location_x) ?? num(loc?.coordinates?.[0]);
   const lat = num(r.location_y) ?? num(loc?.coordinates?.[1]);
@@ -103,7 +108,8 @@ export function toApplication(authority: Pick<PlanningAuthority, "id">, r: Recor
     address: str(r.address),
     postcode: str(r.postcode),
     description: str(r.description),
-    appType: str(r.app_type),
+    // PlanIt has no type for a certificate that something is lawful: it files them under "Other", "Amendment" or "Full".
+    appType: registerKinds(r).some(certificateKind) ? "Certificate" : str(r.app_type),
     appState: str(r.app_state),
     appSize: str(r.app_size),
     startDate: day(r.start_date),

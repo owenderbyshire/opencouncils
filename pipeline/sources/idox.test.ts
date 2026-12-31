@@ -43,7 +43,9 @@ describe("Idox planning register", () => {
     expect(idoxAppType("Listed Building Consent")).toBe("Heritage");
     expect(idoxAppType("Works to Trees in a Conservation Area")).toBe("Trees");
     expect(idoxAppType("Non Material Amendment")).toBe("Amendment");
-    expect(idoxAppType("Certificate of Lawfulness (Proposed)")).toBe("Other");
+    expect(idoxAppType("Certificate of Lawfulness (Proposed)")).toBe("Certificate");
+    expect(idoxAppType("Certificate of Lawful Works to a Listed Building")).toBe("Certificate");
+    expect(idoxAppType("Prior Notification")).toBe("Other");
     expect(idoxAppState("Pending Consideration", null)).toBe("Undecided");
     expect(idoxAppState("Decided", "Approved")).toBe("Permitted");
     expect(idoxAppState("Closed", "Prior Approval Required")).toBe("Unresolved");
