@@ -11,7 +11,11 @@
  * automated readers is left alone. A council is replaced whole or not at all:
  * if any one of its posts can't be read, what was held before stays.
  *
- * No AI. A handful of requests per council, one at a time.
+ * No AI. A handful of requests per council, one at a time. Posts seldom change
+ * hands, and each has a page of its own, so a ModernGov council's are asked for
+ * on the nights when it is asked who sits on which committee: one in three, or
+ * when its list of councillors has changed (pipeline/lib/committee-places.ts).
+ * Where a look failed, they are asked for again the next night.
  *
  *   pnpm pipeline executive-posts [--council swansea] [--force]
  */
@@ -20,12 +24,14 @@ import { RECORD_COUNCILS, type CouncilConfig } from "../../data/curated/councils
 import { saidNo } from "../../data/curated/records-sites";
 import { councillors, executivePosts, sourceReads } from "../../src/db/schema";
 import { isExecutivePost } from "../../src/lib/cabinet";
+import { placesKey, type PlacesRead } from "../lib/committee-places";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
 import { eachCouncil } from "../lib/each-council";
 import { recordRead, refusalOutcome } from "../lib/reads";
 import { permission } from "../lib/robots";
-import { argString } from "../lib/util";
+import { itsTurn, TURN_DAYS } from "../lib/turns";
+import { addDays, argString, isoDate, today } from "../lib/util";
 import { execPostsUrl, execPostUrl, isModernGovPage, parseExecPost, parseExecPostList } from "../sources/moderngov-pages";
 import { parseValeCabinet, VALE_CABINET_URL } from "../sources/vale-cabinet";
 import { valeId } from "./vale";
@@ -104,14 +110,25 @@ export const executivePostsJob: Job = {
     if (only && !list.length) throw new Error(`No active council called "${only}"`);
     const trouble: string[] = [];
     await eachCouncil(ctx, list, async (council) => {
-      // A site that was closed to the pipeline or refused it is asked again after a few days, not every day.
       const [last] = await ctx.db
         .select({ outcome: sourceReads.outcome, checkedAt: sourceReads.checkedAt })
         .from(sourceReads)
         .where(and(eq(sourceReads.councilId, council.id), eq(sourceReads.source, "executive-posts")));
-      if (!only && ctx.args.force !== true && last && ["robots", "challenge", "missing"].includes(last.outcome) && Date.now() - last.checkedAt.getTime() < RETRY_CLOSED_DAYS * 86_400_000) {
-        ctx.count("leftAlone");
-        return;
+      if (!only && ctx.args.force !== true && last) {
+        // A site that was closed to the pipeline or refused it is asked again after a few days, not every day.
+        if (["robots", "challenge", "missing"].includes(last.outcome) && Date.now() - last.checkedAt.getTime() < RETRY_CLOSED_DAYS * 86_400_000) {
+          ctx.count("leftAlone");
+          return;
+        }
+        if (council.moderngovBase && ["ok", "empty"].includes(last.outcome)) {
+          const places = await ctx.getState<PlacesRead>(placesKey(council.id));
+          // A turn that was missed is made up the next night.
+          const due = places?.day === today() || itsTurn(council.moderngovBase, today()) || isoDate(last.checkedAt) <= addDays(today(), -TURN_DAYS);
+          if (!due) {
+            ctx.count("notDue");
+            return;
+          }
+        }
       }
       let read: Read;
       try {

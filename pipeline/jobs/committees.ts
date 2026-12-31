@@ -1,6 +1,7 @@
 /**
  * Each council's committees, from ModernGov's GetCommittees, with Welsh names
- * from the council's committee list in Welsh where it publishes one.
+ * from the council's committee list in Welsh where it publishes one. The list
+ * in Welsh is asked for one night in three (pipeline/lib/turns.ts).
  *
  *   pnpm pipeline committees [--council cardiff]
  */
@@ -12,6 +13,8 @@ import { councilsFor } from "../lib/councils";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
 import { eachCouncil } from "../lib/each-council";
+import { itsTurn, saysWhatToRead } from "../lib/turns";
+import { today } from "../lib/util";
 import { committeeKind, parseCommittees, parseWelshCommitteeNames, type CommitteeRow } from "../sources/moderngov";
 
 export const committeesJob: Job = {
@@ -45,7 +48,7 @@ export const committeesJob: Job = {
       }
 
       const welsh = new Map<number, string>();
-      const welshList = welshCommitteeListUrl(council);
+      const welshList = saysWhatToRead(ctx.args) || itsTurn(council.moderngovBase, today()) ? welshCommitteeListUrl(council) : null;
       if (welshList) {
         const cy = await fetchText(welshList);
         if (cy.ok) for (const w of parseWelshCommitteeNames(cy.text)) welsh.set(w.id, w.nameCy);
@@ -71,7 +74,7 @@ export const committeesJob: Job = {
             target: [committees.councilId, committees.id],
             set: {
               nameEn: row.nameEn,
-              // Keep a Welsh name found earlier if this run couldn't read the Welsh page.
+              // Keep a Welsh name found earlier if this run didn't read the Welsh page.
               nameCy: sql`coalesce(${row.nameCy}, ${committees.nameCy})`,
               category: row.category,
               kind: row.kind,

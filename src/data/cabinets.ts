@@ -171,8 +171,11 @@ async function readCabinets(council?: string): Promise<CouncilCabinet[]> {
           and m.date > ${today}::date - 365 and m.date <= ${today}::date + 60)
       order by c.kind desc, c.name_en, p.name
     `),
+    // The list of councillors is read every night, and who sits on which committee one night in three: the older of the two days
+    // is given. A council on another system has both from the same read, and nothing kept under this key.
     rows<{ councilId: string; readOn: string | null }>(sql`
-      select council_id as "councilId", (max(updated_at) at time zone 'Europe/London')::date::text as "readOn"
+      select council_id as "councilId", least((max(updated_at) at time zone 'Europe/London')::date::text,
+        (select s.value->>'day' from pipeline_state s where s.key = 'committee-places:' || council_id)) as "readOn"
       from councillors where current ${only(sql`council_id`)} group by 1
     `),
     rowsIfTable<{ councilId: string; readOn: string | null; fresh: boolean }>(sql`

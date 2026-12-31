@@ -9,6 +9,7 @@
  * the same list.
  */
 import type { JobContext } from "./job";
+import { dayNumber, saysWhatToRead } from "./turns";
 import { addDays, today } from "./util";
 
 /** A meeting without its minutes is asked for each night until this many days after it. */
@@ -31,14 +32,14 @@ export interface LateMinutes {
 }
 
 /** Which of the seven turns a day has. A meeting's comes on the day that its number divided by seven leaves the same. */
-export const turnOf = (day: string): number => Math.floor(Date.parse(day) / 86_400_000) % 7;
+export const turnOf = (day: string): number => dayNumber(day) % 7;
 
-/** What a run by hand says to read. What it finds may have been out for months, so it adds nothing to the list. */
-const SAYS_WHAT_TO_READ = ["council", "from", "to", "meeting", "limit", "force"];
-
-/** The list, for an ordinary nightly run to add to. */
+/**
+ * The list, for an ordinary nightly run to add to. What a run by hand finds may have been out for months, so it adds
+ * nothing.
+ */
 export async function lateMinutes(ctx: Pick<JobContext, "args" | "getState" | "setState">) {
-  if (SAYS_WHAT_TO_READ.some((a) => ctx.args[a] !== undefined)) return null;
+  if (saysWhatToRead(ctx.args)) return null;
   const now = today();
   const turn = turnOf(now);
   const held = await ctx.getState<LateMinutes>(LATE_KEY);

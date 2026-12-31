@@ -1,6 +1,8 @@
 /**
  * meetings: every meeting of every active committee in a window (by default
- *           the past 165 days and the next 200), from GetMeetings.
+ *           the past 165 days and the next 200), from GetMeetings. The nightly
+ *           run asks for the calendar of a committee that has no meeting in
+ *           that window, as half of them don't, one night in three.
  * meeting-details: each meeting's agenda, documents, minutes, attendance and
  *           recorded decisions, from GetMeeting. A meeting is fetched again
  *           until its minutes are published and for a while after, and is
@@ -48,6 +50,7 @@ import { eachCouncil } from "../lib/each-council";
 import { LATE_DAYS, lateMinutes, NIGHTLY_DAYS } from "../lib/late-minutes";
 import { pdfText, withoutTrailingBlanks } from "../lib/pdf";
 import { recordRead } from "../lib/reads";
+import { itsTurn, saysWhatToRead } from "../lib/turns";
 import { addDays, argNumber, argString, dateWindows, mapLimit, sha1, today } from "../lib/util";
 import {
   attendanceStatus,
@@ -105,12 +108,14 @@ export const meetingsJob: Job = {
     await eachCouncil(ctx, councilsFor(ctx), async (council) => {
       const agreed = readByAgreement(council);
       if (dry && agreed) return;
-      const active = (
+      const listed = (
         await ctx.db
           .select({ id: committees.id })
           .from(committees)
           .where(and(eq(committees.councilId, council.id), eq(committees.active, true)))
       ).slice(0, dry ? most : undefined);
+      const active = dry || saysWhatToRead(ctx.args) ? listed : await notQuiet(ctx, council.id, listed);
+      ctx.count("quietCommittees", listed.length - active.length);
       const from = asked ?? addDays(today(), -(agreed ? DAYS_BACK_AGREED : DAYS_BACK));
       const to = argString(ctx.args, "to") ?? addDays(today(), agreed ? DAYS_AHEAD_AGREED : DAYS_AHEAD);
       const deletedSince = asked ?? addDays(today(), -DELETED_DAYS_BACK);
@@ -175,6 +180,22 @@ export const meetingsJob: Job = {
     if (failures > requests / 4) throw new PartialFailure(`${failures} of ${requests} calendars could not be fetched`);
   },
 };
+
+/**
+ * The committees whose calendars are asked for tonight: those that have met lately or have a meeting to come, and a third
+ * of the others. A council gives notice of a meeting at least three clear days before it (five in England), so a quiet
+ * committee's next one is still found before it meets. A council with no meeting at all is new here or has been silent
+ * for months, so it is asked about every committee.
+ */
+async function notQuiet<T extends { id: number }>(ctx: JobContext, councilId: string, listed: T[]): Promise<T[]> {
+  const now = today();
+  const meeting = await ctx.db
+    .selectDistinct({ id: meetings.committeeId })
+    .from(meetings)
+    .where(and(eq(meetings.councilId, councilId), gte(meetings.date, addDays(now, -DAYS_BACK)), lte(meetings.date, addDays(now, DAYS_AHEAD))));
+  const meets = new Set(meeting.map((m) => m.id));
+  return meets.size ? listed.filter((c) => meets.has(c.id) || itsTurn(c.id, now)) : listed;
+}
 
 const tally = (counts: Map<string, number>, what: string) => counts.set(what, (counts.get(what) ?? 0) + 1);
 
@@ -248,7 +269,7 @@ export const meetingDetailsJob: Job = {
     const force = ctx.args.force === true;
     const stopAt = argNumber(ctx.args, "stop-at");
     // Older meetings are looked at again by the ordinary nightly run alone. `lateMinutes` gives nothing to one that says
-    // what to read (`SAYS_WHAT_TO_READ`).
+    // what to read.
     const late = await lateMinutes(ctx);
     let notReached = 0;
     let failures = 0;
