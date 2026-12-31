@@ -7,6 +7,7 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { sql, type SQL } from "drizzle-orm";
+import { NextRequest } from "next/server";
 import { createElement, type ReactElement } from "react";
 import { prerender } from "react-dom/static";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -159,10 +160,23 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("one council's records, asked fo
     }
   });
 
-  it.each(Object.entries(PAGES))("are all that %s reads", async (file, { params, shows }) => {
+  /** Puts down each question asked of the database, and says afterwards which of them read more than the council's own rows. */
+  const listen = () => {
     const db = night.db();
     const asked: SQL[] = [];
     site.db = { execute: (q: SQL) => (asked.push(q), db.execute(q)) };
+    return async () => {
+      const tables: string[] = [];
+      for (const q of asked) {
+        const [r] = Array.from((await db.execute(sql`explain (format json) ${q}`)) as unknown as Array<{ "QUERY PLAN": Array<{ Plan: Plan }> }>);
+        tables.push(...reads(r["QUERY PLAN"][0].Plan));
+      }
+      return tables.filter((read) => !itsOwn(read));
+    };
+  };
+
+  it.each(Object.entries(PAGES))("are all that %s reads", async (file, { params, shows }) => {
+    const readBeyond = listen();
     const make = (await import(/* @vite-ignore */ `../${file}`)).default as (props: unknown) => Promise<ReactElement | Response>;
     const made = await make({ params: Promise.resolve({ lang: "en", council: "kent", ...params }), searchParams: Promise.resolve({}), children: createElement("p") });
     if (shows) {
@@ -170,12 +184,16 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("one council's records, asked fo
       const words = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
       for (const s of shows) expect(words).toContain(s);
     }
-    const tables: string[] = [];
-    for (const q of asked) {
-      const [r] = Array.from((await db.execute(sql`explain (format json) ${q}`)) as unknown as Array<{ "QUERY PLAN": Array<{ Plan: Plan }> }>);
-      tables.push(...reads(r["QUERY PLAN"][0].Plan));
-    }
-    expect(tables.filter((read) => !itsOwn(read))).toEqual([]);
+    expect(await readBeyond()).toEqual([]);
+  });
+
+  it("are all that its calendar of planned decisions reads", async () => {
+    const readBeyond = listen();
+    const { GET } = await import("@/app/feeds/[file]/route");
+    const file = "kent-planned-decisions.ics";
+    const made = await GET(new NextRequest(`https://example.org/feeds/${file}`), { params: Promise.resolve({ file }) });
+    expect((await made.text()).match(/^SUMMARY:.*/gm)).toEqual(["SUMMARY:New bridge\\, kent"].map((l) => expect.stringContaining(l)));
+    expect(await readBeyond()).toEqual([]);
   });
 });
 

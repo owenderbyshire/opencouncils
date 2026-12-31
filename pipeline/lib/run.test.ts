@@ -54,6 +54,19 @@ describe.skipIf(!process.env.TEST_DATABASE_URL).concurrent("a sequence of jobs",
     expect(log).toMatch(/waits has taken \d+ minutes, so its process is stopped[^]*waits was cut short \(SIGKILL\)\. A new process goes on after it\. Jobs left: 1/);
   });
 
+  it("goes on after one that leaves as if all were done", async ({ expect }) => {
+    const { log, ...r } = await run("left");
+    // It was gone before it could give its word.
+    expect(r, log).toEqual({ code: 1, jobs: ["one ok", "two ok"], tags: 2 });
+    expect(log).toContain("leaves was cut short (code 0). A new process goes on after it. Jobs left: 1");
+  });
+
+  it("doesn't wait for ever for a process that never comes to a job", async ({ expect }) => {
+    const { log, ...r } = await run("asleep");
+    expect(r, log).toEqual({ code: 1, jobs: [], tags: 0 });
+    expect(log).toContain("it hasn't come to a job in 2 seconds, so its process is stopped");
+  });
+
   it("stops at the fourth process, and says what isn't done", async ({ expect }) => {
     const { log, ...r } = await run("hopeless");
     expect(r, log).toEqual({ code: 1, jobs: ["one ok"], tags: 0 });

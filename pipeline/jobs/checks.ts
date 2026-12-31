@@ -41,6 +41,7 @@ import { KNOWN_QUIET } from "../../data/curated/known-quiet";
 import { MEASURES } from "../../data/curated/performance";
 import { cabinetOf } from "../../src/lib/main-committees";
 import { summaryMismatches, type MeetingSummaryContent } from "../../src/lib/summary";
+import { WHOLE_RUN } from "../../src/lib/whole-run";
 import { slugify } from "../lib/text";
 import { alertsProblems } from "../lib/alerts-ready";
 import { electionDayOver, measureProblems, runsOn } from "../lib/checks";
@@ -77,7 +78,7 @@ export const checksJob: Job = {
     // Agenda items the last full index run should have picked up: those of meetings read before it started,
     // with the index's own rules (not cancelled, not restricted). Items read since then wait for the next run.
     const [index] = await ctx.db.execute<{ items: number; indexed: number }>(sql`
-      with last as (select max(started_at) as at from pipeline_runs where job = 'index' and status = 'ok')
+      with last as (select max(started_at) as at from pipeline_runs where job = 'index' and status = 'ok' and ${WHOLE_RUN})
       select
         (select count(*)::int from agenda_items a join meetings m on m.council_id = a.council_id and m.id = a.meeting_id
           where not m.cancelled and not a.is_restricted and m.detail_fetched_at < (select at from last)

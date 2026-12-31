@@ -10,6 +10,7 @@ describe("councilMatcher", () => {
     expect(match("Bristol City Council")?.id).toBe("city-of-bristol");
     expect(match("Croydon London Borough Council")?.id).toBe("croydon");
     for (const name of ["Gwynedd", "Gwynedd Council", "Cyngor Gwynedd"]) expect(match(name)?.id, name).toBe("gwynedd");
+    for (const name of ["Southend-on-Sea City Council", "Southend-on-Sea Borough Council"]) expect(match(name)?.id, name).toBe("southend-on-sea");
   });
   it("matches nothing rather than guess", () => {
     expect(match("Tees Valley Combined Authority")?.kind ?? "combined").toBe("combined");

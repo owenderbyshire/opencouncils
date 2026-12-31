@@ -69,6 +69,14 @@ const en = {
   /** The same, where new councils take over before that day. */
   replaced: "This council isn't due to hold an election on {day}. {councils} will replace it on {date}, and the new councillors were elected on {elected}.",
   councilLink: "Every council voting that day",
+  /** A ward with an empty seat to fill, and the same where the page hasn't named the ward. */
+  byElection: "This ward has a by-election on {day}, to fill an empty seat.",
+  namedByElection: "{name} ward has a by-election on {day}, to fill an empty seat.",
+  /** Follows either, where the ward also votes when the council does. */
+  byElectionThen: "It votes again on {day}, in the council's election.",
+  whoStands: "See who is standing at Who Can I Vote For?",
+  /** Under the list of councils voting. */
+  notByElections: "By-elections, held when a seat falls empty between elections, are not in this list. [Look up a postcode](find): if we know of one coming in that ward, it says so.",
 };
 
 export const electionDayMessages = defineMessages({ en, cy: en });

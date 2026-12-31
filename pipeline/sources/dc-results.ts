@@ -237,6 +237,13 @@ export interface WardByElectionsState {
   days: Record<string, { listed: number; results: (WardResult & { council: string })[]; putOff?: number }>;
 }
 
+/** By-elections still to come, soonest first: what the ward-by-elections job keeps in `pipeline_state` under "coming-by-elections". */
+export interface ComingByElections {
+  readAt: string;
+  /** `council` is our id, and `ward` the ward's id in the ballot's ("idle-thackley"). */
+  list: { council: string; ward: string; date: string }[];
+}
+
 /** What is held, with a refusal added. */
 export const withRefusal = (held: WardByElectionsState | null | undefined, at: string): WardByElectionsState => ({ readAt: at, days: {}, ...held, refusedAt: at });
 

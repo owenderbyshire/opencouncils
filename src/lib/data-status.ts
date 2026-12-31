@@ -16,7 +16,8 @@ export const PARTS = {
 } as const satisfies Record<string, readonly string[]>;
 
 export type Part = keyof typeof PARTS;
-export type Result = "ok" | "partial" | "failed" | "running";
+/** "stopped" is a job that was cut short, and never said how it went (`pipelineStatus`). */
+export type Result = "ok" | "partial" | "failed" | "running" | "stopped";
 
 interface Run {
   job: string;
@@ -30,7 +31,7 @@ export function partsOf(runs: Run[]): Array<{ part: Part; on: string | null; res
     const mine = runs.filter((r) => (PARTS[part] as readonly string[]).includes(r.job));
     if (!mine.length) return [];
     const is = (status: string) => mine.filter((r) => r.status === status).length;
-    const result: Result = is("running") ? "running" : is("failed") === mine.length ? "failed" : is("ok") === mine.length ? "ok" : "partial";
+    const result: Result = is("running") ? "running" : is("stopped") ? "stopped" : is("failed") === mine.length ? "failed" : is("ok") === mine.length ? "ok" : "partial";
     return [{ part, on: mine.map((r) => r.finishedAt).sort((a, b) => (a ?? "").localeCompare(b ?? ""))[0], result }];
   });
 }

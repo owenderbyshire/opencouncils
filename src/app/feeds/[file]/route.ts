@@ -151,8 +151,8 @@ async function calendar(locale: Locale, councilId: string, committee?: number): 
 async function plannedCalendar(locale: Locale, councilId: string | undefined, topic: string | undefined, everyMaker: boolean): Promise<Response> {
   const t = forwardPlanMessages[locale];
   const c = councilId ? councilConfig(councilId) : undefined;
-  const { ahead } = await plannedDecisions();
-  const list = ahead.filter((d) => !d.monthOnly && d.when && (!councilId || d.councilId === councilId) && (!topic || d.topics.includes(topic)) && (everyMaker || d.executive));
+  const { ahead } = await plannedDecisions(councilId);
+  const list = ahead.filter((d) => !d.monthOnly && d.when && (!topic || d.topics.includes(topic)) && (everyMaker || d.executive));
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
   const lines = [
     "BEGIN:VCALENDAR",

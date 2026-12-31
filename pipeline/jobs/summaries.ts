@@ -403,6 +403,26 @@ export function meetingText(meta: { committee: string; council: string; date: st
   return text;
 }
 
+/** What a council was called when its summaries were first written, where its name has been put right since. */
+const CALLED_BEFORE: Record<string, string> = {
+  gwynedd: "Gwynedd Council",
+  "kings-lynn-and-west-norfolk": "Borough Council of Kings Lynn and West Norfolk",
+  "milton-keynes": "Milton Keynes Council",
+  "north-somerset": "North Somerset  Council",
+  "southend-on-sea": "Southend-on-Sea Borough Council",
+};
+
+/**
+ * The mark of the papers a summary is written from; it is written again only when they change. The council's name is among
+ * their words, so where that has been put right the mark they had under the old name follows: a new name is no reason to
+ * write a summary again.
+ */
+export function inputHashes(council: { id: string; nameEn: string }, meeting: { committee: string; date: string }, items: ItemRow[], docs: DocRow[]): [now: string, ...before: string[]] {
+  const under = (name: string) => sha1(`${SUMMARY_PROMPT_VERSION}\n${meetingText({ ...meeting, council: name }, items, docs)}`);
+  const before = CALLED_BEFORE[council.id];
+  return [under(council.nameEn), ...(before ? [under(before)] : [])];
+}
+
 type Parsed = z.infer<typeof Output>;
 
 /** The items as the numbers check reads them: each with its minute, or its report until there is one. */
@@ -774,9 +794,10 @@ export const summariesJob: Job = {
         `);
         const meta = { committee: m.committee, council: council.nameEn, date: m.date };
         const text = meetingText(meta, [...items], [...docs]);
-        const inputHash = sha1(`${SUMMARY_PROMPT_VERSION}\n${text}`);
-        if (m.hash === inputHash && !repair && !only) return;
-        if (skipFailed(failed, m.id, inputHash, { only, retryFailed })) {
+        const hashes = inputHashes(council, m, [...items], [...docs]);
+        const [inputHash] = hashes;
+        if (m.hash && hashes.includes(m.hash) && !repair && !only) return;
+        if (hashes.some((h) => skipFailed(failed, m.id, h, { only, retryFailed }))) {
           ctx.count("skippedFailedBefore");
           return;
         }
@@ -924,7 +945,7 @@ export const summariesJob: Job = {
       if (failedChanged) await ctx.setState(failedKey(council.id), failed);
       if (Date.now() > deadline) {
         ctx.count("stoppedForTime");
-        ctx.log("Its time is up. The summaries still to write wait for the next run, or for one by hand with more --minutes");
+        ctx.log(`Its time is up. The summaries still to ${repair ? "repair wait for another run by hand" : "write wait for the next run, or for one by hand with more --minutes"}`);
         break;
       }
     }

@@ -13,13 +13,16 @@
  * When a candidate dies, the ward's vote is put off and held some weeks after the rest of the council's. Those votes are
  * read here too, before anything else, and `ward-results` puts each with the election day it was put off from.
  *
+ * The same list has the by-elections still to come. Those are kept under "coming-by-elections", so that a ward with one is
+ * told of it (src/components/next-election.tsx).
+ *
  *   pnpm pipeline ward-by-elections [--force] [--all] [--dry]   (--all reads every day again; --dry stores nothing)
  */
 import { REGISTER } from "../../data/curated/councils";
 import { BY_ELECTIONS_FROM } from "../../src/lib/by-elections";
 import { readHeldBack, toStore } from "../../src/lib/held-back";
 import { PartialFailure, type Job } from "../lib/job";
-import { ballotParts, parseByElectionsCsv, parsePutOffCsv, readExport, withRefusal, type WardByElectionsState } from "../sources/dc-results";
+import { ballotParts, byElectionParts, parseByElectionsCsv, parsePutOffCsv, readExport, withRefusal, type ComingByElections, type WardByElectionsState } from "../sources/dc-results";
 import { readLaterBallots } from "../sources/every-election";
 import { slugOf } from "./ward-results";
 import type { ElectionDayState } from "./election-day";
@@ -55,6 +58,19 @@ export function daysToRead(listed: Listed, held: Days, today: string, all = fals
     .sort((a, b) => order(a) - order(b) || b.localeCompare(a));
 }
 
+/** The by-elections on a day still to come, soonest first, at the councils we know. `ids` has our id for each council by the name in its ballots. */
+export const stillToCome = (listed: Listed, ids: Map<string, string>, today: string): ComingByElections["list"] =>
+  [...listed]
+    .filter(([date]) => date >= today)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .flatMap(([date, ballots]) =>
+      ballots.flatMap((b) => {
+        const of = byElectionParts(b);
+        const council = of && ids.get(of.council);
+        return council ? [{ council, ward: of.ward, date }] : [];
+      }),
+    );
+
 /** Why tonight's run should not read, or null when it should. */
 export function reasonToWait(held: Pick<WardByElectionsState, "readAt" | "left" | "refusedAt"> | null | undefined, now: number): string | null {
   if (held?.refusedAt) return `the source refused us on ${held.refusedAt}; not asking again (--force to ask by hand)`;
@@ -66,7 +82,7 @@ const REFUSED = "the source refused: stopping here, and not asking again until s
 
 export const wardByElectionsJob: Job = {
   name: "ward-by-elections",
-  watches: [{ tags: ["reference"], sources: [{ table: "pipeline_state", where: "key = 'ward-by-elections'", expr: "(value - 'readAt')::text" }] }],
+  watches: [{ tags: ["reference"], sources: [{ table: "pipeline_state", where: "key in ('ward-by-elections', 'coming-by-elections')", expr: "key || (value - 'readAt')::text" }] }],
   description: "Council by-elections across the UK since May 2022, from Democracy Club",
   async run(ctx) {
     const dry = ctx.args.dry === true;
@@ -84,7 +100,9 @@ export const wardByElectionsJob: Job = {
 
     const today = new Date().toISOString().slice(0, 10);
     const listed: Listed = new Map();
-    for (let y = Number(BY_ELECTIONS_FROM.slice(0, 4)); y <= Number(today.slice(0, 4)); y += 1) {
+    // From October also next year's, which has the by-elections of January.
+    const ahead = new Date(Date.parse(today) + 90 * 86_400_000).toISOString().slice(0, 4);
+    for (let y = Number(BY_ELECTIONS_FROM.slice(0, 4)); y <= Number(ahead); y += 1) {
       const r = await readLaterBallots(y);
       if (!r.ok) {
         ctx.warn(`${y}: the list of by-elections could not be read (${r.error}); keeping what was held`);
@@ -96,10 +114,14 @@ export const wardByElectionsJob: Job = {
       }
       for (const [d, ballots] of r.data) listed.set(d, ballots);
     }
+    const coming = stillToCome(listed, ids, today);
+    ctx.count("by-elections to come", coming.length);
+    const unknown = new Set<string>();
+    for (const [d, ballots] of listed) if (d >= today) for (const of of ballots.map(byElectionParts)) if (of && !ids.has(of.council)) unknown.add(of.council);
+    if (!dry) await ctx.setState("coming-by-elections", { readAt: new Date().toISOString(), list: coming } satisfies ComingByElections);
     const days = { ...held?.days };
     const problems: string[] = [];
     let refusedAt: string | undefined;
-    const unknown = new Set<string>();
     const wanted = daysToRead(listed, days, today, ctx.args.all === true);
     for (const [i, d] of wanted.slice(0, DAYS_A_RUN).entries()) {
       if (i) await new Promise((done) => setTimeout(done, WAIT_MS));

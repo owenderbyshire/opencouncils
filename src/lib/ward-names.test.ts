@@ -47,6 +47,7 @@ describe("a council's name for a ward", () => {
   it("can be put right by hand, for that council alone", () => {
     expect(found("cardiff", "Radyr", "Radyr and Morganstown")).toBe("Radyr and Morganstown");
     expect(officialLetters("cardiff", "Radyr and Morganstown")).toBe("radyr");
+    expect(found("aberdeen-city", "George St/Harbour", "Torry/ Ferryhill", "George Street/ Harbour")).toBe("George Street/ Harbour");
     expect(found("testshire", "Radyr", "Radyr and Morganstown")).toBeNull();
   });
 });

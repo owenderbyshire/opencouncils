@@ -27,6 +27,8 @@ export interface Word {
 export interface Limits {
   /** Milliseconds between one word and the next. */
   beat: number;
+  /** Beats that a process may take to come to its first job. Until then it only loads its code, which takes seconds. */
+  start: number;
   /** Beats without a word before the log says so. */
   said: number;
   /** Beats without a word before it is stopped. The database hangs up after five minutes, so little it was doing could still be saved. */
@@ -40,7 +42,7 @@ export interface Limits {
 }
 
 /** The longest that a job of the daily run has taken and ended well is 51 minutes (December 2026). GitHub stops the run after 340. */
-export const LIMITS: Limits = { beat: 5_000, said: 12, stopped: 180, pause: 60_000, processes: 4, longest: { daily: 1_440 } };
+export const LIMITS: Limits = { beat: 5_000, start: 60, said: 12, stopped: 180, pause: 60_000, processes: 4, longest: { daily: 1_440 } };
 
 /** Set for a process at work: the tags that the one before it had come to. */
 const HANDED_ON = "PIPELINE_HANDED_ON";
@@ -55,9 +57,9 @@ export function stepsAfter(steps: readonly string[], step: string): string[] {
 /** For the process at work: the tags handed on to it. Null in a process that nobody looks after. */
 export const handedOn = (): string[] | null => (process.send && process.env[HANDED_ON] ? (JSON.parse(process.env[HANDED_ON]) as string[]) : null);
 
-/** For the process at work: gives its word now and then, and gives back how to give it at once. */
-export function keepTelling(word: () => Word, limits: Limits): () => void {
-  const tell = () => void process.send?.(word(), undefined, undefined, () => {});
+/** For the process at work: gives its word now and then, and gives back how to give it at once. That ends once the word has gone. */
+export function keepTelling(word: () => Word, limits: Limits): () => Promise<void> {
+  const tell = () => new Promise<void>((gone) => (process.send ? process.send(word(), undefined, undefined, () => gone()) : gone()));
   setInterval(tell, limits.beat).unref();
   // The run has been called off.
   process.on("disconnect", () => process.exit(1));
@@ -65,17 +67,31 @@ export function keepTelling(word: () => Word, limits: Limits): () => void {
   return tell;
 }
 
+/** For the process at work: gives its last word, and stays until it has gone. Without it the one that looks after it takes the last job for cut short, whatever the exit code. */
+export async function lastWord(tell: () => Promise<void>): Promise<void> {
+  process.channel?.ref();
+  await tell();
+  process.channel?.unref();
+}
+
 /** One process at work, to its end. */
 function atWork(name: string, argv: string[], tags: string[], limits: Limits, say: (msg: string) => void): Promise<{ last: Word | null; code: number; how: string }> {
   return new Promise((resolve) => {
     const child = fork(process.argv[1], argv, { env: { ...process.env, [HANDED_ON]: JSON.stringify(tags) } });
     let last: Word | null = null;
+    /** Beats before its first word. */
+    let starting = 0;
     let silent = 0;
     /** Beats since it came to the job it is at. */
     let spent = 0;
     const stuck = () => `stuck for ${Math.round((silent * limits.beat) / 1000)} seconds in ${last?.step ?? "its last steps"}`;
     const clock = setInterval(() => {
-      if (!last) return;
+      if (!last) {
+        if (++starting !== limits.start) return;
+        say(`it hasn't come to a job in ${Math.round((starting * limits.beat) / 1000)} seconds, so its process is stopped`);
+        child.kill("SIGKILL");
+        return;
+      }
       if (++spent === limits.longest[name]) {
         say(`${last.step ?? "its last steps"} has taken ${Math.round((spent * limits.beat) / 60_000)} minutes, so its process is stopped`);
         child.kill("SIGKILL");

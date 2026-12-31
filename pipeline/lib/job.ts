@@ -85,6 +85,9 @@ function stamp() {
   return new Date().toISOString().slice(11, 19);
 }
 
+/** Options that say how to run, and leave the job whole: where a broken run goes on from, and whether to tell the website. */
+const WHOLE = ["after", "no-revalidate"];
+
 export async function runJob(
   job: Job,
   args: Record<string, string | boolean>,
@@ -94,11 +97,13 @@ export async function runJob(
   stats: Record<string, number | string>;
 }> {
   const { db } = pipelineDb();
+  // One council, a repair or only a look, asked for by hand: kept with the run, which isn't the day's update (`WHOLE_RUN`).
+  const options = Object.keys(args).filter((a) => !WHOLE.includes(a)).join(" ");
+  const stats: Record<string, number | string> = options ? { options } : {};
   const [run] = await db
     .insert(pipelineRuns)
-    .values({ job: job.name })
+    .values({ job: job.name, stats })
     .returning({ id: pipelineRuns.id });
-  const stats: Record<string, number | string> = {};
   let warnings = 0;
   const ctx: JobContext = {
     db,
