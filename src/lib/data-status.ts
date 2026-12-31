@@ -8,6 +8,7 @@ export const PARTS = {
   planned: ["forward-plans"],
   elections: ["election-day", "ward-results", "ward-by-elections"],
   watchdogs: ["regulators", "ombudsman-wales", "watchdogs"],
+  authorities: ["authorities"],
   tax: ["council-tax"],
   summaries: ["summaries"],
   overviews: ["topic-briefs", "council-briefs"],

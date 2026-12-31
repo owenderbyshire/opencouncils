@@ -130,6 +130,9 @@ export function summaryBudgetPence(month: string): number {
   return (MONTHLY_BUDGET_GBP + (SUMMARY_BUDGET_EXTRA_GBP[month] ?? 0)) * 100;
 }
 
+/** The cap a run keeps to: the councils' one, or that of the bodies it was given. */
+const capPence = (ctx: JobContext, month: string) => ctx.bodies?.summaryCapPence ?? summaryBudgetPence(month);
+
 /**
  * Pence the summaries spent in a month before the spending ledger existed.
  * November 2026, up to 18:35 UTC on 8 November: about £44.70, from every
@@ -571,9 +574,8 @@ async function withoutSummary(ctx: JobContext, councilId: string, days: number |
 }
 
 /** One line for the run's log on how a month's spending stands against its cap. */
-export function spendingNote(month: string, s: Spending): string {
+export function spendingNote(month: string, s: Spending, cap = summaryBudgetPence(month)): string {
   const gbp = (p: number) => `£${(p / 100).toFixed(2)}`;
-  const cap = summaryBudgetPence(month);
   const left = Math.max(roomLeftPence(cap, s.ledger, s.before, s.held, 0), 0);
   return `${month}: cap ${gbp(cap)}, about ${gbp(left)} left (${gbp(s.before)} spent before the ledger, ${gbp(s.ledger)} on it; the summaries held record ${gbp(s.held)})`;
 }
@@ -631,8 +633,8 @@ export const summariesJob: Job = {
       if (ctx.args["dry-run"] === true) {
         const month = new Date().toISOString().slice(0, 7);
         const s = await spending(ctx, month);
-        ctx.stats.roomLeftPence = Math.round(roomLeftPence(summaryBudgetPence(month), s.ledger, s.before, s.held));
-        ctx.log(spendingNote(month, s));
+        ctx.stats.roomLeftPence = Math.round(roomLeftPence(capPence(ctx, month), s.ledger, s.before, s.held));
+        ctx.log(spendingNote(month, s, capPence(ctx, month)));
         return;
       }
     }
@@ -657,8 +659,8 @@ export const summariesJob: Job = {
         ctx.log(`${recentNone} meetings${recent ? ` from the last ${recent.days} days` : ""} have no summary yet`);
         const month = new Date().toISOString().slice(0, 7);
         const s = await spending(ctx, month);
-        ctx.stats.roomLeftPence = Math.round(roomLeftPence(summaryBudgetPence(month), s.ledger, s.before, s.held));
-        ctx.log(spendingNote(month, s));
+        ctx.stats.roomLeftPence = Math.round(roomLeftPence(capPence(ctx, month), s.ledger, s.before, s.held));
+        ctx.log(spendingNote(month, s, capPence(ctx, month)));
         return;
       }
     }
@@ -675,7 +677,7 @@ export const summariesJob: Job = {
 
     // The cap counts real spending, from the ledger, checked before every call so runs side by side can't pass it.
     const month = new Date().toISOString().slice(0, 7);
-    const cap = summaryBudgetPence(month);
+    const cap = capPence(ctx, month);
     const room = async () => {
       const s = await spending(ctx, month);
       return roomLeftPence(cap, s.ledger, s.before, s.held);
@@ -688,12 +690,12 @@ export const summariesJob: Job = {
     };
     const atStart = await spending(ctx, month);
     ctx.stats.roomLeftPence = Math.round(roomLeftPence(cap, atStart.ledger, atStart.before, atStart.held));
-    ctx.log(spendingNote(month, atStart));
+    ctx.log(spendingNote(month, atStart, cap));
     let outOfCredit = false;
 
     // Councils someone pays to monitor go first (only while MONITORS_PAID=1), then
     // the councils with the fewest summaries, so every council gets its turn.
-    const monitored = await councilsMonitored(ctx);
+    const monitored = ctx.bodies ? new Set<string>() : await councilsMonitored(ctx);
     if (monitored.size) ctx.log(`${monitored.size} monitored councils go first`);
     const held = await ctx.db.execute<{ c: string; n: number }>(sql`select council_id as c, count(*)::int as n from summaries group by 1`);
     const heldBy = new Map(held.map((r) => [r.c, Number(r.n)]));
@@ -793,7 +795,7 @@ export const summariesJob: Job = {
             .stream({
               model: MODEL,
               max_tokens: 32000,
-              system: cachedSystem(welsh ? SYSTEM : SYSTEM_EN),
+              system: cachedSystem(ctx.bodies ? `${SYSTEM_EN}\n- ${ctx.bodies.about}` : welsh ? SYSTEM : SYSTEM_EN),
               messages: [{ role: "user", content: meetingText(meta, [...items], [...docs], true) }],
               output_config: { format: { type: "json_schema", schema: welsh ? SCHEMA : SCHEMA_EN } },
             })

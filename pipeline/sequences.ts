@@ -32,6 +32,8 @@ export const DAILY_SEQUENCE = [
   "planning-guide",
   "planning-wales",
   "summaries",
+  // The mayors' strategic authorities, in tables and under a summaries cap of their own.
+  "authorities",
   "index",
   "watchdogs",
   "alerts",

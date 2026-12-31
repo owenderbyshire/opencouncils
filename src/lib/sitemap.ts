@@ -1,3 +1,4 @@
+import { AUTHORITIES } from "@data/curated/authorities";
 import type { MetadataRoute } from "next";
 import { absUrl, EN_ORIGIN } from "@/i18n/config";
 import { LIVE_COUNCILS, liveCouncil } from "./councils";
@@ -32,6 +33,8 @@ export function pagesPaths(): string[] {
     "/latest",
     "/councils",
     ...[...CURRENT_COUNCILS, ...SHADOW_COUNCILS].filter((c) => c.kind !== "combined" && !liveCouncil(c.id)).map((c) => councilPath(c.id)),
+    "/authorities",
+    ...AUTHORITIES.filter((a) => a.sources.length).map((a) => `/authorities/${a.id}`),
     "/reorganisation",
     "/cabinets",
     "/forward-plans",

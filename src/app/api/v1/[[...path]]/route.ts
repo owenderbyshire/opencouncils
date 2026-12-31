@@ -24,8 +24,12 @@
  *   /api/v1/party-balance                     ?council=   who holds each council now: seats by party, majority, elected mayor, Cabinet
  *   /api/v1/council-census                    ?council=   what the census says about each council's area, beside its nation
  *   /api/v1/council-services                  ?council=   each council's services in official figures, beside what people who live there or use them said (England and Wales)
+ *   /api/v1/strategic-authorities             England's 20 strategic authorities, most led by a mayor: which can be read, what is held, and why the rest can't be
+ *   /api/v1/strategic-authorities/meetings    ?authority=&from=&to=&changedSince=&after=&size=   their meetings in full, in the same form as /api/v1/meetings
  */
 import type { NextRequest } from "next/server";
+import { authorityById } from "@data/curated/authorities";
+import { apiAuthorities, apiAuthorityMeetings } from "@/data/authorities";
 import { apiByElections, BY_ELECTIONS_LICENCE } from "@/data/by-elections";
 import { apiCouncilCensus, COUNCIL_CENSUS_LICENCE } from "@/data/council-census";
 import { apiCouncilServices, COUNCIL_SERVICES_LICENCE } from "@/data/council-services";
@@ -72,6 +76,9 @@ const ELECTION_LISTS = {
 const LICENCE =
   "Open Government Licence v3.0 (council records); summaries by OpenCouncils, free to reuse with attribution; planning applications: no licence stated. These records come from councils' own planning registers. Check the original register before reusing them.";
 
+/** None of the 13 states a licence for its meetings that we have read, so none is claimed. */
+const AUTHORITIES_LICENCE = "Summaries by OpenCouncils, free to reuse with attribution. Agendas, minutes and decisions are each authority's own: no licence stated. Check with the authority before reusing them.";
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body, null, 1), {
     status,
@@ -114,11 +121,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
   const asCsv = q.get("format") === "csv";
   // Up to 1,000 rows a page when asked; 100 by default.
   const size = Math.min(1000, Math.max(1, Number.parseInt(q.get("size") ?? "100", 10) || 100));
-  const list = (data: ApiList, name: string) =>
+  const list = (data: ApiList, name: string, licence = LICENCE) =>
     asCsv
       ? csv(data, name)
       : json({
-          licence: LICENCE,
+          licence,
           source: SITE.url,
           total: data.total,
           page: data.page,
@@ -156,6 +163,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
         "/api/v1/party-balance?council={id}&page=1",
         "/api/v1/council-census?council={id}&page=1",
         "/api/v1/council-services?council={id}&page=1",
+        "/api/v1/strategic-authorities",
+        "/api/v1/strategic-authorities/meetings?authority={id}&from=YYYY-MM-DD&to=YYYY-MM-DD&changedSince=YYYY-MM-DDTHH:MM:SSZ&after={cursor}&size=100",
         "/api/v1/compare/council-tax-2026-27",
         "/api/v1/compare/visitor-levy",
       ],
@@ -197,6 +206,22 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
       total: data.total,
       pageSize: data.pageSize,
       // The next page starts after the last meeting on this one. Null on the last page.
+      next: data.after ? `${req.nextUrl.pathname}?${new URLSearchParams({ ...Object.fromEntries(q), after: data.after })}` : null,
+      rows: data.rows,
+    });
+  }
+  if (a === "strategic-authorities") {
+    if (!b) return list(await apiAuthorities(), "strategic-authorities", AUTHORITIES_LICENCE);
+    if (b !== "meetings" || c) return notFound(path.join("/"));
+    const authority = q.get("authority");
+    if (authority && !authorityById(authority)?.sources.length) return notFound(`strategic authority ${authority}`);
+    if (badCursor(q.get("after"))) return json({ error: "Bad request: `after` is not a cursor from this list. Follow `next` as it was sent." }, 400);
+    const data = await apiAuthorityMeetings(authority, q.get("from"), q.get("to"), q.get("after"), exportSize(q.get("size")), q.get("changedSince"));
+    return json({
+      licence: AUTHORITIES_LICENCE,
+      source: SITE.url,
+      total: data.total,
+      pageSize: data.pageSize,
       next: data.after ? `${req.nextUrl.pathname}?${new URLSearchParams({ ...Object.fromEntries(q), after: data.after })}` : null,
       rows: data.rows,
     });

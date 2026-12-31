@@ -17,6 +17,7 @@ import { runPipeline } from "./lib/run";
 import { seedJob } from "./jobs/seed";
 import { committeesJob } from "./jobs/committees";
 import { councillorsJob } from "./jobs/councillors";
+import { authoritiesJob } from "./jobs/authorities";
 import { meetingDetailsJob, meetingsJob } from "./jobs/meetings";
 import { summariesJob } from "./jobs/summaries";
 import { ldpFindJob, ldpJob, ldpReportJob } from "./jobs/ldp";
@@ -102,6 +103,7 @@ const JOBS: Record<string, Job> = {
   meetings: meetingsJob,
   "meeting-details": meetingDetailsJob,
   summaries: summariesJob,
+  authorities: authoritiesJob,
   ldp: ldpJob,
   "ldp-report": ldpReportJob,
   "ldp-find": ldpFindJob,

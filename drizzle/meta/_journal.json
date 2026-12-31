@@ -211,6 +211,13 @@
       "when": 1798471896955,
       "tag": "0029_names_in_agendas",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798726574595,
+      "tag": "0030_authorities",
+      "breakpoints": true
     }
   ]
 }
