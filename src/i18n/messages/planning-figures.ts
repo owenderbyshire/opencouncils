@@ -115,7 +115,7 @@ const en = {
     gaps: "The records for too many recent {projects} {where} don't say what was decided, or when, so we can't give a typical time.",
     legal: "is the normal limit set in law.",
     notRead: "We have not read {the}'s decisions, so we can't give a typical time.",
-    bar: "The bar covers all {n} of {the}'s decisions in the year. {share} met a longer deadline that was agreed along the way, so be ready to be asked for more time.",
+    bar: "The bar covers all {n} of {the}'s decisions in the year, timed from when each application was complete. {share} met a longer deadline that was agreed along the way, so be ready to be asked for more time.",
   },
   from: "Decisions from {span}, from [{source}](page). They leave out applications that were withdrawn.",
   recentFrom: "Recent decisions come from {register}, for applications received from 15 June 2026 and last read on {read}. We sort them by the words in their description, so a few will be in the wrong group.",

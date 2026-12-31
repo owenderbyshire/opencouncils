@@ -150,7 +150,7 @@ function OfficialTime({ own, facts: { figures, decisions }, words }: { own: Auth
 const PROJECTS: ProjectId[] = ["extension", "loft", "outbuilding", "new-homes", "change-of-use"];
 
 /** What became of the applications received since June, for each kind of project whose figures can be opened. */
-function Recent({ place, decisions: d, words }: { place: GuidePlace; decisions: GuideCounts; words: PlaceWords }) {
+function Recent({ place, decisions: d, words, timed }: { place: GuidePlace; decisions: GuideCounts; words: PlaceWords; /** The official times stand beside these. */ timed: boolean }) {
   const x = t.place.recent;
   const counts = (project: ProjectId) => (project === "change-of-use" ? d.uses : project === "major" ? undefined : d.themes[project]);
   const notices = noticesSay(place.nation, d.themes, words);
@@ -189,6 +189,7 @@ function Recent({ place, decisions: d, words }: { place: GuidePlace; decisions: 
       {notices ? <p className="mt-4 measure-66">{notices}</p> : null}
       <p className="mt-4 measure-66 text-small text-ink-2">
         <Rich text={x.note} values={{ from: day(GUIDE_FROM), register: d.why ? fill(x.ownRegister, words) : x.planit, read: day(d.read) }} />
+        {timed ? ` ${x.clock}` : ""}
         {place.nation === "scotland" ? ` ${x.scotland}` : ""}
       </p>
     </div>
@@ -203,7 +204,7 @@ function Time({ place, facts, words }: { place: GuidePlace; facts: PlaceFacts; w
     <section className={`py-8 ${RULE}`}>
       <div className={COLUMNS}>
         {official ? <OfficialTime own={official} facts={facts} words={words} /> : null}
-        {facts.decisions ? <Recent place={place} decisions={facts.decisions} words={words} /> : null}
+        {facts.decisions ? <Recent place={place} decisions={facts.decisions} words={words} timed={!!official} /> : null}
       </div>
     </section>
   );

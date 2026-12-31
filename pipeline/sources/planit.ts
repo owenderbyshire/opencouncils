@@ -108,7 +108,7 @@ export function toApplication(authority: Pick<PlanningAuthority, "id">, r: Recor
     address: str(r.address),
     postcode: str(r.postcode),
     description: str(r.description),
-    // PlanIt has no type for a certificate that something is lawful: it files them under "Other", "Amendment" or "Full".
+    // PlanIt has no type for a certificate that something is lawful: it files most under "Outline", and others under "Amendment" or "Other".
     appType: registerKinds(r).some(certificateKind) ? "Certificate" : str(r.app_type),
     appState: str(r.app_state),
     appSize: str(r.app_size),
