@@ -100,7 +100,7 @@ const en = {
     /** After the figures for home extensions, which leave these out. */
     notices: "Some larger rear extensions need only a notice to the {council}, which has 42 days to say no. We count those apart: {yes} could go ahead and {no}.",
     /** After the figures for new homes, which leave these out. */
-    principle: "Some people first ask for permission in principle, which settles only whether the land can have homes on it. The details need a second application. We count the first requests apart: {yes} and {no}.",
+    principle: "Some people first ask for permission in principle, which settles only whether the land can have homes on it, and how many. The details need a second application. We count the first requests apart: {yes} and {no}.",
     noneGiven: "none were given",
     oneGiven: "1 was given",
     someGiven: "{n} were given",

@@ -129,7 +129,7 @@ export const decidedElsewhere = (a: Pick<GuideApp, "reference" | "description">)
   applicationCode(a.reference) === "NLA" || /^\W*(?:consultation (?:by|for|from|on|under|with)\b|(?:section |s)3[67]\b)/i.test(a.description ?? "");
 
 /**
- * England's permission in principle: a first request that settles only whether land can have homes on it. The Government
+ * England's permission in principle: a first request that settles only whether land can have homes on it, and how many. The Government
  * counts it apart from other new homes, and in the year to September 2026 councils refused 47% of these and 25% of schemes
  * of one to nine homes. Until December 2026 we counted both together: 17 of Cornwall's 21 refusals were these. The second
  * request, for the details, is told by its own words and stays with the new homes. Ask this of England's alone: in
