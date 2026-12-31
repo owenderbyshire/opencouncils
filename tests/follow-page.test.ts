@@ -89,6 +89,19 @@ it("has the order forms on the page that opens once an address is confirmed", as
   expect(html).not.toContain('name="email"');
 });
 
+it("says after a sign-up who the email is from, and what to do when it lands in junk", async () => {
+  const sent = await page({ sent: "1" });
+  expect(sent).toContain("Check your inbox for an email from alerts@opencouncils.com.");
+  expect(sent).toMatch(/Look in your junk or spam folder\.[^<]*mark it as “Not spam”/);
+  expect(sent).not.toContain("{sender}");
+  const confirmed = await page({ ...mine, confirmed: "1" });
+  expect(confirmed).toContain("add alerts@opencouncils.com to your contacts.");
+  expect(confirmed).not.toContain("junk");
+  vi.stubEnv("ALERTS_FROM", "Another Name <another@example.test>");
+  expect(await page({ sent: "1" })).toContain("an email from another@example.test.");
+  vi.stubEnv("ALERTS_FROM", "");
+});
+
 it("says on the About page that there is something to buy, only while there is", async () => {
   const about = () => render(createElement(AboutPage as never));
   expect(await about()).toMatch(/We also sell extras[\s\S]*href="\/follow\/terms"/);

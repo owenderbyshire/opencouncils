@@ -20,6 +20,9 @@ export const EMAIL_SETTINGS = "RESEND_API_KEY and EMAIL_TOKEN_SECRET";
 /** Who our emails come from. Resend sends for this address once its records are on the domain. */
 export const sender = (): string => process.env.ALERTS_FROM || "OpenCouncils <alerts@opencouncils.com>";
 
+/** The address in it, for a reader to look for: "alerts@opencouncils.com". */
+export const senderAddress = (): string => /<([^>]+)>/.exec(sender())?.[1] ?? sender();
+
 export function canSend(): boolean {
   // Without a token secret the confirm and stop links in every email would be broken.
   return Boolean(process.env.RESEND_API_KEY && (process.env.EMAIL_TOKEN_SECRET || process.env.REVALIDATE_SECRET));
