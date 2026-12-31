@@ -251,9 +251,10 @@ async function readPapers(ctx: JobContext, { authority, source }: Found): Promis
   if (pages.failed || unread) throw new PartialFailure(`${source.id}: ${pages.failed} pages and the minutes of ${unread} meetings could not be read`);
 }
 
-/** The words of a PDF of minutes, without the column that says who is to do what. */
+/** The words of a PDF of minutes, without the column that says who is to do what. Empty where leaving it out would cut words of the minutes too. */
 async function minutesText(pdf: Uint8Array): Promise<string> {
-  return pdfText(pdf, { within: actionColumn(await pdfText(pdf, { places: true })) ?? undefined });
+  const { edge, cuts } = actionColumn(await pdfText(pdf, { places: true }));
+  return edge !== null && cuts ? "" : pdfText(pdf, { within: edge ?? undefined });
 }
 
 async function store(ctx: JobContext, councilId: string, m: Listed, items: Array<{ number: string; title: string; minutes: string }>, hash: string | null): Promise<void> {

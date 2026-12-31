@@ -177,34 +177,76 @@ export interface PaperItem {
 }
 
 /** What is printed on every page: "Anything is possible   2", "OFFICIAL", the head of Hull's columns. */
-const PRINTED = /^\s*(?:anything is possible\s*\d*|official|this document was classi\S*ed as:.*|minute\s+description\/decision(?:\s+action)?|no\.(?:\s+by\/deadline)?)\s*$/i;
+const PRINTED = /^\s*(?:anything is possible\s*\d*|official|this document was classi\S*ed as:.*|minute\s+description\/decision(?:\s+action)?|no\.\s+by\/deadline|\[draft minutes\]|published\s+[–—-]\s+\d{1,2}(?:st|nd|rd|th)?\s+[a-z]+\s+20\d\d)\s*$/i;
+/** The second line of that heading when the last column is left out: "No." under "Minute". On its own it can be an answer. */
+const isHeadingsNo = (l: string, before: string | undefined) => /^\s*no\.\s*$/i.test(l) && /^\s*minute\s+description\/decision\s*$/i.test(before ?? "");
 /** Tees Valley's Cabinet: "TVCA   APOLOGIES FOR ABSENCE", with the minute's number below, "55/26". Its scrutiny committee breaks that number over two lines, "10/26-" and "27". */
 const ABOVE = /^\s*[A-Z]{2,8}\s{2,}(\S.*)$/;
 const NUMBER_BELOW = /^\s*(\d{1,3}\/(?:20)?\d{2})(?:(-)\s*)?(?:\s{2,}(\S.*))?$/;
 /** Its audit committee, "AGC 18/26   APOLOGIES FOR ABSENCE", a long title going on in capitals below, and Hull's, "15/26   APOLOGIES FOR ABSENCE". */
-const BESIDE = /^\s*(?:([A-Z]{2,8})\s+)?(\d{1,3}\/(?:20)?\d{2})\s{2,}(\S.*)$/;
+const BESIDE = /^\s*(?:([A-Z]{2,8})\s+)?(\d{1,3}\/(?:20)?\d{2})(?:\s{2,}|\s(?=[A-Z]{4,}\s[A-Z]))(\S.*)$/;
 const NUMBER_ALONE = /^\s*\d{1,3}\/(?:20)?\d{2}(?=\s)/;
 const CAPITALS = /^\s*(?=.*[A-Z\d])[^a-z]+$/;
 
 /**
  * Where the last column of Hull's minutes starts, in points across the page: "Action by/Deadline", who is to do what. Its
  * words stand so close to the decision beside them that the text ran them together ("supports the proposal in Interim
- * principle"), so the minutes are read without it. Null for a document with no such column. `places` is `pdfText`'s.
+ * principle"), so the minutes are read without it. `edge` is null for a document with no such column. `places` is `pdfText`'s.
+ *
+ * It counts the words of the table alone, page by page: under the heading, and above the notice of when decisions take
+ * effect. The attendance list above the table and the heading itself say nothing of where the column starts. A word
+ * counts as a start only where there is room before it on its line, as there is between two cells.
+ *
+ * `cuts`: how many words of the table the edge would cut in two. More than none means a minute set across both columns,
+ * or a page with other widths, which would lose a piece of every line: such a paper isn't set out in a way we know.
  */
-export function actionColumn(places: string): number | null {
-  const words = [...places.matchAll(/<word xMin="([\d.]+)" yMin="[\d.]+" xMax="([\d.]+)"[^>]*>([^<]*)<\/word>/g)].map((m) => ({ from: Number(m[1]), to: Number(m[2]), word: m[3] }));
-  const middle = words.find((w) => /^description\/decision$/i.test(w.word));
-  const head = middle && words.find((w) => /^by\/deadline$/i.test(w.word) && w.from > middle.from);
-  if (!head) return null;
-  // The heading is in the middle of its column. The column starts where many words do and few run across, a little to the left.
-  const score = (x: number) => words.filter((w) => Math.abs(w.from - x) < 1).length - words.filter((w) => w.from < x - 1 && w.to > x + 1).length;
-  const start = Array.from({ length: 31 }, (_, n) => head.from - n).reduce((best, x) => (score(x) > score(best) ? x : best));
-  return start - 1;
+export function actionColumn(places: string): { edge: number | null; cuts: number } {
+  type Word = { from: number; to: number; y: number; word: string; room: number };
+  const table: Word[] = [];
+  let head: Word | null = null;
+  for (const page of places.split(/(?=<page\b)/)) {
+    const words = [...page.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)"[^>]*>([^<]*)<\/word>/g)].map(
+      (m): Word => ({ from: Number(m[1]), y: Number(m[2]), to: Number(m[3]), word: m[4], room: Infinity }),
+    );
+    const middle = words.find((w) => /^description\/decision$/i.test(w.word));
+    const last = middle && words.find((w) => /^by\/deadline$/i.test(w.word) && w.from > middle.from);
+    head ??= last ?? null;
+    if (!head) continue;
+    const notice = words.find((w, n) => /^the above (?:executive )?decisions\b/i.test(words.slice(n, n + 4).map((x) => x.word).join(" ")) && w.word === "The");
+    // A page that the table runs on to without its heading is read from the top.
+    const own = words.filter((w) => w.y > (last ? last.y + 1 : -1) && w.y < (notice ? notice.y - 1 : Infinity));
+    // Line by line: how far each word stands from the one before it.
+    let line: Word[] = [];
+    const measure = () => {
+      let end = -Infinity;
+      for (const w of line.sort((a, b) => a.from - b.from)) {
+        w.room = w.from - end;
+        end = Math.max(end, w.to);
+      }
+      line = [];
+    };
+    for (const w of [...own].sort((a, b) => a.y - b.y)) {
+      if (line.length && w.y - line[0].y >= 3) measure();
+      line.push(w);
+    }
+    measure();
+    for (const w of own) table.push(w);
+  }
+  if (!head) return { edge: null, cuts: 0 };
+  const across = (x: number) => table.filter((w) => w.from < x - 1 && w.to > x + 1).length;
+  const score = (x: number) => table.filter((w) => Math.abs(w.from - x) < 1 && w.room > 6).length - across(x);
+  const from = head.from;
+  let [start, best] = [from, score(from)];
+  for (let n = 1; n <= 30; n++) {
+    const s = score(from - n);
+    if (s > best) [start, best] = [from - n, s];
+  }
+  return { edge: start - 1, cuts: across(start) };
 }
 
 /** The minute of each item, or none where the document isn't set out in a way we know. Nothing is guessed. */
 export function paperItems(text: string): PaperItem[] {
-  const lines = text.split("\n").filter((l) => !PRINTED.test(l));
+  const lines = text.split("\n").filter((l, n, all) => !PRINTED.test(l) && !isHeadingsNo(l, all[n - 1]));
   const numberBelow = (n: number) => (lines[n]?.match(ABOVE) ? (lines[n + 1]?.match(NUMBER_BELOW) ?? null) : null);
   const starts = lines.flatMap((l, n) => {
     const below = numberBelow(n);
@@ -224,7 +266,8 @@ export function paperItems(text: string): PaperItem[] {
   while (lines.length && (!lines[lines.length - 1].trim() || /^\s*CHAIR CLOSED THE MEETING\b/.test(lines[lines.length - 1]))) lines.pop();
   // Hull's notice of when decisions take effect, printed across the page under the table, is no part of the last minute.
   const notice = lines.findIndex((l) => /^\s*The above (?:executive )?decisions will come into (?:force|effect)\b/i.test(l));
-  if (notice > (starts.at(-1)?.line ?? 0)) lines.length = notice;
+  // Only where no other item comes after it.
+  if (notice > (starts.at(-1)?.line ?? 0) && !lines.slice(notice).some((l) => /^\s*\d{1,3}\.?\s+[A-Z][A-Z]/.test(l))) lines.length = notice;
   if (starts.length >= 3)
     return starts.flatMap((s, i) => {
       const own = lines.slice(s.body, starts[i + 1]?.line ?? lines.length);
