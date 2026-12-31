@@ -225,7 +225,7 @@ export function headlines(s: Pick<ResidentsSurvey, "answers" | "overall">) {
 const OGL = "Open Government Licence v3.0";
 const WHY_WITHHELD: Record<WhyWithheld, string> = {
   ask: "Its terms ask for permission before anyone else publishes the answers, so we don't show them here.",
-  unread: "We don't have its answers yet.",
+  unread: "We don't show its answers yet.",
   "asked to stop": "It has asked us not to show the answers.",
 };
 
