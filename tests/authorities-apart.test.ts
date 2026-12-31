@@ -226,6 +226,19 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("their part of the database", ()
       delete site.pages[cabinet];
       await run().catch(() => {});
       expect((await tees()).every(([, status]) => status !== "Deleted")).toBe(true);
+
+      // Minutes held for a while are left alone, and `--again` asks for them once more.
+      const old = addDays(today, -60);
+      site.pages[cabinet] = panel(old, minutes);
+      await run().catch(() => {});
+      await db.update(schema.meetings).set({ minutesPublished: true }).where(eq(schema.meetings.date, old));
+      const asked = async (args: JobContext["args"]) => {
+        const { ctx, stats } = context({ "no-summaries": true, ...args });
+        await readAuthorities(ctx, db).catch(() => {});
+        return stats.minutesNotReadable ?? 0;
+      };
+      expect(await asked({})).toBe(0);
+      expect(await asked({ again: true })).toBe(1);
     } finally {
       teesValley.sources = [];
       await client.end();
