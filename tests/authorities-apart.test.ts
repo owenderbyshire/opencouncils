@@ -193,18 +193,20 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("their part of the database", ()
       await db.execute(sql`delete from meetings where council_id = 'lancashire'`);
       site.pages[cabinet] = panel(past, minutes) + panel(first) + panel(off, "", "POSTPONED");
       await expect(run()).rejects.toThrow(/hull-and-east-yorkshire: its page.*tees-valley: 0 pages and the minutes of 1 meetings/);
-      expect(await tees()).toEqual([[first, null], [off, "Postponed"]]);
+      // The meeting is held with its links, and its minutes are asked for again.
+      expect(await tees()).toEqual([[past, null], [first, null], [off, "Postponed"]]);
+      expect((await authorityMeetings("tees-valley")).recent.map((m) => m.date)).toEqual([past]);
       // The copies come after both, and were made.
       expect(await db.$count(schema.meetings, eq(schema.meetings.councilId, "lancashire"))).toBe(2);
 
       // Moved to another day: its old entry goes, and comes back if the page lists that day again.
-      site.pages[cabinet] = panel(second) + panel(off, "", "POSTPONED");
+      site.pages[cabinet] = panel(past, minutes) + panel(second) + panel(off, "", "POSTPONED");
       await run().catch(() => {});
-      expect(await tees()).toEqual([[first, "Deleted"], [second, null], [off, "Postponed"]]);
+      expect(await tees()).toEqual([[past, null], [first, "Deleted"], [second, null], [off, "Postponed"]]);
       expect((await authorityMeetings("tees-valley")).upcoming.map((m) => [m.date, m.standing?.kind ?? null])).toEqual([[second, null], [off, "postponed"]]);
-      site.pages[cabinet] = panel(first) + panel(second) + panel(off, "", "POSTPONED");
+      site.pages[cabinet] = panel(past, minutes) + panel(first) + panel(second) + panel(off, "", "POSTPONED");
       await run().catch(() => {});
-      expect((await tees())[0]).toEqual([first, null]);
+      expect((await tees())[1]).toEqual([first, null]);
 
       // A page that can't be read takes nothing away.
       delete site.pages[cabinet];

@@ -214,20 +214,18 @@ async function readPapers(ctx: JobContext, { authority, source }: Found): Promis
       const hash = sha1(JSON.stringify([READER, m]));
       if (held.get(m.id)?.detailHash === hash) return ctx.count("unchanged");
       const items: Array<{ number: string; title: string; minutes: string }> = [];
+      // Minutes that can't be read tonight are asked for again tomorrow. Until then the meeting stands with its links, unless it is held with its minutes already.
+      const without = async (why: string) => {
+        unread++;
+        ctx.count(why);
+        if (!held.get(m.id)?.minutesPublished) await store(ctx, source.id, { ...m, minutes: [] }, [], null);
+      };
       for (const d of m.minutes) {
         const b = await fetchBytes(d.url);
-        if (!b.ok) {
-          unread++;
-          ctx.count("minutesNotFetched");
-          return;
-        }
+        if (!b.ok) return without("minutesNotFetched");
         // A web page or a damaged file where the minutes should be is this meeting's trouble alone.
         const text = Buffer.from(b.bytes.subarray(0, 1024)).includes("%PDF") ? await pdfText(b.bytes).catch(() => null) : null;
-        if (text === null) {
-          unread++;
-          ctx.count("minutesNotReadable");
-          return;
-        }
+        if (text === null) return without("minutesNotReadable");
         const found = paperItems(text);
         if (!found.length) ctx.count("minutesNotUnderstood");
         items.push(...found);
@@ -252,7 +250,7 @@ async function readPapers(ctx: JobContext, { authority, source }: Found): Promis
   if (pages.failed || unread) throw new PartialFailure(`${source.id}: ${pages.failed} pages and the minutes of ${unread} meetings could not be read`);
 }
 
-async function store(ctx: JobContext, councilId: string, m: Listed, items: Array<{ number: string; title: string; minutes: string }>, hash: string): Promise<void> {
+async function store(ctx: JobContext, councilId: string, m: Listed, items: Array<{ number: string; title: string; minutes: string }>, hash: string | null): Promise<void> {
   const row = {
     councilId,
     id: m.id,
