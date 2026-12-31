@@ -5,7 +5,7 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { COUNCILS } from "@data/curated/councils";
-import { AUTHORITIES, authoritySource, isTestCommittee } from "@data/curated/authorities";
+import { AUTHORITIES, authorityById, authoritySource, isTestCommittee } from "@data/curated/authorities";
 import { apiAuthorities, apiAuthorityMeetings, authoritiesHeld, authorityMeeting, authorityStanding, authorityMeetings } from "@/data/authorities";
 import { apiMeetingsExport } from "@/data/open-data";
 import { createDb } from "@/db/client";
@@ -38,7 +38,7 @@ describe("the list of authorities", () => {
   it("has each of the 20 once: some records to read, or why there are none", () => {
     expect(new Set(AUTHORITIES.map((a) => a.id)).size).toBe(20);
     for (const a of AUTHORITIES) expect([a.id, a.sources.length > 0]).toEqual([a.id, a.why === undefined]);
-    expect(AUTHORITIES.filter((a) => a.sources.length).length).toBe(13);
+    expect(AUTHORITIES.filter((a) => a.sources.length).length).toBe(12);
   });
 
   it("calls each by the name in the Government's list", () => {
@@ -193,6 +193,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("their part of the database", ()
     const start = "https://teesvalley-ca.gov.uk/about/leadership/cabinet-boards-committees/meetings/";
     const words = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
     const panel = (day: string, links = "", note = "") => `<div class="accordion__item"><button class="accordion__item-title">${words(day)}, 10am ${note}</button>${links}</div>`;
+    // Its real site said no, so the list has nothing to read there: here it is read as if it had agreed.
+    const teesValley = authorityById("tees-valley")!;
+    teesValley.sources = [{ id: "tees-valley", main: /^Cabinet$/, from: { system: "papers", site: "tees-valley", page: start } }];
     const cabinet = `${start}cabinet-meetings-and-papers/`;
     site.pages = { [start]: `<a href="${cabinet}">Cabinet</a>`, [`${start}minutes.pdf`]: "<html>Page not found</html>" };
     const minutes = `<a href="${start}minutes.pdf">Minutes</a>`;
@@ -224,6 +227,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("their part of the database", ()
       await run().catch(() => {});
       expect((await tees()).every(([, status]) => status !== "Deleted")).toBe(true);
     } finally {
+      teesValley.sources = [];
       await client.end();
     }
   });

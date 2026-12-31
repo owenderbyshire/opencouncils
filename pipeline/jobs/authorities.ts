@@ -4,12 +4,12 @@
  * council jobs run over a connection that sees those tables alone. Nothing that asks for councils can come across them.
  *
  * 1. Those with a ModernGov data service: the council readers, as they are.
- * 2. Tees Valley, and Hull and East Yorkshire: their own web pages and minutes (pipeline/sources/authority-papers.ts).
+ * 2. Hull and East Yorkshire: its own web pages and minutes (pipeline/sources/authority-papers.ts).
  * 3. Those whose papers a council's site publishes: a copy of what the council's own reading holds. Nothing is asked for twice.
  * 4. Plain-language summaries for 1 and 2, under a cap of their own of £10 a month (Owen, 31 December 2026), apart from
  *    the councils' £60. Those in 3 come with the summaries the councils' run wrote.
  *
- *   pnpm pipeline authorities [--authority tees-valley] [--from 2026-01-01] [--no-summaries]
+ *   pnpm pipeline authorities [--authority hull-and-east-yorkshire] [--from 2026-01-01] [--no-summaries]
  *   pnpm pipeline authorities --summaries-dry-run   # reads nothing: counts the meetings without a summary and the room left
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
