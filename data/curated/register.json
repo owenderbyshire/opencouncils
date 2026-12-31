@@ -1,6 +1,6 @@
 {
  "source": "mySociety, UK local authority names and codes",
- "built": "2026-12-29",
+ "built": "2026-12-31",
  "councils": [
   {
    "id": "aberdeen-city",
@@ -2026,7 +2026,7 @@
   {
    "id": "colchester",
    "code": "COL",
-   "name": "Colchester Borough Council",
+   "name": "Colchester City Council",
    "short": "Colchester",
    "nation": "England",
    "region": "East of England",
@@ -5735,7 +5735,7 @@
   {
    "id": "milton-keynes",
    "code": "MIK",
-   "name": "Milton Keynes Council",
+   "name": "Milton Keynes City Council",
    "short": "Milton Keynes",
    "nation": "England",
    "region": "South East",
@@ -6400,7 +6400,7 @@
   {
    "id": "north-somerset",
    "code": "NSM",
-   "name": "North Somerset  Council",
+   "name": "North Somerset Council",
    "short": "North Somerset",
    "nation": "England",
    "region": "South West",
@@ -8311,7 +8311,7 @@
   {
    "id": "southend-on-sea",
    "code": "SOS",
-   "name": "Southend-on-Sea Borough Council",
+   "name": "Southend-on-Sea City Council",
    "short": "Southend-on-Sea",
    "nation": "England",
    "region": "East of England",
