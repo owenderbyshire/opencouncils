@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Brief, type BriefLine } from "@/components/brief";
+import { Brief, WebSource, type BriefLine } from "@/components/brief";
 import { councilBrief } from "@/data/briefs";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
@@ -7,22 +7,6 @@ import { councilBriefMessages } from "@/i18n/messages/briefs";
 import { COUNCIL_BRIEF_SECTIONS } from "@/lib/council-brief";
 import { councilOverview } from "@/lib/reorg-claims";
 import type { BriefPoint } from "@/lib/topic-brief";
-
-/**
- * A web source's title as the page gave it, or its address when the page gave
- * nothing readable (one council PDF's title is just "0").
- */
-function sourceTitle(s: { title: string; url: string | null }): string {
-  const title = s.title.trim();
-  if (/\p{L}{3}/u.test(title) || !s.url) return title;
-  try {
-    const u = new URL(s.url);
-    const file = decodeURIComponent(u.pathname.split("/").filter(Boolean).at(-1) ?? "");
-    return file ? `${u.hostname}: ${file}` : u.hostname;
-  } catch {
-    return title;
-  }
-}
 
 /** Decisions newest first. The other sections stay as written: what matters most leads them. */
 function inOrder(section: string, lines: BriefLine[]): BriefLine[] {
@@ -72,13 +56,8 @@ export async function CouncilBrief({ locale, councilId }: { locale: Locale; coun
             ) : (
               t.fact
             )
-          ) : s.url ? (
-            <a href={s.url} rel="noopener">
-              {s.kind === "consultation" ? `${t.consultation}: ` : ""}
-              <span lang="en">{sourceTitle(s)}</span>
-            </a>
           ) : (
-            <span lang="en">{sourceTitle(s)}</span>
+            <WebSource source={s} before={s.kind === "consultation" ? `${t.consultation}: ` : ""} />
           ),
       }))}
     />
