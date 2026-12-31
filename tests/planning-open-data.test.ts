@@ -26,6 +26,8 @@ describe("the open list of planning applications", () => {
       expect(sql).toMatch(/where p\.planit_link is null and p\.authority in \((\$\d+(, )?)+\)/);
       expect(params).toEqual(expect.arrayContaining([...GUIDE_COUNCILS]));
     }
+    // Those who read `type` find a certificate where it always was.
+    expect(queries[0].sql).toContain("case p.app_type when 'Certificate' then 'Other' else p.app_type end as \"type\"");
     // A reader's own choice narrows that list and never adds to it.
     expect(queries[0].sql).toContain("and p.authority = $");
     expect(list.coverage).toEqual({ note: expect.stringContaining("UK PlanIt"), held: [] });

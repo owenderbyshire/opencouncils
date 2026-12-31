@@ -31,11 +31,12 @@ const council = (perDay: number) => (q: URLSearchParams): Reply => {
 const TOO_MUCH: Reply = { ok: false, status: 400, error: "HTTP 400" };
 
 let state: Record<string, unknown>;
+let logged: string[];
 const planit = () => state["planit-uk"] as PlanitState;
 /** An evening's run, started at a time given in UTC, which in winter is London's. */
 async function evening(at: string, args: Record<string, string | true> = {}): Promise<string> {
   vi.setSystemTime(new Date(at));
-  const ctx = { args, stats: {}, log: () => {}, warn: () => {}, count: () => {}, db: { execute: async () => [] }, getState: async (k: string) => structuredClone(state[k]), setState: async (k: string, v: unknown) => void (state[k] = structuredClone(v)) };
+  const ctx = { args, stats: {}, log: (line: string) => void logged.push(line), warn: () => {}, count: () => {}, db: { execute: async () => [] }, getState: async (k: string) => structuredClone(state[k]), setState: async (k: string, v: unknown) => void (state[k] = structuredClone(v)) };
   const run = planningPlanitJob.run(ctx as unknown as JobContext).then(() => "finished", (e: Error) => e.message);
   await vi.advanceTimersByTimeAsync(6 * HOUR);
   return run;
@@ -45,6 +46,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   fake.asked.length = 0;
   fake.saved.clear();
+  logged = [];
   state = { "planit-uk": { day: "2026-12-23", used: 44, areas: { "glasgow-city": "Glasgow", fife: "Fife" }, read: {} } satisfies PlanitState };
 });
 afterEach(() => void vi.useRealTimers());
@@ -105,6 +107,17 @@ describe("an evening with PlanIt", () => {
     // The two stretches read before the stop aren't asked for again.
     expect(fake.asked.slice(3).filter((a) => a.q.get("auth") === "Glasgow").map((a) => a.q.get("start_date"))).toEqual(["2026-10-01", "2026-12-01"]);
     expect(Object.keys(planit().read).sort()).toEqual(["fife", "glasgow-city"]);
+  });
+
+  it("counts what the council's register calls each kind, beside PlanIt's type and the group we put it in", async () => {
+    const one = (i: number, application_type: string, app_type: string) => ({ name: `C/${i}`, uid: `26/${i}/XX`, app_type, description: "Single storey rear extension", app_state: "Permitted", start_date: "2026-07-01", other_fields: { application_type } });
+    const records = Array.from({ length: 23 }, (_, i) => (i < 12 ? one(i, "Certificate of Lawfulness", "Full") : i < 22 ? one(i, "Householder", "Full") : one(i, "Listed Building Consent", "Heritage")));
+    fake.reply = () => ({ ok: true, text: JSON.stringify({ records }) });
+    state["planit-uk"] = { ...planit(), areas: { clackmannanshire: "Clackmannanshire" } };
+    await evening("2026-12-24T18:01:00Z", { council: "clackmannanshire" });
+    expect(logged.filter((l) => l.startsWith("KIND"))).toEqual([
+      "KIND clackmannanshire (register | PlanIt | guide) Certificate of Lawfulness | Full | certificate: 12; Householder | Full | extension: 10; 1 wordings seen fewer than 10 times each: 1",
+    ]);
   });
 
   it("halves a question that is too much for PlanIt, and misses no day", async () => {

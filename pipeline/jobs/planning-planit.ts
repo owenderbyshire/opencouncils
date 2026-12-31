@@ -21,8 +21,9 @@ import { fetchText } from "../lib/http";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { listReady, PLANNING_WATCHES } from "../lib/planning-ready";
 import { planningTheme } from "../lib/planning-themes";
+import { commonWordings } from "../lib/public-log";
 import { argNumber, argString } from "../lib/util";
-import { changedUrl, evening, matchAreas, mayRead, PLANIT, receivedUrl, stretches, toApplication, UK, UK_PAGE, type Application, type PlanitArea, type Reading } from "../sources/planit";
+import { changedUrl, evening, matchAreas, mayRead, PLANIT, receivedUrl, registerKinds, stretches, toApplication, UK, UK_PAGE, type Application, type PlanitArea, type Reading } from "../sources/planit";
 import { saveApplications } from "./planning";
 import type { PlanningFigures } from "./planning-figures";
 
@@ -104,6 +105,8 @@ type Pages = {
   apps: Application[];
   /** When PlanIt last went back to each application on the council's register, by PlanIt's name for it. */
   scraped: Map<string, string>;
+  /** For each: what the council's register calls that kind of application, PlanIt's type for it, and the group it gets in the guide. */
+  kinds: string[];
 };
 
 /** How long ago PlanIt went back to each older application it still shows as undecided, in days. */
@@ -136,7 +139,7 @@ async function compareWithOfficial(ctx: JobContext) {
   const by = Map.groupBy([...held], (x) => x.authority);
   const old = new Date(Date.now() - OLD * DAY).toISOString().slice(0, 10);
   for (const [id, all] of [...by].sort()) {
-    const like = all.filter((x) => !["conditions", "trees", "amendment", "certificate"].includes(planningTheme(x.description, x.reference, x.app_type, x.decision)));
+    const like = all.filter((x) => !["conditions", "trees", "amendment", "certificate", "notice"].includes(planningTheme(x.description, x.reference, x.app_type, x.decision)));
     const share = (list: typeof like) => {
       const s = (w: string) => list.filter((x) => planningStatus({ appState: x.app_state, decidedDate: x.decided, decision: x.decision }) === w).length;
       return `${s("refused")}/${s("refused") + s("approved")} (${Math.round((1000 * s("refused")) / Math.max(1, s("refused") + s("approved"))) / 10}%), waiting ${s("waiting")}, decided ${s("decided")}, unknown ${s("unknown")}, withdrawn ${s("withdrawn")}`;
@@ -204,12 +207,18 @@ export const planningPlanitJob: Job = {
     };
     /** Every page of one question, saved as it comes unless `keep` is false. */
     const pages = async (id: string, url: (page: number) => string, keep: boolean): Promise<Pages | "heavy" | null> => {
-      const out: Pages = { apps: [], scraped: new Map() };
+      const out: Pages = { apps: [], scraped: new Map(), kinds: [] };
       for (let page = 1; page <= 30; page++) {
         const got = await ask<{ records?: Record<string, unknown>[] }>(url(page));
         if (!got || got === "heavy") return got;
         const records = got.records ?? [];
-        const these = records.flatMap((r) => toApplication({ id }, r, UK) ?? []);
+        const these: Application[] = [];
+        for (const r of records) {
+          const a = toApplication({ id }, r, UK);
+          if (!a) continue;
+          these.push(a);
+          out.kinds.push(`${registerKinds(r).join(" / ") || "-"} | ${r.app_type ?? "-"} | ${planningTheme(a.description, a.reference ?? "", a.appType, a.decision)}`);
+        }
         for (const r of records) if (typeof r.name === "string" && typeof r.last_scraped === "string") out.scraped.set(r.name, r.last_scraped);
         if (keep && these.length) await saveApplications(ctx, these, { fill: true });
         out.apps.push(...these);
@@ -228,7 +237,7 @@ export const planningPlanitJob: Job = {
       const middle = new Date((Date.parse(from) + Date.parse(to)) / 2).toISOString().slice(0, 10);
       const a = await stretch(id, from, middle, keep);
       const b = a && (await stretch(id, dayAfter(middle), to, keep));
-      return a && b && { apps: [...a.apps, ...b.apps], scraped: new Map([...a.scraped, ...b.scraped]) };
+      return a && b && { apps: [...a.apps, ...b.apps], scraped: new Map([...a.scraped, ...b.scraped]), kinds: [...a.kinds, ...b.kinds] };
     };
 
     const compare = argString(ctx.args, "compare");
@@ -272,6 +281,7 @@ export const planningPlanitJob: Job = {
         if (got !== "heavy") continue;
       }
       const all: Application[] = [];
+      const kinds: string[] = [];
       const from = through[id] && !compare ? dayAfter(through[id]) : GUIDE_FROM;
       if (!compare && from === GUIDE_FROM) checked[id] = [0, 0];
       const parts = stretches(from, today, SMALL.has(id) ? 12 : 2);
@@ -282,6 +292,7 @@ export const planningPlanitJob: Job = {
         const got = await stretch(id, first, last, !compare);
         if (!got) break;
         all.push(...got.apps);
+        kinds.push(...got.kinds);
         const these = sinceLooked(got);
         ages.push(...these);
         left--;
@@ -294,6 +305,7 @@ export const planningPlanitJob: Job = {
       const n = (s: string) => all.filter((x) => planningStatus(x) === s).length;
       const within = (days: number) => ages.filter((d) => d <= days).length;
       ctx.log(`PLANIT ${id} ${JSON.stringify({ read: all.length, from, partsLeft: left, approved: n("approved"), refused: n("refused"), waiting: n("waiting"), decided: n("decided"), unknown: n("unknown"), withdrawn: n("withdrawn"), olderWaiting: ages.length, lookedAtIn: { 15: within(15), 30: within(30), 45: within(45), 90: within(90) } })}`);
+      ctx.log(`KIND ${id} (register | PlanIt | guide) ${commonWordings(kinds.map((k) => [k, 1] as const))}`);
       if (compare) {
         const ours = await ctx.db.execute<{ reference: string; app_state: string | null; decided_date: string | null; decision: string | null }>(sql`
           select reference, app_state, decided_date::text, decision from planning_applications where authority = ${id} and reference is not null and start_date >= ${GUIDE_FROM}::date`);
