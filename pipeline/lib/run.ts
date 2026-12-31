@@ -26,11 +26,12 @@ function parseArgs(argv: string[]) {
   return { args, positional };
 }
 
-/** Pages a robots.txt closes: those read because someone agreed to it, and those left alone. */
+/** Pages a robots.txt closes: those read because someone agreed to it, and those left alone. Then the sites that asked us to wait. */
 function tellReading() {
-  const { agreed, closed } = readingReport();
+  const { agreed, closed, waits } = readingReport();
   for (const line of agreed) console.log(`read by agreement, ${line}`);
   if (closed.length) console.warn(`${process.env.GITHUB_ACTIONS ? "::warning title=robots.txt::" : ""}not asked for, as the site's robots.txt closes it: ${closed.join("; ")}`);
+  if (waits.length) console.warn(`${process.env.GITHUB_ACTIONS ? "::warning title=asked to wait::" : ""}asked us to wait, and left alone until then: ${waits.join("; ")}`);
 }
 
 export function runPipeline(jobs: Record<string, Job>, sequences: Record<string, string[]>, limits: Limits = LIMITS): void {
