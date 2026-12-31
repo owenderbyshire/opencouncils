@@ -110,6 +110,8 @@ const en = {
     over: "Over 13 weeks",
     weeks: "{n} weeks",
     half: "Half of recent {projects} {where} were decided within this time. It counts from the day the {council} logged them, and rests on {n} applications.",
+    /** Where we read the council's own register: it gives the day each was complete, which is what the normal limit runs from too. */
+    halfOwn: "Half of recent {projects} {where} were decided within this time. It counts from the day each application was complete, and rests on {n} of them.",
     undecided: "More than half of recent {projects} {where} were still undecided when we last looked. This rests on {n} applications.",
     tooFew: "We hold too few recent decisions of this kind {where} with a date to give a typical time.",
     gaps: "The records for too many recent {projects} {where} don't say what was decided, or when, so we can't give a typical time.",

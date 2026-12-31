@@ -188,6 +188,13 @@ describe("the figures a reader opens on a council's page", () => {
     expect(chances(show("ashford", "major"))).toContain("18 decisions");
     expect(chances(show("dover", "major"))).toContain("No figure Dover decided no schemes of ten homes or more in the year.");
   });
+  it("says which day a typical time counts from: the day each was complete where we read the register ourselves", () => {
+    const own = chances(show("ashford", "extension", { decisions: { ...patchy(0), why: true } }));
+    expect(own).toContain("50 days Half of recent extensions in Ashford were decided within this time. It counts from the day each application was complete, and rests on 10 of them.");
+    const planit = chances(show("highland", "extension", { decisions: patchy(0) }));
+    expect(planit).toContain("It counts from the day the council logged them, and rests on 10 applications.");
+    expect(planit).not.toContain("was complete, and rests");
+  });
   it("says what became of notices after the figures for home extensions, and nowhere else", () => {
     const held = councilGuide([...Array(12)].map((_, i) => app(i, { description: "Prior approval for a larger home extension", type: "Outline", state: "Permitted", decision: "Prior Approval Not Required" })), null, "2026-12-22");
     expect(chances(show("ashford", "extension", { decisions: held }))).toContain("We count those apart: 12 could go ahead and none were refused.");
