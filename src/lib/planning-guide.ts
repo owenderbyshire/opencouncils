@@ -136,8 +136,8 @@ export const decidedElsewhere = (a: Pick<GuideApp, "reference" | "description">)
 export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision"> & { reference?: string; description?: string | null }): PlanningStatus | "answered" {
   const said = a.decision ?? "";
   // "Not lawful" was once read as an approval, and records saved then still say so. PlanIt calls two of Hounslow's refusals
-  // permitted: "LAWFNOTGRANT", of a certificate, and "PRIOR APPROVAL DOES NOT COMPLY", of a notice.
-  if (/not lawful|lawfnotgrant|does not comply/i.test(said)) return "refused";
+  // permitted: "LAWFNOTGRANT", of a certificate, and this answer to a notice, which its return to the Government has as refused.
+  if (/not lawful|lawfnotgrant/i.test(said) || said === "PRIOR APPROVAL DOES NOT COMPLY") return "refused";
   // Notice of a larger home extension gives its depth, height and eaves. Manchester answers "No Objection" when it may go
   // ahead and "Turn Away" when it may not.
   const larger = /\beaves\b/i.test(a.description ?? "");
@@ -154,8 +154,9 @@ export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision"> & { 
   if (/split|part.*refus|refus.*part|^condition application decided|^determined$/i.test(said)) return "decided";
   // East Riding of Yorkshire's "Required and Not Granted Prior Approval".
   if (/refus|\bnot (granted|approved|given)\b/i.test(said)) return "refused";
-  // A notice that doesn't fit the rules for building without full permission: Birmingham's "Out of scope" and "Insufficient information".
-  if (/criteria not met/i.test(said)) return "answered";
+  // A notice that doesn't fit the rules for building without full permission: Birmingham's "Out of scope" and "Insufficient
+  // information", and what East Riding of Yorkshire says does not comply. Their returns don't count these as refusals.
+  if (/criteria not met|does not comply/i.test(said)) return "answered";
   // Birmingham writes "No prior approval required" where most councils write "Prior approval not required", and Cheshire
   // West and Chester "Prior Approval Requires Permission" where the work needs full permission.
   return /require[ds]\b/i.test(said) && !/not req|no prior approval|grant|given|approve\b|approved/i.test(said) ? "answered" : "approved";
