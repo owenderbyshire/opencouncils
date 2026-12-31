@@ -25,13 +25,13 @@ import { NothingFound } from "@/components/nothing-found";
 import { PageHeader, Section } from "@/components/page-header";
 import { ClimateAndFoi } from "@/components/outside";
 import { councilCabinet, leadersOf } from "@/data/cabinets";
-import { comingUp, councilActivity, councilFacts, hasMeetings, lastReadIfLate, papersOf, recentlyDecided } from "@/data/council";
+import { comingUp, councilActivity, councilFacts, hasMeetings, papersOf, recentlyDecided } from "@/data/council";
 import { topicStats } from "@/data/search";
 import { Figures } from "@/components/figures";
 import { TOPIC_BY_SLUG, topicName } from "@/lib/topics";
 import { forwardPlanCoverage } from "@/data/forward-plans";
 import { href, type Locale } from "@/i18n/config";
-import { formatDate, formatNumber, formatPercent } from "@/i18n/format";
+import { formatNumber, formatPercent } from "@/i18n/format";
 import { cabinetMessages } from "@/i18n/messages/cabinets";
 import { councilMessages } from "@/i18n/messages/council";
 import { getLocale } from "@/i18n/server";
@@ -112,7 +112,7 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
           </a>
         </p>
       ) : null}
-      <LateLine locale={locale} councilId={c.id} />
+      <NeverReadLine locale={locale} councilId={c.id} />
       <RunsLine locale={locale} councilId={c.id} />
       <NextElection locale={locale} councilId={c.id} />
       <ReorgLine locale={locale} councilId={c.id} />
@@ -121,13 +121,10 @@ async function Header({ locale, params }: { locale: Locale; params: Params }) {
 }
 
 
-/** Says when the council's records were last read, once its website has stopped letting us read them, or that they never were. Above the page where it has said no to us (NoLongerRead). */
-async function LateLine({ locale, councilId }: { locale: Locale; councilId: string }) {
-  if (saidNo(councilId)) return null;
-  const t = ukMessages[locale].council;
-  const [last, meetings, facts] = await Promise.all([lastReadIfLate(councilId), hasMeetings(councilId), councilFacts(councilId)]);
-  const line = last ? t.lastRead.replace("{date}", formatDate(locale, last)) : !meetings && !facts.councillors ? t.neverRead : null;
-  return line ? <p className="mt-3 measure-62 text-small text-ink-2">{line}</p> : null;
+/** Says that the council's records were never read, where we hold none. Those that have stopped have their line above the page (LastRead). */
+async function NeverReadLine({ locale, councilId }: { locale: Locale; councilId: string }) {
+  const [meetings, facts] = await Promise.all([hasMeetings(councilId), councilFacts(councilId)]);
+  return meetings || facts.councillors ? null : <p className="mt-3 measure-62 text-small text-ink-2">{ukMessages[locale].council.neverRead}</p>;
 }
 
 async function Seats({ locale, params }: { locale: Locale; params: Params }) {

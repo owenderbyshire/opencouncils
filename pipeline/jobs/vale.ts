@@ -16,6 +16,7 @@ import { fetchBytes, fetchText } from "../lib/http";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { lateMinutes, NIGHTLY_DAYS } from "../lib/late-minutes";
 import { pdfText, withoutTrailingBlanks } from "../lib/pdf";
+import { recordRead } from "../lib/reads";
 import { addDays, argNumber, argString, mapLimit, sha1, today } from "../lib/util";
 import { committeeKind, partyIdFor, SUMMARISED_KINDS } from "../sources/moderngov";
 import {
@@ -276,6 +277,7 @@ export const valeJob: Job = {
 
     // 1. Committees.
     const { found, onItsList } = await readCommittees(visit, from, problems);
+    await recordRead(ctx, COUNCIL, "calendar", found.length ? "ok" : "failed", found.length);
     for (const c of found) {
       const row = { councilId: COUNCIL, id: c.id, nameEn: c.name, nameCy: null, category: null, kind: c.kind, active: true, sourceUrl: c.url };
       await ctx.db.insert(committees).values(row).onConflictDoUpdate({ target: [committees.councilId, committees.id], set: row });

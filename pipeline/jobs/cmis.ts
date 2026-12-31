@@ -16,6 +16,7 @@ import { committeeMembers, committees, councillors, meetings, wards } from "../.
 import { CMIS_COUNCILS } from "../../data/curated/councils";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
+import { recordRead } from "../lib/reads";
 import { permission } from "../lib/robots";
 import { slugify } from "../lib/text";
 import { addDays, argString, mapLimit, today } from "../lib/util";
@@ -210,6 +211,7 @@ export const cmisJob: Job = {
       const heldBefore = await whenMet();
       const met = new Set(heldBefore.map((c) => c.id));
       const over = setUpAgain(heldBefore);
+      let answered = 0;
       for (const c of dry || tidy ? [] : found.values()) {
         const row = { councilId: id, id: c.id, nameEn: c.name, nameCy: null, category: null, kind: committeeKind(c.name, council), active: true, sourceUrl: c.url };
         await ctx.db.insert(committees).values(row).onConflictDoUpdate({ target: [committees.councilId, committees.id], set: row });
@@ -221,12 +223,14 @@ export const cmisJob: Job = {
           problems.push(`${id}: committee ${c.id} page ${page.error}`);
           continue;
         }
+        answered++;
         sitting.set(c.id, await readMembers(page));
         const read = await readMeetings(page, { from, back: !met.has(c.id) || itsNight(c.id) ? from : fortnightAgo });
         if (read.error) problems.push(`${id}: committee ${c.id} page ${read.error}`);
         for (const m of read.meetings) meetingRows.push({ ...m, committeeId: c.id });
         ctx.count("pages of meetings", read.pages);
       }
+      if (!dry && !tidy) await recordRead(ctx, id, "calendar", answered ? "ok" : "failed", answered);
       const unique = new Map(meetingRows.map((m) => [m.id, m]));
       for (const m of unique.values()) {
         const row = {

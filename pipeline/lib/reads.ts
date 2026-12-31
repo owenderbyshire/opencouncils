@@ -1,7 +1,8 @@
 /**
  * Keeps a note of each look at a council's web pages (its executive posts, its
- * forthcoming decisions): when, and what came back. The site uses it to say
- * when a council was last read and why another is not shown.
+ * forthcoming decisions) and at its calendar of meetings: when, and what came
+ * back. The site uses it to say when a council was last read and why another
+ * is not shown.
  */
 import { sql } from "drizzle-orm";
 import { sourceReads } from "../../src/db/schema";
@@ -18,7 +19,7 @@ import type { JobContext } from "./job";
  */
 export type ReadOutcome = "ok" | "empty" | "robots" | "challenge" | "missing" | "failed";
 
-export type ReadSource = "executive-posts" | "forward-plan";
+export type ReadSource = "executive-posts" | "forward-plan" | "calendar";
 
 /** What a reply that was not the page means. */
 export function refusalOutcome(r: Extract<FetchResult, { ok: false }>): "robots" | "challenge" | "missing" | "failed" {

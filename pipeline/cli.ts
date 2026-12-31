@@ -93,6 +93,7 @@ import { watchdogsJob } from "./jobs/watchdogs";
 import { censusJob } from "./jobs/census";
 import { censusProbeJob } from "./jobs/census-probe";
 import { pageOutlineJob } from "./jobs/page-outline";
+import { readDaysJob } from "./jobs/read-days";
 
 const JOBS: Record<string, Job> = {
   seed: seedJob,
@@ -136,6 +137,7 @@ const JOBS: Record<string, Job> = {
   digest: digestJob,
   briefings: briefingsJob,
   "expire-subscribers": expireSubscribersJob,
+  "read-days": readDaysJob,
   planning: planningJob,
   "statswales-probe": statsWalesProbeJob,
   performance: performanceJob,

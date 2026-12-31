@@ -181,7 +181,8 @@ export const checksJob: Job = {
     ctx.count("pagesUnread", unread.length);
     for (const u of unread) {
       const text = `${u.council}: its ${u.source} pages were last read in full on ${u.last} (the last look: ${u.outcome})`;
-      if (u.outcome === "challenge" || u.outcome === "robots") ctx.warn(text);
+      // A council whose whole site is silent says so on each of its pages (src/lib/last-read.ts), so nothing is shown as new that isn't.
+      if (u.outcome === "challenge" || u.outcome === "robots" || u.source === "calendar") ctx.warn(text);
       else problems.push(text);
     }
 

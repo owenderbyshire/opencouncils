@@ -6,6 +6,7 @@ import { ukToday } from "@/i18n/format";
 import { DIED, officeInName, personName } from "@/lib/cabinet";
 import { saidNo } from "@/lib/councils";
 import { addDays } from "@/lib/forward-plan";
+import { LATE_AFTER_DAYS, lastReadOf } from "@/lib/last-read";
 import { leadMeeting, mainMeeting, policyCommittee, shownKind, shownKinds, type ShownKind } from "@/lib/main-committees";
 import { AWAITED_DAYS, decidedSomething } from "@/lib/meeting-record";
 import { REMOVED_STATUS, standingOf } from "@/lib/meeting-status";
@@ -757,22 +758,19 @@ export async function councilFacts(councilId: string): Promise<{ councillors: nu
   return { councillors: seats.reduce((n, s) => n + s.n, 0), wards: seats.filter((s) => isWard(s.ward, councilId)).length };
 }
 
-/** Days without a successful read after which a council's page says so. Councils are read every night. */
-const LATE_AFTER_DAYS = 7;
-
 /**
- * The day a council's own list of councillors was last read, when that is more than a week ago: its website has
- * stopped answering, so what is shown is the last good record. Null when the reads are up to date, or none was ever made.
- * For a council that has said no to us it is given at once, because no other read will come.
+ * The day a council's own records were last read, when that is more than a week ago: its website has stopped answering, so
+ * what is shown is the last good record. Null when the reads are up to date, or none was ever made. For a council that has
+ * said no to us it is given at once, because no other read will come.
  */
 export async function lastReadIfLate(councilId: string): Promise<string | null> {
   "use cache";
-  cacheLife("hours");
-  cacheTag("councillors");
+  // Every page of a council asks, so its tag is its own: each time one is sent, Vercel saves all of those pages again.
+  // The nightly read-days job sends it only when a council has gone silent or answers once more.
+  cacheLife("pipeline");
+  cacheTag("read-days");
   const today = ukToday();
-  const r = await one<{ last: string | null }>(sql`
-    select (max(updated_at) at time zone 'Europe/London')::date::text as last from councillors where council_id = ${councilId} and current
-  `);
+  const r = await one<{ last: string | null }>(sql`select ${lastReadOf(sql`${councilId}`)} as last`);
   return r?.last && (saidNo(councilId) || r.last < addDays(today, -LATE_AFTER_DAYS)) ? r.last : null;
 }
 

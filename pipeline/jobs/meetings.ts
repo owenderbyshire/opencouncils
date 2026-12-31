@@ -47,9 +47,11 @@ import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { eachCouncil } from "../lib/each-council";
 import { LATE_DAYS, lateMinutes, NIGHTLY_DAYS } from "../lib/late-minutes";
 import { pdfText, withoutTrailingBlanks } from "../lib/pdf";
+import { recordRead } from "../lib/reads";
 import { addDays, argNumber, argString, dateWindows, mapLimit, sha1, today } from "../lib/util";
 import {
   attendanceStatus,
+  isCalendar,
   isDeletedMeeting,
   isoToUk,
   parseMeeting,
@@ -113,6 +115,7 @@ export const meetingsJob: Job = {
       const to = argString(ctx.args, "to") ?? addDays(today(), agreed ? DAYS_AHEAD_AGREED : DAYS_AHEAD);
       const deletedSince = asked ?? addDays(today(), -DELETED_DAYS_BACK);
       const windows = dateWindows(from, to, CALENDAR_DAYS);
+      let answered = 0;
       await mapLimit(
         active.flatMap((c) => windows.map((w) => ({ c, w }))),
         2,
@@ -130,6 +133,7 @@ export const meetingsJob: Job = {
             failures++;
             return;
           }
+          if (isCalendar(r.text)) answered++;
           const listed = parseMeetings(r.text);
           if (dry) {
             for (const m of listed) {
@@ -163,6 +167,8 @@ export const meetingsJob: Job = {
           await removeDeleted(ctx, council, c.id, [w[0] > deletedSince ? w[0] : deletedSince, w[1]], listed.map((m) => m.meetingId));
         },
       );
+      // A meeting is stamped only when it changes, and a list of councillors only when it can be taken in. This says that the site answered.
+      if (!dry && active.length) await recordRead(ctx, council.id, "calendar", answered ? "ok" : "failed", answered);
     });
     if (dry)
       for (const [name, tallied] of Object.entries(seen)) ctx.log(`${name}: ${[...tallied].sort((a, b) => b[1] - a[1]).map(([kind, n]) => `${kind} ${n}`).join("; ")}`);
