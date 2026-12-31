@@ -7,11 +7,12 @@ import { formatDate, formatNumber } from "@/i18n/format";
 import { authorityMessages } from "@/i18n/messages/authorities";
 import { getLocale } from "@/i18n/server";
 import { pageMetadata } from "@/lib/metadata";
-import { AUTHORITIES, AUTHORITIES_CHECKED } from "@data/curated/authorities";
+import { AUTHORITIES } from "@data/curated/authorities";
 
 /*
- * England's strategic authorities, by name: those whose meetings we read, and those that turned our reader away, with
- * why. They are never ranked, and never listed among councils.
+ * England's strategic authorities, by name: those whose meetings we read, and those whose records we don't have yet.
+ * The page gives no reason (Owen, 31 December 2026): that is in data/curated/authorities.ts. They are never ranked,
+ * and never listed among councils.
  */
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -66,12 +67,11 @@ export default async function AuthoritiesPage() {
         </table>
       </Section>
       <Section id="missing" title={t.missingTitle.replace("{n}", n(missing.length))} className="border-t border-rule">
-        <p className="mb-4 measure-62 text-ink-2">{t.missingLede.replace("{date}", formatDate(locale, AUTHORITIES_CHECKED))}</p>
+        <p className="mb-4 measure-62 text-ink-2">{t.missingLede}</p>
         <ul className="rows measure-72">
           {missing.map((a) => (
             <li key={a.id} className="py-3">
               <p className="font-semibold">{a.site ? <a href={a.site}>{a.name}</a> : a.name}</p>
-              {a.why ? <p className="text-small text-ink-2">{t.why[a.why]}</p> : null}
             </li>
           ))}
         </ul>
