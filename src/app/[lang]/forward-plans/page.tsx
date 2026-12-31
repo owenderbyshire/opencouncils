@@ -7,7 +7,7 @@ import { PageHeader, Section } from "@/components/page-header";
 import { FilterGroup, Pagination, queryString } from "@/components/pagination";
 import { isSoon, PlannedRow } from "@/components/planned";
 import { PAGE_SIZE } from "@/data/db";
-import { forwardPlanCoverage, plannedDecisions, type ForwardPlanCoverage, type ForwardPlanGap, type PlannedDecision } from "@/data/forward-plans";
+import { forwardPlanCoverage, plannedDecisions, type ForwardPlanCoverage, type PlannedDecision } from "@/data/forward-plans";
 import { FORWARD_PLAN_PAGES } from "@data/curated/forward-plan-pages";
 import { EN_ORIGIN, href, type Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber } from "@/i18n/format";
@@ -30,7 +30,7 @@ import { TOPIC_BY_SLUG } from "@/lib/topics";
  * soonest first, a page at a time. With no choice made it opens with the
  * figures. Council, topic and decision maker each have their own address, and
  * so do the decisions that have since been on an agenda and the councils
- * whose lists are shown, with why the others are not.
+ * whose lists are shown.
  */
 
 /** Welsh day names take a small letter inside a sentence: "yw dydd Llun". */
@@ -95,12 +95,12 @@ async function Body({ locale, filters: sp }: { locale: Locale; filters: SearchPa
   const parts = partsOnPage<(typeof planned | typeof taken)[number]["key"], PlannedDecision>(chosenParts, page, PAGE_SIZE);
   const covered = coverage.filter((c) => c.shown);
   const missing = coverage.filter((c) => !c.shown);
-  // A council chosen whose list is not shown: the reason takes the place of an empty list.
+  // A council chosen whose list is not shown: a line that says so takes the place of an empty list.
   const chosenMissing = missing.find((c) => c.councilId === council);
   const opening = !council && !topic && !makers && !show && page === 1;
   const link = (o: Record<string, string | undefined>) => href(locale, PATH) + queryString({ ...filters, ...o });
 
-  // Before any list has been read there is nothing to choose between: say so, and show why each council is missing.
+  // Before any list has been read there is nothing to choose between: say so.
   if (!covered.length)
     return (
       <>
@@ -189,7 +189,7 @@ async function Body({ locale, filters: sp }: { locale: Locale; filters: SearchPa
 /** The line under a part's heading that says what is in it. */
 const NOTES = { period: "periodNote", undated: "undatedNote", overdue: "overdueNote", taken: "takenNote" } as const;
 
-/** How many councils' lists can be read, with a link to which ones and why not the others. */
+/** How many councils' lists we have, with a link to which ones. */
 function OnlySome({ locale, coverage }: { locale: Locale; coverage: ForwardPlanCoverage[] }) {
   return (
     <Rich
@@ -203,7 +203,7 @@ function OnlySome({ locale, coverage }: { locale: Locale; coverage: ForwardPlanC
 /**
  * The page's figures and its lead, all about decisions for a Cabinet, which is what the page lists first. The lead
  * names the soonest day on which a Cabinet is due to decide and how many decisions each council lists for that day,
- * then says how many councils' lists can be read.
+ * then says how many councils' lists we have.
  */
 function Summary({ locale, lists, coverage }: { locale: Locale; lists: Awaited<ReturnType<typeof plannedDecisions>>; coverage: ForwardPlanCoverage[] }) {
   const t = forwardPlanMessages[locale];
@@ -243,15 +243,13 @@ function Summary({ locale, lists, coverage }: { locale: Locale; lists: Awaited<R
   );
 }
 
-/** Why one council's planned decisions are not shown, and where its plan is when we know. */
+/** Says that one council's planned decisions aren't here, and where its plan is when we know. */
 function NotShown({ locale, c }: { locale: Locale; c: ForwardPlanCoverage }) {
   const t = forwardPlanMessages[locale];
   const own = FORWARD_PLAN_PAGES[c.councilId];
   return (
     <div className="space-y-2 border-t border-rule py-8 measure-62">
-      <p>
-        {fill(t.missingOne, { name: name(locale, c.councilId) })} {c.gap === "stale" && c.readOn ? fill(t.reasons.stale, { date: formatDate(locale, c.readOn) }) : t.reasons[c.gap === "stale" || !c.gap ? "failed" : c.gap]}
-      </p>
+      <p>{fill(t.one[lackOf(c)], { name: name(locale, c.councilId) })}</p>
       {c.paper ? (
         <p>
           {fill(t.paper, { date: formatDate(locale, c.paper.date) })} <Paper locale={locale} c={c} />
@@ -276,18 +274,26 @@ const Paper = ({ locale, c }: { locale: Locale; c: ForwardPlanCoverage }) =>
     </Link>
   ) : null;
 
-/** The order in which the reasons are given: what a council's website does, then what its list holds, then what is still to be read. */
-const GAPS: ForwardPlanGap[] = ["robots", "challenge", "none", "missing", "empty", "failed", "stale", "unread"];
+/** Whether we have a council's list, with nothing on it to show, or don't have it. No page says why we don't (Owen, 31 December 2026). */
+const lackOf = (c: ForwardPlanCoverage) => (c.gap === "empty" ? ("empty" as const) : ("lacking" as const));
 
-/** Which councils' lists are shown, then the others by reason, then those whose plan is somewhere else we can point to. */
+/** Which councils' lists are shown, those with nothing on theirs, and those whose plan is somewhere else we can point to. The ones we don't have are folded away. */
 function Councils({ locale, covered, missing }: { locale: Locale; covered: ForwardPlanCoverage[]; missing: ForwardPlanCoverage[] }) {
   const t = forwardPlanMessages[locale];
   const byName = (list: ForwardPlanCoverage[]) => [...list].sort((a, b) => name(locale, a.councilId).localeCompare(name(locale, b.councilId), locale));
   const elsewhere = byName(missing.filter((c) => c.paper || FORWARD_PLAN_PAGES[c.councilId]));
   const groups = [
     { key: "shown", title: t.shown, list: byName(covered), to: (id: string) => `${PATH}?council=${id}` },
-    ...GAPS.map((gap) => ({ key: gap, title: t.groups[gap], list: byName(missing.filter((c) => (c.gap ?? "failed") === gap)), to: (id: string) => `/${id}` })),
+    { key: "empty", title: t.groups.empty, list: byName(missing.filter((c) => lackOf(c) === "empty")), to: (id: string) => `/${id}` },
   ].filter((g) => g.list.length);
+  const lacking = byName(missing.filter((c) => lackOf(c) === "lacking"));
+  const names = (list: ForwardPlanCoverage[], to: (id: string) => string) =>
+    list.map((c, i) => (
+      <Fragment key={c.councilId}>
+        {i ? ", " : ""}
+        <Link href={href(locale, to(c.councilId))}>{name(locale, c.councilId)}</Link>
+      </Fragment>
+    ));
   return (
     <Section id="councils" title={t.sections.councils} className="border-t border-rule">
       <div className="space-y-6">
@@ -296,14 +302,7 @@ function Councils({ locale, covered, missing }: { locale: Locale; covered: Forwa
             <h3 className="measure-72 font-sans text-body font-semibold">
               {g.title} <span className="font-normal text-ink-2 num">({formatNumber(locale, g.list.length)})</span>
             </h3>
-            <p className="mt-1 measure-72 text-small text-ink-2">
-              {g.list.map((c, i) => (
-                <Fragment key={c.councilId}>
-                  {i ? ", " : ""}
-                  <Link href={href(locale, g.to(c.councilId))}>{name(locale, c.councilId)}</Link>
-                </Fragment>
-              ))}
-            </p>
+            <p className="mt-1 measure-72 text-small text-ink-2">{names(g.list, g.to)}</p>
           </div>
         ))}
         {elsewhere.length ? (
@@ -331,6 +330,14 @@ function Councils({ locale, covered, missing }: { locale: Locale; covered: Forwa
               ))}
             </ul>
           </div>
+        ) : null}
+        {lacking.length ? (
+          <details className="border-t border-rule">
+            <summary className="cursor-pointer py-3 font-semibold">
+              {t.groups.lacking} <span className="font-normal text-ink-2 num">({formatNumber(locale, lacking.length)})</span>
+            </summary>
+            <p className="measure-72 text-small text-ink-2">{names(lacking, (id) => `/${id}`)}</p>
+          </details>
         ) : null}
       </div>
     </Section>

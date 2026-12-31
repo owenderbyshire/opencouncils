@@ -12,7 +12,7 @@ const en = {
   days: { one: "day to go", other: "days to go" },
   /** Over a box for a postcode, which /find answers. */
   findLabel: "Is there a council election where you live?",
-  notYet: "The list of councils voting has not been read yet.",
+  notYet: "We don't have the list of councils voting yet.",
   mapTitle: "Where the votes are",
   mapLabel: "A map of the UK with one dot for each council. Councils voting are in the colour of the party with the most seats, and the rest are grey. The figures are in the lists beside it.",
   dotsMajority: "Voting: one party or local group has a majority",

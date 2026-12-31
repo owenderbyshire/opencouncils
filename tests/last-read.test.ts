@@ -52,7 +52,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a council whose records have st
 
   it("has a line on its pages with the day it was last read and where to find anything newer", async () => {
     const html = await line("cornwall");
-    expect(html).toContain(`as we last read them, on ${formatDate("en", today)}`);
+    expect(html).toContain(`We have this council&#x27;s records as they stood on ${formatDate("en", today)}.`);
     expect(html).toContain('href="https://democracy.cornwall.gov.uk"');
     expect(await line("oldham")).toBe("");
   });
@@ -65,9 +65,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a council whose records have st
     const day = addDays(today, -8);
     await readOn(day);
     const html = await line("oldham");
-    expect(html).toContain(`We last read this council&#x27;s own records on ${formatDate("en", day)}.`);
+    expect(html).toContain(`We have this council&#x27;s records as they stood on ${formatDate("en", day)}.`);
     expect(html).toContain('href="https://committees.oldham.gov.uk"');
-    expect(await calendar("oldham")).toContain(`As we last read the council's own records\\, on ${formatDate("en", day)}.`);
+    expect(await calendar("oldham")).toContain(`From the council's records as they stood on ${formatDate("en", day)}.`);
     await readOn(today);
     expect(await line("oldham")).toBe("");
   });
@@ -78,8 +78,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a council whose records have st
       const { prelude } = await prerender(createElement(CouncilLayout as (p: typeof props) => Promise<React.ReactElement>, props));
       return new Response(prelude as ReadableStream).text();
     };
-    expect(await page("cornwall")).toMatch(/as we last read them, on [^]*Any page/);
-    expect(await page("oldham")).not.toContain("last read");
+    expect(await page("cornwall")).toMatch(/as they stood on [^]*Any page/);
+    expect(await page("oldham")).not.toContain("as they stood");
   });
 
   it("has none while its site still answers, whatever has changed", async () => {
@@ -145,8 +145,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a council whose records have st
   });
 
   it("says on each date in its calendar when we last read it", async () => {
-    const said = `As we last read the council's own records\\, on ${formatDate("en", today)}.`;
+    const said = `From the council's records as they stood on ${formatDate("en", today)}.`;
     expect(await calendar("cornwall")).toContain(said);
-    expect(await calendar("oldham")).not.toContain("last read");
+    expect(await calendar("oldham")).not.toContain("as they stood");
   });
 });

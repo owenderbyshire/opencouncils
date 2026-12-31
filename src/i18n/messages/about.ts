@@ -31,8 +31,8 @@ export const aboutMessages = defineMessages({
       {
         title: "Which councils are covered",
         body: [
-          "We list every principal council in England, Scotland, Wales and Northern Ireland. Councils whose records we read in full have pages for their councillors, committees, meetings and papers. The rest have a short page from the official register of councils until we connect them.",
-          "Not every part of every council's record is complete yet. Meeting history goes back several years for some councils and only a few weeks for others. Some councils' websites block downloads of their reports, so their summaries rest on the minutes alone. A few publish agendas or minutes in a form we can't read yet: their pages list the meetings and link to the council's own. Where a council's councillors or meetings haven't loaded, its pages say so.",
+          "We list every principal council in England, Scotland, Wales and Northern Ireland. Councils whose records we read in full have pages for their councillors, committees, meetings and papers. The rest have a short page of basic facts until we have their records.",
+          "Not every part of every council's record is complete yet. Meeting history goes back several years for some councils and only a few weeks for others. Where we don't have a council's councillors, meetings or papers yet, its pages say so and link to the council's own.",
         ],
       },
     ],
@@ -40,7 +40,7 @@ export const aboutMessages = defineMessages({
     extrasTitle: "What is free, and what we sell",
     extrasBody: "Every page is free to read, and so are the Saturday email and the open data. We also sell extras for people who need more: [what they give you and what they cost](extras).",
     statusTitle: "Data status",
-    statusLede: "When each part of the daily update last ran. \"With gaps\" means that some councils' pages couldn't be read that day.",
+    statusLede: "When each part of the daily update last ran. \"With gaps\" means that we didn't get every council's records that day.",
     job: "Update",
     parts: {
       meetings: "Meetings, agendas and minutes",
@@ -94,7 +94,7 @@ export const aboutMessages = defineMessages({
         title: "Pa gynghorau sydd wedi'u cynnwys",
         body: [
           "Rydyn ni'n rhestru pob prif gyngor yng Nghymru, Lloegr, yr Alban a Gogledd Iwerddon. Mae gan y cynghorau rydyn ni'n darllen eu cofnodion yn llawn dudalennau i'w cynghorwyr, eu pwyllgorau, eu cyfarfodydd a'u papurau. Mae gan y gweddill dudalen fer o gofrestr swyddogol y cynghorau nes i ni eu cysylltu.",
-          "Nid yw pob rhan o gofnod pob cyngor yn gyflawn eto. Mae hanes cyfarfodydd yn mynd yn ôl sawl blwyddyn ar gyfer rhai cynghorau a dim ond ychydig wythnosau ar gyfer eraill. Mae gwefannau rhai cynghorau'n rhwystro lawrlwytho eu hadroddiadau, felly mae eu crynodebau'n seiliedig ar y cofnodion yn unig. Mae ambell un yn cyhoeddi agendâu neu gofnodion mewn ffurf na allwn ni ei darllen eto: mae eu tudalennau'n rhestru'r cyfarfodydd ac yn cysylltu â rhai'r cyngor ei hun. Lle nad yw cynghorwyr neu gyfarfodydd cyngor wedi'u llwytho, mae ei dudalennau'n dweud hynny.",
+          "Nid yw pob rhan o gofnod pob cyngor yn gyflawn eto. Mae hanes cyfarfodydd yn mynd yn ôl sawl blwyddyn ar gyfer rhai cynghorau a dim ond ychydig wythnosau ar gyfer eraill. Lle nad oes gennym ni gynghorwyr, cyfarfodydd neu bapurau cyngor eto, mae ei dudalennau'n dweud hynny ac yn cysylltu â rhai'r cyngor ei hun.",
         ],
       },
     ],

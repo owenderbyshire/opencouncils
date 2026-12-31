@@ -11,7 +11,7 @@ import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { oneOf, type SearchParams } from "@/lib/params";
 import { countHeld, heldWords, type RecordsHeld } from "@/lib/records-held";
-import { KINDS, NATION_SLUGS, NATIONS, councilPath, councilsIn, kindLines, nationSlug, type CouncilKind } from "@/lib/register";
+import { KINDS, NATION_SLUGS, NATIONS, councilPath, councilsIn, kindLines, nationSlug, type CouncilKind, type RegisterEntry } from "@/lib/register";
 
 const REGISTER_SOURCE = "https://github.com/mysociety/uk_local_authority_names_and_codes";
 
@@ -56,8 +56,52 @@ async function List({ locale, filters: sp }: { locale: Locale; filters: SearchPa
     return href(locale, `/councils${s ? `?${s}` : ""}`);
   };
   const kindsHere = KINDS.filter((k) => councilsIn(nation, k).length);
+  const without = rows.filter((c) => held(c.id) === "none");
+  // Those whose records we have come first and the others are folded away (Owen, 31 December 2026), unless the list has no others.
+  const first = without.length < rows.length ? rows.filter((c) => held(c.id) !== "none") : rows;
   // Scotland, Wales and Northern Ireland have one kind of council each, so there is nothing to choose but still something to explain.
   const explained = kind ?? (kindsHere.length === 1 ? kindsHere[0] : undefined);
+  const table = (list: RegisterEntry[]) => (
+    <table className="data-table w-full">
+      <thead>
+        <tr>
+          <th scope="col">{t.index.colCouncil}</th>
+          <th scope="col" className="max-sm:hidden">
+            {t.index.colType}
+          </th>
+          {!nation ? (
+            <th scope="col" className="max-sm:hidden">
+              {t.index.colNation}
+            </th>
+          ) : null}
+          <th scope="col" className="text-right">
+            {t.index.colPopulation}
+          </th>
+          <th scope="col" className="max-sm:hidden">
+            {t.index.colRecords}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {list.map((c) => (
+          <tr key={c.id}>
+            <th scope="row" className="font-normal">
+              <Link href={href(locale, councilPath(c.id))}>{c.short}</Link>
+              {/* On a phone the columns don't fit side by side, so they stand under the name. */}
+              <span className="block text-meta text-ink-3 sm:hidden">
+                {nation ? t.kindOne[c.kind] : `${t.kindOne[c.kind]}, ${c.nation}`}. {t.index.records[held(c.id)]}.
+              </span>
+              {c.endDate ? <span className="block text-meta text-ink-3">{t.index.ending.replace("{date}", formatDate(locale, c.endDate))}</span> : null}
+            </th>
+            <td className="text-ink-2 max-sm:hidden">{t.kindOne[c.kind]}</td>
+            {!nation ? <td className="text-ink-2 max-sm:hidden">{c.nation}</td> : null}
+            <td className="text-right tabular-nums">{formatNumber(locale, c.population)}</td>
+            <td className="text-ink-2 max-sm:hidden">{t.index.records[held(c.id)]}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
   return (
     <>
       <div className="space-y-3">
@@ -91,47 +135,13 @@ async function List({ locale, filters: sp }: { locale: Locale; filters: SearchPa
         {rows.length === 1 ? t.index.countOne : t.index.count.replace("{n}", formatNumber(locale, rows.length))}.{" "}
         {heldWords(t.index.held, countHeld(rows.map((c) => held(c.id))), (n) => formatNumber(locale, n))}
       </p>
-      <div className="mt-2 overflow-x-auto">
-        <table className="data-table w-full">
-          <thead>
-            <tr>
-              <th scope="col">{t.index.colCouncil}</th>
-              <th scope="col" className="max-sm:hidden">
-                {t.index.colType}
-              </th>
-              {!nation ? (
-                <th scope="col" className="max-sm:hidden">
-                  {t.index.colNation}
-                </th>
-              ) : null}
-              <th scope="col" className="text-right">
-                {t.index.colPopulation}
-              </th>
-              <th scope="col" className="max-sm:hidden">
-                {t.index.colRecords}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((c) => (
-              <tr key={c.id}>
-                <th scope="row" className="font-normal">
-                  <Link href={href(locale, councilPath(c.id))}>{c.short}</Link>
-                  {/* On a phone the columns don't fit side by side, so they stand under the name. */}
-                  <span className="block text-meta text-ink-3 sm:hidden">
-                    {nation ? t.kindOne[c.kind] : `${t.kindOne[c.kind]}, ${c.nation}`}. {t.index.records[held(c.id)]}.
-                  </span>
-                  {c.endDate ? <span className="block text-meta text-ink-3">{t.index.ending.replace("{date}", formatDate(locale, c.endDate))}</span> : null}
-                </th>
-                <td className="text-ink-2 max-sm:hidden">{t.kindOne[c.kind]}</td>
-                {!nation ? <td className="text-ink-2 max-sm:hidden">{c.nation}</td> : null}
-                <td className="text-right tabular-nums">{formatNumber(locale, c.population)}</td>
-                <td className="text-ink-2 max-sm:hidden">{t.index.records[held(c.id)]}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <div className="mt-2 overflow-x-auto">{table(first)}</div>
+      {first === rows || !without.length ? null : (
+        <details className="mt-6 border-t border-rule">
+          <summary className="cursor-pointer py-3 font-semibold">{without.length === 1 ? t.index.withoutOne : t.index.without.replace("{n}", formatNumber(locale, without.length))}</summary>
+          <div className="overflow-x-auto">{table(without)}</div>
+        </details>
+      )}
     </>
   );
 }

@@ -64,23 +64,26 @@ const en = {
         someOne: "One has its meetings, decisions and councillors here, read from its own site.",
         someMany: "{meetings} have their meetings, decisions and councillors here, read from each council's own site.",
       },
-      /** Where some of them, or all, have minutes we can't read. */
+      /** Where some of them, or all, have minutes we don't have. */
       meetings: {
         allOne: "Its meetings and councillors are here, read from its own site.",
         allMany: "Each has its meetings and councillors here, read from the council's own site.",
         someOne: "One has its meetings and councillors here, read from its own site.",
         someMany: "{meetings} have their meetings and councillors here, read from each council's own site.",
       },
-      decidedAt: "We can read what was decided at {decisions} of them.",
-      decidedAtOne: "We can read what was decided at one of them.",
-      decidedNone: "We can't read what was decided yet.",
+      decidedAt: "We have the decisions of {decisions} of them.",
+      decidedAtOne: "We have the decisions of one of them.",
+      decidedNone: "We don't have any decisions yet.",
       restOne: "The other has a page of basic facts.",
       restMany: "The other {rest} have a page of basic facts.",
       none: {
-        one: "It has a page of basic facts. We hold no meetings or decisions for it yet.",
-        many: "Each has a page of basic facts. We hold no meetings or decisions for them yet.",
+        one: "It has a page of basic facts. We don't have its meetings and decisions yet.",
+        many: "Each has a page of basic facts. We don't have their meetings and decisions yet.",
       },
     },
+    /** The councils whose records we don't have, folded away under this line. */
+    without: "{n} councils whose records we don't have yet",
+    withoutOne: "One council whose records we don't have yet",
     colCouncil: "Council",
     colType: "Type",
     colNation: "Nation",
@@ -231,28 +234,22 @@ const en = {
     registerLedeComing: "New {type} in {nation}, from {date}.",
     registerLedeGone: "Former {type} in {nation}.",
     registerAbout: "What it does, and the main facts about it from official sources.",
-    notYet: "We have not connected this council's records yet. When we do, its meetings, councillors and decisions will appear here.",
-    /** Why its records aren't here, where we know, and where a reader can find them (data/curated/records-sites.ts). */
-    missing: {
-      saidNo: "This council's meetings website doesn't let automated readers like ours in, so its meetings, councillors and decisions are missing here. You can read them on [its own meetings website](site).",
-      websiteSaidNo: "This council's website doesn't let automated readers like ours in, so its meetings, councillors and decisions are missing here. You can read them on [its own website](site).",
-      noAnswer: "This council's meetings website doesn't work for our reader, so its meetings, councillors and decisions are missing here. We ask again every week. You can read them on [its own meetings website](site).",
-      ownSystem: "This council publishes its meetings in a way of its own, which we can't read yet. You can find them on [its own website](site).",
-    },
+    /**
+     * Where we don't have a council's records, or not its newest, the pages say only that and where to find them. They never give
+     * a technical reason (Owen, 31 December 2026): what each council's site answered is in data/curated/records-sites.ts.
+     */
+    notYet: "We don't have this council's meetings, councillors and decisions yet.",
+    readThem: { meetings: "You can read them on [its own meetings website](site).", website: "You can read them on [its own website](site)." },
     coming: "This council takes over on {date}. Until then the councils there now carry on.",
     comingElected: "Its first councillors were elected on {date}.",
     gone: "This council no longer exists. {names} took over its work on {date}.",
     /** The register names no successor for these. */
     goneNorthernIreland: "This council no longer exists. Northern Ireland's 26 councils became 11 larger ones on {date}.",
-    /** Every page of a council whose website hasn't answered us for a week. */
-    lastRead:
-      "We last read this council's own records on {date}. We have not been able to read them since, so newer changes are missing here. [Its own meetings website](site) may have them.",
-    neverRead: "We have not been able to read this council's own records, so its meetings and councillors are missing here.",
-    /** Every page of a council we read until it said no to us (data/curated/records-sites.ts). */
-    noLongerRead: "This council doesn't let automated readers like ours use its meetings website, so we no longer read it. Its meetings, papers and councillors are shown here as we last read them, on {date}. [Its own meetings website](site) has anything newer.",
+    /** Every page of a council whose records have stopped (src/components/last-read.tsx). */
+    asOf: "We have this council's records as they stood on {date}. For anything newer, see [its own meetings website](site).",
     /** In place of what its list of meetings and its calendars say elsewhere. */
-    meetingsAsRead: "The meetings of {name}'s committees, as we last read them. The main ones have a plain-language summary where we hold their minutes.",
-    dateAsRead: "As we last read the council's own records, on {date}. Check its website before you go, as dates can move.",
+    meetingsAsRead: "Meetings of {name}'s committees. The main ones have a plain-language summary where we have their minutes.",
+    dateAsRead: "From the council's records as they stood on {date}. Check its website before you go, as dates can move.",
     facts: "About this council",
     gss: "ONS code",
     population: "Population (2020 estimate)",

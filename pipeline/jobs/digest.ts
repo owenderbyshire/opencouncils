@@ -45,9 +45,9 @@ const L = {
     words: "Words you're watching for",
     topics: "Your subjects",
     quiet: (names: string) => `Nothing new this week: ${names}.`,
-    stopped: "We no longer read this council",
+    stopped: "No newer records for now",
     stoppedSite: "Its own meetings website",
-    stoppedWhy: "The council doesn't let automated readers like ours use its meetings website, so nothing new from it will reach you here. Its website has its meetings, agendas and minutes.",
+    stoppedWhy: "We don't have this council's newer records, so nothing new from it reaches you here for now. Its website has its meetings, agendas and minutes.",
   },
   cy: {
     title: "Yr wythnos hon yn eich cynghorau",
@@ -67,9 +67,9 @@ const L = {
     words: "Geiriau rydych chi'n cadw llygad amdanyn nhw",
     topics: "Eich pynciau",
     quiet: (names: string) => `Dim byd newydd yr wythnos hon: ${names}.`,
-    stopped: "Dydyn ni ddim yn darllen y cyngor hwn bellach",
+    stopped: "Dim cofnodion newydd am y tro",
     stoppedSite: "Ei wefan gyfarfodydd ei hun",
-    stoppedWhy: "Nid yw'r cyngor yn gadael i ddarllenwyr awtomatig fel ein rhai ni ddefnyddio ei wefan gyfarfodydd, felly ni fydd dim byd newydd ganddo yn eich cyrraedd yma. Mae ei gyfarfodydd, ei agendâu a'i gofnodion ar ei wefan.",
+    stoppedWhy: "Does gennym ni ddim cofnodion newydd y cyngor hwn, felly does dim byd newydd ganddo yn eich cyrraedd yma am y tro. Mae ei gyfarfodydd, ei agendâu a'i gofnodion ar ei wefan.",
   },
 } as const;
 
