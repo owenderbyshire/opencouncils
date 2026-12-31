@@ -7,7 +7,7 @@ import { liveCouncil } from "@/lib/councils";
 
 vi.mock("next/root-params", () => ({ lang: async () => "en" }));
 
-const held = vi.hoisted(() => ({ paths: { meetings: [] as number[], committees: [] as number[], councillors: [] as number[], wards: [] as string[] } }));
+const held = vi.hoisted(() => ({ paths: { meetings: [] as Array<{ id: number; changed: string | null; empty: boolean }>, committees: [] as number[], councillors: [] as number[], wards: [] as string[] } }));
 vi.mock("@/data/sitemap", () => ({ councilSitemapPaths: async () => held.paths }));
 vi.mock("@/data/planning-guide", () => ({ planningPlaces: async () => [] }));
 
@@ -55,7 +55,7 @@ describe("the sitemap of a council", () => {
   });
 
   it("lists a page of records once there are some", async () => {
-    held.paths = { meetings: [7], committees: [], councillors: [3], wards: ["hill"] };
+    held.paths = { meetings: [{ id: 7, changed: null, empty: false }, { id: 8, changed: null, empty: true }], committees: [], councillors: [3], wards: ["hill"] };
     expect(await paths()).toEqual(["/bridgend", "/bridgend/meetings", "/bridgend/councillors", "/bridgend/councillors/3", "/bridgend/wards/hill", "/bridgend/meetings/7"]);
   });
 });

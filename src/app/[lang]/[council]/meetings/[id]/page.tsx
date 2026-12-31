@@ -16,7 +16,7 @@ import { getLocale } from "@/i18n/server";
 import { councilName, councilShort, liveCouncil, saidNo, type CouncilConfig } from "@/lib/councils";
 import { excerpt, pageMetadata } from "@/lib/metadata";
 import { shownKind } from "@/lib/main-committees";
-import { decidedGap, decidedOn, decidedSomething, declarationsPart, lineOutcome, papersUnread, type DecidedGap } from "@/lib/meeting-record";
+import { decidedGap, decidedOn, decidedSomething, declarationsPart, emptyMeeting, lineOutcome, papersUnread, type DecidedGap } from "@/lib/meeting-record";
 import { meetingTitle, onTheAgenda } from "@/lib/page-titles";
 import { meetingUrl } from "@/lib/official-urls";
 import { issuesForMeeting } from "@/data/issues";
@@ -59,6 +59,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[council]/
     title: meetingTitle(locale, councilShort(locale, c), name, m.date),
     description: excerpt(recorded || overview || business || `${name}, ${councilName(locale, c)}, ${formatDate(locale, m.date)}`),
     shareImage: true,
+    noindex: emptyMeeting(m),
   });
 }
 

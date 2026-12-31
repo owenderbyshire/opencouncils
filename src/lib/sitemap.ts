@@ -23,6 +23,10 @@ export function entries(paths: string[]): MetadataRoute.Sitemap {
   return paths.filter((p) => !WALES_ONLY.test(p)).map((p) => ({ url: absUrl("en", p) }));
 }
 
+/** The same for a page whose last change we know. A search engine that has read it since can leave it. */
+export const datedEntry = (path: string, changed: string | null): MetadataRoute.Sitemap =>
+  entries([path]).map((e) => (changed ? { ...e, lastModified: changed } : e));
+
 /** Pages about the UK as a whole, and the register page of each council without full pages. Search is left out: it has no content of its own. */
 export function pagesPaths(): string[] {
   return [
