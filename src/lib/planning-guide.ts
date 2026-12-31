@@ -123,10 +123,10 @@ export const comesFirst = (a: Pick<GuideApp, "reference" | "description" | "type
  * Applications that somebody else decides, on which the council only gives its view: a neighbouring council's, which
  * Wigan numbers "NLA", and large energy schemes and overhead lines, which go to ministers under sections 36 and 37 of the
  * Electricity Act. On 28 December 2026 an outline for 310 homes in Bolton stood among Wigan's approvals, and a wind farm
- * at sea among Argyll and Bute's refusals.
+ * at sea among Argyll and Bute's refusals. Sunderland's only new homes "approved" were a neighbour's too, on 31 December.
  */
 export const decidedElsewhere = (a: Pick<GuideApp, "reference" | "description">): boolean =>
-  applicationCode(a.reference) === "NLA" || /^\W*(?:consultation (?:by|for|from|on|under)\b|(?:section |s)3[67]\b)/i.test(a.description ?? "");
+  applicationCode(a.reference) === "NLA" || /^\W*(?:consultation (?:by|for|from|on|under|with)\b|(?:section |s)3[67]\b)/i.test(a.description ?? "");
 
 /**
  * What became of an application. Registers, and PlanIt after them, file as permissions some answers that are not one:
@@ -135,18 +135,21 @@ export const decidedElsewhere = (a: Pick<GuideApp, "reference" | "description">)
  */
 export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision"> & { reference?: string; description?: string | null }): PlanningStatus | "answered" {
   const said = a.decision ?? "";
-  // "Not lawful" was once read as an approval, and records saved then still say so.
-  if (/not lawful/i.test(said)) return "refused";
-  const status = planningStatus({ appState: a.state, decidedDate: a.decided, decision: said });
-  // Notice of a larger home extension gives its depth, height and eaves. Manchester answers "No Objection" when it may go ahead.
+  // "Not lawful" was once read as an approval, and records saved then still say so. PlanIt calls two of Hounslow's refusals
+  // permitted: "LAWFNOTGRANT", of a certificate, and "PRIOR APPROVAL DOES NOT COMPLY", of a notice.
+  if (/not lawful|lawfnotgrant|does not comply/i.test(said)) return "refused";
+  // Notice of a larger home extension gives its depth, height and eaves. Manchester answers "No Objection" when it may go
+  // ahead and "Turn Away" when it may not.
   const larger = /\beaves\b/i.test(a.description ?? "");
+  if (larger && /^turn away$/i.test(said)) return "refused";
+  const status = planningStatus({ appState: a.state, decidedDate: a.decided, decision: said });
   // Dumfries and Galloway's own yes or no to a change in a permission (NMV) or an obligation (OBL) is "Raise No Objections" or an objection.
   const own = /^(?:NMV|OBL)$/i.test(applicationCode(a.reference ?? ""));
   if (status === "refused" && /\bobject/i.test(said) && !/refus/i.test(said) && !larger && !own) return "answered";
   if (status !== "approved") return status;
   // Enfield's go-ahead for a larger extension is "No Objection PA Not Required".
   if (/no objection/i.test(said) && (larger || own || /\bPA not required/i.test(said))) return "approved";
-  if (/no (objection|observation)|\bobs\b|observations|\bcomments?\b|response (sent|issued|given)|\bnoted\b|\b(acknowledged|answered|replied)\b|advice|screening|\bscop(e|ing)\b|\bopinion\b|\beia\b|environmental|\bcall(ed)? in\b|\bcancelled\b/i.test(said)) return "answered";
+  if (/no (objection|observation)|\bobs\b|observations|\bcomment(s|ed)?\b|^response$|response (sent|issued|given)|\bnoted\b|\b(acknowledged|answered|replied)\b|advice|screening|\bscop(e|ing)\b|\bopinion\b|\beia\b|environmental|\bcall(ed)? in\b|\bcancelled\b/i.test(said)) return "answered";
   // Sheffield and Bristol say only that they have decided a request to agree details, not how, and North Yorkshire "Determined".
   if (/split|part.*refus|refus.*part|^condition application decided|^determined$/i.test(said)) return "decided";
   // East Riding of Yorkshire's "Required and Not Granted Prior Approval".
