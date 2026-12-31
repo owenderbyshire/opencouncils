@@ -7,7 +7,7 @@ import { defineMessages } from "../server";
 
 const en = {
   title: "This week across the UK, in your inbox",
-  lede: "A free email every Monday: what the UK's parliaments did last week, with a link to every record.",
+  lede: "A free email every Monday: the week's major stories from the UK's parliaments, the votes, and where to check each one.",
   emailLabel: "Email address",
   button: "Sign me up",
   honeypot: "Leave this empty",
