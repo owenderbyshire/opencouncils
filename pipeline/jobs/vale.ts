@@ -4,7 +4,7 @@
  * ModernGov. Records go into the same tables as every other council's, with
  * IDs made from each page's address, and link back to the council's pages.
  *
- *   pnpm pipeline vale [--from 2022-05-01] [--limit 150] [--force]
+ *   pnpm pipeline vale [--from 2022-05-01] [--limit 150] [--minutes 30] [--force]
  *   pnpm pipeline vale --dry [--from 2022-05-01]   # reads every meeting, says how it differs from what is held and stores nothing
  */
 import { and, eq, notInArray, sql } from "drizzle-orm";
@@ -15,7 +15,7 @@ import { noReportsKey } from "../lib/history-marks";
 import { fetchBytes, fetchText } from "../lib/http";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { lateMinutes, NIGHTLY_DAYS } from "../lib/late-minutes";
-import { pdfText } from "../lib/pdf";
+import { pdfText, withoutTrailingBlanks } from "../lib/pdf";
 import { addDays, argNumber, argString, mapLimit, sha1, today } from "../lib/util";
 import { committeeKind, partyIdFor, SUMMARISED_KINDS } from "../sources/moderngov";
 import {
@@ -47,8 +47,17 @@ const COUNCIL = "vale-of-glamorgan";
 const INDEX = `${VALE_AGENDAS}/minutes,_agendas_and_reports.aspx`;
 /** Raise it when pipeline/sources/vale.ts learns to read something new: every meeting held is then read again, some each night. */
 const READER = "v2";
+/** Before the mark of an older meeting that was saved without all its reports, so that it is looked at once more and no more than that. */
+const REPORTS_MISSING = "reports-missing-";
+const DECISION_NOTICE = "Decision notice";
 const MAX_DOC_CHARS = 60_000;
 const MAX_DOCS_PER_MEETING = 25;
+/**
+ * Minutes that the council's site gets in one run. It needs fifteen at most on a normal night. On 30 December 2026 it had all but stopped
+ * answering: each page was asked for four times and waited for three minutes, eighty of them before the first meeting's own, and the whole
+ * night's run came to its limit here, before the summaries and the emails.
+ */
+const MINUTES = 30;
 
 /** A stable positive 31-bit ID from a page's address. */
 export function valeId(url: string): number {
@@ -62,10 +71,27 @@ export function valePaperId(url: string, meeting: { url: string; date: string })
   return valeId(elsewhere ? `${meeting.url}#${url}` : url);
 }
 
-async function readPdf(url: string): Promise<string | null> {
-  const b = await fetchBytes(url);
-  if (!b.ok) return null;
-  return (await pdfText(b.bytes)).replace(/[ \t]+\n/g, "\n").trim();
+/** Asks the council's site for pages and papers for as long as there is time. What isn't asked for is left for the next night. */
+class Visit {
+  notAsked = 0;
+  constructor(private readonly until = Infinity) {}
+
+  /** Whether its time is up, counting the page that isn't asked for because of it. */
+  late(): boolean {
+    if (Date.now() < this.until) return false;
+    this.notAsked++;
+    return true;
+  }
+
+  async page(url: string) {
+    return this.late() ? null : fetchText(url, { fresh: true });
+  }
+
+  async pdf(url: string): Promise<string | null> {
+    const b = this.late() ? null : await fetchBytes(url);
+    if (!b?.ok) return null;
+    return withoutTrailingBlanks(await pdfText(b.bytes)).trim();
+  }
 }
 
 type Person = ValeCouncillor & { id: number };
@@ -78,21 +104,21 @@ interface Committee {
   meetings: ValeMeetingLink[];
 }
 
-/** Every committee with the meetings its page lists. */
-async function readCommittees(from: string, problems: string[]): Promise<Committee[]> {
+/** Every committee with the meetings its page lists, and the IDs of all on the council's list, with those whose page didn't come. */
+async function readCommittees(visit: Visit, from: string, problems: string[]): Promise<{ found: Committee[]; onItsList: Set<number> }> {
   const index = await fetchText(INDEX, { fresh: true });
   if (!index.ok) throw new Error(`Vale index unavailable: ${index.error}`);
   const links = parseValeIndex(index.text);
   if (links.length < 10) throw new Error(`Vale index lists only ${links.length} committees: the page may have changed`);
-  const out: Committee[] = [];
+  const found: Committee[] = [];
   for (const link of links) {
-    const r = await fetchText(link.url, { fresh: true });
-    if (!r.ok) {
-      problems.push(`committee page ${link.url}: ${r.error}`);
+    const r = await visit.page(link.url);
+    if (!r?.ok) {
+      if (r) problems.push(`committee page ${link.url}: ${r.error}`);
       continue;
     }
     const name = valeCommitteeName(r.text) ?? link.title ?? "Committee";
-    out.push({
+    found.push({
       id: valeId(link.url),
       name,
       kind: committeeKind(name, councilConfig(COUNCIL)),
@@ -100,7 +126,7 @@ async function readCommittees(from: string, problems: string[]): Promise<Committ
       meetings: parseValeCommittee(r.text).filter((m) => m.date >= from),
     });
   }
-  return out;
+  return { found, onItsList: new Set(links.map((l) => valeId(l.url))) };
 }
 
 interface Minutes {
@@ -117,12 +143,12 @@ interface Minutes {
 }
 
 /** A meeting's minutes, each put with the item it belongs to, and who attended. */
-async function readMinutes(ctx: JobContext, page: string, m: ValeMeeting, people: Person[]): Promise<Minutes> {
+async function readMinutes(ctx: JobContext, visit: Visit, page: string, m: ValeMeeting, people: Person[]): Promise<Minutes> {
   const none = { byItem: new Map(), before: new Map(), attended: new Map(), found: 0, unplaced: 0 };
   if (!m.minutes) return { ...none, unread: false };
   let text: string | null = null;
   try {
-    text = await readPdf(m.minutes);
+    text = await visit.pdf(m.minutes);
   } catch (err) {
     ctx.warn(`Vale minutes ${m.minutes}: ${(err as Error).message}`);
   }
@@ -153,9 +179,10 @@ async function readMinutes(ctx: JobContext, page: string, m: ValeMeeting, people
 /** Reads every meeting and says, page by page, how it differs from what is held. Counts only: the log is public. */
 async function compare(ctx: JobContext, from: string): Promise<void> {
   const problems: string[] = [];
+  const visit = new Visit();
   const cr = await fetchText(COUNCILLORS, { fresh: true });
   const people = cr.ok ? parseValeCouncillors(cr.text).map((c) => ({ ...c, id: valeId(c.url) })) : [];
-  const found = await readCommittees(from, problems);
+  const { found } = await readCommittees(visit, from, problems);
   const held = new Map(
     (
       await ctx.db.execute<{ id: number; items: number; minuted: number; decided: number; there: number }>(sql`
@@ -176,7 +203,7 @@ async function compare(ctx: JobContext, from: string): Promise<void> {
       return;
     }
     const m = parseValeMeeting(r.text);
-    const { byItem, before, attended, found: minutes, unplaced } = await readMinutes(ctx, link.url, m, people);
+    const { byItem, before, attended, found: minutes, unplaced } = await readMinutes(ctx, visit, link.url, m, people);
     const was = held.get(valeId(link.url));
     const now = { items: m.items.length, minuted: new Set([...byItem.keys(), ...before.keys()]).size, decided: valeDecisions(m.items, byItem).length, there: attended.size };
     for (const k of ["items", "minuted", "decided", "there"] as const) {
@@ -200,6 +227,8 @@ export const valeJob: Job = {
     const limit = argNumber(ctx.args, "limit") ?? 150;
     const now = today();
     const problems: string[] = [];
+    const minutes = argNumber(ctx.args, "minutes") ?? MINUTES;
+    const visit = new Visit(Date.now() + minutes * 60_000);
 
     // 0. Councillors and wards, from the councillors page.
     let people: Person[] = [];
@@ -246,46 +275,11 @@ export const valeJob: Job = {
     } else problems.push(`councillors page: ${cr.ok ? `only ${listed.length} councillors found` : cr.error}`);
 
     // 1. Committees.
-    const found = await readCommittees(from, problems);
+    const { found, onItsList } = await readCommittees(visit, from, problems);
     for (const c of found) {
       const row = { councilId: COUNCIL, id: c.id, nameEn: c.name, nameCy: null, category: null, kind: c.kind, active: true, sourceUrl: c.url };
       await ctx.db.insert(committees).values(row).onConflictDoUpdate({ target: [committees.councilId, committees.id], set: row });
       ctx.count("committees");
-    }
-
-    // 1b. Each councillor's own page: contact details, committees and the council's own attendance record.
-    if (people.length) {
-      const committeeIds = new Set(found.map((c) => c.id));
-      let read = 0;
-      for (const c of people) {
-        const r = await fetchText(c.url, { fresh: true });
-        if (!r.ok) {
-          problems.push(`councillor ${c.id}'s page: ${r.error}`);
-          continue;
-        }
-        const p = parseValeProfile(r.text);
-        // Committees they have left this year are marked "(Until 13 July)" in their roles.
-        const ended = new Set(p.roles.filter((x) => x.until).map((x) => valeCommitteeKey(x.name)));
-        const rows = (p.attendance?.rows ?? []).map((x) => {
-          const id = x.url ? valeId(x.url) : null;
-          return { name: x.name, committeeId: id !== null && committeeIds.has(id) ? id : null, held: x.held, attended: x.attended, apologies: x.apologies };
-        });
-        await ctx.db
-          .update(councillors)
-          .set({ email: p.email, phone: p.phone, officialAttendance: p.attendance ? { period: p.attendance.period, rows } : null })
-          .where(and(eq(councillors.councilId, COUNCIL), eq(councillors.id, c.id)));
-        const member = [...new Set(rows.filter((x) => x.committeeId !== null && !ended.has(valeCommitteeKey(x.name))).map((x) => x.committeeId!))];
-        await ctx.db.delete(committeeMembers).where(and(eq(committeeMembers.councilId, COUNCIL), eq(committeeMembers.councillorId, c.id)));
-        if (member.length)
-          await ctx.db
-            .insert(committeeMembers)
-            .values(member.map((committeeId) => ({ councilId: COUNCIL, committeeId, councillorId: c.id, role: "member", roleRaw: null })))
-            .onConflictDoNothing();
-        ctx.count("committee memberships", member.length);
-        read++;
-      }
-      ctx.count("councillor pages", read);
-      if (read < people.length * 0.8) problems.push(`only ${read} of ${people.length} councillor pages read`);
     }
 
     // 2. Meetings, from each committee's list.
@@ -308,11 +302,14 @@ export const valeJob: Job = {
 
     // 3. Each meeting's page and minutes: new meetings, then recent ones and those still waiting for minutes, then the
     // rest that an earlier READER read, newest first.
-    const recent = sql`date between ${addDays(now, -60)}::date and ${addDays(now, 30)}::date`;
+    const recentFrom = addDays(now, -60);
+    const recent = sql`date between ${recentFrom}::date and ${addDays(now, 30)}::date`;
     // After six months without minutes a meeting is looked at every thirty days, by its number, so not all on one night.
     const waiting = sql`(not minutes_published and (date >= ${addDays(now, -180)}::date or id % 30 = (${now}::date - date '2026-01-01') % 30))`;
-    const todo = await ctx.db.execute<{ id: number; url: string; date: string; hash: string | null; minutes: boolean; agenda: boolean }>(sql`
-      select id, source_url as url, date::text as date, detail_hash as hash, minutes_published as minutes, agenda_published as agenda
+    const todo = await ctx.db.execute<{ id: number; url: string; date: string; hash: string | null; minutes: boolean; agenda: boolean; kind: Committee["kind"] | null; notice: string | null }>(sql`
+      select id, source_url as url, date::text as date, detail_hash as hash, minutes_published as minutes, agenda_published as agenda,
+        (select c.kind from committees c where c.council_id = meetings.council_id and c.id = meetings.committee_id) as kind,
+        (select d.url from documents d where d.council_id = meetings.council_id and d.meeting_id = meetings.id and d.title = ${DECISION_NOTICE} limit 1) as notice
       from meetings
       where council_id = ${COUNCIL} and source_url is not null and date >= ${from}
         and (detail_fetched_at is null or ${recent} or ${waiting} or detail_hash is null or detail_hash not like ${`${READER}-%`}
@@ -327,7 +324,8 @@ export const valeJob: Job = {
     const failed: string[] = [];
     const late = await lateMinutes(ctx);
     await mapLimit([...todo], 2, async (row) => {
-      const r = await fetchText(row.url, { fresh: true });
+      const r = await visit.page(row.url);
+      if (!r) return;
       if (!r.ok) {
         // A page the council lists and doesn't have. What is held is kept, and it is looked for again while it waits for minutes.
         if (r.status === 404 || r.status === 410) {
@@ -340,20 +338,22 @@ export const valeJob: Job = {
         return;
       }
       const m = parseValeMeeting(r.text);
-      const kind = kindOf.get(row.id) ?? "other";
-      const { byItem, before, attended, unread } = await readMinutes(ctx, row.url, m, people);
+      // When its committee's own page didn't come tonight, what we hold of it stands.
+      const kind = kindOf.get(row.id) ?? row.kind ?? "other";
+      const { byItem, before, attended, unread } = await readMinutes(ctx, visit, row.url, m, people);
       // A page or minutes that can't be read today never empties what was read before: it is tried again tomorrow.
       if ((unread && row.minutes) || (!m.items.length && row.agenda)) {
         ctx.count("keptAsHeld");
         return;
       }
-      const notice = decisionNotices.get(row.id);
+      const notice = kindOf.has(row.id) ? decisionNotices.get(row.id) : (row.notice ?? undefined);
       // The page itself is never the same twice, so what was read from it, with its minutes, tells whether anything has changed.
       const hash = `${READER}-${sha1(JSON.stringify([m, [...byItem], [...before], [...attended], notice ?? null]))}`;
 
       // Report text, for meetings that get a summary or a preview.
       const docText = new Map<number, { text: string; pages: number }>();
-      const inPreviewWindow = row.date >= addDays(now, -60) && row.date <= addDays(now, 30);
+      let short = false;
+      const inPreviewWindow = row.date >= recentFrom && row.date <= addDays(now, 30);
       if (SUMMARISED_KINDS.has(kind) && row.date >= reportsFrom && (byItem.size || inPreviewWindow)) {
         const existing = new Set(
           (
@@ -365,8 +365,9 @@ export const valeJob: Job = {
         );
         const wanted = m.items.flatMap((i) => i.documents).filter((d) => !existing.has(valePaperId(d.url, row))).slice(0, MAX_DOCS_PER_MEETING);
         for (const d of wanted) {
+          if (visit.late()) continue;
           try {
-            const text = await readPdf(d.url);
+            const text = await visit.pdf(d.url);
             if (!text) {
               ctx.count("documentFailures");
               continue;
@@ -377,12 +378,18 @@ export const valeJob: Job = {
             ctx.count("documentFailures");
           }
         }
+        short = wanted.some((d) => !docText.has(valePaperId(d.url, row)));
       }
 
+      // A recent meeting is looked at again tomorrow. One this old isn't, once its minutes are in, so it gets one more night for the reports it lacks.
+      const tried = row.hash?.startsWith(REPORTS_MISSING) ?? false;
+      const mark = short && !tried && row.date <= recentFrom ? `${REPORTS_MISSING}${hash}` : hash;
+
       // Not stamped again: `detail_fetched_at` is when what we hold last changed, and the emails and the open data go by it.
-      if (hash === row.hash && !docText.size && ctx.args.force !== true) {
+      if (hash === row.hash?.replace(REPORTS_MISSING, "") && !docText.size && ctx.args.force !== true) {
         // Its committee's list gives its day anew each night, but its own page has the last word.
-        if (m.date && m.date !== row.date) await ctx.db.update(meetings).set({ date: m.date }).where(and(eq(meetings.councilId, COUNCIL), eq(meetings.id, row.id)));
+        const put = { ...(m.date && m.date !== row.date ? { date: m.date } : {}), ...(mark !== row.hash ? { detailHash: mark } : {}) };
+        if (Object.keys(put).length) await ctx.db.update(meetings).set(put).where(and(eq(meetings.councilId, COUNCIL), eq(meetings.id, row.id)));
         ctx.count("unchanged");
         return;
       }
@@ -410,7 +417,7 @@ export const valeJob: Job = {
           ),
           ...m.papers.map((d) => ({ id: valePaperId(d.url, row), agendaItemId: null, title: d.title || "Report", url: d.url })),
           ...(m.minutes ? [{ id: valeId(m.minutes), agendaItemId: null, title: "Minutes", url: m.minutes }] : []),
-          ...(notice ? [{ id: valeId(notice), agendaItemId: null, title: "Decision notice", url: notice }] : []),
+          ...(notice ? [{ id: valeId(notice), agendaItemId: null, title: DECISION_NOTICE, url: notice }] : []),
         ].filter((d, i, all) => all.findIndex((x) => x.id === d.id) === i);
         const ids = docRows.map((d) => d.id);
         await tx
@@ -457,7 +464,7 @@ export const valeJob: Job = {
             location: m.venue,
             agendaPublished: m.items.length > 0,
             minutesPublished: byItem.size > 0,
-            detailHash: hash,
+            detailHash: mark,
             detailFetchedAt: new Date(),
           })
           .where(and(eq(meetings.councilId, COUNCIL), eq(meetings.id, row.id)));
@@ -470,9 +477,48 @@ export const valeJob: Job = {
       ctx.touched.add(`meeting:${COUNCIL}:${row.id}`);
     });
 
+    // 4. Each councillor's own page: contact details, committees and the council's own attendance record. Last, as they matter less than a
+    // new agenda when there isn't time for both.
+    if (people.length) {
+      // A committee on the council's list whose own page didn't come tonight keeps its members.
+      const held = await ctx.db.select({ id: committees.id }).from(committees).where(eq(committees.councilId, COUNCIL));
+      const committeeIds = new Set(held.map((c) => c.id).filter((id) => onItsList.has(id)));
+      let read = 0;
+      for (const c of people) {
+        const r = await visit.page(c.url);
+        if (!r?.ok) {
+          if (r) problems.push(`councillor ${c.id}'s page: ${r.error}`);
+          continue;
+        }
+        const p = parseValeProfile(r.text);
+        // Committees they have left this year are marked "(Until 13 July)" in their roles.
+        const ended = new Set(p.roles.filter((x) => x.until).map((x) => valeCommitteeKey(x.name)));
+        const rows = (p.attendance?.rows ?? []).map((x) => {
+          const id = x.url ? valeId(x.url) : null;
+          return { name: x.name, committeeId: id !== null && committeeIds.has(id) ? id : null, held: x.held, attended: x.attended, apologies: x.apologies };
+        });
+        await ctx.db
+          .update(councillors)
+          .set({ email: p.email, phone: p.phone, officialAttendance: p.attendance ? { period: p.attendance.period, rows } : null })
+          .where(and(eq(councillors.councilId, COUNCIL), eq(councillors.id, c.id)));
+        const member = [...new Set(rows.filter((x) => x.committeeId !== null && !ended.has(valeCommitteeKey(x.name))).map((x) => x.committeeId!))];
+        await ctx.db.delete(committeeMembers).where(and(eq(committeeMembers.councilId, COUNCIL), eq(committeeMembers.councillorId, c.id)));
+        if (member.length)
+          await ctx.db
+            .insert(committeeMembers)
+            .values(member.map((committeeId) => ({ councilId: COUNCIL, committeeId, councillorId: c.id, role: "member", roleRaw: null })))
+            .onConflictDoNothing();
+        ctx.count("committee memberships", member.length);
+        read++;
+      }
+      ctx.count("councillor pages", read);
+      if (read < people.length * 0.8) problems.push(`only ${read} of ${people.length} councillor pages read`);
+    }
+
     ctx.touched.add("committees");
     ctx.touched.add("meetings");
     if (failed.length) problems.push(`${failed.length} meeting pages could not be fetched: ${failed.slice(0, 3).join(", ")}`);
+    if (visit.notAsked) problems.push(`its ${minutes} minutes were up, so ${visit.notAsked} pages wait for the next night`);
     if (problems.length) throw new PartialFailure(problems.join("; "));
   },
 };

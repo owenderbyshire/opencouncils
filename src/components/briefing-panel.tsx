@@ -7,7 +7,7 @@ import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import { briefingMessages } from "@/i18n/messages/briefings";
 import { PACKS, QUESTION_MAX, underCap } from "@/lib/briefings/config";
-import { LIVE_COUNCILS, councilShort } from "@/lib/councils";
+import { LIVE_COUNCILS, READ_COUNCILS, councilShort } from "@/lib/councils";
 import { TOPICS, topicName } from "@/lib/topics";
 
 type Status = keyof (typeof briefingMessages)["en"]["status"];
@@ -41,7 +41,7 @@ export function BriefingPanel({
   const m = briefingMessages[locale];
   const note = status && Object.hasOwn(m.status, status) ? m.status[status as Status] : null;
   const open = underCap(account.spentPence);
-  const councils = [...LIVE_COUNCILS].sort((a, b) => Number(following.includes(b.id)) - Number(following.includes(a.id)) || councilShort(locale, a).localeCompare(councilShort(locale, b)));
+  const councils = [...READ_COUNCILS].sort((a, b) => Number(following.includes(b.id)) - Number(following.includes(a.id)) || councilShort(locale, a).localeCompare(councilShort(locale, b)));
   const subjectName = (kind: string, id: string) =>
     kind === "topic" ? topicName(locale, id) : (() => {
       const c = LIVE_COUNCILS.find((x) => x.id === id);
@@ -95,7 +95,7 @@ export function BriefingPanel({
               <label htmlFor="briefing-council" className="block font-semibold">
                 {m.councilLabel}
               </label>
-              <select id="briefing-council" name="council" defaultValue={following.find((id) => LIVE_COUNCILS.some((c) => c.id === id)) ?? ""} className="mt-2 max-w-full rounded border border-rule-strong bg-bg px-3 py-2">
+              <select id="briefing-council" name="council" defaultValue={following.find((id) => READ_COUNCILS.some((c) => c.id === id)) ?? ""} className="mt-2 max-w-full rounded border border-rule-strong bg-bg px-3 py-2">
                 <option value="">{m.chooseCouncil}</option>
                 {councils.map((c) => (
                   <option key={c.id} value={c.id}>

@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { rows, sql } from "./db";
-export { leadOf } from "@/lib/composition";
+export { leadOf, leadSubject } from "@/lib/composition";
 
 /**
  * Data about councils from other open sources: party balance from Open Council Data UK and climate plans from

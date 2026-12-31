@@ -1,8 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { councilWithCode } from "@data/curated/councils";
 import { COUNCILS } from "@/lib/councils";
 import { inNorthernIreland } from "@/lib/postcode-data";
-import { CURRENT_COUNCILS } from "@/lib/register";
 import { wardNamed } from "@/lib/ward-names";
 import { rows, sql } from "./db";
 
@@ -158,9 +158,8 @@ export async function lookupPostcodeUk(postcode: string): Promise<UkPostcodeResu
   cacheLife("pipeline");
   const r = data.result;
   if (!r) return { ok: false, reason: "notFound" };
-  const byGss = (code: string | undefined) => (code ? CURRENT_COUNCILS.find((c) => c.gss === code) : undefined);
-  const local = byGss(r.codes?.admin_district);
-  const county = byGss(r.codes?.admin_county);
+  const local = councilWithCode(r.codes?.admin_district);
+  const county = councilWithCode(r.codes?.admin_county);
   const councils: PostcodeCouncil[] = [];
   if (local) councils.push(await wardIn(local.id, r.admin_ward));
   if (county && county.id !== local?.id) councils.push(await wardIn(county.id, r.ced));

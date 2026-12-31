@@ -102,7 +102,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a meeting still without its min
   it("is not looked for by a run that says what to read, or at a council read only by agreement", async () => {
     const id = await held(numbered(0), 120);
     expect(await night(0, { council: "oldham" })).toEqual([]);
-    await held(id + 7, 120, "cornwall");
+    await held(id + 7, 120, "kirklees");
     expect(await night(0)).toEqual([id]);
   });
 

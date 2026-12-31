@@ -11,7 +11,7 @@ const en = {
   emailLabel: "Email address",
   button: "Sign me up",
   honeypot: "Leave this empty",
-  note: "Edau UK sends it, from Datblygu Cyf, trading as Datblygu Cymru. Your address is used for this email only, and every email has a link to stop it.",
+  note: "Edau UK sends it, from Datblygu Cyf, trading as Commons&Co. Your address is used for this email only, and every email has a link to stop it.",
   privacy: "Privacy notice",
   edauTitle: "Follow any topic across the UK",
   edauSources: ["Westminster", "Holyrood", "Stormont", "Senedd"],

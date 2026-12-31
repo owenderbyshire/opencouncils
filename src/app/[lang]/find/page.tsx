@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CouncillorsArt } from "@/components/illustrations";
+import { NextElection } from "@/components/next-election";
 import { PageHeader } from "@/components/page-header";
 import { PostcodeForm } from "@/components/postcode-form";
 import { OtherServices } from "@/components/take-part";
 import { BlockSkeleton } from "@/components/skeleton";
+import { NoLongerRead } from "@/components/no-longer-read";
 import { getWard } from "@/data/council";
 import { electionDay } from "@/data/election-day";
 import { lookupPostcodeUk, normalisePostcode, type PostcodeCouncil } from "@/data/postcode";
@@ -137,13 +139,21 @@ async function CouncilBlock({ locale, postcode, c }: { locale: Locale; postcode:
   const live = liveCouncil(c.councilId);
   const ward = live && c.wardSlug ? await getWard(c.councilId, c.wardSlug) : null;
   const wardName = ward ? pickText(locale, ward.nameEn, ward.nameCy).text : null;
+  const [before, after] = t.inWard.replace("{postcode}", postcode).replace("{council}", council).split("{ward}");
   return (
     <section className="border-t border-rule py-6" aria-label={council}>
       <p className="text-read">
-        {wardName
-          ? t.inWard.replace("{postcode}", postcode).replace("{ward}", wardName).replace("{council}", council)
-          : t.inCouncil.replace("{postcode}", postcode).replace("{council}", inText(council))}
+        {ward ? (
+          <>
+            {before}
+            <Link href={href(locale, `/${c.councilId}/wards/${ward.slug}`)}>{wardName}</Link>
+            {after}
+          </>
+        ) : (
+          t.inCouncil.replace("{postcode}", postcode).replace("{council}", inText(council))
+        )}
       </p>
+      <NextElection locale={locale} councilId={c.councilId} ward={ward?.nameEn ?? c.onsWard ?? undefined} nameIt={!ward} evenIfNot />
       {ward && ward.councillors.length > 0 ? (
         <>
           <h2 className="mt-5 text-h4">{t.yourCouncillors.replace("{council}", inText(council))}</h2>
@@ -169,6 +179,7 @@ async function CouncilBlock({ locale, postcode, c }: { locale: Locale; postcode:
       ) : (
         <p className="mt-3 text-ink-2">{t.notLive.replace("{council}", inText(council))}</p>
       )}
+      {live ? <NoLongerRead locale={locale} council={live} /> : null}
       <p className="mt-3">
         <Link href={href(locale, councilPath(c.councilId))} className="font-semibold">
           {t.councilPage.replace("{council}", inText(council))}

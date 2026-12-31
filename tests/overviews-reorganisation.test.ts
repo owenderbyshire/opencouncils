@@ -80,7 +80,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("the job that writes them", () =
     await site.db().delete(councilBriefs);
     await site.db().delete(searchItems);
     await site.db().delete(committees);
-    for (const councilId of ["preston", "gateshead"]) {
+    for (const councilId of ["preston", "gateshead", "cornwall"]) {
       await site.db().insert(committees).values({ councilId, id: 1, nameEn: "Cabinet", kind: "cabinet" });
       await site.db().insert(searchItems).values([1, 2, 3].map((n) => ({ councilId, agendaItemId: n, meetingId: n, committeeId: 1, committeeKind: "cabinet" as const, date: yesterday, title: `Example scheme ${n}`, decidedEn: "Cabinet agreed the example scheme." })));
       await site.db().insert(councilBriefs).values({ councilId, month, content, model: "made-up" });
@@ -104,6 +104,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("the job that writes them", () =
     expect(stored.watch).toEqual([]);
     // So the next night leaves it alone.
     expect((await run()).stats).toMatchObject({ saysItsFuture: 0, waiting: 0 });
+  });
+
+  it("writes none for a council that has said no to us, since part of one comes from its website", async () => {
+    expect((await run({ council: "cornwall", force: true })).stats).toMatchObject({ waiting: 0 });
+    expect(ai.asked).toEqual([]);
   });
 
   it("asks nothing of the kind for the others", async () => {

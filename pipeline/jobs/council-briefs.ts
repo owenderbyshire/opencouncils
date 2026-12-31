@@ -30,6 +30,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { COUNCILS, type CouncilConfig } from "../../data/curated/councils";
 import { electionFor } from "../../data/curated/elections";
+import { saidNo } from "../../data/curated/records-sites";
 import { councilBriefs } from "../../src/db/schema";
 import { AI_MODEL, cachedSystem } from "../../src/lib/ai/config";
 import { COUNCIL_BRIEF_SECTIONS, type CouncilBriefContent, type CouncilBriefSource } from "../../src/lib/council-brief";
@@ -101,7 +102,7 @@ const SCHEMA = {
     watch: {
       ...POINTS,
       description:
-        "Two to four points on what to watch for: decisions coming up on the agenda (u…), and pressures the official sources describe, such as a budget gap or an auditor's finding (w…). Give dates where the sources do.",
+        "Two to four points on what to watch for: decisions coming up on the agenda (u…), and pressures the official sources describe, such as a budget gap or an auditor's finding (w…). Give dates where the sources do. Where they give none, leave the date out without saying so.",
     },
   },
 } as const;
@@ -109,7 +110,7 @@ const SCHEMA = {
 const Point = z.object({ en: z.string(), sources: z.array(z.string()) });
 const Output = z.object({ summary: Point, priorities: z.array(Point), recent: z.array(Point), watch: z.array(Point) });
 
-const SYSTEM = `You write a short monthly overview of one UK council for members of the public who know nothing about councils. Plain language, British English. Neutral: report what the sources say, never judge, predict or recommend, and never describe a party or councillor favourably or unfavourably, and never compare the council with another. Explain a term where you use it (Cabinet, scrutiny, call-in). Use only the sources given; every point cites the ids of the sources it rests on, and every figure in a point must appear in a source it cites. If the sources don't support a section, give fewer points or none. Today's date is given: a source may be older, so never write of a day that has passed as still to come. Each point is checked by itself and may be left out, so each must make sense alone: never open one with "The same meeting" or "It also".`;
+const SYSTEM = `You write a short monthly overview of one UK council for members of the public who know nothing about councils. Plain language, British English. Neutral: report what the sources say, never judge, predict or recommend, and never describe a party or councillor favourably or unfavourably, and never compare the council with another. Explain a term where you use it (Cabinet, scrutiny, call-in). Use only the sources given; every point cites the ids of the sources it rests on, and every figure in a point must appear in a source it cites. If the sources don't support a section, give fewer points or none. Today's date is given: a source may be older, so never write of a day that has passed as still to come. It is read for weeks after it is written, so name the year you mean: never "this year" or "next year". Each point is checked by itself and may be left out, so each must make sense alone: never open one with "The same meeting" or "It also".`;
 
 interface Src extends CouncilBriefSource {
   text: string;
@@ -224,7 +225,8 @@ export const councilBriefsJob: Job = {
     const until = new Date(Date.now() + AHEAD_DAYS * 86_400_000).toISOString().slice(0, 10);
 
     // Councils with enough on record, the month each was last written, and whether its seats have changed since.
-    const byId = new Map(COUNCILS.filter((x) => x.active).map((x) => [x.id, x]));
+    // None for a council that has said no to us: part of an overview comes from its website.
+    const byId = new Map(COUNCILS.filter((x) => x.active && !saidNo(x.id)).map((x) => [x.id, x]));
     const active = await ctx.db.execute<{ id: string; records: number }>(sql`
       select s.council_id as id, count(*)::int as records
       from search_items s

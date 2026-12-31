@@ -10,7 +10,7 @@ const READS = { agendas: true, minutes: true };
 const NO_MINUTES = { agendas: true, minutes: false };
 const NOTHING = { agendas: false, minutes: false };
 
-const item = (minutes: string | null = null, title = "Budget") => ({ id: 1, number: null, title, agendaText: null, minutes, decision: null, documents: [] });
+const item = (minutes: string | null = null, title = "Budget") => ({ id: 1, number: null, title, minutes, decision: null, documents: [] });
 const summary = (mode: "minutes" | "preview" = "minutes") => ({ mode, overviewEn: "", overviewCy: "", items: [] });
 const declaration = { councillorId: null, name: "A. Person", kind: "personal", natureEn: null, natureCy: null, agendaItemId: null, item: null };
 
@@ -91,6 +91,14 @@ describe("why a meeting has no summary", () => {
   it("promises nothing for a meeting held long ago, its decisions published or not", () => {
     expect(decidedGap({ items: [item()], status: "none", daysAgo: AWAITED_DAYS }, READS)).toBe("none");
     expect(decidedGap({ items: [item()], status: "decided", daysAgo: AWAITED_DAYS }, READS)).toBe("none");
+  });
+});
+
+describe("a meeting of a council we no longer read", () => {
+  it("promises no minutes to come, and says what we hold as before", () => {
+    expect(decidedGap({ items: [item()], status: "awaiting", daysAgo: 5 }, READS, false)).toBe("none");
+    expect(decidedGap({ items: [item()], status: "upcoming", daysAgo: -3 }, READS, false)).toBe("none");
+    expect(decidedGap({ items: [item()], status: "minuted", daysAgo: 5 }, READS, false)).toBe("asDocument");
   });
 });
 

@@ -4,11 +4,12 @@ import type { AttendanceStatus, CommitteeKind } from "@/db/schema";
 import type { MeetingSummaryContent } from "@/lib/summary";
 import { ukToday } from "@/i18n/format";
 import { DIED, officeInName, personName } from "@/lib/cabinet";
+import { saidNo } from "@/lib/councils";
 import { addDays } from "@/lib/forward-plan";
 import { leadMeeting, mainMeeting, policyCommittee, shownKind, shownKinds, type ShownKind } from "@/lib/main-committees";
 import { AWAITED_DAYS, decidedSomething } from "@/lib/meeting-record";
 import { REMOVED_STATUS, standingOf } from "@/lib/meeting-status";
-import { mentionsIn, nameParts, namePattern, type MentionKind } from "@/lib/mentions";
+import { mentionsIn, nameParts, namePattern, surnameSearch, type MentionKind } from "@/lib/mentions";
 import { isTestEntry, notAMeeting, testEntry, whatItHolds, type Holds } from "@/lib/not-meetings";
 import { HOLDS_SEAT, IS_ELECTED_MAYOR } from "@/lib/seats-query";
 import { isWard } from "@/lib/whole-area";
@@ -266,7 +267,6 @@ export interface MeetingDetail extends MeetingRow {
     id: number;
     number: string | null;
     title: string;
-    agendaText: string | null;
     minutes: string | null;
     decision: string | null;
     documents: Array<{ id: number; title: string; url: string }>;
@@ -327,7 +327,7 @@ export async function getMeeting(councilId: string, id: number): Promise<Meeting
       order by created_at desc limit 1
     `),
     rows<MeetingDetail["items"][number]>(sql`
-      select a.id, a.number, a.title, a.agenda_text as "agendaText", a.minutes, d.text as decision,
+      select a.id, a.number, a.title, a.minutes, d.text as decision,
         coalesce((
           select json_agg(json_build_object('id', x.id, 'title', x.title, 'url', x.url) order by x.id)
           from documents x where x.council_id = a.council_id and x.agenda_item_id = a.id
@@ -662,6 +662,9 @@ export async function getCouncillor(councilId: string, id: number): Promise<Coun
   };
 }
 
+// Written as agenda_items_words_idx in the schema is, so that Postgres uses it: the words of an item's title and of the part of its agenda that is read for names.
+const ITEM_WORDS = sql`to_tsvector('simple', regexp_replace(a.title || ' ' || left(coalesce(a.agenda_text, ''), 4000), '[^[:alpha:]]+', ' ', 'g'))`;
+
 /** The longest run of plain letters in a surname: a quick test for whether a text can hold it, whatever is done with an apostrophe or accent. */
 const plainest = (surname: string) => surname.split(/[^a-z]+/i).reduce((a, b) => (b.length > a.length ? b : a), "");
 
@@ -700,6 +703,7 @@ async function mentionsOf(
     join meetings m on m.council_id = a.council_id and m.id = a.meeting_id
     join committees c on c.council_id = m.council_id and c.id = m.committee_id
     where a.council_id = ${councilId} and not a.is_restricted and not m.cancelled and m.status is distinct from ${REMOVED_STATUS}
+      and ${ITEM_WORDS} @@ websearch_to_tsquery('simple', regexp_replace(${surnameSearch(who.surname)}, '[^[:alpha:]"]+', ' ', 'g'))
       and ((a.title ilike ${holds} and a.title ~* ${named}) or (a.agenda_text ilike ${holds} and ${agenda} ~* ${named}))
     order by m.date desc, m.id, a.seq
   `);
@@ -752,6 +756,7 @@ const LATE_AFTER_DAYS = 7;
 /**
  * The day a council's own list of councillors was last read, when that is more than a week ago: its website has
  * stopped answering, so what is shown is the last good record. Null when the reads are up to date, or none was ever made.
+ * For a council that has said no to us it is given at once, because no other read will come.
  */
 export async function lastReadIfLate(councilId: string): Promise<string | null> {
   "use cache";
@@ -761,7 +766,7 @@ export async function lastReadIfLate(councilId: string): Promise<string | null> 
   const r = await one<{ last: string | null }>(sql`
     select (max(updated_at) at time zone 'Europe/London')::date::text as last from councillors where council_id = ${councilId} and current
   `);
-  return r?.last && r.last < addDays(today, -LATE_AFTER_DAYS) ? r.last : null;
+  return r?.last && (saidNo(councilId) || r.last < addDays(today, -LATE_AFTER_DAYS)) ? r.last : null;
 }
 
 /* -------------------------------------------------------------------------- */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { meetingLines, voteIn } from "./meeting-picture";
 
-const item = (id: number, title: string, decision: string | null = null) => ({ id, number: null, title, agendaText: null, minutes: null, decision, documents: [] });
+const item = (id: number, title: string, decision: string | null = null) => ({ id, number: null, title, minutes: null, decision, documents: [] });
 const sItem = (agendaItemId: number, headlineEn: string, decidedEn: string, headlineCy = "") => ({
   agendaItemId, headlineEn, headlineCy, decidedEn, decidedCy: "", whyEn: "", whyCy: "", sources: [],
 });

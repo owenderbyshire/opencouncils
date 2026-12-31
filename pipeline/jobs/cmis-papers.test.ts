@@ -13,7 +13,7 @@ vi.mock("../lib/http", () => ({
   fetchText: async (url: string) => (site.has(url) ? { ok: true, status: 200, url, text: site.get(url) } : { ok: false, status: 500, url, error: "HTTP 500" }),
   fetchBytes: async (url: string) => (site.has(url) ? { ok: true, status: 200, url, bytes: Buffer.from(`%PDF${url}`) } : { ok: false, status: 500, url, error: "HTTP 500" }),
 }));
-vi.mock("../lib/pdf", () => ({ pdfText: async (bytes: Buffer) => site.get(bytes.toString().slice(4)) ?? "" }));
+vi.mock("../lib/pdf", async (original) => ({ ...(await original<typeof import("../lib/pdf")>()), pdfText: async (bytes: Buffer) => site.get(bytes.toString().slice(4)) ?? "" }));
 
 describe("ids for items and papers", () => {
   it("numbers a meeting's own thousand from 1", () => {

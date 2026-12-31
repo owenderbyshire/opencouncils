@@ -15,7 +15,7 @@ import { PAGE_SIZE } from "@/data/db";
 import { latestItems, SEARCH_CAP } from "@/data/search";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatNumber } from "@/i18n/format";
-import { Brief as BriefBlock, type BriefLine } from "@/components/brief";
+import { Brief as BriefBlock, WebSource, type BriefLine } from "@/components/brief";
 import { briefMessages } from "@/i18n/messages/briefs";
 import { topicBrief } from "@/data/briefs";
 import { BRIEF_SECTIONS, type BriefPoint } from "@/lib/topic-brief";
@@ -117,13 +117,8 @@ async function ThisMonth({ locale, params }: { locale: Locale; params: Params })
                 {s.title}
               </span>
             </>
-          ) : s.url ? (
-            <a href={s.url} rel="noopener">
-              {s.kind === "consultation" ? `${t.consultation}: ` : ""}
-              <span lang="en">{s.title}</span>
-            </a>
           ) : (
-            <span lang="en">{s.title}</span>
+            <WebSource source={s} before={s.kind === "consultation" ? `${t.consultation}: ` : ""} />
           ),
       }))}
     />

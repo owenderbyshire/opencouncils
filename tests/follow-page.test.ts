@@ -9,6 +9,7 @@ const now = vi.hoisted(() => ({
   monitor: null as { plan: string; status: string; councils: string[]; paidUntil: string | null } | null,
   salesOff: false,
   instant: false,
+  councils: ["oldham"],
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/root-params", () => ({ lang: async () => "en" }));
@@ -18,9 +19,9 @@ vi.mock("@/lib/monitors/stripe", () => ({ MONITOR_PAYMENTS: true, STRIPE_READY: 
 vi.mock("@/lib/briefings/stripe", () => ({ BRIEFING_PAYMENTS: true }));
 vi.mock("@/data/monitors", () => ({ sameDayNeedsMonitor: async () => now.needsMonitor, freeAlertsUntil: async () => now.freeUntil, getMonitor: async () => now.monitor }));
 vi.mock("@/data/briefings", () => ({ getBriefingAccount: async () => ({ credits: 0, spentPence: 0, orders: [] }) }));
-vi.mock("@/data/council", () => ({ papersHeld: async () => ({ oldham: { agendas: true, minutes: true } }), pipelineStatus: async () => [] }));
+vi.mock("@/data/council", () => ({ papersHeld: async () => ({ oldham: { agendas: true, minutes: true }, cornwall: { agendas: true, minutes: true } }), pipelineStatus: async () => [] }));
 vi.mock("@/data/forward-plans", () => ({ forwardPlanCoverage: async () => [] }));
-vi.mock("@/data/subscribers", () => ({ getSubscriber: async () => ({ id: "r1", status: "active", councils: ["oldham"], topics: [], keywords: [], instant: now.instant }) }));
+vi.mock("@/data/subscribers", () => ({ getSubscriber: async () => ({ id: "r1", status: "active", councils: now.councils, topics: [], keywords: [], instant: now.instant }) }));
 vi.mock("@/app/[lang]/follow/actions", () => ({ saveChoicesAction: async () => null, subscribeAction: async () => null }));
 vi.stubEnv("EMAIL_TOKEN_SECRET", "s".repeat(40));
 
@@ -37,7 +38,7 @@ const page = (query: Record<string, string> = {}) => render(createElement(Follow
 const mine = { u: "r1", t: emailToken("manage", "r1")! };
 const BOX = 'name="instant"';
 
-beforeEach(() => void Object.assign(now, { needsMonitor: true, freeUntil: null, monitor: null, salesOff: false, instant: false }));
+beforeEach(() => void Object.assign(now, { needsMonitor: true, freeUntil: null, monitor: null, salesOff: false, instant: false, councils: ["oldham"] }));
 
 it("shows a visitor no price, says how to buy and leads to the terms of sale", async () => {
   const html = await page();
@@ -88,9 +89,30 @@ it("has the order forms on the page that opens once an address is confirmed", as
   expect(html).not.toContain('name="email"');
 });
 
+it("says after a sign-up who the email is from, and what to do when it lands in junk", async () => {
+  const sent = await page({ sent: "1" });
+  expect(sent).toContain("Check your inbox for an email from alerts@opencouncils.com.");
+  expect(sent).toMatch(/Look in your junk or spam folder\.[^<]*mark it as “Not spam”/);
+  expect(sent).not.toContain("{sender}");
+  const confirmed = await page({ ...mine, confirmed: "1" });
+  expect(confirmed).toContain("add alerts@opencouncils.com to your contacts.");
+  expect(confirmed).not.toContain("junk");
+  vi.stubEnv("ALERTS_FROM", "Another Name <another@example.test>");
+  expect(await page({ sent: "1" })).toContain("an email from another@example.test.");
+  vi.stubEnv("ALERTS_FROM", "");
+});
+
 it("says on the About page that there is something to buy, only while there is", async () => {
   const about = () => render(createElement(AboutPage as never));
   expect(await about()).toMatch(/We also sell extras[\s\S]*href="\/follow\/terms"/);
   now.salesOff = true;
   expect(await about()).not.toContain("We also sell");
+});
+
+it("offers no emails about a council that has said no to us, and no monitor for it, even to a reader who follows it", async () => {
+  now.councils = ["cornwall", "oldham"];
+  for (const html of [await page(), await page(mine)]) {
+    expect(html).toContain('value="oldham"');
+    expect(html).not.toContain('value="cornwall"');
+  }
 });

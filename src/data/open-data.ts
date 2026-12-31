@@ -11,6 +11,7 @@ import { GUIDE_COUNCILS } from "@/lib/planning-guide";
 import type { TopicBriefContent } from "@/lib/topic-brief";
 import { readableContent } from "@/lib/readable-digits";
 import { councilOverview } from "@/lib/reorg-claims";
+import { sourceName } from "@/lib/source-name";
 import { SITE } from "@/lib/site";
 import { roleRows } from "./cabinets";
 import { forwardPlanCoverage, FRESH_DAYS, RECENT_DAYS } from "./forward-plans";
@@ -362,14 +363,14 @@ export interface ApiBrief {
   content: unknown;
 }
 
-type BriefLike = { sources?: { kind: string; councilId?: string | null; meetingId?: number | null; url?: string | null }[] };
+type BriefLike = { sources?: { kind: string; title: string; councilId?: string | null; meetingId?: number | null; url: string | null }[] };
 const withLinks = (stored: BriefLike, councilId?: string): unknown => {
   const c = readableContent(stored);
   return {
     ...c,
     sources: (c.sources ?? []).map((s) => {
       const cid = councilId ?? s.councilId;
-      return { ...s, page: s.meetingId && cid ? `${SITE.url}/${cid}/meetings/${s.meetingId}` : null };
+      return { ...s, title: s.kind === "web" ? sourceName(s) : s.title, page: s.meetingId && cid ? `${SITE.url}/${cid}/meetings/${s.meetingId}` : null };
     }),
   };
 };

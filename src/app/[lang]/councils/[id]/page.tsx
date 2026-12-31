@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CouncilTax } from "@/components/council-tax";
+import { NextElection } from "@/components/next-election";
 import { Ombudsman } from "@/components/ombudsman";
 import { PlanningPermission } from "@/components/planning-permission";
 import { Regulators } from "@/components/regulators";
@@ -107,6 +108,7 @@ async function Body({ locale, params }: { locale: Locale; params: Promise<{ id: 
       <PageHeader title={c.name} lede={kindOf(locale, c)} />
       {c.current || c.shadow ? <p className="mb-3 measure-62 text-body text-ink-2">{kindLines(ukMessages[locale], c.kind, c.nation)}</p> : null}
       <p className="measure-62 text-body text-ink-2">{missing ? <Rich text={t.missing[missing.why]} links={{ site: missing.site }} /> : standingLine(locale, c)}</p>
+      <NextElection locale={locale} councilId={id} />
       <ReorgLine locale={locale} councilId={id} />
       {/* The register gives nothing more on Northern Ireland's old councils. */}
       {facts.length ? (

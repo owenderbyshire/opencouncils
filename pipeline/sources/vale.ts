@@ -367,7 +367,7 @@ export function splitValeMinutes(text: string): ValeMinutes {
   const lines = text
     .replace(/\f/g, "\n")
     .split("\n")
-    .map((l) => l.replace(/\s+$/, ""))
+    .map((l) => l.trimEnd())
     .filter((l) => !FURNITURE.some((f) => f.test(l)));
   return HEADINGS.map((read) => read(lines)).reduce((best, found) => (found.list.length > best.list.length ? found : best));
 }

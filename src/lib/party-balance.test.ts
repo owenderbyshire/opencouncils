@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { registerEntry } from "@data/curated/councils";
 import { ELECTED_MAYORS } from "@data/curated/elected-mayors";
-import { cabinetParties, heldSeats, isNeutral, partyBalance, wardSeats, type BalanceInput, type OwnLine } from "./party-balance";
+import { isNeutral } from "./parties";
+import { cabinetParties, heldSeats, partyBalance, wardSeats, type BalanceInput, type OwnLine } from "./party-balance";
 
 const line = (label: string | null, partyId: string | null, seats: number, ward: string | null = "abbey"): OwnLine => ({ ward, label, partyId, seats });
 const yearly = (parties: [string, string | null, number][], seats = parties.reduce((n, p) => n + p[2], 0), control: string | null = null) => ({

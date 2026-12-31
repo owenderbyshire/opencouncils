@@ -1,7 +1,9 @@
 import type { PartySeats } from "@/data/elections";
 import type { Locale } from "@/i18n/config";
 import { formatNumber } from "@/i18n/format";
-import { partyColour, partyName } from "@/lib/parties";
+import type { SeatCounts } from "@/lib/composition";
+import { isNationalParty, partyColour, partyName } from "@/lib/parties";
+import { heldSeats, YEARLY_INDEPENDENTS } from "@/lib/party-balance";
 import { seatGroups } from "@/lib/seats";
 
 export interface SeatPart {
@@ -34,6 +36,21 @@ export function partsFrom(locale: Locale, rows: Array<{ partyId: string | null; 
       seats,
       colour: partyColour(key === "other" ? null : key),
     }));
+}
+
+/**
+ * One council's seats in Open Council Data UK's yearly count, with each local group and small party under the name the
+ * count gives it. The seats it gives no party for stand on their own: they are empty, or it doesn't say whose they are.
+ */
+export function yearlyParts(locale: Locale, c: SeatCounts, notGiven: string): SeatPart[] {
+  const held = heldSeats(c.parties, YEARLY_INDEPENDENTS);
+  const others = held.filter((p) => !isNationalParty(p.partyId)).sort((a, b) => Number(b.partyId === "ind") - Number(a.partyId === "ind"));
+  const left = c.seats - held.reduce((n, p) => n + p.seats, 0);
+  return [
+    ...partsFrom(locale, held.filter((p) => isNationalParty(p.partyId)), ""),
+    ...others.map((p) => ({ key: p.partyId ?? p.party, label: p.party, seats: p.seats, colour: partyColour(p.partyId, p.party) })),
+    ...(left > 0 ? [{ key: "none", label: notGiven, seats: left, colour: partyColour(null) }] : []),
+  ];
 }
 
 /** 2022 results use the same ids; local groups have their own names and count as "other". */

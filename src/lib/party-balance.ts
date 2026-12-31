@@ -3,7 +3,9 @@
  * trusted, and otherwise from Open Council Data UK's file, taken shortly after each May's elections. Counts only, by
  * one rule for every council. Pure, so it can be tested.
  */
-import { partyName, tidyParty } from "./parties";
+import { balanceOf, type Balance } from "./largest-group";
+import { isNeutral, partyName, tidyParty } from "./parties";
+import { NO_PARTY, type PartySeatsRow } from "./seats";
 import { isWard } from "./whole-area";
 
 /** Some of a council's current councillors, as its own list gives them: the ward's address, the party in the council's words, our party id where we know it, and how many. */
@@ -41,19 +43,10 @@ export interface PartyBalance extends SeatCount {
   year: number | null;
   /** The party of the mayor voters choose directly, for the councils run by one. The mayor is not one of the seats. */
   mayor: { party: string; partyId: string | null } | null;
+  /** Who is ahead, as the council's own page says it (./largest-group.ts). For our pages: the open data leaves it out. */
+  top: Balance | null;
   /** Open Council Data UK's count, so a change since those elections can be shown. */
   yearly: SeatCount & { year: number };
-}
-
-/** Words that say someone belongs to no group. A label made only of these is an independent; one with a name in it is a group. */
-const NEUTRAL = new Set(
-  "a affiliated alinio aligned alone an any council councillor councillors ei group grouped groups heb in independent independents individual is member members no non nonaligned not of or other parties party political stand the to unaffiliated unaligned ungrouped with".split(" "),
-);
-
-/** Whether a council's wording says only that someone is in no party or group: "Unaffiliated", "Not a member of any political group". */
-export function isNeutral(label: string): boolean {
-  const words = label.toLowerCase().match(/\p{L}+/gu) ?? [];
-  return words.length > 0 && words.every((w) => NEUTRAL.has(w));
 }
 
 const tidy = (label: string | null) => tidyParty(label ?? "");
@@ -81,6 +74,27 @@ export function heldSeats(lines: SeatLine[], independents = "Independent"): Held
   }
   return [...by.values()].sort((a, b) => b.seats - a.seats || a.party.localeCompare(b.party));
 }
+
+/** Counted seats as ./largest-group.ts takes them. */
+export const seatRows = (parties: HeldSeats[]): PartySeatsRow[] => parties.map((p) => ({ partyId: p.partyId, label: p.partyId ? null : p.party, seats: p.seats }));
+
+/**
+ * A council's list as its own page counts it (./seats-query.ts): each wording by itself, so that people in no group
+ * aren't added to the independents, and those listed without a party kept as that. An empty seat isn't one of them.
+ */
+function listedRows(lines: SeatLine[]): PartySeatsRow[] {
+  const by = new Map<string, PartySeatsRow>();
+  for (const l of lines) {
+    const label = l.partyId ? null : l.label?.trim() || NO_PARTY;
+    const row = by.get(l.partyId ?? `: ${label}`) ?? { partyId: l.partyId, label, seats: 0 };
+    row.seats += l.seats;
+    by.set(l.partyId ?? `: ${label}`, row);
+  }
+  return [...by.values()];
+}
+
+/** What Open Council Data UK's yearly count calls councillors in no party or group it names. */
+export const YEARLY_INDEPENDENTS = "Independent or other";
 
 function count(parties: HeldSeats[], seats: number): SeatCount {
   const known = parties.reduce((n, p) => n + p.seats, 0);
@@ -130,7 +144,7 @@ export function partyBalance({ council, own, ownReadOn, yearly }: BalanceInput):
   const { lines, mayor: listed } = wardSeats(own, council);
   const people = lines.reduce((n, l) => n + l.seats, 0);
   const mine = count(heldSeats(lines), yearly.seats);
-  const theirs = count(heldSeats(yearly.parties, "Independent or other"), yearly.seats);
+  const theirs = count(heldSeats(yearly.parties, YEARLY_INDEPENDENTS), yearly.seats);
   const usable = people > 0 && people <= yearly.seats && mine.notGiven <= Math.max(3, yearly.seats / 10) && !!ownReadOn && ownReadOn >= `${yearly.year}-06-01`;
   return {
     ...(usable ? mine : theirs),
@@ -138,6 +152,7 @@ export function partyBalance({ council, own, ownReadOn, yearly }: BalanceInput):
     readOn: usable ? ownReadOn : null,
     year: usable ? null : yearly.year,
     mayor: council.mayor ? mayorOf(usable ? listed : null, yearly.control) : null,
+    top: balanceOf(usable ? listedRows(lines) : seatRows(theirs.parties), yearly.seats),
     yearly: { ...theirs, year: yearly.year },
   };
 }
