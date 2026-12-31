@@ -4,7 +4,8 @@
  * places a council can have one. Councils we hold records for are at /<id>, the others at /councils/<id>.
  */
 import { guidePath } from "./planning-projects";
-import { REGISTER, councilPath, registerEntry } from "./register";
+import { CURRENT_COUNCILS, REGISTER, councilPath, registerEntry, type RegisterEntry } from "./register";
+import { hasName, typedName } from "./typed-name";
 
 const slug = (s: string) =>
   s
@@ -75,3 +76,12 @@ function councilId(segment: string | undefined): string | null {
 
 /** The council that words typed into the search name, where they name one: "Manchester", "bristol city council". */
 export const councilNamed = (words: string): string | null => councilId(slug(untitled(words)));
+
+/** Every council with the words typed in the name people use for it, such as both Newcastles. The one they name comes first. */
+export function councilsNamed(typed: string): RegisterEntry[] {
+  const words = typedName(typed);
+  const named = councilNamed(typed);
+  if (!words.length) return [];
+  const others = CURRENT_COUNCILS.filter((c) => c.id !== named && [c.short, c.also ?? ""].some((name) => hasName(words, name, "")));
+  return [...CURRENT_COUNCILS.filter((c) => c.id === named), ...others.sort((a, b) => a.short.localeCompare(b.short, "en-GB"))];
+}

@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { councilNamed, councilRedirect } from "./council-address";
+import { councilNamed, councilRedirect, councilsNamed } from "./council-address";
 import { LIVE_COUNCILS } from "./councils";
 import { REGISTER, councilPath, registerEntry } from "./register";
 
@@ -79,4 +79,13 @@ describe("councilNamed", () => {
   it("says nothing about a search for something else", () => {
     for (const words of ["potholes", "council tax", "council", "local plan", "Manchester airport", "London", "mid", ""]) expect(councilNamed(words), words).toBeNull();
   });
+});
+
+it("councilsNamed gives every council with the words in its name, the one they name first", () => {
+  const ids = (typed: string) => councilsNamed(typed).map((c) => c.id);
+  expect(ids("Newcastle")).toEqual(["newcastle-upon-tyne", "newcastle-under-lyme"]);
+  expect(ids("sussex")).toEqual(["east-sussex", "mid-sussex", "west-sussex"]);
+  expect(ids("hove")).toEqual(["brighton-and-hove"]);
+  expect(ids("derby council")).toEqual(["derby"]);
+  for (const typed of ["potholes", "council tax", "council", "local plan", ""]) expect(ids(typed), typed).toEqual([]);
 });

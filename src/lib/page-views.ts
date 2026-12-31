@@ -1,8 +1,8 @@
 /**
  * Parts of an address that belong to one person: the signed links in our emails (/follow?u=…&t=…) let whoever holds one
- * change what that reader gets, and /find?postcode=… says where someone lives.
+ * change what that reader gets, /find?postcode=… says where someone lives, and /find?name=… whom they are looking for.
  */
-const PRIVATE = ["u", "t", "postcode"];
+const PRIVATE = ["u", "t", "postcode", "name"];
 
 /**
  * What the page view counter is told: never the parts above, and nothing at all where a program drives the browser. A

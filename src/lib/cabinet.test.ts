@@ -298,6 +298,7 @@ describe("a councillor's name in the directory", () => {
   });
   it("shows someone who has died by their name alone", () => {
     expect(personName("Ann Example (Deceased)")).toBe("Ann Example");
+    expect(personName("Ann Example (Deceased) MBE")).toBe(personName("Ann Example MBE"));
   });
   it("drops an elected mayor's title, which the page gives beside the name", () => {
     // How councils wrote theirs in December 2026. The names are made up.
