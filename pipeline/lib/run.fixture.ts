@@ -38,6 +38,8 @@ const does: Record<string, (ctx: JobContext) => unknown> = {
     await sleep(60_000);
   },
   stuck: () => hold(60_000),
+  // As on 30 December 2026: nothing is wrong with it but that the site it asks all but stopped answering. It goes on giving its word.
+  waits: () => sleep(60_000),
   ...Object.fromEntries(["dies", "dies-too", "dies-again", "dies-as-well"].map((name) => [name, () => process.kill(process.pid, "SIGKILL")])),
 };
 
@@ -62,6 +64,7 @@ runPipeline(
     lost: ["one", "loses", "two"],
     broken: ["one", "strays", "two", "stuck", "three", "dies", "four"],
     hopeless: ["one", "dies", "dies-too", "dies-again", "dies-as-well", "two", "three"],
+    slow: ["one", "waits", "two"],
   },
-  { beat: 100, said: 5, stopped: 30, pause: 0, processes: 4 },
+  { beat: 100, said: 5, stopped: 30, pause: 0, processes: 4, longest: { slow: 25 } },
 );

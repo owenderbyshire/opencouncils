@@ -19,6 +19,7 @@ import { common } from "@/i18n/messages/common";
 import { followMessages } from "@/i18n/messages/follow";
 import { getLocale } from "@/i18n/server";
 import { COUNCILS, READ_COUNCILS, councilShort } from "@/lib/councils";
+import { senderAddress } from "@/lib/email/send";
 import { checkEmailToken, emailToken } from "@/lib/email/token";
 import { pageMetadata } from "@/lib/metadata";
 import { param, type SearchParams } from "@/lib/params";
@@ -102,7 +103,14 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
     <div className="border-t border-rule pt-6">
       {status ? (
         <div role="status" className="mb-6 measure-62 space-y-2 rounded border border-rule bg-surface p-4">
-          <p className="font-semibold">{t[status]}</p>
+          <p className="font-semibold">{t[status].replace("{sender}", senderAddress())}</p>
+          {status === "sent" ? (
+            <>
+              <p>{t.sentHow}</p>
+              <p>{t.sentJunk}</p>
+            </>
+          ) : null}
+          {status === "confirmed" ? <p>{t.contacts.replace("{sender}", senderAddress())}</p> : null}
           {status === "stopped" && chargedAgain(monitor) ? <p>{saleTermsMessages[locale].runningPage.replace("{plan}", planName(locale, monitor.plan))}</p> : null}
         </div>
       ) : null}

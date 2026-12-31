@@ -196,6 +196,9 @@ export const agendaItems = pgTable(
   (t) => [
     primaryKey({ columns: [t.councilId, t.id] }),
     index("agenda_items_meeting_idx").on(t.councilId, t.meetingId, t.seq),
+    // The words of each title and agenda. A councillor's page finds the items that name them here (src/data/council.ts, which
+    // has to write it the same way). Without it the first such page opened in a council read every agenda the council has.
+    index("agenda_items_words_idx").using("gin", sql`to_tsvector('simple', regexp_replace(title || ' ' || left(coalesce(agenda_text, ''), 4000), '[^[:alpha:]]+', ' ', 'g'))`),
   ],
 );
 

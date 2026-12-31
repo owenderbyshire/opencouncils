@@ -2,9 +2,11 @@
  * Which councils vote on the next ordinary election day (ELECTION_DAY in
  * data/curated/elections.ts), read from Democracy Club's Every Election and
  * kept as one `pipeline_state` entry, "election-day". Changes nothing when the
- * read fails or comes back much shorter than what is held.
+ * read fails, or when more than a few of the councils held are missing from it: /find tells a reader that a council
+ * which isn't on the list is not due to vote, so a list read in part would mislead. `--fewer` takes such a list, once
+ * somebody has seen why it is shorter.
  *
- *   pnpm pipeline election-day [--file saved.json]
+ *   pnpm pipeline election-day [--file saved.json] [--fewer]
  */
 import { readFileSync } from "node:fs";
 import { ELECTION_DAY } from "../../data/curated/elections";
@@ -19,6 +21,9 @@ export interface ElectionDayState {
   /** By council id. */
   councils: Record<string, CouncilElection>;
 }
+
+/** How many of the councils held can be missing from a new list before it is taken for one read in part. */
+const FEW = 3;
 
 export const electionDayJob: Job = {
   name: "election-day",
@@ -50,9 +55,10 @@ export const electionDayJob: Job = {
       councils[id] = e;
     }
     const before = await ctx.getState<ElectionDayState>("election-day");
-    const had = before?.date === ELECTION_DAY ? Object.keys(before.councils).length : 0;
+    const gone = before?.date === ELECTION_DAY ? Object.keys(before.councils).filter((id) => !councils[id]).sort() : [];
     const n = Object.keys(councils).length;
-    if (n < had / 2) throw new Error(`only ${n} councils came back where ${had} were held; nothing changed`);
+    if (gone.length > FEW && !ctx.args.fewer) throw new Error(`${gone.length} councils held are missing from the new list of ${n} (${gone.slice(0, 20).join(", ")}); nothing changed. If they really aren't voting, run it once with --fewer`);
+    if (gone.length) ctx.warn(`no longer on the list: ${gone.join(", ")}`);
     await ctx.setState("election-day", { date: ELECTION_DAY, readAt: new Date().toISOString(), councils } satisfies ElectionDayState);
     ctx.count("councils voting", n);
     ctx.count("wards listed", Object.values(councils).reduce((s, c) => s + c.wards, 0));

@@ -4,6 +4,7 @@ import { Section } from "@/components/page-header";
 import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import { inReadingOrder } from "@/lib/cites";
+import { siteOf, sourceName } from "@/lib/source-name";
 
 /** One point of a written overview, ready to draw. */
 export interface BriefLine {
@@ -14,6 +15,21 @@ export interface BriefLine {
   date: string | null;
   /** Places to go from this point: the councils it names. */
   links: { text: string; href: string }[];
+}
+
+/** A page or a document an overview rests on, and whose site it is on. */
+export function WebSource({ source, before }: { source: { title: string; url: string | null }; before: string }) {
+  const name = <span lang="en">{sourceName(source)}</span>;
+  if (!source.url) return name;
+  return (
+    <>
+      <a href={source.url} rel="noopener">
+        {before}
+        {name}
+      </a>{" "}
+      <span className="text-ink-2">{siteOf(source.url)}</span>
+    </>
+  );
 }
 
 /**

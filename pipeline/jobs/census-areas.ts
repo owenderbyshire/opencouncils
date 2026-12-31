@@ -19,7 +19,7 @@
 import { REGISTER } from "../../data/curated/councils";
 import { joinedWards } from "../../src/lib/next-wards";
 import { fetchBytes, fetchText } from "../lib/http";
-import type { Job } from "../lib/job";
+import type { Job, JobContext } from "../lib/job";
 import { addAreas, AREA_LIST, areaListUrl, AREA_MEASURES, AREA_TABLES, AREAS, areaTableUrl, columnsOf, gapsFrom, NATION_CODES, readAreaPage, sharesOf, tableCsv, tablesOf, together, putOwnCounts, wardsByCouncil, type AreaList, type Gap, type PlaceCounts } from "../sources/census-areas";
 import { SCOTLAND_INDEX_URL, SCOTLAND_TABLES_URL, scottishCouncils } from "../sources/scotland-census";
 import type { WardProfile, WardProfilesState } from "./ward-profiles";
@@ -43,6 +43,24 @@ export interface CensusAreasState {
   wardsNow: Record<string, Record<string, string>>;
   councils: Record<string, WardProfile>;
   nations: Record<string, WardProfile>;
+}
+
+/**
+ * Scotland's councils and Scotland as a whole, or what we hold of them when their files can't be read: on 29 December
+ * 2026 the robots file of National Records of Scotland closed the list of which council each area is in. It is asked
+ * first, so that nothing is fetched for nothing.
+ */
+export async function scotlandFigures(ctx: Pick<JobContext, "warn">, held: CensusAreasState | null): Promise<{ councils: Record<string, WardProfile>; nation: WardProfile | null }> {
+  const index = await fetchBytes(SCOTLAND_INDEX_URL);
+  const tables = index.ok ? await fetchBytes(SCOTLAND_TABLES_URL) : null;
+  if (index.ok && tables?.ok) {
+    const { councils, nation } = scottishCouncils(tables.bytes, index.bytes);
+    if (Object.keys(councils).length !== 32) throw new Error(`${Object.keys(councils).length} Scottish councils came back, not 32; nothing changed`);
+    return { councils, nation: { name: "Scotland", figures: nation } };
+  }
+  const councils = Object.fromEntries(Object.entries(held?.councils ?? {}).filter(([code]) => code.startsWith("S")));
+  ctx.warn(`Scotland's census could not be read (${!index.ok ? index.error : tables && !tables.ok ? tables.error : ""}); keeping the ${Object.keys(councils).length} councils held`);
+  return { councils, nation: held?.nations[NATION_CODES.S] ?? null };
 }
 
 export const censusAreasJob: Job = {
@@ -78,10 +96,7 @@ export const censusAreasJob: Job = {
     const off = checked.filter((g) => g.wards < enough(g.key) || !(g.most <= WITHIN));
     if (off.length) throw new Error(`the sums do not agree with the census's own figures (${off.map((g) => g.key).join(", ")}); nothing changed`);
 
-    const [tablesZip, indexZip] = [await fetchBytes(SCOTLAND_TABLES_URL), await fetchBytes(SCOTLAND_INDEX_URL)];
-    if (!tablesZip.ok || !indexZip.ok) return ctx.warn(`Scotland's census could not be read (${!tablesZip.ok ? tablesZip.error : !indexZip.ok ? indexZip.error : ""}); keeping what was held`);
-    const scottish = scottishCouncils(tablesZip.bytes, indexZip.bytes);
-    if (Object.keys(scottish.councils).length !== 32) throw new Error(`${Object.keys(scottish.councils).length} Scottish councils came back, not 32; nothing changed`);
+    const scotland = await scotlandFigures(ctx, await ctx.getState<CensusAreasState>("census-areas"));
 
     const some = (keep: (code: string) => boolean) => Object.fromEntries(Object.entries(shares).filter(([code]) => keep(code)).map(([code, figures]) => [code, { name: list.names.get(code) ?? code, figures }]));
     const wardsNow = wardsByCouncil(list);
@@ -96,8 +111,12 @@ export const censusAreasJob: Job = {
       checked,
       wards: { ...some((code) => /^[EW]05/.test(code) && !census[code]), ...joined },
       wardsNow,
-      councils: { ...some((code) => /^[EW]0[6-9]/.test(code)), ...scottish.councils },
-      nations: { [NATION_CODES.E]: { name: "England", figures: shares[NATION_CODES.E] }, [NATION_CODES.W]: { name: "Wales", figures: shares[NATION_CODES.W] }, [NATION_CODES.S]: { name: "Scotland", figures: scottish.nation } },
+      councils: { ...some((code) => /^[EW]0[6-9]/.test(code)), ...scotland.councils },
+      nations: {
+        [NATION_CODES.E]: { name: "England", figures: shares[NATION_CODES.E] },
+        [NATION_CODES.W]: { name: "Wales", figures: shares[NATION_CODES.W] },
+        ...(scotland.nation ? { [NATION_CODES.S]: scotland.nation } : {}),
+      },
     };
     for (const n of Object.values(state.nations)) ctx.log(`${n.name}: ${JSON.stringify(n.figures)}`);
     ctx.count("wards drawn since the census", Object.keys(state.wards).length);

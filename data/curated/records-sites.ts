@@ -33,6 +33,8 @@ export interface RecordsSite {
 
 export const RECORDS_SITES: Record<string, RecordsSite> = {
   // They answer, and are read each day.
+  // Its own name for the site, committees.aberdeencity.gov.uk, leads to this one and gives us no answer.
+  "aberdeen-city": { system: "moderngov", url: "https://aberdeen.moderngov.co.uk", answer: "open", asked: "2026-12-28" },
   babergh: { system: "moderngov", url: "https://baberghmidsuffolk.moderngov.co.uk", answer: "open", asked: "2026-12-27" },
   barnsley: { system: "moderngov", url: "https://barnsleymbc.moderngov.co.uk", answer: "open", asked: "2026-12-27" },
   "bournemouth-christchurch-and-poole": { system: "moderngov", url: "https://democracy.bcpcouncil.gov.uk", answer: "open", asked: "2026-12-27", website: "https://www.bcpcouncil.gov.uk" },
@@ -91,8 +93,6 @@ export const RECORDS_SITES: Record<string, RecordsSite> = {
   "west-oxfordshire": { system: "moderngov", url: "https://meetings.westoxon.gov.uk", answer: "bot-check", asked: "2026-12-27" },
 
   // Nothing came back, or a fault did. The weekly census asks again.
-  // Its own name for the site, committees.aberdeencity.gov.uk, leads to this one and gives us no answer.
-  "aberdeen-city": { system: "moderngov", url: "https://aberdeen.moderngov.co.uk", answer: "no-answer", asked: "2026-12-27" },
   "bath-and-north-east-somerset": { system: "moderngov", url: "https://democracy.bathnes.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   bromley: { system: "moderngov", url: "https://cds.bromley.gov.uk", answer: "no-answer", asked: "2026-12-27" },
   "county-durham": { system: "moderngov", url: "https://democracy.durham.gov.uk", answer: "no-answer", asked: "2026-12-27" },

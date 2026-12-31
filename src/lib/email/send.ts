@@ -3,6 +3,8 @@
  * emails) and the pipeline (the weekly email and same-day alerts). Without
  * EMAIL_SETTINGS nothing is sent and the caller is told so.
  */
+import { SITE } from "../site";
+
 export interface Email {
   to: string;
   subject: string;
@@ -19,6 +21,9 @@ export const EMAIL_SETTINGS = "RESEND_API_KEY and EMAIL_TOKEN_SECRET";
 
 /** Who our emails come from. Resend sends for this address once its records are on the domain. */
 export const sender = (): string => process.env.ALERTS_FROM || "OpenCouncils <alerts@opencouncils.com>";
+
+/** The address in it, for a reader to look for: "alerts@opencouncils.com". */
+export const senderAddress = (): string => /<([^>]+)>/.exec(sender())?.[1] ?? sender();
 
 export function canSend(): boolean {
   // Without a token secret the confirm and stop links in every email would be broken.
@@ -47,6 +52,8 @@ export async function sendEmail(m: Email): Promise<Sent> {
         body: JSON.stringify({
           from: sender(),
           to: m.to,
+          // Our own domain receives no email, so an answer goes to the address we read.
+          reply_to: SITE.contactEmail,
           subject: m.subject,
           html: m.html,
           text: m.text,
