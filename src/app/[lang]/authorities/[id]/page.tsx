@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader, Section } from "@/components/page-header";
-import { authorityMeetings, type AuthorityMeeting } from "@/data/authorities";
+import { authorityMeetings, type ListedMeeting } from "@/data/authorities";
 import { href, type Locale } from "@/i18n/config";
 import { formatDate, formatList, formatNumber, formatTime } from "@/i18n/format";
 import { authorityMessages } from "@/i18n/messages/authorities";
@@ -49,6 +49,7 @@ export default async function AuthorityPage({ params }: PageProps<"/[lang]/autho
               <a href={s.url!}>{s.label ? `${t.ownSite}: ${s.label}` : t.ownSite}</a>
             </p>
           ))}
+          {a.sources.some((s) => s.saidNo) ? <p>{t.saidNo.replace("{date}", formatDate(locale, a.sources.find((s) => s.saidNo)!.saidNo!))}</p> : null}
           {a.sources.some((s) => s.minutesAsDocuments) ? <p>{t.noMinutesText}</p> : null}
         </div>
       </PageHeader>
@@ -74,14 +75,15 @@ export default async function AuthorityPage({ params }: PageProps<"/[lang]/autho
 }
 
 /** `several`: the authority has more than one set of meetings, so each row says which it is from. */
-function Meetings({ locale, list, several }: { locale: Locale; list: AuthorityMeeting[]; several: boolean }) {
+function Meetings({ locale, list, several }: { locale: Locale; list: ListedMeeting[]; several: boolean }) {
   const t = authorityMessages[locale];
   return (
     <ul className="rows measure-72">
       {list.map((m) => {
+        const s = m.standing;
         const notes = [
           several ? authoritySource(m.source)?.source.label : null,
-          m.cancelled ? t.cancelled : null,
+          s ? t.standing[s.kind].replace("{day}", s.day ? formatDate(locale, s.day) : "") : null,
           m.decisions ? (m.decisions === 1 ? t.hasDecisions.one : t.hasDecisions.other.replace("{n}", formatNumber(locale, m.decisions))) : null,
           m.summarised ? t.hasSummary : null,
         ].filter(Boolean);

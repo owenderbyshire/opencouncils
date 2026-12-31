@@ -16,6 +16,8 @@ export interface AuthoritySource {
   main?: RegExp;
   /** It publishes its minutes as documents alone, so its page says that we link to them. */
   minutesAsDocuments?: boolean;
+  /** The day its site turned our reader away, YYYY-MM-DD. Set it and nothing is asked of the site again: its pages stay, with what we hold, and say so. */
+  saidNo?: string;
   /** `moderngov`: a data service of its own. `papers`: web pages and PDFs (pipeline/sources/authority-papers.ts). `council`: a council's site publishes its papers, and we copy what we already hold. */
   from:
     | { system: "moderngov"; base: string; /** Its reports are on its own site. Those on moderngov.co.uk sit behind a bot check, so they are linked to and never fetched. */ reports: boolean }
@@ -141,7 +143,6 @@ export function authoritySource(id: string): { authority: Authority; source: Aut
 }
 
 /** What suppliers leave on a live site to try it out: "zzTestCommittee", "ZZZ Dummy Meeting", "TEST - LP". */
-export const TEST_COMMITTEE = "^(zz|test\\y)|\\(test\\)$";
 export const isTestCommittee = (name: string) => /^(zz|test\b)|\(test\)$/i.test(name.trim());
 
 /** Where a reader finds a source's meetings on the publisher's own site. */

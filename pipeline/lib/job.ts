@@ -27,8 +27,8 @@ export interface JobContext {
     list: CouncilConfig[];
     /** Their summaries' own monthly cap, in pence. The ledger is in their own tables, so neither cap counts the other's spending. */
     summaryCapPence: number;
-    /** Said to the model after its instructions, which are about councils. */
-    about: string;
+    /** Said to the model after its instructions, which are about councils: what the body with this id is. */
+    about: (id: string) => string;
   };
 }
 

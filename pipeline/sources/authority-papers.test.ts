@@ -18,7 +18,7 @@ describe("Tees Valley's pages", () => {
       <div class="accordion__item"><h3 class="accordion__item-title">Papers to come</h3></div>`;
     const [m, ...rest] = teesValleyMeetings(html, `${TV}cabinet/`, 7);
     expect(rest).toEqual([]);
-    expect(m).toMatchObject({ date: "2026-11-27", agenda: true, cancelled: false, recordingUrl: "https://www.youtube.com/watch?v=x" });
+    expect(m).toMatchObject({ date: "2026-11-27", agenda: true, status: null, recordingUrl: "https://www.youtube.com/watch?v=x" });
     expect(m.documents.map((d) => d.title)).toEqual(["Agenda", "Minutes"]);
     expect(m.minutes.map((d) => d.url)).toEqual(["https://example.org/new.pdf"]);
   });

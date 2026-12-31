@@ -795,7 +795,7 @@ export const summariesJob: Job = {
             .stream({
               model: MODEL,
               max_tokens: 32000,
-              system: cachedSystem(ctx.bodies ? `${SYSTEM_EN}\n- ${ctx.bodies.about}` : welsh ? SYSTEM : SYSTEM_EN),
+              system: cachedSystem(ctx.bodies ? `${SYSTEM_EN}\n- ${ctx.bodies.about(council.id)}` : welsh ? SYSTEM : SYSTEM_EN),
               messages: [{ role: "user", content: meetingText(meta, [...items], [...docs], true) }],
               output_config: { format: { type: "json_schema", schema: welsh ? SCHEMA : SCHEMA_EN } },
             })

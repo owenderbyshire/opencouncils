@@ -16,6 +16,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { asReader, AUTHORITIES, isTestCommittee, type Authority, type AuthoritySource } from "../../data/curated/authorities";
 import { createDb, type Db } from "../../src/db/client";
 import { agendaItems, committees, decisions, documents, meetings, pipelineState } from "../../src/db/schema";
+import { goesAhead, REMOVED_STATUS } from "../../src/lib/meeting-status";
 import { decisionOf } from "../lib/decided";
 import { fetchBytes, fetchText } from "../lib/http";
 import { PartialFailure, pipelineDbUrl, type Job, type JobContext } from "../lib/job";
@@ -36,11 +37,18 @@ const SUMMARY_MINUTES = 40;
 /** Raise when paperItems learns another way that minutes are set out: every meeting in the window is then read again. */
 const READER = 1;
 
+/** What the AI is told these bodies are. London's two aren't councils working together. */
+export const aboutBody = (id: string): string => (id === "greater-london" ? ASSEMBLY : id === "greater-london-mayor" ? MAYORS_BOARDS : ABOUT);
+const ASSEMBLY =
+  "This body is not a council. It is the London Assembly: 25 members elected by Londoners, who question the Mayor of London and check what the Mayor does. The Mayor, not the Assembly, runs London-wide services such as transport. Never call it a council. Say \"the Assembly\", or name the committee that met.";
+const MAYORS_BOARDS =
+  "This body is not a council. It is one of the boards that advise the Mayor of London or oversee the Mayor's work. Never call it a council, and never say that councils run it. Say \"the board\", or name it.";
 const ABOUT =
   "This body is not a council. It is a strategic authority: councils of one area working together, most of them with an elected mayor, on things such as transport, skills, housing and growth. Never call it a council. Say \"the authority\", or name the board or committee that met.";
 
 type Found = { authority: Authority; source: AuthoritySource };
-const all = (): Found[] => AUTHORITIES.flatMap((authority) => authority.sources.map((source) => ({ authority, source })));
+/** Every set of records we read. One whose site has since said no is asked nothing more: what we hold stays. */
+const all = (): Found[] => AUTHORITIES.flatMap((authority) => authority.sources.filter((s) => !s.saidNo).map((source) => ({ authority, source })));
 
 export const authoritiesJob: Job = {
   name: "authorities",
@@ -71,7 +79,7 @@ export async function readAuthorities(ctx: JobContext, db: Db): Promise<void> {
     args: { ...(from ? { from } : {}), ...args },
     // Their pages have a tag of their own, and the councils' stay as they are.
     touched: new Set(),
-    bodies: { list: list.map((f) => asReader(f.authority, f.source)), summaryCapPence: AUTHORITY_SUMMARIES_GBP * 100, about: ABOUT },
+    bodies: { list: list.map((f) => asReader(f.authority, f.source)), summaryCapPence: AUTHORITY_SUMMARIES_GBP * 100, about: aboutBody },
     getState: async <T>(key: string) => ((await db.select().from(pipelineState).where(eq(pipelineState.key, key)))[0]?.value as T) ?? null,
     setState: async (key, value) => {
       const row = { value: value as object, updatedAt: new Date() };
@@ -83,8 +91,12 @@ export async function readAuthorities(ctx: JobContext, db: Db): Promise<void> {
     try {
       await run();
     } catch (err) {
-      if (!(err instanceof PartialFailure)) throw err;
-      troubles.push(`${name}: ${err.message}`);
+      // One authority's fault never stops the ones after it. A fault of our own is told by its kind alone, because its
+      // message could hold the words of a page and these logs are public.
+      const e = err as { name?: string; code?: string; cause?: { code?: string } };
+      const why = err instanceof PartialFailure ? err.message : `stopped by a fault (${e.cause?.code ?? e.code ?? e.name ?? "unknown"})`;
+      ctx.warn(`${name}: ${why}`);
+      troubles.push(`${name}: ${why}`);
     }
   };
 
@@ -94,7 +106,7 @@ export async function readAuthorities(ctx: JobContext, db: Db): Promise<void> {
 
   if (services.length) {
     await step("committees", () => committeesJob.run(inner(services)));
-    await sortCommittees(db, services);
+    await step("sorting committees", () => sortCommittees(db, services));
     await step("meetings", () => meetingsJob.run(inner(services)));
     // Papers on moderngov.co.uk sit behind a bot check, so those are linked to and never asked for.
     const own = (f: Found) => f.source.from.system === "moderngov" && f.source.from.reports;
@@ -103,9 +115,12 @@ export async function readAuthorities(ctx: JobContext, db: Db): Promise<void> {
     if (hosted.length) await step("meeting-details", () => meetingDetailsJob.run(inner(hosted, { "skip-reports": true })));
   }
   await mapLimit(papers, 2, (f) => step(f.source.id, () => readPapers(inner([f]), f)));
-  await sortCommittees(db, papers);
-  for (const f of chosen) if (f.source.from.system === "council") await copyFromCouncil(ctx, db, f.source.id, f.source.from);
-  await sortCommittees(db, chosen.filter((f) => f.source.from.system === "council"));
+  await step("sorting committees", () => sortCommittees(db, papers));
+  for (const { source } of chosen) {
+    const { from: at } = source;
+    if (at.system === "council") await step(source.id, () => copyFromCouncil(ctx, db, source.id, at));
+  }
+  await step("sorting committees", () => sortCommittees(db, chosen.filter((f) => f.source.from.system === "council")));
   ctx.touched.add("authorities");
 
   if (ctx.args["no-summaries"] !== true && services.length + papers.length)
@@ -145,6 +160,8 @@ async function readPapers(ctx: JobContext, { authority, source }: Found): Promis
   if (!first) throw new PartialFailure(`${source.id}: its page of meetings could not be read`);
 
   const list: Listed[] = [];
+  /** Every meeting on the pages, with those we don't read again. */
+  const listed = new Map<number, number>();
   const names = new Map<number, { name: string; url: string }>();
   if (source.from.site === "tees-valley") {
     const page = source.from.page;
@@ -154,6 +171,7 @@ async function readPapers(ctx: JobContext, { authority, source }: Found): Promis
       const committeeId = numberFor(`tees-valley:${c.slug}`);
       names.set(committeeId, { name: teesValleyName(c.slug), url: c.url });
       list.push(...teesValleyMeetings(html, c.url, committeeId).map((m) => ({ ...m, committeeId, sourceUrl: c.url })));
+      for (const m of list) listed.set(m.id, m.committeeId);
     }
   } else {
     // The directory: groups of committees, committees, years, then a page for each meeting.
@@ -171,6 +189,7 @@ async function readPapers(ctx: JobContext, { authority, source }: Found): Promis
       }
     };
     await open(first, source.from.page, null);
+    for (const r of records) listed.set(r.id, r.committeeId);
     for (const r of records) {
       if (r.date && (r.date < from || r.date > to || settled(r.id, r.date))) continue;
       const html = await read(r.url);
@@ -202,7 +221,14 @@ async function readPapers(ctx: JobContext, { authority, source }: Found): Promis
           ctx.count("minutesNotFetched");
           return;
         }
-        const found = paperItems(await pdfText(b.bytes));
+        // A web page or a damaged file where the minutes should be is this meeting's trouble alone.
+        const text = Buffer.from(b.bytes.subarray(0, 1024)).includes("%PDF") ? await pdfText(b.bytes).catch(() => null) : null;
+        if (text === null) {
+          unread++;
+          ctx.count("minutesNotReadable");
+          return;
+        }
+        const found = paperItems(text);
         if (!found.length) ctx.count("minutesNotUnderstood");
         items.push(...found);
       }
@@ -210,6 +236,19 @@ async function readPapers(ctx: JobContext, { authority, source }: Found): Promis
       ctx.count("meetings");
     },
   );
+  // A meeting given another day has a new entry, and one called off can leave the page. Its old entry goes too, but only
+  // when every page was read and the committee still lists something: a page that comes out short takes nothing away.
+  if (!pages.failed) {
+    const still = new Set(listed.values());
+    const gone = [...held.values()].filter((m) => m.date >= addDays(today(), -SETTLED_DAYS) && !m.minutesPublished && m.status !== REMOVED_STATUS && !listed.has(m.id) && still.has(m.committeeId));
+    if (gone.length) {
+      await ctx.db
+        .update(meetings)
+        .set({ status: REMOVED_STATUS, cancelled: true, detailHash: null })
+        .where(and(eq(meetings.councilId, source.id), inArray(meetings.id, gone.map((m) => m.id))));
+      ctx.count("meetingsRemoved", gone.length);
+    }
+  }
   if (pages.failed || unread) throw new PartialFailure(`${source.id}: ${pages.failed} pages and the minutes of ${unread} meetings could not be read`);
 }
 
@@ -220,7 +259,8 @@ async function store(ctx: JobContext, councilId: string, m: Listed, items: Array
     committeeId: m.committeeId,
     date: m.date,
     startTime: m.time,
-    cancelled: m.cancelled,
+    status: m.status,
+    cancelled: !goesAhead(m.status, m.date),
     location: m.location,
     agendaPublished: m.agenda,
     minutesPublished: m.minutes.length > 0,

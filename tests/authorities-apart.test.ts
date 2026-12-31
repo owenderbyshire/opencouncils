@@ -6,22 +6,31 @@ import { eq, sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { COUNCILS } from "@data/curated/councils";
 import { AUTHORITIES, authoritySource, isTestCommittee } from "@data/curated/authorities";
-import { apiAuthorities, apiAuthorityMeetings, authoritiesHeld, authorityMeeting, authorityMeetings } from "@/data/authorities";
+import { apiAuthorities, apiAuthorityMeetings, authoritiesHeld, authorityMeeting, authorityStanding, authorityMeetings } from "@/data/authorities";
 import { apiMeetingsExport } from "@/data/open-data";
 import { createDb } from "@/db/client";
 import * as schema from "@/db/schema";
 import { ukToday } from "@/i18n/format";
 import { addDays } from "@/lib/forward-plan";
 import combined from "@data/curated/combined-authorities.json";
-import { AUTHORITY_SUMMARIES_GBP, readAuthorities, SCHEMA } from "../pipeline/jobs/authorities";
+import { aboutBody, AUTHORITY_SUMMARIES_GBP, readAuthorities, SCHEMA } from "../pipeline/jobs/authorities";
 import { summaryBudgetPence } from "../pipeline/jobs/summaries";
 import type { JobContext } from "../pipeline/lib/job";
 import { nights } from "../pipeline/lib/nights.fixture";
 
-const site = vi.hoisted(() => ({ db: null as unknown }));
+const site = vi.hoisted(() => ({ db: null as unknown, pages: {} as Record<string, string>, asked: [] as string[] }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 vi.mock("@/db", () => ({ getDb: () => site.db }));
+// No test asks a real site: each address answers with what the test put there, or not at all.
+vi.mock("../pipeline/lib/http", async (real) => {
+  const answer = (url: string) => (site.asked.push(url), site.pages[url]);
+  return {
+    ...(await real<typeof import("../pipeline/lib/http")>()),
+    fetchText: async (url: string) => (answer(url) === undefined ? { ok: false, error: "HTTP 404" } : { ok: true, text: site.pages[url] }),
+    fetchBytes: async (url: string) => (answer(url) === undefined ? { ok: false, error: "HTTP 404" } : { ok: true, bytes: Buffer.from(site.pages[url]) }),
+  };
+});
 
 describe("the list of authorities", () => {
   const sources = AUTHORITIES.flatMap((a) => a.sources);
@@ -49,6 +58,20 @@ describe("the list of authorities", () => {
   it("knows what a supplier left to try the site out", () => {
     expect(["zzTestCommittee", "ZZZ Dummy Meeting", "TEST - LP", "Overview (test)"].every(isTestCommittee)).toBe(true);
     expect(["Transport Committee", "Testing Skills Board", "Combined Authority Board"].some(isTestCommittee)).toBe(false);
+  });
+
+  it("tells the AI what each body is, and never that London's are councils working together", () => {
+    for (const id of ["greater-london", "greater-london-mayor"]) expect(aboutBody(id)).not.toMatch(/councils of one area/);
+    expect(aboutBody("greater-london")).toContain("London Assembly");
+    expect(aboutBody("north-east")).toMatch(/councils of one area working together/);
+  });
+
+  it("says how a meeting stands in the publisher's own word for it", () => {
+    const m = (status: string | null, cancelled = true, date = "2027-01-20") => authorityStanding({ status, cancelled, date }, "2027-01-01");
+    expect([m("Postponed")?.kind, m("Cancelled")?.kind, m("Withdrawn")?.kind, m(null)?.kind]).toEqual(["postponed", "cancelled", "withdrawn", "cancelled"]);
+    expect(m("Moved; to 18 February 2027")).toEqual({ kind: "moved-to", day: "2027-02-18" });
+    expect(m("Confirmed", false)).toBeNull();
+    expect(m("Provisional", false, "2026-12-01")).toBeNull();
   });
 
   it("caps their summaries apart from the councils'", () => {
@@ -153,5 +176,55 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("their part of the database", ()
     const councils = await apiMeetingsExport(null, null, null, null, 100);
     expect(councils.rows.map((r) => [r.council, r.id])).toEqual([["lancashire", 1], ["lancashire", 2], ["lancashire", 3]]);
     expect((await apiAuthorityMeetings("north-east", null, null, null, 100, null)).rows.map((r) => r.id)).toEqual([9]);
+  });
+
+  it("goes on past minutes that aren't a PDF, and past an authority whose site is down", async () => {
+    const start = "https://teesvalley-ca.gov.uk/about/leadership/cabinet-boards-committees/meetings/";
+    const words = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    const panel = (day: string, links = "", note = "") => `<div class="accordion__item"><button class="accordion__item-title">${words(day)}, 10am ${note}</button>${links}</div>`;
+    const cabinet = `${start}cabinet-meetings-and-papers/`;
+    site.pages = { [start]: `<a href="${cabinet}">Cabinet</a>`, [`${start}minutes.pdf`]: "<html>Page not found</html>" };
+    const minutes = `<a href="${start}minutes.pdf">Minutes</a>`;
+    const [first, second, off] = [addDays(today, 10), addDays(today, 17), addDays(today, 30)];
+    const { db, client } = theirs();
+    const run = () => readAuthorities(context({ "no-summaries": true }).ctx, db);
+    const tees = async () => (await db.select().from(schema.meetings).where(eq(schema.meetings.councilId, "tees-valley"))).map((m) => [m.date, m.status]).sort();
+    try {
+      await db.execute(sql`delete from meetings where council_id = 'lancashire'`);
+      site.pages[cabinet] = panel(past, minutes) + panel(first) + panel(off, "", "POSTPONED");
+      await expect(run()).rejects.toThrow(/hull-and-east-yorkshire: its page.*tees-valley: 0 pages and the minutes of 1 meetings/);
+      expect(await tees()).toEqual([[first, null], [off, "Postponed"]]);
+      // The copies come after both, and were made.
+      expect(await db.$count(schema.meetings, eq(schema.meetings.councilId, "lancashire"))).toBe(2);
+
+      // Moved to another day: its old entry goes, and comes back if the page lists that day again.
+      site.pages[cabinet] = panel(second) + panel(off, "", "POSTPONED");
+      await run().catch(() => {});
+      expect(await tees()).toEqual([[first, "Deleted"], [second, null], [off, "Postponed"]]);
+      expect((await authorityMeetings("tees-valley")).upcoming.map((m) => [m.date, m.standing?.kind ?? null])).toEqual([[second, null], [off, "postponed"]]);
+      site.pages[cabinet] = panel(first) + panel(second) + panel(off, "", "POSTPONED");
+      await run().catch(() => {});
+      expect((await tees())[0]).toEqual([first, null]);
+
+      // A page that can't be read takes nothing away.
+      delete site.pages[cabinet];
+      await run().catch(() => {});
+      expect((await tees()).every(([, status]) => status !== "Deleted")).toBe(true);
+    } finally {
+      await client.end();
+    }
+  });
+
+  it("never says that nothing is held when the database couldn't be asked", async () => {
+    const real = site.db;
+    site.db = { execute: () => Promise.reject(new Error("down")) };
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await authoritiesHeld()).toBeNull();
+      expect((await apiAuthorities()).rows.find((a) => a.id === "north-east")).toMatchObject({ read: true, meetingsHeld: null });
+    } finally {
+      site.db = real;
+      quiet.mockRestore();
+    }
   });
 });

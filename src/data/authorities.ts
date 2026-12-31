@@ -3,7 +3,7 @@ import { asReader, authorityById, authoritySource, AUTHORITIES, isTestCommittee,
 import { councilConfig } from "@data/curated/councils";
 import { cacheLife, cacheTag } from "next/cache";
 import { ukToday } from "@/i18n/format";
-import { REMOVED_STATUS } from "@/lib/meeting-status";
+import { REMOVED_STATUS, standingOf, type MeetingStanding } from "@/lib/meeting-status";
 import { isNotAMeeting } from "@/lib/not-meetings";
 import { meetingUrl } from "@/lib/official-urls";
 import { SITE } from "@/lib/site";
@@ -33,6 +33,8 @@ export interface AuthorityMeeting {
   date: string;
   startTime: string | null;
   cancelled: boolean;
+  /** How it stands, in the publisher's word for it (src/lib/meeting-status.ts). */
+  status: string | null;
   committee: string;
   /** Decisions held, in the authority's own words. */
   decisions: number;
@@ -46,13 +48,22 @@ export interface AuthorityHeld {
   next: string | null;
 }
 
-/** What is held for each authority we read, by its id. */
-export async function authoritiesHeld(): Promise<Record<string, AuthorityHeld>> {
+/** What there is to say of whether a meeting is held on its day, or null. A date that has passed is no longer provisional or on the move. */
+export function authorityStanding(m: { status: string | null; cancelled: boolean; date: string }, today: string): (MeetingStanding & { kind: Exclude<MeetingStanding["kind"], "on"> }) | null {
+  const s = standingOf(m.status, m.date);
+  if (s.kind === "on") return m.cancelled ? { kind: "cancelled", day: null } : null;
+  if (m.date < today && !m.cancelled) return null;
+  return { ...s, kind: s.kind };
+}
+
+/** What is held for each authority we read, by its id. Null when it couldn't be looked up, which is never "none". */
+export async function authoritiesHeld(): Promise<Record<string, AuthorityHeld> | null> {
   "use cache";
   cacheLife("hours");
   cacheTag(TAG);
   const today = ukToday();
-  const found = await rows<AuthorityMeeting>(meetingRows(AUTHORITIES)).catch(leftOut([]));
+  const found = await rows<AuthorityMeeting>(meetingRows(AUTHORITIES)).catch(leftOut(null));
+  if (!found) return null;
   const held: Record<string, AuthorityHeld> = {};
   for (const m of found.filter(shown)) {
     if (m.cancelled) continue;
@@ -66,7 +77,7 @@ export async function authoritiesHeld(): Promise<Record<string, AuthorityHeld>> 
 }
 
 const meetingRows = (list: readonly Authority[]) => sql`
-  select m.council_id as source, m.id, m.date::text as date, m.start_time as "startTime", m.cancelled, c.name_en as committee,
+  select m.council_id as source, m.id, m.date::text as date, m.start_time as "startTime", m.cancelled, m.status, c.name_en as committee,
     (select count(*)::int from authorities.decisions d where d.council_id = m.council_id and d.meeting_id = m.id) as decisions,
     exists (select 1 from authorities.summaries s where s.council_id = m.council_id and s.meeting_id = m.id) as summarised
   from authorities.meetings m join authorities.committees c on c.council_id = m.council_id and c.id = m.committee_id
@@ -79,15 +90,17 @@ const shown = (m: { committee: string }) => !isTestCommittee(m.committee) && !is
 /** How many past meetings an authority's page lists. */
 export const RECENT = 30;
 
+export type ListedMeeting = AuthorityMeeting & { standing: ReturnType<typeof authorityStanding> };
+
 /** An authority's meetings to come, soonest first, and its latest ones. */
-export async function authorityMeetings(id: string): Promise<{ upcoming: AuthorityMeeting[]; recent: AuthorityMeeting[]; earlier: number }> {
+export async function authorityMeetings(id: string): Promise<{ upcoming: ListedMeeting[]; recent: ListedMeeting[]; earlier: number }> {
   "use cache";
   cacheLife("hours");
   cacheTag(TAG);
   const authority = authorityById(id);
   if (!authority?.sources.length) return { upcoming: [], recent: [], earlier: 0 };
   const today = ukToday();
-  const all = (await rows<AuthorityMeeting>(meetingRows([authority]))).filter(shown);
+  const all = (await rows<AuthorityMeeting>(meetingRows([authority]))).filter(shown).map((m) => ({ ...m, standing: authorityStanding(m, today) }));
   const past = all.filter((m) => m.date < today && !m.cancelled).reverse();
   return { upcoming: all.filter((m) => m.date >= today), recent: past.slice(0, RECENT), earlier: Math.max(0, past.length - RECENT) };
 }
@@ -101,6 +114,7 @@ export interface AuthorityMeetingDetail extends Omit<AuthorityMeeting, "decision
   summary: MeetingSummaryContent | null;
   items: Array<{ id: number; number: string | null; title: string; minutes: string | null; decision: string | null; documents: Array<{ id: number; title: string; url: string }> }>;
   past: boolean;
+  standing: ReturnType<typeof authorityStanding>;
 }
 
 export async function authorityMeeting(sourceId: string, id: number): Promise<AuthorityMeetingDetail | null> {
@@ -109,8 +123,8 @@ export async function authorityMeeting(sourceId: string, id: number): Promise<Au
   cacheTag(TAG);
   const of = authoritySource(sourceId);
   if (!of) return null;
-  const m = await one<Omit<AuthorityMeetingDetail, "papers" | "summary" | "items" | "past" | "official"> & { sourceUrl: string | null }>(sql`
-    select m.council_id as source, m.id, m.date::text as date, m.start_time as "startTime", m.cancelled, c.name_en as committee,
+  const m = await one<Omit<AuthorityMeetingDetail, "papers" | "summary" | "items" | "past" | "official" | "standing"> & { sourceUrl: string | null }>(sql`
+    select m.council_id as source, m.id, m.date::text as date, m.start_time as "startTime", m.cancelled, m.status, c.name_en as committee,
       m.location, m.minutes_published as "minutesPublished", m.source_url as "sourceUrl", m.recording_url as "recordingUrl"
     from authorities.meetings m join authorities.committees c on c.council_id = m.council_id and c.id = m.committee_id
     where m.council_id = ${sourceId} and m.id = ${id} and m.status is distinct from ${REMOVED_STATUS}`);
@@ -134,7 +148,7 @@ export async function authorityMeeting(sourceId: string, id: number): Promise<Au
       select content from authorities.summaries where council_id = ${sourceId} and meeting_id = ${id} order by created_at desc limit 1`),
   ]);
   const { sourceUrl, ...row } = m;
-  return { ...row, official: sourceUrl ?? officialUrl(of, id), items, papers, summary: summary?.content ?? null, past: m.date < ukToday() };
+  return { ...row, official: sourceUrl ?? officialUrl(of, id), items, papers, summary: summary?.content ?? null, past: m.date < ukToday(), standing: authorityStanding(m, ukToday()) };
 }
 
 /* Open data */
@@ -142,14 +156,14 @@ export async function authorityMeeting(sourceId: string, id: number): Promise<Au
 export async function apiAuthorities(): Promise<ApiList> {
   const held = await authoritiesHeld();
   const list = AUTHORITIES.map((a) => {
-    const h = held[a.id];
+    const h = held?.[a.id];
     return {
       id: a.id,
       name: a.name,
       read: a.sources.length > 0,
       /** Why we hold none of its meetings: its site turned our reader away, or the council's that publishes them did. */
       notReadBecause: (a.why ?? null) as WhyMissing | null,
-      meetingsHeld: a.sources.length ? (h?.meetings ?? 0) : null,
+      meetingsHeld: a.sources.length && held ? (h?.meetings ?? 0) : null,
       lastMeeting: h?.last ?? null,
       nextMeeting: h?.next ?? null,
       official: a.sources.length ? siteOf(a.sources[0]) : (a.site ?? null),

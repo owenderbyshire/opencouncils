@@ -17,7 +17,8 @@ export interface PaperMeeting {
   date: string;
   time: string | null;
   location: string | null;
-  cancelled: boolean;
+  /** The publisher's word for a meeting that isn't held on that day, as `standingOf` reads it (src/lib/meeting-status.ts). */
+  status: string | null;
   documents: PaperDocument[];
   /** The minutes of this meeting: two where two meetings were held on the day. */
   minutes: PaperDocument[];
@@ -26,6 +27,12 @@ export interface PaperMeeting {
   decisions: boolean;
   recordingUrl: string | null;
 }
+
+/** "Cancelled" or "Postponed" where the heading or the details say so, and nothing else of what they say. */
+const statusIn = (words: string): string | null => {
+  const m = words.match(/\b(cancelled|postponed|withdrawn)\b/i);
+  return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : null;
+};
 
 /** A number of our own for something that has none, always the same for the same words. */
 export const numberFor = (words: string): number => Number.parseInt(sha1(words).slice(0, 8), 16) % 2_000_000_000 + 1;
@@ -89,7 +96,7 @@ export function teesValleyMeetings(html: string, page: string, committee: number
       date,
       time: timeIn(heading),
       location: null,
-      cancelled: /\b(?:cancelled|postponed)\b/i.test(heading),
+      status: statusIn(heading),
       documents: [...(held?.documents ?? []), ...documents],
       minutes: [...(held?.minutes ?? []), ...minutes],
       agenda: Boolean(held?.agenda) || documents.some((l) => /\bagenda\b/i.test(l.title)),
@@ -148,7 +155,7 @@ export function hullMeeting(html: string, page: string, id: number): (PaperMeeti
     date,
     time: timeIn(words("time")),
     location: words("venue") || null,
-    cancelled: /\b(?:cancelled|postponed)\b/i.test(`${words("date")} ${words("time")} ${words("venue")}`),
+    status: statusIn(`${words("date")} ${words("time")} ${words("venue")}`),
     documents,
     minutes: minutes.filter((l) => !isRecording(l.url) && !ofAnotherDay(l, date)),
     agenda: agenda.length > 0,

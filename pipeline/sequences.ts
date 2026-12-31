@@ -32,8 +32,6 @@ export const DAILY_SEQUENCE = [
   "planning-guide",
   "planning-wales",
   "summaries",
-  // The mayors' strategic authorities, in tables and under a summaries cap of their own.
-  "authorities",
   "index",
   "watchdogs",
   "alerts",
@@ -44,5 +42,8 @@ export const DAILY_SEQUENCE = [
   // The written overviews, a few each night under one monthly cap (pipeline/lib/brief-budget.ts).
   "topic-briefs",
   "council-briefs",
+  // The mayors' strategic authorities, in tables and under a summaries cap of their own. After everything readers are
+  // sent, so that a slow night here holds up no email.
+  "authorities",
   "checks",
 ] as const;

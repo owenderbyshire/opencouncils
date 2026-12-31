@@ -80,7 +80,7 @@ export default async function AuthorityMeetingPage({ params }: PageProps<"/[lang
             </Fact>
           ) : null}
         </dl>
-        {m.cancelled ? <p className="mt-4 measure-62 font-semibold">{t.cancelledNote}</p> : null}
+        {m.standing ? <p className="mt-4 measure-62 font-semibold">{t.standingNote[m.standing.kind].replace("{day}", m.standing.day ? formatDate(locale, m.standing.day) : "")}</p> : null}
       </PageHeader>
 
       {listed ? (

@@ -47,16 +47,17 @@ export default async function AuthoritiesPage() {
           </thead>
           <tbody>
             {read.map((a) => {
-              const h = held[a.id];
+              const h = held?.[a.id];
+              const none = held ? t.none : t.unknown;
               return (
                 <tr key={a.id}>
                   <th scope="row">
                     <Link href={href(locale, `/authorities/${a.id}`)}>{a.name}</Link>
                   </th>
-                  <td data-label={t.columns.next}>{h?.next ? formatDate(locale, h.next) : t.noNext}</td>
-                  <td data-label={t.columns.last}>{h?.last ? formatDate(locale, h.last) : t.none}</td>
+                  <td data-label={t.columns.next}>{h?.next ? formatDate(locale, h.next) : held ? t.noNext : t.unknown}</td>
+                  <td data-label={t.columns.last}>{h?.last ? formatDate(locale, h.last) : none}</td>
                   <td data-label={t.columns.meetings} className="num">
-                    {h?.meetings ? n(h.meetings) : t.none}
+                    {h?.meetings ? n(h.meetings) : none}
                   </td>
                 </tr>
               );
