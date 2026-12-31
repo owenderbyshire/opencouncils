@@ -23,6 +23,7 @@ describe("the daily update, as the about page puts it", () => {
     expect(partsOf([run("topic-briefs", "failed"), run("council-briefs")])[0].result).toBe("partial");
     expect(partsOf([run("index", "failed")])[0].result).toBe("failed");
     expect(partsOf([run("meetings"), run("cmis", "running")])[0].result).toBe("running");
+    expect(partsOf([run("meetings"), run("vale", "stopped")])[0].result).toBe("stopped");
   });
 
   it("gives the day by which all of a part had run, and leaves out what never has", () => {

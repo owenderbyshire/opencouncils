@@ -2,9 +2,11 @@
  * Wards that a council's own list spells in a way no rule can match to the official name (src/lib/ward-names.ts): the
  * official name, then the council's. The official names are the Office for National Statistics' list of May 2026.
  *
- * Checked by hand on 27 December 2026 against both lists in full: each is the ward left over on both.
+ * Checked by hand on 27 December 2026 against both lists in full, and Aberdeen's on 31 December: each is the ward left
+ * over on both.
  */
 export const WARD_SPELLINGS: Record<string, Record<string, string>> = {
+  "aberdeen-city": { "George St/Harbour": "George Street/ Harbour" },
   birmingham: { "Bordesley & Highgate": "Bordesely & Highgate", "Bordesley Green": "Bordesely Green", "Rubery & Rednal": "Rubery & Rednall" },
   cardiff: { Radyr: "Radyr and Morganstown" },
   carmarthenshire: { Glanamman: "Glanaman" },

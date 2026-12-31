@@ -3,7 +3,7 @@
  */
 import { readingReport } from "./http";
 import { closePipelineDb, runJob, type Job } from "./job";
-import { handedOn, keepTelling, LIMITS, oversee, stepsAfter, type Limits } from "./oversee";
+import { handedOn, keepTelling, lastWord, LIMITS, oversee, stepsAfter, type Limits } from "./oversee";
 import { forPublicLog } from "./public-log";
 import { fewerTags, revalidateSite } from "./revalidate";
 
@@ -38,7 +38,7 @@ export function runPipeline(jobs: Record<string, Job>, sequences: Record<string,
   const touched = new Set<string>();
   /** The job at work. */
   let at: string | null = null;
-  let tell = () => {};
+  let tell = async () => {};
   let stopping = false;
 
   async function main() {
@@ -69,7 +69,7 @@ export function runPipeline(jobs: Record<string, Job>, sequences: Record<string,
       const job = jobs[step];
       if (!job) throw new Error(`Unknown job: ${step}`);
       at = step;
-      tell();
+      void tell();
       const r = await runJob(job, args, touched);
       if (stopping) return;
       if (r.status === "failed") {
@@ -84,9 +84,9 @@ export function runPipeline(jobs: Record<string, Job>, sequences: Record<string,
     if (touched.size && args["no-revalidate"] !== true)
       await revalidateSite([...touched]);
     await closePipelineDb();
-    at = null;
-    tell();
     if (worst === "failed") process.exitCode = 1;
+    at = null;
+    await lastWord(tell);
   }
 
   /** Anything that got past a job. Printed whole, an error would show the values of the query that failed. */
@@ -94,7 +94,7 @@ export function runPipeline(jobs: Record<string, Job>, sequences: Record<string,
     console.error(forPublicLog(err));
     if (stopping) return;
     stopping = true;
-    tell();
+    void tell();
     tellReading();
     await closePipelineDb().catch(() => {});
     process.exit(1);

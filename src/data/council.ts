@@ -14,6 +14,7 @@ import { mentionsIn, nameParts, namePattern, surnameSearch, type MentionKind } f
 import { isTestEntry, notAMeeting, testEntry, whatItHolds, type Holds } from "@/lib/not-meetings";
 import { HOLDS_SEAT, IS_ELECTED_MAYOR } from "@/lib/seats-query";
 import { isWard } from "@/lib/whole-area";
+import { WHOLE_RUN } from "@/lib/whole-run";
 import { offsetFor, one, PAGE_SIZE, rows, sql } from "./db";
 import { electedTo, neighbourWard } from "./neighbours";
 
@@ -784,13 +785,17 @@ export interface JobStatus {
   status: string;
 }
 
+/** How long a job can still be at work: GitHub ends every run of ours well before. One that has been "running" for longer was cut short. */
+const LONGEST_RUN_HOURS = 6;
+
 export async function pipelineStatus(): Promise<JobStatus[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("reference", "meetings");
   return rows<JobStatus>(sql`
-    select distinct on (job) job, coalesce(finished_at, started_at)::text as "finishedAt", status
-    from pipeline_runs order by job, started_at desc
+    select distinct on (job) job, coalesce(finished_at, started_at)::text as "finishedAt",
+      case when status = 'running' and started_at < now() - make_interval(hours => ${LONGEST_RUN_HOURS}) then 'stopped' else status end as status
+    from pipeline_runs where ${WHOLE_RUN} order by job, started_at desc
   `);
 }
 

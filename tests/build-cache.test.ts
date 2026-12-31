@@ -17,4 +17,12 @@ describe("the build", () => {
   it("does not put a second copy of the data in each page", () => {
     expect(config).toMatch(/experimental:\s*\{[^}]*cachedNavigations:\s*false/);
   });
+
+  it("has more connections to the database than a running site: it stands an ocean away", () => {
+    const read = (path: string) => readFileSync(join(__dirname, "..", path), "utf8");
+    const given = /"next", "build"\], \{ (\w+): "(\d+)" \}/.exec(read("scripts/vercel-build.mjs"));
+    const usual = /process\.env\.(\w+) \?\? (\d+)/.exec(read("src/db/index.ts"));
+    expect(given?.[1]).toBe(usual?.[1]);
+    expect(Number(given?.[2])).toBeGreaterThan(Number(usual?.[2]));
+  });
 });

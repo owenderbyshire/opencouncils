@@ -1,9 +1,21 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { byElectionRows, byElectionsByWard } from "../../src/lib/ward-by-elections";
 import { byElectionParts, notTheExport, parseByElectionsCsv, parseResultsCsv, refusedBy, withRefusal, type WardResult } from "../sources/dc-results";
 import { laterBallots } from "../sources/every-election";
-import { daysToRead, reasonToWait, unread } from "./ward-by-elections";
+import type { JobContext } from "../lib/job";
+import { daysToRead, reasonToWait, stillToCome, unread, wardByElectionsJob } from "./ward-by-elections";
+
+/** What the source lists for a year, and its export of results for a day. */
+const source = vi.hoisted(() => ({ listed: {} as Record<string, string[]>, results: "" }));
+vi.mock("../lib/http", async (original) => ({
+  ...(await original<typeof import("../lib/http")>()),
+  fetchText: async (url: string) => {
+    const year = /elections\/\?election_id_regex=.*?(20\d\d)/.exec(url)?.[1];
+    const results = (source.listed[year ?? ""] ?? []).map((id) => ({ election_id: id, poll_open_date: id.slice(-10), cancelled: false, deleted: false }));
+    return { ok: true, status: 200, url, text: year ? JSON.stringify({ next: null, results }) : source.results };
+  },
+}));
 
 const sample = readFileSync(new URL("../fixtures/dc-results/by-elections-2026-12-10-sample.csv", import.meta.url), "utf8");
 
@@ -51,6 +63,34 @@ describe("ward by-elections", () => {
     const listed = new Map(["2022-01-13", "2024-02-01", "2025-03-06", "2026-12-10", "2027-01-14"].map((d) => [d, [`local.a.b.by.${d}`]]));
     expect(daysToRead(listed, held, "2026-12-23")).toEqual(["2025-03-06", "2026-12-10"]);
     expect(daysToRead(listed, held, "2026-12-23", true)).toEqual(["2025-03-06", "2026-12-10", "2024-02-01"]);
+  });
+
+  it("keeps the by-elections still to come, soonest first, at councils we know", () => {
+    const listed = new Map([
+      ["2027-05-06", ["local.testshire.exampleton.by.2027-05-06"]],
+      ["2026-12-10", ["local.testshire.past.by.2026-12-10"]],
+      ["2027-01-14", ["local.testshire.today.by.2027-01-14", "local.nowhere.lost.by.2027-01-14", "local.testshire.put-off.2027-01-14"]],
+    ]);
+    expect(stillToCome(listed, new Map([["testshire", "kent"]]), "2027-01-14")).toEqual([
+      { council: "kent", ward: "today", date: "2027-01-14" },
+      { council: "kent", ward: "exampleton", date: "2027-05-06" },
+    ]);
+  });
+
+  describe("on a night in December", () => {
+    afterEach(() => void vi.useRealTimers());
+
+    it("the job keeps those still to come, the new year's too, and says which councils it doesn't know", async () => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-12-01T12:00:00Z") });
+      source.listed = { "2026": ["local.bolton.westhoughton-south.by.2026-12-10"], "2028": ["local.bolton.exampleton.by.2028-01-13", "local.nowhere.lost.by.2028-01-13"] };
+      source.results = sample;
+      const kept = new Map<string, unknown>();
+      const said: string[] = [];
+      const ctx = { args: {}, getState: async (k: string) => kept.get(k) ?? null, setState: async (k: string, v: unknown) => void kept.set(k, v), count: () => {}, log: (m: string) => void said.push(m), warn: (m: string) => void said.push(m) };
+      await wardByElectionsJob.run(ctx as unknown as JobContext);
+      expect(kept.get("coming-by-elections")).toMatchObject({ list: [{ council: "bolton", ward: "exampleton", date: "2028-01-13" }] });
+      expect(said.join("\n")).toContain("another name): nowhere");
+    });
   });
 
   it("starts with the days that votes were put off to, and reads again one read before those were looked for", () => {

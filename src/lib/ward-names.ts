@@ -42,6 +42,12 @@ export function officialLetters(councilId: string, name: string): string {
 }
 
 /**
+ * The ways an official list may write a ward on a council's own list. One of them can be its name after the place that the council puts
+ * first. No council that does so has two wards of one name after it (counted on 31 December 2026, at the five of the 241 we read that do).
+ */
+export const officialWays = (councilId: string, name: string): string[] => [officialLetters(councilId, name), wardLetters(name), wardLetters(afterPlace(plain(name)))];
+
+/**
  * The one of a council's own wards that an official ward name means, or null. In Northern Ireland it is the electoral area
  * the ward is in, and a ward that is on no area's list has none.
  */

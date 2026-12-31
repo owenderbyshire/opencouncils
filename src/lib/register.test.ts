@@ -41,6 +41,21 @@ describe("the day a council began", () => {
   });
 });
 
+describe("a council's full name", () => {
+  it("is the one it has today, where the register still gives an older one", () => {
+    expect(["colchester", "milton-keynes", "southend-on-sea", "north-somerset"].map((id) => registerEntry(id)?.name)).toEqual([
+      "Colchester City Council",
+      "Milton Keynes City Council",
+      "Southend-on-Sea City Council",
+      "North Somerset Council",
+    ]);
+  });
+
+  it("has no stray spaces", () => {
+    expect(REGISTER.filter((c) => [c.name, c.short].some((n) => n !== n.trim() || /\s\s/.test(n))).map((c) => c.id)).toEqual([]);
+  });
+});
+
 const standing = (id: string) => standingOf(registerEntry(id)!);
 
 describe("where a council stands", () => {

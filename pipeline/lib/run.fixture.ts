@@ -38,6 +38,8 @@ const does: Record<string, (ctx: JobContext) => unknown> = {
     await sleep(60_000);
   },
   stuck: () => hold(60_000),
+  // Ends the process as if all were done.
+  leaves: () => process.exit(0),
   // As on 30 December 2026: nothing is wrong with it but that the site it asks all but stopped answering. It goes on giving its word.
   waits: () => sleep(60_000),
   ...Object.fromEntries(["dies", "dies-too", "dies-again", "dies-as-well"].map((name) => [name, () => process.kill(process.pid, "SIGKILL")])),
@@ -56,6 +58,10 @@ const jobs = Object.entries(does).map(([name, run]): [string, Job] => [
   },
 ]);
 
+// A process that never comes to its first job.
+const asleep = process.argv[2] === "asleep";
+if (asleep && process.send) hold(60_000);
+
 runPipeline(
   Object.fromEntries(jobs),
   {
@@ -65,6 +71,8 @@ runPipeline(
     broken: ["one", "strays", "two", "stuck", "three", "dies", "four"],
     hopeless: ["one", "dies", "dies-too", "dies-again", "dies-as-well", "two", "three"],
     slow: ["one", "waits", "two"],
+    left: ["one", "leaves", "two"],
+    asleep: ["one", "two"],
   },
-  { beat: 100, said: 5, stopped: 30, pause: 0, processes: 4, longest: { slow: 25 } },
+  { beat: 100, start: asleep ? 20 : 600, said: 5, stopped: 30, pause: 0, processes: 4, longest: { slow: 25 } },
 );

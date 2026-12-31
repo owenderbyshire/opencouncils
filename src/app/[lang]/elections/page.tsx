@@ -210,6 +210,9 @@ async function Body({ locale, filters }: { locale: Locale; filters: SearchParams
             ))}
         </dl>
         <p className="mt-6 measure-70 text-small text-ink-2">
+          <Rich text={t.notByElections} links={{ find: href(locale, "/find") }} />
+        </p>
+        <p className="mt-2 measure-70 text-small text-ink-2">
           <Rich text={fill(t.source, { date: formatDate(locale, day.readAt.slice(0, 10)) })} links={{ list: "https://elections.democracyclub.org.uk/" }} />{" "}
           {held.size ? <Rich text={fill(yearly ? `${t.seats} ${t.seatsYearly}` : t.seats, { n: formatNumber(locale, yearly), year })} links={{ count: "https://opencouncildata.co.uk" }} /> : null}
         </p>

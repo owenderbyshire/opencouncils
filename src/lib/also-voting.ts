@@ -1,5 +1,6 @@
 import { ALSO_VOTING } from "@data/curated/also-voting";
 import type { ElectionDayState } from "../../pipeline/jobs/election-day";
+import type { ComingByElections } from "../../pipeline/sources/dc-results";
 import type { CouncilElection } from "../../pipeline/sources/every-election";
 
 /** What the site says of a council's vote on the next election day. */
@@ -11,6 +12,8 @@ export interface CouncilVoting extends Pick<CouncilElection, "wards" | "system" 
 export interface ElectionDay extends Omit<ElectionDayState, "councils"> {
   /** By council id. */
   councils: Record<string, CouncilVoting>;
+  /** By-elections still to come when the list was last read, soonest first, on whatever day. */
+  byElections?: ComingByElections["list"];
 }
 
 /** Democracy Club's list with the councils it doesn't have yet. */

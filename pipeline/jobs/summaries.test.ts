@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { councilConfig } from "../../data/curated/councils";
 import { splitSentences, summaryMismatches, type MeetingSummaryContent } from "../../src/lib/summary";
-import { buildContent, failedBefore, meetingText, recentWindow, RECENT_ONLY, skipFailed, toNumber, roomLeftPence, summaryBudgetPence, spendingNote, SPENT_BEFORE_LEDGER_PENCE, withOurNumbers } from "./summaries";
+import { buildContent, failedBefore, inputHashes, meetingText, recentWindow, RECENT_ONLY, skipFailed, toNumber, roomLeftPence, summaryBudgetPence, spendingNote, SPENT_BEFORE_LEDGER_PENCE, withOurNumbers } from "./summaries";
 import { openingFor } from "../lib/openings";
 
 const papers = `Meeting: Planning Committee, Cardiff Council, 2026-10-07
@@ -119,6 +120,24 @@ Minute: none published
 Item 3: 2. Corporate Plan Performance, Quarter 2
 Minute:
 RESOLVED - that the performance measures in the Corporate Plan at the end of the second quarter be noted, with the actions for those behind target.`);
+  });
+  it("knows papers it has read under the name a council had before", () => {
+    const met = { committee: "Cabinet", date: "2026-12-10" };
+    const marks = (id: string, nameEn: string) => inputHashes({ id, nameEn }, met, agenda, []);
+    // The names they had, letter for letter: the first is as the register had it, with two spaces.
+    const names = {
+      "north-somerset": "North Somerset  Council",
+      "milton-keynes": "Milton Keynes Council",
+      "southend-on-sea": "Southend-on-Sea Borough Council",
+      gwynedd: "Gwynedd Council",
+      "kings-lynn-and-west-norfolk": "Borough Council of Kings Lynn and West Norfolk",
+    };
+    for (const [id, old] of Object.entries(names)) {
+      const [now, before] = marks(id, councilConfig(id)!.nameEn);
+      expect([id, before]).toEqual([id, marks("testshire", old)[0]]);
+      expect([id, now]).not.toEqual([id, before]);
+    }
+    expect(marks("testshire", "Testshire Council")).toHaveLength(1);
   });
   it("tells the model that we hold no minute, never that none is published: we can't know", () => {
     const copy = meetingText(meta, agenda, [], true);
