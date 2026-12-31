@@ -90,6 +90,9 @@ const byName = (a: { name: string }, b: { name: string }) => a.name.replace(/^Th
 /** The councils whose own register we read: the day it was last read, and whether it has given the reasons for any refusal. */
 export type OwnRegisters = Record<string, { day: string; reasons: boolean }>;
 
+/** Whether a council is England's, where permission in principle is a request of its own (`inPrinciple`). */
+export const inEngland = (id: string): boolean => registerEntry(id)?.nation === "England";
+
 /** Every place with a page, by name. */
 export function guidePlaces(figures: PlanningFigures, more: GuideMore, own: OwnRegisters): GuidePlace[] {
   const places = new Map<string, GuidePlace>();

@@ -18,7 +18,7 @@ import { LocalPlan } from "./local-plan";
 import { PartLink } from "./part-link";
 import { Bars, Headline, Outcomes, reasonBars, Timing } from "./parts";
 import { Rely } from "./rely";
-import { noticesSay, type FiguresProps } from "./shown";
+import { noticesSay, principleSays, type FiguresProps } from "./shown";
 
 const t = planningGuideMessages.en;
 const n = (x: number) => formatNumber("en", x);
@@ -153,7 +153,7 @@ const PROJECTS: ProjectId[] = ["extension", "loft", "outbuilding", "new-homes", 
 function Recent({ place, decisions: d, words, timed }: { place: GuidePlace; decisions: GuideCounts; words: PlaceWords; /** The official times stand beside these. */ timed: boolean }) {
   const x = t.place.recent;
   const counts = (project: ProjectId) => (project === "change-of-use" ? d.uses : project === "major" ? undefined : d.themes[project]);
-  const notices = noticesSay(place.nation, d.themes, words);
+  const apart = [noticesSay(place.nation, d.themes, words), principleSays(place.nation, d.themes)].filter(Boolean);
   const time = (c: ReturnType<typeof counts>) => (c?.gaps ? x.gaps : !c || c.speedBase < 10 ? x.few : c.median === null ? x.over : fill(x.days, { n: c.median }));
   return (
     <div>
@@ -186,7 +186,11 @@ function Recent({ place, decisions: d, words, timed }: { place: GuidePlace; deci
           ))}
         </tbody>
       </table>
-      {notices ? <p className="mt-4 measure-66">{notices}</p> : null}
+      {apart.map((said) => (
+        <p key={said} className="mt-4 measure-66">
+          {said}
+        </p>
+      ))}
       <p className="mt-4 measure-66 text-small text-ink-2">
         <Rich text={x.note} values={{ from: day(GUIDE_FROM), register: d.why ? fill(x.ownRegister, words) : x.planit, read: day(d.read) }} />
         {timed && !d.why ? ` ${x.clock}` : ""}

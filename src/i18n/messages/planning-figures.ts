@@ -99,10 +99,15 @@ const en = {
     since: "Among {projects} received since June, {the} has approved {yes} and refused {no}.",
     /** After the figures for home extensions, which leave these out. */
     notices: "Some larger rear extensions need only a notice to the {council}, which has 42 days to say no. We count those apart: {yes} could go ahead and {no}.",
+    /** After the figures for new homes, which leave these out. */
+    principle: "Some people first ask for permission in principle, which settles only whether the land can have homes on it. The details need a second application. We count the first requests apart: {yes} and {no}.",
+    noneGiven: "none were given",
+    oneGiven: "1 was given",
+    someGiven: "{n} were given",
     noneRefused: "none were refused",
     oneRefused: "1 was refused",
     someRefused: "{n} were refused",
-    noticesHalf: "Half were answered within {n} days.",
+    halfAnswered: "Half were answered within {n} days.",
   },
   time: {
     title: "How long it takes",
@@ -291,6 +296,7 @@ const en = {
       amendment: "Changes to an approval",
       outbuilding: "Garden buildings and garages",
       "new-homes": "New homes",
+      "in-principle": "Permission in principle",
       loft: "Lofts and dormers",
       listed: "Listed buildings",
       "change-of-use": "Changes of use and conversions",

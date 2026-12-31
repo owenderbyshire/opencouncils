@@ -129,6 +129,35 @@ describe("answers filed as permissions", () => {
   });
 });
 
+describe("England's permission in principle", () => {
+  // As registers word them, December 2026, with places and numbers changed.
+  const asked: Array<Partial<GuideApp>> = [
+    { reference: "PA26/01234", description: "Application for Permission in Principle for the construction of up to 4 dwellings (minimum of 2, maximum of 4)" },
+    { reference: "2026/91234", description: "PERMISSION IN PRINCIPLE APPLICATION FOR ERECTION OF UP TO 9 NO. DWELLINGS" },
+    { reference: "PL/26/01234/PIP", description: "Permission in principle for a minimum of nine and a maximum of nine dwellings." },
+    { reference: "DM/26/01234/PIP", description: "Conversion of former agricultural storage building to 1no residential dwelling." },
+    { reference: "P/PIP/2026/01234", description: "Erect 1no. dwelling" },
+    { reference: "26/01234", description: "Residential development for erection of 2no. dwellinghouses (Permission in Principle)" },
+    { reference: "263456PIP", description: "Application for Permission in Principle under Part 2A of the Town and Country Planning (Permission in Principle) Order 2017 for erection of three dwellings" },
+  ];
+  const full: Array<Partial<GuideApp>> = [
+    { reference: "26/01234/TDC", description: "Technical Details Consent for the erection of 5 dwellings relating to Permission in Principle 26/00123/PIP" },
+    { reference: "26/01235/FUL", description: "Erection of 1 dwelling (Stage 2 Technical Details Consent following Stage One Permission In Principle 25/00123/PIP)" },
+    { reference: "26/01236/FUL", description: "Erection of two dwellings following the grant of permission in principle 25/00124/PIP" },
+  ];
+  const themes = (list: Array<Partial<GuideApp>>, england: boolean) => councilGuide(list.map((x, i) => app(i, { type: "Outline", ...x, ...(i ? { state: "Rejected", decision: "Refuse" } : {}) })), null, "2026-12-23", undefined, england).themes;
+  it("is counted apart from the new homes", () => {
+    const all = themes([...asked, ...full], true);
+    expect(all["in-principle"]).toMatchObject({ received: 7, approved: 1, refused: 6 });
+    expect(all["new-homes"]).toMatchObject({ received: 3, refused: 3 });
+  });
+  it("means an outline application in Scotland", () => {
+    const words = { reference: "26/1234/PIP", description: "PLANNING PERMISSION IN PRINCIPLE FOR THE ERECTION OF DWELLINGHOUSE AND FORMATION OF ACCESS" };
+    expect(themes([words], false)["new-homes"]).toMatchObject({ received: 1 });
+    expect(themes([words], false)["in-principle"]).toBeUndefined();
+  });
+});
+
 describe("what somebody else decides", () => {
   // As registers word them, December 2026, with places and numbers changed.
   const theirs: Array<Partial<GuideApp>> = [

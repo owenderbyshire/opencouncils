@@ -61,11 +61,24 @@ export const counted = ({ project, decisions }: Pick<Shown, "project" | "decisio
 export function noticesSay(nation: NationKey, themes: CouncilGuide["themes"] | undefined, words: PlaceWords): string | null {
   const c = themes?.notice;
   if (nation !== "england" || !c || c.approved + c.refused < 10) return null;
-  const x = t.approval;
-  const no = c.refused === 0 ? x.noneRefused : c.refused === 1 ? x.oneRefused : fill(x.someRefused, { n: c.refused });
-  const said = fill(x.notices, { ...words, yes: c.approved, no });
-  return c.median !== null && c.speedBase >= 10 ? `${said} ${fill(x.noticesHalf, { n: c.median })}` : said;
+  return apart(c, fill(t.approval.notices, { ...words, yes: c.approved, no: refusedSay(c.refused) }));
 }
+
+/**
+ * What became of requests for permission in principle, England's first step towards new homes, which the figures for new
+ * homes leave out. Null where a council has answered none.
+ */
+export function principleSays(nation: NationKey, themes: CouncilGuide["themes"] | undefined): string | null {
+  const c = themes?.["in-principle"];
+  if (nation !== "england" || !c || !(c.approved + c.refused)) return null;
+  const x = t.approval;
+  const yes = c.approved === 0 ? x.noneGiven : c.approved === 1 ? x.oneGiven : fill(x.someGiven, { n: c.approved });
+  return apart(c, fill(x.principle, { yes, no: refusedSay(c.refused) }));
+}
+
+const refusedSay = (n: number) => (n === 0 ? t.approval.noneRefused : n === 1 ? t.approval.oneRefused : fill(t.approval.someRefused, { n }));
+/** With how soon half were answered, where enough are old enough to tell. */
+const apart = (c: { median: number | null; speedBase: number }, said: string) => (c.median !== null && c.speedBase >= 10 ? `${said} ${fill(t.approval.halfAnswered, { n: c.median })}` : said);
 
 /** Under this many decisions a share says little. */
 export const FEW = 30;

@@ -8,6 +8,7 @@
  */
 import { sql } from "drizzle-orm";
 import { councilGuide, GUIDE_COUNCILS, GUIDE_FROM, outcome, type GuideApp, type GuideMore } from "../../src/lib/planning-guide";
+import { inEngland } from "../../src/lib/planning-places";
 import { PartialFailure, type Job, type JobContext } from "../lib/job";
 import { applicationCode, planningTheme } from "../lib/planning-themes";
 import { commonWordings } from "../lib/public-log";
@@ -83,7 +84,7 @@ export const planningGuideJob: Job = {
       const apps = await ctx.db.execute<GuideApp & Record<string, unknown>>(sql`
         select reference, description, app_type as type, app_state as state, start_date::text as start, decided_date::text as decided, decision, ward, address, url
         from planning_applications where authority = ${id} and reference is not null and start_date >= ${GUIDE_FROM}::date`);
-      const g = councilGuide([...apps], more.includes(id) ? null : ((await ctx.getState<HeldReasons>(`planning-reasons:${id}`)) ?? {}), new Date().toISOString().slice(0, 10));
+      const g = councilGuide([...apps], more.includes(id) ? null : ((await ctx.getState<HeldReasons>(`planning-reasons:${id}`)) ?? {}), new Date().toISOString().slice(0, 10), undefined, inEngland(id));
       ctx.log(`GUIDE ${JSON.stringify({ id, total: g.total, homes: g.homes, others: g.others, ...(ctx.args.explain === true ? { themes: g.themes, uses: g.uses } : {}) })}`);
     }
     if (problems.length) throw new PartialFailure(problems.join("; "));
