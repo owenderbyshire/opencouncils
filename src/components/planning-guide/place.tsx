@@ -189,7 +189,7 @@ function Recent({ place, decisions: d, words, timed }: { place: GuidePlace; deci
       {notices ? <p className="mt-4 measure-66">{notices}</p> : null}
       <p className="mt-4 measure-66 text-small text-ink-2">
         <Rich text={x.note} values={{ from: day(GUIDE_FROM), register: d.why ? fill(x.ownRegister, words) : x.planit, read: day(d.read) }} />
-        {timed ? ` ${x.clock}` : ""}
+        {timed && !d.why ? ` ${x.clock}` : ""}
         {place.nation === "scotland" ? ` ${x.scotland}` : ""}
       </p>
     </div>

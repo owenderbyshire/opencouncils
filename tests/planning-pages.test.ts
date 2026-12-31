@@ -106,11 +106,11 @@ describe("a council's page in the planning guide", () => {
     expect(of(12, 3).homes.refused).toBe(3);
     expect(of(12, 3).others.refused).toBe(0);
   });
-  it("says that our days and the normal limit start on different days, where the two stand side by side", () => {
+  it("says that our days and the normal limit start on different days, where the two stand side by side and ours come from UK PlanIt", () => {
     const clock = "We count the days from when an application was logged. The normal limit runs from when it was complete, which can be later.";
-    expect(seen("ashford")).toContain(clock);
-    expect(seen("highland")).not.toContain(clock);
-    expect(seen("dover")).not.toContain(clock);
+    expect(page("dover", { decisions: { ...counts, why: false } })).toContain(clock);
+    // Ashford's register gives us the day an application was complete, Highland has no official times and Dover no records.
+    for (const id of ["ashford", "highland", "dover"]) expect(seen(id)).not.toContain(clock);
   });
   it("never rounds away an exception, or gives a share of nothing", () => {
     expect(seen("dover")).toContain("Dover decided 5 planning applications in the year to September 2026 and approved all of them.");

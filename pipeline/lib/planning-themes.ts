@@ -6,7 +6,7 @@ export type PlanningTheme =
 /** A home of any kind that isn't there yet. "The house", "public house", "care home", "home office" and "flat roof" are not. */
 const HOME = String.raw`(?<!\b(?:the|existing|main|host|parent|public|guest|green|glass|summer|play|tree|pool|boat|club|coach|pump|gate|boiler|hen|poultry|care|nursing|children['’]?s|funeral|mobile|park|holiday|motor)[- ])(?:dwellings?|dwelling[- ]?houses?|(?:town[- ]?)?houses?|bungalows?|homes?(?![- ](?:office|gym|work|cinema|studio))|residential units?|flats?(?![- ]roof)|apartments?|maisonettes?)\b`;
 /** Words that lead up to one: "two new detached". */
-const SOME = String.raw`(?:(?:\d+(?!\d)|(?:proposed|new|replacement|a|an|one|two|three|four|five|six|seven|eight|nine|ten|single|additional|further|pair of|nos?\.?|bed(?:room)?s?|person|storey|story|and a half|detached|semi|terraced|self[- ]build|self[- ]contained|affordable|separate|independent|private|residential|family|studio|starter|(?:use )?class c3)\b\.?|[-,x().])\s*)`;
+const SOME = String.raw`(?:(?:\d+(?!\d)|(?:proposed|new|replacement|a|an|one|two|three|four|five|six|seven|eight|nine|ten|single|additional|further|pair of|nos?|bed(?:room)?s?|person|storey|story|and a half|detached|semi|terraced|self[- ]build|self[- ]contained|affordable|separate|independent|private|residential|family|studio|starter|(?:use )?class c3)\b|[-,x().])\s*)`;
 /** What may stand between "erection of" and the homes: up to 90 letters that name no other kind of building work. */
 const BETWEEN = String.raw`(?:(?!\b(?:garages?|sheds?|outbuildings?|annexe?s?|extensions?|garden (?:room|building|studio|office)|gym|workshops?|car ?ports?|stables?|kennels?|stores?|fenc\w+|walls?|gates?|decking|balcon\w+|canopy|pergola|porch|conservatory|windows?|rooflights?|dormers?|agricultural (?:storage|buildings?)|swimming|driveway|parking|entrance|ramp|steps|hardstanding|boundary|roofs?|drainage|sewage|septic|solar|ancillary|incidental|curtilage|to (?:the )?(?:front|rear|side))\b)(?:nos?\.|[^.;])){0,90}?`;
 /** Parts of a home that are converted without changing what it is used for. */
@@ -32,8 +32,8 @@ const RULES: Array<[PlanningTheme, RegExp]> = [
   ["other", /\bexten(?:sion|d|ding)\b(?: (?!(?:house|dwelling\w*|bungalow|cottage|lodge|farmhouse|near|at|adjacent|beside|opposite|by)\b)\w+){0,6} (?:quarry|sub-?station|cemetery)\b|\b(?:quarry|sub-?station|cemetery) extension\b/i],
   // Nor is a longer cattle shed. A barn may be someone's home by now, so the word alone doesn't tell.
   ["farm", /^(?=.*\bexten(?:sions?|d|ding)\b)(?=.*\b(?:agricultur\w*|forestry|livestock|cattle|slurry|poultry|stables?)\b)(?!.*\b(?:dwelling\w*|house|farmhouse|bungalow|cottage|lodge|annexe?|domestic|flats?|homes?|porch|conservatory|orangery|kitchen|(?:bed|living|sun|garden|utility) ?rooms?|(?<!\bnon[- ])residential|conver\w+|garage|gym)\b)/i],
-  // Nor is a longer dropped kerb, where nothing is said of a building.
-  ["access", /^(?!.*\b(?:storeys?|rear|side|porch|conservatory|garage|roof|kitchen|bedrooms?)\b).*(?:\bexten(?:sion|d|ding)\b\W*(?:[\w-]+ ){0,5}(?:kerb|cross-?over)\b|\b(?:kerb|cross-?over) extension\b)/i],
+  // Nor is a longer dropped kerb. Any other word on the way to "kerb" may name a building that is extended too.
+  ["access", /^(?!.*\b(?:storeys?|rear|side|porch|conservatory|garage|roof|kitchen|bedrooms?)\b).*(?:\b(?:extend(?:ing)?\b[ )]*|extension (?:of|to) )(?:(?:the|an?|existing|current|approved|dropped|drop|lowered|low|vehicle|vehicular|pavement|footway|highway|public|access|driveway and) )*(?:kerbs?|cross-?overs?)\b|\b(?:kerb|cross-?over) extension\b)/i],
   // Another storey on a house is an extension of it. On a block of flats, or to make a home of its own, it is a new home.
   ["extension", /\bextension|\bextend(ing)?\b|conservatory|orangery|\bporch\b|infill to (side|rear)|^(?=.*\badditional store?ys?\b)(?=.*(?<!\b(?:new|additional|separate) )\bdwelling(?:[- ]?house)?\b)/i],
   ["new-homes", new RegExp(String.raw`\b(?:erect(?:ion|ing)?|(?:re)?construct(?:ion|ing)?|(?:re)?development|provision|(?:re)?build(?:ing of)?|creat(?:e|ion|ing)|form(?:ation)?|retention)\b${BETWEEN}\b(?<!\b(?:to|at|adjoining|serving) )${HOME}|^\W*${SOME}+${HOME}|\b(?:application|permission|principle|consent|proposal)\b.{0,80}?\bfor ${SOME}+${HOME}|\bup to (?:a maximum of )?${SOME}+${HOME}|\breplac(?:e|ing|ement)\b[^.;]{0,60}?\b(?:by|with) ${SOME}+${HOME}|\b(?:residential|housing)[- ](?:led|development)\b|\baffordable housing (?:scheme|development)\b|\b(?:local needs?|rural enterprise) dwelling|\bself[- ]build|replacement dwelling`, "i")],
@@ -68,15 +68,17 @@ const SAYS_CERTIFICATE = /\bcert(?:ificate)?\b|\blawful\b|\bCL(?:E|OP)UD\b/i;
  * Notice of a larger extension at the back of a home, which needs no application in England: the council asks the neighbours and has
  * 42 days to say no. Four things tell it, whatever type the council or UK PlanIt gives it: what it calls itself, the measurements it
  * has to give, the answer, and the letters in its reference (Enfield's PRH, Ealing's PALHE, Leeds's DHH). Among the extensions held on
- * 24 December 2026 none of the 6,293 filed as full applications had any of these, and 572 others did, eleven of them not at a home.
+ * 24 December 2026 none of the 6,293 filed as full applications had any of these, and 569 others did, eight of them not at a home.
  */
 const SAYS_NOTICE = /\bprior (?:approval|notif)|\blarger (?:home|house|householder)\b|\bhouseholder (?:prior|notif)/i;
 const MEASURED = /^(?=.*\beaves\b)(?=(?:.*?\d ?(?:mm?|metres?|meters?)\b){2})/i;
-const ANSWERS_NOTICE = /\bprior (?:approval|notif)|\bG?P ?DO?\b|\bgen(?:eral)? permitted|\blarger home|\b(?:PA|approval) (?:is )?(?:not )?required\b|\bnot required\b/i;
+const ANSWERS_NOTICE = /\bprior (?:approval|notif)|\bG?P ?DO?\b|\bgen(?:eral)? permitted|\blarger home|\b(?:PA|approval) (?:is )?(?:not )?required\b|^\W*not required\b/i;
 const NOTICE_CODE = /^(?:DHH|GPD[OE]?|HH(?:E|NOT)|HPN|NOT|PALHE|PDE|PN[AEHX]?|PNHH|PREHH|PRH)$/i;
+/** Such a notice is for a single storey. Where the words speak of more, only the answer or the reference can say that it is one. */
+const HIGHER = /^(?!.*\bsingle[- ]store?y).*(?:\b(?:two|double|2)[- ]?store?y|\bfirst[- ]floor\b)/i;
 /** Another storey on a house is asked for in much the same words, but the council has eight weeks for that, as for an application. */
 const isNotice = (d: string, reference: string, decision: string): boolean =>
-  !/\badditional store?y/i.test(d) && (SAYS_NOTICE.test(d) || MEASURED.test(d) || ANSWERS_NOTICE.test(decision) || NOTICE_CODE.test(applicationCode(reference)));
+  !/\badditional store?y/i.test(d) && (((SAYS_NOTICE.test(d) || MEASURED.test(d)) && !HIGHER.test(d)) || ANSWERS_NOTICE.test(decision) || NOTICE_CODE.test(applicationCode(reference)));
 /** Signs that an application is about an earlier one: how the council files it, or a mention of what was approved. */
 const FILED_AS_CHANGE = /(?<![a-z])(?:P?(?:NM|VAR)[a-z]*|(?:AMEND|MINOR|MOD|NONMAT|VOC|VRC)[a-z]*|S(?:42|73)[a-z]?)[^a-z]*$/i;
 const NAMES_EARLIER = /\b\d{2,4}\/\d{2,}|(?<!\bas )\bamend|(?<!\bprior )\bapprov(?:ed|al)\b|\bprevious|\brenewal\b|\bsubstitut|\bin place of\b|\bchanges? (?:in|to)\b(?! (?:the )?use\b)/i;

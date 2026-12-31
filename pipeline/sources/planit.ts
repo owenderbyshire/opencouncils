@@ -112,6 +112,7 @@ export function toApplication(authority: Pick<PlanningAuthority, "id">, r: Recor
     appType: registerKinds(r).some(certificateKind) ? "Certificate" : str(r.app_type),
     appState: str(r.app_state),
     appSize: str(r.app_size),
+    // The earlier of the day it was received and the day it was complete, by PlanIt's own dictionary.
     startDate: day(r.start_date),
     consultedDate: day(r.consulted_date),
     decidedDate: day(r.decided_date),

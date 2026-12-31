@@ -89,7 +89,6 @@ export function idoxWeeks(html: string): string[] {
 export function idoxAppType(type: string | null): string | null {
   const t = (type ?? "").toLowerCase();
   if (!t) return null;
-  if (certificateKind(t)) return "Certificate";
   if (/discharge|approval of (details|conditions)|condition(s)? (discharge|compliance)/.test(t)) return "Conditions";
   if (/\btree|tpo\b|hedgerow/.test(t)) return "Trees";
   if (/non[- ]?material|minor material|amendment/.test(t)) return "Amendment";
@@ -97,7 +96,8 @@ export function idoxAppType(type: string | null): string | null {
   if (/advert/.test(t)) return "Advertising";
   if (/telecom/.test(t)) return "Telecoms";
   if (/outline/.test(t)) return "Outline";
-  if (/prior (approval|notification)|screening|scoping|notification|agricultural determination|consultation|county matter|demolition determination/.test(t)) return "Other";
+  if (certificateKind(t)) return "Certificate";
+  if (/lawful|prior (approval|notification)|screening|scoping|notification|agricultural determination|consultation|county matter|demolition determination/.test(t)) return "Other";
   if (/householder|full|planning permission|change of use|variation|removal of condition|reserved matters|minor|major|section 73|s73|retrospective/.test(t)) return "Full";
   return "Other";
 }

@@ -57,7 +57,7 @@ describe("what an application is for", () => {
     ]);
     sorted("outbuilding", ["Erection of garage and alterations to house and driveway", "Erection of rear outbuilding ancillary to main dwelling house.", "Erection of a new outbuilding for use as a home gym / workshop", "Erection of domestic garage to side of dwellinghouse and formation of roof connecting to house"]);
     sorted("access", ["Formation of driveway to front of dwelling", "Retention of boundary wall and gates to Mill House", "Proposed extension to existing dropped kerb", "To lower (extend ) the existing kerb and footway", "Drop Kerb extension"]);
-    expect(planningTheme("Two storey side extension and extension of the dropped kerb")).toBe("extension");
+    sorted("extension", ["Two storey side extension and extension of the dropped kerb", "Extension to dwelling and new vehicular crossover", "Extension to existing cottage with crossover", "Front extension, dropped kerb and driveway"]);
     expect(planningTheme("Erection of a 60 bed care home")).toBe("other");
   });
   it("counts a notice of a larger home extension apart from the applications, by its measurements or the answer to it", () => {
@@ -80,6 +80,12 @@ describe("what an application is for", () => {
     expect(said("Single storey rear extension", "Other", "Approve")).toBe("extension");
     expect(said("Prior notification for the erection of an agricultural building", "Outline", "Prior Approval Not Required")).toBe("farm");
     expect(said("Loft conversion with rear dormer", "Outline", "Not Required")).toBe("loft");
+    // The notice is for a single storey. Elsewhere its words can stand for something else.
+    expect(said("Two storey side and rear extension, eaves height 5 metres, ridge height 7.5 metres", "Full", "Approved")).toBe("extension");
+    expect(said("Two storey rear extension (resubmission; prior approval granted for ground floor)", "Full", "Approved")).toBe("extension");
+    expect(said("Single storey rear extension to two storey house, 4 metres deep, 3 metres high, 2.8 metres to the eaves", "Outline")).toBe("notice");
+    // County Durham answers applications like this where nothing has to be done for wildlife.
+    for (const answer of ["Approved BNG Not Required", "Permission not required", "Formal Application Not Required"]) expect([answer, said("Single storey rear extension", "Full", answer)]).toEqual([answer, "extension"]);
     // Another storey has the time limit of an application.
     expect(said("Upward extension to provide one additional storey (maximum height of the extended dwellinghouse 5.8m)", "Other", "PRIOR APPROVAL IS REQUIRED AND REFUSED")).toBe("extension");
   });
@@ -163,7 +169,7 @@ describe("what an application is for", () => {
   });
   it("is quick on odd text", () => {
     const start = Date.now();
-    for (const x of ["1".repeat(4000), "a ".repeat(4000), "erection of ".repeat(800), "to form 1 x 2 bed ".repeat(400), "conversion of ".repeat(600), "( - , x ".repeat(800), "extension of ".repeat(400), "extend " + "a".repeat(4000)]) planningTheme(x);
+    for (const x of ["1".repeat(4000), "a ".repeat(4000), "erection of ".repeat(800), "to form 1 x 2 bed ".repeat(400), "conversion of ".repeat(600), "( - , x ".repeat(800), "extension of ".repeat(400), "extend " + "a".repeat(4000), "extend the existing ".repeat(300), "up to " + "a. ".repeat(2000), "consent for " + "no.3 ".repeat(1000)]) planningTheme(x);
     expect(Date.now() - start).toBeLessThan(500);
   });
 
