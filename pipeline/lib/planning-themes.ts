@@ -31,8 +31,9 @@ const RULES: Array<[PlanningTheme, RegExp]> = [
   ["other", /^(?=.*\b(hotel|warehouse|factory|industrial|school|classrooms?|church|chapel|supermarket|restaurant|public house|care home|nursing home|surgery|hospital|village hall|community (centre|hall)|car park|clubhouse|retail|commercial|salon|mot)\b)(?!.*\b(dwelling\w*|(?<!public |guest )house|bungalow|cottage|annexe?|domestic|flats?(?![- ]roof))\b)(?=.*\b(extension|extend|garages?|shed|outbuildings?)\b)/i],
   ["other", /\bexten(?:sion|d|ding)\b(?: (?!(?:house|dwelling\w*|bungalow|cottage|lodge|farmhouse|near|at|adjacent|beside|opposite|by)\b)\w+){0,6} (?:quarry|sub-?station|cemetery)\b|\b(?:quarry|sub-?station|cemetery) extension\b/i],
   // Nor is a longer cattle shed. A barn may be someone's home by now, so the word alone doesn't tell.
-  ["farm", /^(?=.*\bexten(?:sions?|d|ding)\b)(?=.*\b(?:agricultur\w*|forestry|livestock|cattle|slurry|poultry|stables?)\b)(?!.*\b(?:dwelling\w*|house|farmhouse|bungalow|cottage|lodge|annexe?|domestic|flats?|homes?|porch|conservatory|orangery|kitchen|(?:bed|living|sun|garden|utility) ?rooms?|residential|conver\w+|garage|gym)\b)/i],
-  ["extension", /\bextension|\bextend(ing)?\b|conservatory|orangery|\bporch\b|infill to (side|rear)/i],
+  ["farm", /^(?=.*\bexten(?:sions?|d|ding)\b)(?=.*\b(?:agricultur\w*|forestry|livestock|cattle|slurry|poultry|stables?)\b)(?!.*\b(?:dwelling\w*|house|farmhouse|bungalow|cottage|lodge|annexe?|domestic|flats?|homes?|porch|conservatory|orangery|kitchen|(?:bed|living|sun|garden|utility) ?rooms?|(?<!\bnon[- ])residential|conver\w+|garage|gym)\b)/i],
+  // Another storey on a house is an extension of it. On a block of flats, or to make a home of its own, it is a new home.
+  ["extension", /\bextension|\bextend(ing)?\b|conservatory|orangery|\bporch\b|infill to (side|rear)|^(?=.*\badditional store?ys?\b)(?=.*(?<!\b(?:new|additional|separate) )\bdwelling(?:[- ]?house)?\b)/i],
   ["new-homes", new RegExp(String.raw`\b(?:erect(?:ion|ing)?|(?:re)?construct(?:ion|ing)?|(?:re)?development|provision|(?:re)?build(?:ing of)?|creat(?:e|ion|ing)|form(?:ation)?|retention)\b${BETWEEN}\b(?<!\b(?:to|at|adjoining|serving) )${HOME}|^\W*${SOME}+${HOME}|\b(?:application|permission|principle|consent|proposal)\b.{0,80}?\bfor ${SOME}+${HOME}|\bup to (?:a maximum of )?${SOME}+${HOME}|\breplac(?:e|ing|ement)\b[^.;]{0,60}?\b(?:by|with) ${SOME}+${HOME}|\b(?:residential|housing)[- ](?:led|development)\b|\baffordable housing (?:scheme|development)\b|\b(?:local needs?|rural enterprise) dwelling|\bself[- ]build|replacement dwelling`, "i")],
   ["farm", /^(?!.*\b(conver(t|sion)|solar|photovoltaic)\b).*(agricultur|livestock|cattle|\bhay\b|slurry|silage|forestry|polytunnel|\bfarm (building|shed|track|store)|\bbarn\b|\bstables?\b|\bstock shed|\bcalf rearing|\bcalves\b|\bsheep shelter|\bfodder\b|\bstraw\b)/i],
   ["outbuilding", /outbuilding|\bgarage\b|\bshed\b|garden (room|studio|office|building|cabin|log cabin)|\bout buildings?\b|summer ?house|annexe?\b|swimming pool|\bcar ?port\b|greenhouse/i],
@@ -64,7 +65,8 @@ const SAYS_CERTIFICATE = /\bcert(?:ificate)?\b|\blawful\b/i;
 /**
  * Notice of a larger extension at the back of a home, which needs no application in England: the council asks the neighbours and has
  * 42 days to say no. It has to give how far out and how high the extension is, and the answer is about "prior approval". Among the
- * home extensions held on 24 December 2026 this told 572. Eleven of those weren't at a home, four of them in England.
+ * home extensions held on 24 December 2026 this told 570. Ten of those weren't at a home, four of them in England. Another storey on
+ * a house is asked for in much the same words, but the council has eight weeks for that, as for an application.
  */
 const NOTICE = /\bprior (?:approval|notif)|\blarger (?:home|house|householder)\b|\bhouseholder (?:prior|notif)|\bmaximum (?:height|depth)\b|\beaves\b.*\b(?:height|high|depth|metres?|\d ?m)\b|\b(?:height|high|depth)\b.*\beaves\b/i;
 const ANSWERS_NOTICE = /\bprior (?:approval|notif)|\bP ?D\b|\blarger home|\bapproval (?:is )?(?:not )?required\b|\bnot required\b/i;
@@ -93,7 +95,7 @@ export function planningTheme(description: string | null, reference = "", type: 
   // On a home, "Permitted Development" answers the question whether permission is needed. Elsewhere, and where the extension's
   // depth and height to the eaves are given, it answers a notice of work that the rules allow.
   if (/\bpermitted development\b/i.test(decision ?? "") && HOMES.includes(words) && !/\beaves\b|\bprior (?:approval|notif)/i.test(d)) return "certificate";
-  if (words === "extension" && type !== "Full" && type !== "Amendment" && (NOTICE.test(d) || ANSWERS_NOTICE.test(decision ?? ""))) return "notice";
+  if (words === "extension" && type !== "Full" && type !== "Amendment" && !/\badditional store?y/i.test(d) && (NOTICE.test(d) || ANSWERS_NOTICE.test(decision ?? ""))) return "notice";
   // UK PlanIt also gives this type to certificates of what goes on already, changes of use and applications made after the
   // work: about a third of a sample of 400 on 29 December 2026.
   if (type === "Amendment" && words !== "certificate") return FILED_AS_CHANGE.test(reference) || NAMES_EARLIER.test(d) ? "amendment" : GOES_ON.test(d) ? "certificate" : words;

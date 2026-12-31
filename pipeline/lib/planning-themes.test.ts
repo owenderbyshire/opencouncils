@@ -72,6 +72,13 @@ describe("what an application is for", () => {
     expect(said("Single storey rear extension", "Other", "Approve")).toBe("extension");
     expect(said("Prior notification for the erection of an agricultural building", "Outline", "Prior Approval Not Required")).toBe("farm");
     expect(said("Loft conversion with rear dormer", "Outline", "Not Required")).toBe("loft");
+    // Another storey has the time limit of an application.
+    expect(said("Upward extension to provide one additional storey (maximum height of the extended dwellinghouse 5.8m)", "Other", "PRIOR APPROVAL IS REQUIRED AND REFUSED")).toBe("extension");
+  });
+  it("takes another storey on a house for an extension, and one that makes homes for new homes", () => {
+    sorted("extension", ["Prior approval application for construction of a single additional storey above the existing two-storey dwellinghouse.", "Prior Approval for additional storey over the principal part of the dwelling with materials to match existing.", "Application for prior approval under class AA for the enlargement of a dwellinghouse by construction of additional storey"]);
+    sorted("new-homes", ["Prior approval for the enlargement of a block of flats by construction of an additional storey to form two apartments", "Erection of an additional storey to provide 1 new dwelling", "Alterations including the erection of an additional storey to create 8 residential units"]);
+    sorted("farm", ["Prior notification for farm related building works (non residential) - erection of extension to agricultural building"]);
   });
   it("counts a housing scheme as new homes however its size and the drawings still to come are put", () => {
     sorted("new-homes", [
