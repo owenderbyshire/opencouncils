@@ -97,6 +97,12 @@ const en = {
     across: "Across {nation} it was {share}.",
     together: "The official count puts all home projects together.",
     since: "Among {projects} received since June, {the} has approved {yes} and refused {no}.",
+    /** After the figures for home extensions, which leave these out. */
+    notices: "Some larger rear extensions need only a notice to the {council}, which has 42 days to say no. We count those apart: {yes} could go ahead and {no}.",
+    noneRefused: "none were refused",
+    oneRefused: "1 was refused",
+    someRefused: "{n} were refused",
+    noticesHalf: "Half were answered within {n} days.",
   },
   time: {
     title: "How long it takes",
@@ -276,6 +282,7 @@ const en = {
     note: "The ten largest groups, out of {n} applications.",
     names: {
       extension: "Home extensions",
+      notice: "Notices of a larger extension",
       conditions: "Sign-off of conditions",
       trees: "Work to protected trees",
       certificate: "Proof that work is lawful",

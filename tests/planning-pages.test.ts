@@ -92,6 +92,20 @@ describe("a council's page in the planning guide", () => {
     expect(held(patchy(1))).toContain("Home extensions 10 0 50 days");
     expect(held(decisions)).toContain("Home extensions 1 1 Too few to say");
   });
+  it("counts notices of larger extensions apart, in England, once ten or more have been answered", () => {
+    const notice = (i: number, no = false): GuideApp => app(i, { description: "Single storey rear extension, maximum height 3m, eaves 3m", type: "Outline", decided: "2026-08-06", ...(no ? { decision: "Prior Approval Refused" } : { state: "Permitted", decision: "Prior Approval Not Required" }) });
+    const of = (n: number, refused: number) => countsOf(councilGuide([app(900, granted), ...[...Array(n)].map((_, i) => notice(i, i < refused))], null, "2026-12-22"));
+    const told = words(page("ashford", { decisions: of(12, 3) }));
+    expect(told).toContain("Some larger rear extensions need only a notice to the council, which has 42 days to say no. We count those apart: 9 could go ahead and 3 were refused. Half were answered within 36 days.");
+    expect(told).toContain("Home extensions 1 0");
+    expect(words(page("ashford", { decisions: of(12, 0) }))).toContain("12 could go ahead and none were refused");
+    expect(words(page("ashford", { decisions: of(12, 1) }))).toContain("11 could go ahead and 1 was refused");
+    expect(page("ashford", { decisions: of(9, 3) })).not.toContain("only a notice");
+    expect(page("cardiff", { decisions: of(12, 3) })).not.toContain("only a notice");
+    // They are still somebody's home project, so why they were refused stays with the others.
+    expect(of(12, 3).homes.refused).toBe(3);
+    expect(of(12, 3).others.refused).toBe(0);
+  });
   it("never rounds away an exception, or gives a share of nothing", () => {
     expect(seen("dover")).toContain("Dover decided 5 planning applications in the year to September 2026 and approved all of them.");
     expect(seen("dover")).toContain("Ten homes or more None decided");
@@ -167,6 +181,11 @@ describe("the figures a reader opens on a council's page", () => {
     expect(chances(show("ashford", "major"))).toContain("13 weeks");
     expect(chances(show("ashford", "major"))).toContain("18 decisions");
     expect(chances(show("dover", "major"))).toContain("No figure Dover decided no schemes of ten homes or more in the year.");
+  });
+  it("says what became of notices after the figures for home extensions, and nowhere else", () => {
+    const held = councilGuide([...Array(12)].map((_, i) => app(i, { description: "Prior approval for a larger home extension", type: "Outline", state: "Permitted", decision: "Prior Approval Not Required" })), null, "2026-12-22");
+    expect(chances(show("ashford", "extension", { decisions: held }))).toContain("We count those apart: 12 could go ahead and none were refused.");
+    for (const project of ["loft", "outbuilding", "new-homes", "change-of-use"] as const) expect(chances(show("ashford", project, { decisions: held }))).not.toContain("only a notice");
   });
   it("gives no typical time where the records leave out too many outcomes, and says so", () => {
     const why = (where: string) => `The records for too many recent extensions ${where} don't say what was decided, or when, so we can't give a typical time.`;

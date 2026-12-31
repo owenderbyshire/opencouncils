@@ -1,6 +1,6 @@
 /** What a planning application is for, in the words a member of the public would use, from its own description. */
 export type PlanningTheme =
-  | "conditions" | "certificate" | "trees" | "adverts" | "listed" | "loft" | "shared-house" | "new-homes" | "extension" | "farm"
+  | "conditions" | "certificate" | "notice" | "trees" | "adverts" | "listed" | "loft" | "shared-house" | "new-homes" | "extension" | "farm"
   | "outbuilding" | "energy" | "access" | "change-of-use" | "windows-doors" | "phone-mast" | "amendment" | "other";
 
 /** A home of any kind that isn't there yet. "The house", "public house", "care home", "home office" and "flat roof" are not. */
@@ -58,9 +58,16 @@ const MANCHESTERS = /^PLA-\d{4}-\d+$/;
 /** A register's own name for a kind of application, where it asks the council to certify that something is lawful. */
 export const certificateKind = (kind: string): boolean => /certificate|\blawful/i.test(kind);
 /** Work on somebody's own home. */
-export const HOMES: PlanningTheme[] = ["extension", "loft", "outbuilding", "access", "windows-doors"];
+export const HOMES: PlanningTheme[] = ["extension", "notice", "loft", "outbuilding", "access", "windows-doors"];
 /** What some councils answer to one, whatever the application says: "Is Lawful (proposed)", "Certificate Refused". */
 const SAYS_CERTIFICATE = /\bcert(?:ificate)?\b|\blawful\b/i;
+/**
+ * Notice of a larger extension at the back of a home, which needs no application in England: the council asks the neighbours and has
+ * 42 days to say no. It has to give how far out and how high the extension is, and the answer is about "prior approval". Among the
+ * home extensions held on 24 December 2026 this told 572. Eleven of those weren't at a home, four of them in England.
+ */
+const NOTICE = /\bprior (?:approval|notif)|\blarger (?:home|house|householder)\b|\bhouseholder (?:prior|notif)|\bmaximum (?:height|depth)\b|\beaves\b.*\b(?:height|high|depth|metres?|\d ?m)\b|\b(?:height|high|depth)\b.*\beaves\b/i;
+const ANSWERS_NOTICE = /\bprior (?:approval|notif)|\bP ?D\b|\blarger home|\bapproval (?:is )?(?:not )?required\b|\bnot required\b/i;
 /** Signs that an application is about an earlier one: how the council files it, or a mention of what was approved. */
 const FILED_AS_CHANGE = /(?<![a-z])(?:P?(?:NM|VAR)[a-z]*|(?:AMEND|MINOR|MOD|NONMAT|VOC|VRC)[a-z]*|S(?:42|73)[a-z]?)[^a-z]*$/i;
 const NAMES_EARLIER = /\b\d{2,4}\/\d{2,}|(?<!\bas )\bamend|(?<!\bprior )\bapprov(?:ed|al)\b|\bprevious|\brenewal\b|\bsubstitut|\bin place of\b|\bchanges? (?:in|to)\b(?! (?:the )?use\b)/i;
@@ -86,6 +93,7 @@ export function planningTheme(description: string | null, reference = "", type: 
   // On a home, "Permitted Development" answers the question whether permission is needed. Elsewhere, and where the extension's
   // depth and height to the eaves are given, it answers a notice of work that the rules allow.
   if (/\bpermitted development\b/i.test(decision ?? "") && HOMES.includes(words) && !/\beaves\b|\bprior (?:approval|notif)/i.test(d)) return "certificate";
+  if (words === "extension" && type !== "Full" && type !== "Amendment" && (NOTICE.test(d) || ANSWERS_NOTICE.test(decision ?? ""))) return "notice";
   // UK PlanIt also gives this type to certificates of what goes on already, changes of use and applications made after the
   // work: about a third of a sample of 400 on 29 December 2026.
   if (type === "Amendment" && words !== "certificate") return FILED_AS_CHANGE.test(reference) || NAMES_EARLIER.test(d) ? "amendment" : GOES_ON.test(d) ? "certificate" : words;

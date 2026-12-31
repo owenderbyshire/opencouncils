@@ -18,7 +18,7 @@ import { LocalPlan } from "./local-plan";
 import { PartLink } from "./part-link";
 import { Bars, Headline, Outcomes, reasonBars, Timing } from "./parts";
 import { Rely } from "./rely";
-import type { FiguresProps } from "./shown";
+import { noticesSay, type FiguresProps } from "./shown";
 
 const t = planningGuideMessages.en;
 const n = (x: number) => formatNumber("en", x);
@@ -153,6 +153,7 @@ const PROJECTS: ProjectId[] = ["extension", "loft", "outbuilding", "new-homes", 
 function Recent({ place, decisions: d, words }: { place: GuidePlace; decisions: GuideCounts; words: PlaceWords }) {
   const x = t.place.recent;
   const counts = (project: ProjectId) => (project === "change-of-use" ? d.uses : project === "major" ? undefined : d.themes[project]);
+  const notices = noticesSay(place.nation, d.themes, words);
   const time = (c: ReturnType<typeof counts>) => (c?.gaps ? x.gaps : !c || c.speedBase < 10 ? x.few : c.median === null ? x.over : fill(x.days, { n: c.median }));
   return (
     <div>
@@ -185,6 +186,7 @@ function Recent({ place, decisions: d, words }: { place: GuidePlace; decisions: 
           ))}
         </tbody>
       </table>
+      {notices ? <p className="mt-4 measure-66">{notices}</p> : null}
       <p className="mt-4 measure-66 text-small text-ink-2">
         <Rich text={x.note} values={{ from: day(GUIDE_FROM), register: d.why ? fill(x.ownRegister, words) : x.planit, read: day(d.read) }} />
         {place.nation === "scotland" ? ` ${x.scotland}` : ""}

@@ -59,6 +59,20 @@ describe("what an application is for", () => {
     sorted("access", ["Formation of driveway to front of dwelling", "Retention of boundary wall and gates to Mill House"]);
     expect(planningTheme("Erection of a 60 bed care home")).toBe("other");
   });
+  it("counts a notice of a larger home extension apart from the applications, by its measurements or the answer to it", () => {
+    const said = (description: string, type: string | null, decision: string | null = null) => planningTheme(description, "26/00123", type, decision);
+    const sizes = "Erection of 6 metre deep single storey rear extension. Maximum height 3 metres, eaves height 3 metres";
+    expect(said(sizes, "Outline", "NO PRIOR APPROVAL REQUIRED")).toBe("notice");
+    expect(said(sizes, "Outline")).toBe("notice");
+    expect(said("Prior approval for a larger home extension for a single storey rear extension", null, "Prior Approval: REFUSED")).toBe("notice");
+    for (const answer of ["Not Required", "Prior Approval Not Required", "P D Householder not required", "PD - App with Conditions Larger Homes Ex", "Approval is required and is Approved", "No Objection PA Not Required"])
+      expect([answer, said("Single storey rear extension", "Other", answer)]).toEqual([answer, "notice"]);
+    // An application may mention the eaves too, and other work has notices of its own.
+    expect(said("First floor extension, raising the eaves and ridge height", "Full")).toBe("extension");
+    expect(said("Single storey rear extension", "Other", "Approve")).toBe("extension");
+    expect(said("Prior notification for the erection of an agricultural building", "Outline", "Prior Approval Not Required")).toBe("farm");
+    expect(said("Loft conversion with rear dormer", "Outline", "Not Required")).toBe("loft");
+  });
   it("counts a housing scheme as new homes however its size and the drawings still to come are put", () => {
     sorted("new-homes", [
       "Outline planning application for up to 110no dwellings including public open space, with all matters reserved except for means of access",
@@ -125,7 +139,7 @@ describe("what an application is for", () => {
     for (const [d, r] of kept) expect([d, planningTheme(d, r, "Amendment")]).toEqual([d, "amendment"]);
   });
   it("tells Newham's notice of a larger extension from details that a condition asks for", () => {
-    expect(planningTheme("Prior notification application for the construction of a single-storey ground floor rear extension. The details submitted are as follows: 6 metres deep")).toBe("extension");
+    expect(planningTheme("Prior notification application for the construction of a single-storey ground floor rear extension. The details submitted are as follows: 6 metres deep")).toBe("notice");
     sorted("conditions", ["Details submitted pursuant to reference 25/01234/FUL: drainage (4) in respect of single storey rear extension", "Details submitted in pursuance of condition 3"]);
   });
   it("says when it doesn't know", () => {
