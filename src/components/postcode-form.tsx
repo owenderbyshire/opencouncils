@@ -5,7 +5,7 @@ import { walesMessages } from "@/i18n/messages/wales";
 export function PostcodeForm({ locale, label, value = "", placeholder }: { locale: Locale; label?: string; value?: string; placeholder?: string }) {
   const t = walesMessages[locale].find;
   return (
-    <form action={href(locale, "/find")} method="get" className="max-w-[24rem]">
+    <form action={href(locale, "/find")} method="get" className="w-full max-w-[24rem]">
       <label htmlFor="postcode" className="mb-1.5 block text-small font-semibold">
         {label ?? t.label}
       </label>

@@ -252,7 +252,7 @@ export function officeHolderName(name: string): string {
 }
 
 /** What some councils write after the name of a councillor who has died. */
-export const DIED = /\s*\(deceased\)\s*$/i;
+export const DIED = /\s*\(deceased\)/i;
 
 /** A councillor's name as every page shows it. The open data and Edau keep the council's own form. */
 export const personName = (name: string) => officeHolderName(name.replace(DIED, ""));

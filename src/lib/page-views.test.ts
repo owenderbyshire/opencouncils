@@ -9,7 +9,7 @@ it("counts a reader's page, without what is private in its address", () => {
     type: "pageview",
     url: "https://www.opencouncils.com/follow?lang=en",
   });
-  expect(counted({ url: "https://www.opencouncils.com/find?postcode=ZZ1+1ZZ" })?.url).toBe("https://www.opencouncils.com/find");
+  for (const typed of ["postcode=ZZ1+1ZZ", "name=ann+example"]) expect(counted({ url: `https://www.opencouncils.com/find?${typed}` })?.url, typed).toBe("https://www.opencouncils.com/find");
 });
 
 it("counts nothing where a program drives the browser", () => {
