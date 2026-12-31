@@ -59,6 +59,27 @@ describe("what an application is for", () => {
     sorted("access", ["Formation of driveway to front of dwelling", "Retention of boundary wall and gates to Mill House"]);
     expect(planningTheme("Erection of a 60 bed care home")).toBe("other");
   });
+  it("counts a housing scheme as new homes however its size and the drawings still to come are put", () => {
+    sorted("new-homes", [
+      "Outline planning application for up to 110no dwellings including public open space, with all matters reserved except for means of access",
+      "Outline planning application (with all matters reserved except for vehicle and cycle accesses into the site from the existing highway) for up to 250 residential dwellings (Class C3)",
+      "Outline planning application (with all matters reserved except access and layout) for 46 Use Class C3 residential dwellings",
+      "Outline application for demolition of equestrian buildings and up to 95 dwellings, with hard standing",
+      "Outline application for 1.no detached dwelling and associated parking",
+      "Outline consent for a dwelling house",
+      "Permission in principle for up to 2no. dwellings.",
+      "Planning permission for three residential townhouses.",
+      "2 x two-bedroom starter homes",
+      "Demolition of existing bungalow and replacement with 2x semi-detached dwellings",
+      "Replace dwelling with 2-bed bungalow",
+      "Housing led mixed use development",
+      "Rural Enterprise Dwelling",
+    ]);
+    sorted("windows-doors", ["Replacement of windows with new double glazed units to the house", "Replace the flat's doors with timber ones"]);
+    sorted("extension", ["Replacement of conservatory with single storey extension to dwelling"]);
+    sorted("amendment", ["Variation of condition 2 of outline planning permission for up to 437 dwellings"]);
+    sorted("outbuilding", ["Erection of single storey detached garden building", "Erect two domestic out buildings", "Replacement garden log cabin"]);
+  });
   it("keeps farms, shops, schools and flat roofs out of the home projects", () => {
     sorted("farm", ["Erection of an agricultural storage shed", "Erection of a hay and implement shed", "Access track for agricultural purposes", "Erection of stables", "Erection of agricultural storage building for growing fruit beside new homes", "Erection of a stock shed", "Erection of a calf rearing shed", "Erection of a storage shed for straw", "Erection of a fodder store", "Extension to existing agricultural building", "Extension of forestry track"]);
     sorted("other", ["Extension to existing warehouse", "Installation of septic tank and extension to car park", "Two classroom extension to primary school", "Lateral extension to Mill Quarry", "Extension to existing electricity substation", "Proposed cemetery extension", "Replacement of flat roof with new mono pitched roof"]);
