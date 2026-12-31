@@ -115,7 +115,7 @@ export async function readAuthorities(ctx: JobContext, db: Db): Promise<void> {
     if (open.length) await step("meeting-details", () => meetingDetailsJob.run(inner(open)));
     if (hosted.length) await step("meeting-details", () => meetingDetailsJob.run(inner(hosted, { "skip-reports": true })));
   }
-  await mapLimit(papers, 2, (f) => step(f.source.id, () => readPapers(inner([f]), f)));
+  await mapLimit(papers, 2, (f) => step(f.source.id, () => readPapers(inner([f], { again: ctx.args.again === true }), f)));
   await step("sorting committees", () => sortCommittees(db, papers));
   for (const { source } of chosen) {
     const { from: at } = source;
