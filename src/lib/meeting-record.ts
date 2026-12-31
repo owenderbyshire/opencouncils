@@ -19,6 +19,15 @@ export const minutesHeld = (m: Pick<MeetingDetail, "items">): boolean => busines
 
 type Item = MeetingDetail["items"][number];
 
+/**
+ * A meeting that has been held, or was called off, of which we hold its day and nothing else: no agenda, no papers, no
+ * summary, nobody who came. Its page says only that, so search engines are asked to leave it out and no sitemap lists
+ * it. One still to come stays in, because its day is what people look for. Once we hold more, the page is let in again.
+ * `emptyMeetingSql` in src/data/sitemap.ts is the same rule for Postgres.
+ */
+export const emptyMeeting = (m: Pick<MeetingDetail, "items" | "summary" | "attendance" | "declarations" | "papers" | "recordingUrl" | "daysAgo">): boolean =>
+  m.daysAgo > 0 && !m.items.length && !m.summary && !m.attendance.length && !m.declarations.length && !m.papers.length && !m.recordingUrl;
+
 /** An item with its decision held word for word: from the minutes, or as the council published it before its minutes. */
 const recorded = (i: Pick<Item, "title" | "decision">): boolean => Boolean(i.decision) && !agreesMinutes(i.title);
 
