@@ -32,6 +32,8 @@ const RULES: Array<[PlanningTheme, RegExp]> = [
   ["other", /\bexten(?:sion|d|ding)\b(?: (?!(?:house|dwelling\w*|bungalow|cottage|lodge|farmhouse|near|at|adjacent|beside|opposite|by)\b)\w+){0,6} (?:quarry|sub-?station|cemetery)\b|\b(?:quarry|sub-?station|cemetery) extension\b/i],
   // Nor is a longer cattle shed. A barn may be someone's home by now, so the word alone doesn't tell.
   ["farm", /^(?=.*\bexten(?:sions?|d|ding)\b)(?=.*\b(?:agricultur\w*|forestry|livestock|cattle|slurry|poultry|stables?)\b)(?!.*\b(?:dwelling\w*|house|farmhouse|bungalow|cottage|lodge|annexe?|domestic|flats?|homes?|porch|conservatory|orangery|kitchen|(?:bed|living|sun|garden|utility) ?rooms?|(?<!\bnon[- ])residential|conver\w+|garage|gym)\b)/i],
+  // Nor is a longer dropped kerb, where nothing is said of a building.
+  ["access", /^(?!.*\b(?:storeys?|rear|side|porch|conservatory|garage|roof|kitchen|bedrooms?)\b).*(?:\bexten(?:sion|d|ding)\b\W*(?:[\w-]+ ){0,5}(?:kerb|cross-?over)\b|\b(?:kerb|cross-?over) extension\b)/i],
   // Another storey on a house is an extension of it. On a block of flats, or to make a home of its own, it is a new home.
   ["extension", /\bextension|\bextend(ing)?\b|conservatory|orangery|\bporch\b|infill to (side|rear)|^(?=.*\badditional store?ys?\b)(?=.*(?<!\b(?:new|additional|separate) )\bdwelling(?:[- ]?house)?\b)/i],
   ["new-homes", new RegExp(String.raw`\b(?:erect(?:ion|ing)?|(?:re)?construct(?:ion|ing)?|(?:re)?development|provision|(?:re)?build(?:ing of)?|creat(?:e|ion|ing)|form(?:ation)?|retention)\b${BETWEEN}\b(?<!\b(?:to|at|adjoining|serving) )${HOME}|^\W*${SOME}+${HOME}|\b(?:application|permission|principle|consent|proposal)\b.{0,80}?\bfor ${SOME}+${HOME}|\bup to (?:a maximum of )?${SOME}+${HOME}|\breplac(?:e|ing|ement)\b[^.;]{0,60}?\b(?:by|with) ${SOME}+${HOME}|\b(?:residential|housing)[- ](?:led|development)\b|\baffordable housing (?:scheme|development)\b|\b(?:local needs?|rural enterprise) dwelling|\bself[- ]build|replacement dwelling`, "i")],
@@ -60,8 +62,8 @@ const MANCHESTERS = /^PLA-\d{4}-\d+$/;
 export const certificateKind = (kind: string): boolean => /certificate|\blawful/i.test(kind);
 /** Work on somebody's own home. */
 export const HOMES: PlanningTheme[] = ["extension", "notice", "loft", "outbuilding", "access", "windows-doors"];
-/** What some councils answer to one, whatever the application says: "Is Lawful (proposed)", "Certificate Refused". */
-const SAYS_CERTIFICATE = /\bcert(?:ificate)?\b|\blawful\b/i;
+/** What some councils answer to one, whatever the application says: "Is Lawful (proposed)", "Certificate Refused", "CLOPUD - Approval". */
+const SAYS_CERTIFICATE = /\bcert(?:ificate)?\b|\blawful\b|\bCL(?:E|OP)UD\b/i;
 /**
  * Notice of a larger extension at the back of a home, which needs no application in England: the council asks the neighbours and has
  * 42 days to say no. Four things tell it, whatever type the council or UK PlanIt gives it: what it calls itself, the measurements it

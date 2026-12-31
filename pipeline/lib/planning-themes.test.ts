@@ -56,7 +56,8 @@ describe("what an application is for", () => {
       "Internal alterations to form 2 no. 1 bedroom flats.",
     ]);
     sorted("outbuilding", ["Erection of garage and alterations to house and driveway", "Erection of rear outbuilding ancillary to main dwelling house.", "Erection of a new outbuilding for use as a home gym / workshop", "Erection of domestic garage to side of dwellinghouse and formation of roof connecting to house"]);
-    sorted("access", ["Formation of driveway to front of dwelling", "Retention of boundary wall and gates to Mill House"]);
+    sorted("access", ["Formation of driveway to front of dwelling", "Retention of boundary wall and gates to Mill House", "Proposed extension to existing dropped kerb", "To lower (extend ) the existing kerb and footway", "Drop Kerb extension"]);
+    expect(planningTheme("Two storey side extension and extension of the dropped kerb")).toBe("extension");
     expect(planningTheme("Erection of a 60 bed care home")).toBe("other");
   });
   it("counts a notice of a larger home extension apart from the applications, by its measurements or the answer to it", () => {
@@ -162,13 +163,13 @@ describe("what an application is for", () => {
   });
   it("is quick on odd text", () => {
     const start = Date.now();
-    for (const x of ["1".repeat(4000), "a ".repeat(4000), "erection of ".repeat(800), "to form 1 x 2 bed ".repeat(400), "conversion of ".repeat(600), "( - , x ".repeat(800)]) planningTheme(x);
+    for (const x of ["1".repeat(4000), "a ".repeat(4000), "erection of ".repeat(800), "to form 1 x 2 bed ".repeat(400), "conversion of ".repeat(600), "( - , x ".repeat(800), "extension of ".repeat(400), "extend " + "a".repeat(4000)]) planningTheme(x);
     expect(Date.now() - start).toBeLessThan(500);
   });
 
   it("goes by the council's decision where that names a certificate", () => {
     const decided = (description: string, decision: string, reference = "26/00123") => planningTheme(description, reference, "Full", decision);
-    for (const said of ["Is Lawful (proposed)", "Not Lawful", "SECTION 191 / 192 REQUIRED (CERTIFICATE REFUSED)", "Lawful Dev. Cert. Granted (proposed)", "Issue Cert. of Lawfulness", "Permitted Development"]) expect([said, decided("Loft conversion with rear dormer", said)]).toEqual([said, "certificate"]);
+    for (const said of ["Is Lawful (proposed)", "Not Lawful", "SECTION 191 / 192 REQUIRED (CERTIFICATE REFUSED)", "Lawful Dev. Cert. Granted (proposed)", "Issue Cert. of Lawfulness", "Permitted Development", "CLOPUD - Approval", "CLEUD - Refusal"]) expect([said, decided("Loft conversion with rear dormer", said)]).toEqual([said, "certificate"]);
     // None of these is about a certificate: two notices of a larger extension, and one of a farm building.
     expect(decided("Single storey rear extension", "Prior Approval Unlawful and Refused")).toBe("notice");
     expect(decided("Rear extension: depth 6 metres, maximum height 3 metres, height to eaves 2.8 metres", "Permitted Development")).toBe("notice");
