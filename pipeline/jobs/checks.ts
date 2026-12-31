@@ -23,8 +23,7 @@
  *   about that, so this fails the run outright. Councils in data/curated/known-quiet.ts are warned about instead;
  * - a council's web pages that were read before (its executive posts, its
  *   list of forthcoming decisions) have been read in full in the last four
- *   days, or six for the posts, which are asked for one night in three. The site stops showing them after one or two
- *   weeks without a read. A council that refuses automated
+ *   days. The site stops showing them after one or two weeks without a read. A council that refuses automated
  *   readers (robots.txt, a challenge page) is a warning: the pipeline does not work round a refusal and keeps the
  *   last good page with its date. Any other failure to read is a problem;
  * - someone who signed up for the email alerts today would get them (pipeline/lib/alerts-ready.ts);
@@ -171,7 +170,7 @@ export const checksJob: Job = {
     // src/data/forward-plans.ts), so the owner should hear before then.
     const unread = await ctx.db.execute<{ council: string; source: string; last: string; outcome: string }>(sql`
       select council_id as council, source, (read_at at time zone 'Europe/London')::date::text as last, outcome
-      from source_reads r where read_at is not null and read_at < now() - case source when 'executive-posts' then interval '6 days' else interval '4 days' end
+      from source_reads r where read_at is not null and read_at < now() - interval '4 days'
         -- Only active councils: one that has been switched off
         -- keeps its old rows, which would warn for ever.
         and r.council_id = any(string_to_array(${ACTIVE_COUNCILS.map((c) => c.id).join(",")}, ','))

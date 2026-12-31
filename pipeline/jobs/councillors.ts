@@ -9,9 +9,9 @@
  * does a list of other people (looksLikeAnotherCouncils).
  *
  * The list is asked for every night. Who sits on which committee takes a page
- * for each councillor, so it is asked for one night in three, or when the
- * list has changed (pipeline/lib/committee-places.ts). A run that names a
- * council reads all of it.
+ * for each councillor, so on most nights only those who hold a post are asked
+ * about (pipeline/lib/committee-places.ts). A run that names a council asks
+ * about everyone, and so does every night at councils that share a site.
  *
  *   pnpm pipeline councillors [--council cardiff] [--accept-shorter] [--accept-changed]
  */
@@ -20,14 +20,13 @@ import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { committeeMembers, committees, councillors, wards } from "../../src/db/schema";
 import { webServiceUrl } from "../../src/lib/official-urls";
 import { isWard } from "../../src/lib/whole-area";
-import { everyoneIsDue, listsOf, placesKey, type PlacesRead } from "../lib/committee-places";
+import { everyoneIsDue, listsOf, placesKey, placesLine, type PlacesRead } from "../lib/committee-places";
 import { councilsFor } from "../lib/councils";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
 import { eachCouncil } from "../lib/each-council";
-import { itsTurn, saysWhatToRead } from "../lib/turns";
 import { mapLimit, today } from "../lib/util";
-import { committeeRole, parseCommittees, parseCommitteesByUser, parseCouncillorsByWard, type CouncillorRow, type UserCommittee } from "../sources/moderngov";
+import { committeeRole, isCommitteeList, parseCommittees, parseCommitteesByUser, parseCouncillorsByWard, type CouncillorRow, type UserCommittee } from "../sources/moderngov";
 
 /**
  * Whether a list of councillors is too short to replace the one held: more than a tenth, and more than three people,
@@ -64,18 +63,6 @@ export const councillorsJob: Job = {
   async run(ctx) {
     const failed: string[] = [];
     const day = today();
-    // Two councils on one site ask about the same people, so what the first is told serves the other too.
-    const told = new Map<string, Promise<UserCommittee[] | null>>();
-    const committeesOf = (base: string, councillorId: number): Promise<UserCommittee[] | null> => {
-      const url = webServiceUrl(base, "GetCommitteesByUser", { lUserId: councillorId });
-      let answer = told.get(url);
-      if (!answer) {
-        ctx.count("councillorsAskedAbout");
-        answer = fetchText(url, { accept: "text/xml" }).then((r) => (r.ok ? parseCommitteesByUser(r.text).filter((c) => !c.expired) : null));
-        told.set(url, answer);
-      }
-      return answer;
-    };
     await eachCouncil(ctx, councilsFor(ctx), async (council) => {
       const r = await fetchText(webServiceUrl(council.moderngovBase, "GetCouncillorsByWard"), { accept: "text/xml" });
       if (!r.ok) {
@@ -83,51 +70,33 @@ export const councillorsJob: Job = {
         failed.push(`${council.id}: councillors could not be fetched (${r.error})`);
         return;
       }
-      const everyone = parseCouncillorsByWard(r.text);
-      const held = await ctx.db
-        .select({ id: councillors.id, name: councillors.name, current: councillors.current })
-        .from(councillors)
-        .where(eq(councillors.councilId, council.id));
-      const serving = new Set(held.filter((c) => c.current).map((c) => c.id));
-      // Only committees we already hold, so a councillor's outside bodies and working groups that ModernGov lists don't
-      // create rows.
-      const known = new Set(
-        (
-          await ctx.db
-            .select({ id: committees.id })
-            .from(committees)
-            .where(and(eq(committees.councilId, council.id), eq(committees.active, true)))
-        ).map((c) => c.id),
-      );
-
-      // Whose committees to ask for: everyone's, or on most nights only those that couldn't be read the last time.
-      const last = await ctx.getState<PlacesRead>(placesKey(council.id));
-      const lists = listsOf(everyone, known);
-      const all = saysWhatToRead(ctx.args) || everyoneIsDue(last, { day, lists, itsTurn: itsTurn(council.moderngovBase, day) });
-      const due = new Set(all ? everyone.map((c) => c.id) : last?.unread);
-      const unread = new Set<number>();
-
-      let list = everyone;
       const share = sharedFilter(council.id);
+      const everyone = parseCouncillorsByWard(r.text);
+      // Memberships read while splitting a shared site are kept, so each councillor's committees are read once.
+      const preread = new Map<number, UserCommittee[]>();
+      let list = everyone;
       if (share) {
-        // Work addresses do not tell a pair of councils apart, so a councillor goes to the council whose committees they sit
-        // on. One who isn't asked about tonight, or whose committees can't be read, stays where they were.
-        const asked = everyone.filter((c) => due.has(c.id));
-        const gc = asked.length ? await fetchText(webServiceUrl(council.moderngovBase, "GetCommittees"), { accept: "text/xml" }) : null;
-        const titles = gc?.ok ? new Map(parseCommittees(gc.text).map((c) => [c.id, `${c.category ?? ""} ${c.title}`])) : null;
-        const ours = new Set(serving);
+        // Work addresses do not tell a pair of councils apart, so a councillor goes to the council whose committees they sit on.
+        const titles = new Map<number, string>();
+        const gc = await fetchText(webServiceUrl(council.moderngovBase, "GetCommittees"), { accept: "text/xml" });
+        if (gc.ok) for (const c of parseCommittees(gc.text)) titles.set(c.id, `${c.category ?? ""} ${c.title}`);
+        const chosen = new Set<number>();
         let unknown = 0;
-        await mapLimit(asked, 2, async (c) => {
-          const places = titles && (await committeesOf(council.moderngovBase, c.id));
-          if (!places) unread.add(c.id);
-          let verdict = places ? share.vote(places.map((x) => titles.get(x.committeeId) ?? "")) : serving.has(c.id) ? "own" : "unknown";
+        await mapLimit(everyone, 2, async (c) => {
+          ctx.count("councillorsAskedAbout");
+          const m = await fetchText(webServiceUrl(council.moderngovBase, "GetCommitteesByUser", { lUserId: c.id }), { accept: "text/xml" });
+          let verdict: "own" | "other" | "unknown" = "unknown";
+          if (m.ok && isCommitteeList(m.text)) {
+            const mine = parseCommitteesByUser(m.text).filter((x) => !x.expired);
+            preread.set(c.id, mine);
+            verdict = share.vote(mine.map((x) => titles.get(x.committeeId) ?? ""));
+          }
           if (verdict === "unknown" && share.councillor(c.workAddress)) verdict = "own";
-          if (verdict === "own") ours.add(c.id);
-          else ours.delete(c.id);
-          if (verdict === "unknown") unknown++;
+          if (verdict === "own") chosen.add(c.id);
+          else if (verdict === "unknown") unknown++;
         });
-        list = everyone.filter((c) => ours.has(c.id));
-        ctx.log(`${council.id}: ${list.length} of ${everyone.length} councillors on the shared site are this council's (${asked.length} looked up; ${unknown} could not be placed and are left out)`);
+        list = everyone.filter((c) => chosen.has(c.id));
+        ctx.log(`${council.id}: ${list.length} of ${everyone.length} councillors on the shared site are this council's (${unknown} could not be placed and are left out)`);
       }
       if (!list.length) {
         ctx.warn(`${council.id}: GetCouncillorsByWard returned nobody`);
@@ -135,13 +104,18 @@ export const councillorsJob: Job = {
         return;
       }
 
+      const held = await ctx.db
+        .select({ id: councillors.id, name: councillors.name, current: councillors.current })
+        .from(councillors)
+        .where(eq(councillors.councilId, council.id));
+      const serving = held.filter((c) => c.current).length;
       // A list of other people means its address leads to another council's site, so the one held stays.
       // A list much shorter than the one held is taken for a partial reply, so the full one stays.
       const refused =
         ctx.args["accept-changed"] !== true && looksLikeAnotherCouncils(held, list)
           ? `the ${list.length} councillors listed are not the ones held, so the list looks like another council's; the one held is kept (check its address in platforms.json; if the new list is right, run --council ${council.id} --accept-changed)`
-          : ctx.args["accept-shorter"] !== true && looksPartial(serving.size, list.length)
-            ? `${list.length} councillors listed where ${serving.size} are held; the fuller list is kept (if the shorter one is right, run --council ${council.id} --accept-shorter)`
+          : ctx.args["accept-shorter"] !== true && looksPartial(serving, list.length)
+            ? `${list.length} councillors listed where ${serving} are held; the fuller list is kept (if the shorter one is right, run --council ${council.id} --accept-shorter)`
             : null;
       if (refused) {
         ctx.warn(`${council.id}: ${refused}`);
@@ -197,31 +171,69 @@ export const councillorsJob: Job = {
         .where(and(eq(councillors.councilId, council.id), notInArray(councillors.id, ids)));
       ctx.count("councillors", ids.length);
 
-      // Committee membership.
-      const members = list.filter((c) => due.has(c.id));
-      await mapLimit(members, 2, async (c) => {
-        const places = await committeesOf(council.moderngovBase, c.id);
-        if (!places) {
-          unread.add(c.id);
-          return;
-        }
-        const rows = places
-          .filter((x) => known.has(x.committeeId))
-          .map((x) => ({
-            councilId: council.id,
-            committeeId: x.committeeId,
-            councillorId: c.id,
-            role: committeeRole(x.role),
-            roleRaw: x.role,
-          }));
-        await ctx.db.transaction(async (tx) => {
-          await tx
-            .delete(committeeMembers)
-            .where(and(eq(committeeMembers.councilId, council.id), eq(committeeMembers.councillorId, c.id)));
-          if (rows.length) await tx.insert(committeeMembers).values(rows).onConflictDoNothing();
-        });
+      // Committee membership. Only committees we already hold, so a councillor's
+      // outside bodies and working groups that ModernGov lists don't create rows.
+      const known = new Map(
+        (
+          await ctx.db
+            .select({ id: committees.id, kind: committees.kind })
+            .from(committees)
+            .where(and(eq(committees.councilId, council.id), eq(committees.active, true)))
+        ).map((c) => [c.id, c.kind]),
+      );
+      const before = await ctx.db.select().from(committeeMembers).where(eq(committeeMembers.councilId, council.id));
+      // Where the site says tonight that somebody sits, and those whose page couldn't be read, who keep the places they had.
+      const told = new Map<number, Array<typeof committeeMembers.$inferInsert>>();
+      const unread = new Set<number>();
+      const askAbout = (people: CouncillorRow[]) =>
+        mapLimit(
+          people.filter((c) => !told.has(c.id) && !unread.has(c.id)),
+          2,
+          async (c) => {
+            let places = preread.get(c.id);
+            if (!places) {
+              ctx.count("councillorsAskedAbout");
+              const m = await fetchText(webServiceUrl(council.moderngovBase, "GetCommitteesByUser", { lUserId: c.id }), { accept: "text/xml" });
+              // A site that is closed for maintenance can answer with a page of its own, which isn't a list of no committees.
+              if (!m.ok || !isCommitteeList(m.text)) {
+                unread.add(c.id);
+                return;
+              }
+              places = parseCommitteesByUser(m.text);
+            }
+            told.set(
+              c.id,
+              places
+                .filter((x) => !x.expired && known.has(x.committeeId))
+                .map((x) => ({ councilId: council.id, committeeId: x.committeeId, councillorId: c.id, role: committeeRole(x.role), roleRaw: x.role })),
+            );
+          },
+        );
+      const moved = (c: CouncillorRow): boolean => {
+        const now = told.get(c.id);
+        return now !== undefined && placesLine(now) !== placesLine(before.filter((x) => x.councillorId === c.id));
+      };
+
+      // Everyone's page, or on most nights only those of the councillors who hold a post (committee-places.ts has the rule).
+      const last = await ctx.getState<PlacesRead>(placesKey(council.id));
+      const lists = listsOf(list, known.keys());
+      let whole = share !== null || ctx.args.council !== undefined || everyoneIsDue(last, { council: council.id, day, lists });
+      if (!whole) {
+        const inPost = new Set(before.filter((x) => x.role === "chair" || known.get(x.committeeId) === "cabinet").map((x) => x.councillorId));
+        const few = list.filter((c) => inPost.has(c.id) || last?.unread.includes(c.id));
+        await askAbout(few);
+        whole = few.some(moved);
+      }
+      if (whole) await askAbout(list);
+      const changed = (last !== null && last.lists !== lists) || list.some(moved);
+      await ctx.db.transaction(async (tx) => {
+        const rows = [...told.values()].flat();
+        if (told.size) await tx.delete(committeeMembers).where(and(eq(committeeMembers.councilId, council.id), inArray(committeeMembers.councillorId, [...told.keys()])));
+        if (rows.length) await tx.insert(committeeMembers).values(rows).onConflictDoNothing();
         ctx.count("memberships", rows.length);
       });
+      await ctx.setState(placesKey(council.id), { day: whole || !last ? day : last.day, lists, again: changed, unread: [...unread] } satisfies PlacesRead);
+      ctx.count(whole ? "councilsAskedWhole" : "councilsAskedInPart");
       // "Deputy" alone: two or more on one committee are its members' stand-ins (Winchester lists six beside six members), and
       // are not counted among them. One alone could be a deputy chair, so its page gives the council's word and no more.
       const deputies = sql`select committee_id from committee_members where council_id = ${council.id} and lower(role_raw) = 'deputy' group by 1 having count(*) > 1`;
@@ -244,11 +256,8 @@ export const councillorsJob: Job = {
             ),
           ),
         );
-      const mostUnread = unread.size > everyone.length / 4;
-      if (mostUnread) failed.push(`${council.id}: ${unread.size} of ${everyone.length} councillors' committees unread`);
+      if (unread.size > list.length / 4) failed.push(`${council.id}: ${unread.size} of ${list.length} councillors' committees unread`);
       ctx.count("membershipFailures", unread.size);
-      ctx.count(all ? "councilsAskedWhole" : "councilsNotDue");
-      await ctx.setState(placesKey(council.id), { day: all && !mostUnread ? day : (last?.day ?? null), lists, unread: [...unread] } satisfies PlacesRead);
     });
     if (failed.length) throw new PartialFailure(`councillors could not be read in full: ${failed.join("; ")}`);
   },

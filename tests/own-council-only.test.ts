@@ -67,11 +67,8 @@ const reads = (p: Plan): string[] => [
   ...(p["Relation Name"] ? [`${p["Relation Name"]}: ${["Index Cond", "Recheck Cond", "Filter"].flatMap((k) => (p[k] ? [p[k]] : [])).join(" and ") || "all of it"}`] : []),
   ...(p.Plans ?? []).flatMap(reads),
 ];
-/** Read by the council's id, or by that of a row already read, or one row by its name, which can end in such an id. */
-const itsOwn = (read: string) =>
-  /\b(council_id|authority) = ('(kent|leeds)'|\w+\.(council_)?id\b)/.test(read) ||
-  /^(pipeline_state: \(key|councils: \(id) = '/.test(read) ||
-  /^pipeline_state: \(key = \('[\w-]+:'::text \|\| \w+\.council_id\)\)$/.test(read);
+/** Read by the council's id, or by that of a row already read, or one row by its name. */
+const itsOwn = (read: string) => /\b(council_id|authority) = ('(kent|leeds)'|\w+\.(council_)?id\b)/.test(read) || /^(pipeline_state: \(key|councils: \(id) = '/.test(read);
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)("one council's records, asked for on their own", () => {
   const night = nights("own_council_only_test");
