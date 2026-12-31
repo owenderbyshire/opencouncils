@@ -59,3 +59,6 @@ export function readChoices(form: FormData, known: { council: (id: string) => bo
 export function addTo(held: readonly string[], more: readonly string[] | null, limit: number): string[] {
   return [...new Set([...held, ...(more ?? [])])].slice(0, Math.max(limit, held.length));
 }
+
+/** Whether `addTo` had no room for something that was asked for. */
+export const noRoom = (asked: readonly string[] | null, list: readonly string[]): boolean => Boolean(asked?.some((x) => !list.includes(x)));

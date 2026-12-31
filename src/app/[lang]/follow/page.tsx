@@ -19,6 +19,7 @@ import { common } from "@/i18n/messages/common";
 import { followMessages } from "@/i18n/messages/follow";
 import { getLocale } from "@/i18n/server";
 import { COUNCILS, READ_COUNCILS, councilShort } from "@/lib/councils";
+import { LIMITS } from "@/lib/email/choices";
 import { senderAddress } from "@/lib/email/send";
 import { checkEmailToken, emailToken } from "@/lib/email/token";
 import { pageMetadata } from "@/lib/metadata";
@@ -109,6 +110,12 @@ async function Body({ locale, searchParams }: { locale: Locale; searchParams: Pr
               <p>{t.sentHow}</p>
               <p>{t.sentJunk}</p>
             </>
+          ) : null}
+          {status === "confirmed" && current && param(sp, "full") ? (
+            <p>
+              {t.full.replace("{councils}", String(LIMITS.councils)).replace("{words}", String(LIMITS.keywords))}{" "}
+              <Link href={`${href(locale, "/follow")}?u=${encodeURIComponent(u)}&t=${encodeURIComponent(tok)}`}>{t.change}</Link>
+            </p>
           ) : null}
           {status === "confirmed" ? <p>{t.contacts.replace("{sender}", senderAddress())}</p> : null}
           {status === "stopped" && chargedAgain(monitor) ? <p>{saleTermsMessages[locale].runningPage.replace("{plan}", planName(locale, monitor.plan))}</p> : null}

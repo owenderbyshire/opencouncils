@@ -54,6 +54,31 @@ describe("the sign-up form", () => {
     expect(state.sent).toEqual([]);
   });
 
+  it("says when it can't tell whether the email went, and that it didn't when it surely didn't, and can be sent again at once", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.useFakeTimers();
+    const asked: string[] = [];
+    state.answers = (q) => (asked.push(q), /count\(\*\)/.test(q) ? [[0]] : []);
+    const told = async (answer: () => Promise<Response>) => {
+      vi.stubGlobal("fetch", answer);
+      const said = subscribeAction(null, form({ ...good, scripted: "1" }));
+      await vi.runAllTimersAsync();
+      expect(asked.at(-1)).toMatch(/^update "subscribers" set "confirm_sent_at"/);
+      return said;
+    };
+    expect(await told(() => Promise.reject(new Error("no answer")))).toContain("If it isn't there, sign up again.");
+    expect(await told(async () => Response.json({ name: "invalid_parameter" }, { status: 422 }))).toContain("We couldn't send");
+    vi.useRealTimers();
+    vi.stubEnv("RESEND_API_KEY", "");
+    expect(await subscribeAction(null, form({ ...good, scripted: "1" }))).toContain("We couldn't send");
+    expect(log.mock.calls.map((c) => c[0])).toEqual([
+      "confirmation email: the email service could not be reached",
+      "confirmation email: 422 invalid_parameter",
+      "sign-up: email is not set up (RESEND_API_KEY and EMAIL_TOKEN_SECRET)",
+    ]);
+    log.mockRestore();
+  });
+
   it("says it on a new page when the form was sent before the page's scripts had run", async () => {
     await expect(subscribeAction(null, form({ ...good, keywords: "ab" }))).rejects.toThrow("went to /follow?error=words");
     const mine = { u: "r1", t: emailToken("manage", "r1")! };

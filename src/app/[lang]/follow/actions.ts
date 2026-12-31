@@ -12,7 +12,7 @@ import { READ_COUNCILS } from "@/lib/councils";
 import { EMAIL_PATTERN, readChoices, type Wrong } from "@/lib/email/choices";
 import { confirmEmail } from "@/lib/email/confirm-email";
 import { askToFollow, linkNotSent, saveChoices } from "@/lib/email/readers";
-import { canSend, sendEmail } from "@/lib/email/send";
+import { canSend, EMAIL_SETTINGS, sendEmail } from "@/lib/email/send";
 import { checkEmailToken } from "@/lib/email/token";
 import { TOPIC_BY_SLUG } from "@/lib/topics";
 
@@ -53,7 +53,10 @@ export async function subscribeAction(_: FormError, form: FormData): Promise<For
   if (!EMAIL_PATTERN.test(email) || email.length > 254) return tell(form, "email");
   const { choices, wrong } = readChoices(form, KNOWN);
   if (wrong) return tell(form, WRONG[wrong]);
-  if (!canSend()) return tell(form, "send");
+  if (!canSend()) {
+    console.error(`sign-up: email is not set up (${EMAIL_SETTINGS})`);
+    return tell(form, "send");
+  }
 
   const asked = await askToFollow(getDb(), email, choices, locale);
   if (asked === "busy") return tell(form, "busy");
@@ -63,7 +66,7 @@ export async function subscribeAction(_: FormError, form: FormData): Promise<For
   if (!sent.ok) {
     console.error(`confirmation email: ${sent.error}`);
     await linkNotSent(getDb(), asked.send);
-    return tell(form, "send");
+    return tell(form, sent.unsure ? "unsure" : "send");
   }
   if (asked.isNew) {
     const ua = (await headers()).get("user-agent");

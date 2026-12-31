@@ -40,7 +40,12 @@ export async function act(request: NextRequest, purpose: Purpose): Promise<Respo
   // address was sent to it alone, as the one in every email is. A reader we no longer hold gets no emails, so for them the
   // emails have stopped.
   const confirmed = `u=${encodeURIComponent(id)}&t=${emailToken("manage", id)}&confirmed=1`;
-  const outcome = saved === "failed" ? "error=save" : purpose === "digest" && ok ? await pageAfterStop(id) : saved === "saved" ? confirmed : "error=link";
+  const outcome =
+    saved === "failed" ? "error=save"
+    : purpose === "digest" && ok ? await pageAfterStop(id)
+    : saved === "saved" ? confirmed
+    : saved === "full" ? `${confirmed}&full=1`
+    : "error=link";
   return Response.redirect(new URL(`${lang === "cy" ? "/cy/follow" : "/follow"}?${outcome}`, request.nextUrl.origin), 303);
 }
 

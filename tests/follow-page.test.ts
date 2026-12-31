@@ -89,6 +89,14 @@ it("has the order forms on the page that opens once an address is confirmed", as
   expect(html).not.toContain('name="email"');
 });
 
+it("says when the list had no room for everything just confirmed, with the way to change it", async () => {
+  const html = await page({ ...mine, confirmed: "1", full: "1" });
+  expect(html).toContain("It has room for 50 councils and 10 words or phrases.");
+  expect(html).toContain(`href="/follow?u=r1&amp;t=${encodeURIComponent(mine.t)}">Change your list</a>`);
+  expect(await page({ ...mine, confirmed: "1" })).not.toContain("Your list was full");
+  expect(await page({ confirmed: "1", full: "1" })).not.toContain("Your list was full");
+});
+
 it("says after a sign-up who the email is from, and what to do when it lands in junk", async () => {
   const sent = await page({ sent: "1" });
   expect(sent).toContain("Check your inbox for an email from alerts@opencouncils.com.");
