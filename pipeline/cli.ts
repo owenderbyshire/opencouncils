@@ -81,6 +81,7 @@ import { arcusJob } from "./jobs/arcus";
 import { consultationsJob } from "./jobs/consultations";
 import { valeJob } from "./jobs/vale";
 import { pastDecisionsJob } from "./jobs/past-decisions";
+import { strayCodesJob } from "./jobs/stray-codes";
 import { cmisJob } from "./jobs/cmis";
 import { cmisPapersJob } from "./jobs/cmis-papers";
 import { issuesJob } from "./jobs/issues";
@@ -167,6 +168,7 @@ const JOBS: Record<string, Job> = {
   consultations: consultationsJob,
   vale: valeJob,
   "past-decisions": pastDecisionsJob,
+  "stray-codes": strayCodesJob,
   cmis: cmisJob,
   "cmis-papers": cmisPapersJob,
   issues: issuesJob,

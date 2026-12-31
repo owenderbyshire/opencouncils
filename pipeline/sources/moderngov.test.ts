@@ -147,6 +147,15 @@ describe("parseMeeting", () => {
     const urls = meeting("https://democracy.hyndburnbc.gov.ukmgConvert2PDF.aspx?ID=24399", "https://democracy.example.gov.uk/mgConvert2PDF.aspx?ID=24399", "https://democracy.example.gov.uk/documents/s1/mgReport.aspx.pdf").items[0].documents.map((d) => d.url);
     expect(urls).toEqual(["https://democracy.hyndburnbc.gov.uk/mgConvert2PDF.aspx?ID=24399", "https://democracy.example.gov.uk/mgConvert2PDF.aspx?ID=24399", "https://democracy.example.gov.uk/documents/s1/mgReport.aspx.pdf"]);
   });
+  it("reads a title, a place and a document's name without the web page's codes and tags", () => {
+    const typed = parseMeeting(
+      `<meeting><meetingid>1</meetingid><meetinglocation>Town Hall, and &lt;a href="https://www.youtube.com/user/Example"&gt; YouTube &lt;/a&gt;</meetinglocation>
+        <agendaitems><agendaitem><agendaitemid>1</agendaitemid><agendaitemtitle>Example Road,&lt;br/&gt;Exampleton</agendaitemtitle><minutesnonemptyhtmlbody>&lt;p&gt;Agreed:&lt;/p&gt;&lt;p&gt;&amp;Oslash;&amp;nbsp; to keep it at 20&amp;deg;C&lt;/p&gt;</minutesnonemptyhtmlbody>
+        <linkeddocuments><linkeddoc><attachmentid>2</attachmentid><title>Appendix&amp;nbsp;A</title><url>https://democracy.example.gov.uk/s2/a.pdf</url></linkeddoc></linkeddocuments></agendaitem></agendaitems></meeting>`,
+    )!;
+    expect(typed.location).toBe("Town Hall, and YouTube");
+    expect(typed.items.map((i) => [i.title, i.minutes, i.documents[0].title])).toEqual([["Example Road, Exampleton", "Agreed:\n\n• to keep it at 20°C", "Appendix A"]]);
+  });
   it("reads the decisions a council publishes before its minutes", () => {
     const early = parseMeeting(fixture("mg-meeting-decisions.xml"))!;
     expect([early.decisionsPublished, early.minutesPublished]).toEqual([true, false]);

@@ -446,6 +446,10 @@ RESOLVED –
     const table = " Councillor                      Agenda Item No.        Nature of the interest\n A. Sample                       Agenda Item 8 –        The councillor has a relative who\n                                 Application No.        works at the school.";
     expect(joinLines(table)).toBe(table);
     expect(joinLines("Applicant: A Sample\nAgent: B Sample\nLand at Sample Farm")).toBe("Applicant: A Sample\nAgent: B Sample\nLand at Sample Farm");
+    // The marks of Word's own fonts, which a reader would see as empty boxes, are the bullets of a list, each on its own line.
+    const list = (a: string, b: string, c: string) => `The committee heard that the works at the four libraries had now been finished and\n  ${a}   the new hours would start in the week after the one in which the report was\n      agreed;\n  ${b}   a notice would go up.\n  ${c}    a leaflet would follow. See § 106 and Ø 50 mm.`;
+    expect(joinLines(list("\uf0b7", "\uf0a7", "Ø"))).toBe(joinLines(list("•", "•", "•")));
+    expect(joinLines("§ 106 agreement\n\uf02d a dash")).toBe("§ 106 agreement\n- a dash");
   });
   it("change nothing but white space", () => {
     const pdf = "The committee heard that the works at the two schools would end in the autumn of 2027,\n  subject to the weather.\n\n(a)  It asked for an update.\nx";

@@ -18,6 +18,8 @@ export const DAILY_SEQUENCE = [
   "cmis-papers",
   // After every reader of the councils' own sites.
   "read-days",
+  // Finds nothing to do once it has been through every council.
+  "stray-codes",
   "executive-posts",
   "forward-plans",
   "election-day",
