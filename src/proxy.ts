@@ -14,6 +14,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { CY_ORIGIN, EN_ORIGIN } from "@/i18n/config";
 import { councilRedirect } from "@/lib/council-address";
+import { withoutEndMark } from "@/lib/end-mark";
 import { isUnfilteredList } from "@/lib/lists";
 import { answerAt, PLANNING_HOST } from "@/lib/planning-host";
 import { WALES_ONLY } from "@/lib/wales-only";
@@ -33,10 +34,14 @@ function planningGuide(req: NextRequest): NextResponse {
 
 export function proxy(req: NextRequest): NextResponse {
   const { pathname, search } = req.nextUrl;
-  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase();
+  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase().replace(/\.$/, "");
   // The port is there only when this is tried out on a machine of our own.
   if (host.replace(/:\d+$/, "") === PLANNING_HOST) return planningGuide(req);
   if (pathname.startsWith("/api/") && !WALES_ONLY.test(pathname)) return NextResponse.next();
+  // A link that took in the full stop after it: "opencouncils.com/elections.", or "www.opencouncils.com." alone. Neither found a page.
+  const meant = withoutEndMark(pathname);
+  const dotted = req.nextUrl.hostname.endsWith(".");
+  if (meant || dotted) return NextResponse.redirect(`${dotted ? EN_ORIGIN : req.nextUrl.origin}${meant ?? pathname}${search}`, 308);
   // OpenCouncils is English only: any Welsh address goes to its English page.
   if (pathname === "/cy" || pathname.startsWith("/cy/")) {
     const url = req.nextUrl.clone();
