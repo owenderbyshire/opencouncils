@@ -58,7 +58,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL).concurrent("a sequence of jobs",
   it("ends itself when its time is nearly up, and tells the pages of what it did", async ({ expect }) => {
     const { log, ...r } = await run("long");
     expect(r, log).toEqual({ code: 1, jobs: ["one ok"], tags: 2 });
-    expect(log).toMatch(/the run has taken \d+ minutes, so it ends here\. waits was cut short\. Not done: two, three\. The pages are refreshed for what was done/);
+    expect(log).toMatch(/the run has taken \d+ minutes, so it ends here\. waits was cut short\. Not done: two, three\. Only the refresh of the pages follows/);
     expect(log).not.toContain("A new process goes on after it");
   });
 
@@ -84,8 +84,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL).concurrent("a sequence of jobs",
 
   it("stops at the fourth process, and says what isn't done", async ({ expect }) => {
     const { log, ...r } = await run("hopeless");
-    expect(r, log).toEqual({ code: 1, jobs: ["one ok"], tags: 0 });
-    expect(log).toContain("Not done: two, three");
+    // The pages still hear of the one that was done.
+    expect(r, log).toEqual({ code: 1, jobs: ["one ok"], tags: 1 });
+    expect(log).toContain("Not done: two, three. Only the refresh of the pages follows");
   });
 
   it("can be taken up after a job", async ({ expect }) => {
@@ -106,9 +107,11 @@ it("ends the daily run before GitHub does, with time to tell the pages", () => {
   const workflow = readFileSync(".github/workflows/pipeline.yml", "utf8");
   const github = Number(/^ {4}timeout-minutes: (\d+)$/m.exec(workflow)![1]);
   const minutes = (beats: number) => (beats * LIMITS.beat) / 60_000;
-  // GitHub's own limit for a job is 360. A run takes a minute to begin, and its last process may be stuck for as long as any other.
+  // GitHub's own limit for a job is 360. A run takes a minute to begin, and five to end where the website doesn't answer.
   expect(github).toBeLessThan(360);
-  expect(minutes(LIMITS.whole.daily) + minutes(LIMITS.stopped) + 5).toBeLessThan(github);
+  expect(minutes(LIMITS.whole.daily) + 10).toBeLessThan(github);
+  // One that is well isn't cut: January's are expected to take up to 333.
+  expect(minutes(LIMITS.whole.daily)).toBeGreaterThan(335);
 });
 
 it("names no job twice in the daily run, so that it can be taken up after any", () => {

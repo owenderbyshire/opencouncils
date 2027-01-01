@@ -51,7 +51,7 @@ export interface Limits {
  * The longest that a job of the daily run has taken and ended well is 51 minutes, and the whole run 252 (December 2026).
  * GitHub stops the run after 355 (.github/workflows/pipeline.yml), and it needs a minute before this starts.
  */
-export const LIMITS: Limits = { beat: 5_000, start: 60, said: 12, stopped: 180, pause: 60_000, processes: 4, longest: { daily: 1_440 }, whole: { daily: 3_960 } };
+export const LIMITS: Limits = { beat: 5_000, start: 60, said: 12, stopped: 180, pause: 60_000, processes: 4, longest: { daily: 1_440 }, whole: { daily: 4_080 } };
 
 /** Set for a process at work: the tags that the one before it had come to. */
 const HANDED_ON = "PIPELINE_HANDED_ON";
@@ -151,21 +151,23 @@ export async function oversee(name: string, steps: readonly string[], argv: read
   let tags: string[] = [];
   const time = (limits.whole[name] ?? Infinity) * limits.beat;
   const until = performance.now() + time;
+  /** After the last job there is only the refresh of the pages. */
+  const refresh = (done: string[]) => atWork(name, [...own, "--after", steps.at(-1)!], done, limits, Infinity, say);
   for (let n = 1; ; n++) {
     const { last, code, how, late } = await atWork(name, args, tags, limits, until, say);
     if (last?.step === null) return n > 1 ? 1 : code;
     if (late) {
       const undone = last?.step ? `${last.step} was cut short. Not done: ${stepsAfter(steps, last.step).join(", ") || "nothing else"}` : "Its next job hadn't started";
-      say(`the run has taken ${Math.round(time / 60_000)} minutes, so it ends here. ${undone}. The pages are refreshed for what was done`);
-      // After the last job there is only the refresh of the pages.
-      await atWork(name, [...own, "--after", steps.at(-1)!], last?.tags ?? tags, limits, Infinity, say);
+      say(`the run has taken ${Math.round(time / 60_000)} minutes, so it ends here. ${undone}. Only the refresh of the pages follows`);
+      await refresh(last?.tags ?? tags);
       return 1;
     }
     // It never came to a job, so the fault is in the code or in how it was called, and the next one would end the same way.
     if (!last) return code || 1;
     const left = stepsAfter(steps, last.step);
     if (n === limits.processes) {
-      say(`${last.step} was cut short (${how}), as in ${n - 1} processes before this one. Not done: ${left.join(", ") || "the refresh of the pages"}`);
+      say(`${last.step} was cut short (${how}), as in ${n - 1} processes before this one. Not done: ${left.join(", ") || "nothing else"}. Only the refresh of the pages follows`);
+      await refresh(last.tags);
       return 1;
     }
     say(`${last.step} was cut short (${how}). A new process goes on after it. Jobs left: ${left.length}`);
