@@ -17,7 +17,7 @@
  */
 import { sharedFilter } from "../../data/curated/shared-sites";
 import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
-import { committeeMembers, committees, councillors, wards } from "../../src/db/schema";
+import { committeeMembers, committees, councillors, executivePosts, wards } from "../../src/db/schema";
 import { webServiceUrl } from "../../src/lib/official-urls";
 import { isWard } from "../../src/lib/whole-area";
 import { everyoneIsDue, listsOf, placesKey, placesLine, type PlacesRead } from "../lib/committee-places";
@@ -219,7 +219,8 @@ export const councillorsJob: Job = {
       const lists = listsOf(list, known.keys());
       let whole = share !== null || ctx.args.council !== undefined || everyoneIsDue(last, { council: council.id, day, lists });
       if (!whole) {
-        const inPost = new Set(before.filter((x) => x.role === "chair" || known.get(x.committeeId) === "cabinet").map((x) => x.councillorId));
+        const posts = await ctx.db.select({ councillorId: executivePosts.councillorId }).from(executivePosts).where(eq(executivePosts.councilId, council.id));
+        const inPost = new Set([...posts, ...before.filter((x) => x.role === "chair" || known.get(x.committeeId) === "cabinet")].map((x) => x.councillorId));
         const few = list.filter((c) => inPost.has(c.id) || last?.unread.includes(c.id));
         await askAbout(few);
         whole = few.some(moved);

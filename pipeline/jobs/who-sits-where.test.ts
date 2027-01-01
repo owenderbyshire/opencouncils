@@ -92,7 +92,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("who sits on which committee, ni
   beforeEach(async () => {
     Object.assign(web, { sites: {}, broken: new Set(), closed: false, asked: [] });
     await clear();
-    await db().execute(sql`truncate councillors, wards, committee_members`);
+    await db().execute(sql`truncate councillors, wards, committee_members, executive_posts`);
   });
 
   describe("at a council with a site of its own", () => {
@@ -163,6 +163,16 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("who sits on which committee, ni
       expect(await held()).toEqual(["1 Leader on 10", "3 Member on 11", "4 Member on 11", "5 Chair on 11", "6 Member on 10"]);
     });
 
+    it("asks about whoever the council's pages of Cabinet posts name, the night after they do", async () => {
+      await settle();
+      // Nobody leaves the Cabinet, so nothing says tonight that somebody has joined it.
+      who(6).on = { [CABINET]: "Leader" };
+      expect(await night(after(1))).toEqual(IN_POST);
+      await db().insert(schema.executivePosts).values({ councilId: "bolton", postId: 900, councillorId: 6, title: "Leader of the Council", url: "https://example.org/post" });
+      expect(await night(after(2))).toEqual(EVERYONE);
+      expect(await held()).toContain("6 Leader on 10");
+    });
+
     it("never shows two leaders, and finds the new one the night after when the council names them a day later", async () => {
       await settle();
       who(1).on = {};
@@ -207,6 +217,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("who sits on which committee, ni
       web.broken.add("GetCommitteesByUser 4");
       await night(after(3));
       web.broken.clear();
+      // Another page that fails that night is asked for once, not again with everyone's.
+      web.broken.add("GetCommitteesByUser 1");
       expect(await night(after(4))).toEqual(EVERYONE);
       expect(await held()).toEqual(["1 Leader on 10", "2 Member on 10", "4 Chair on 11", "5 Member on 11"]);
     });

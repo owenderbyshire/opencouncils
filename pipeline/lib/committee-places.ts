@@ -3,8 +3,10 @@
  * takes a page for each of them. Until January 2027 that was close to half of all that a night asked for, and it seldom changes.
  *
  * - Everyone is asked about one night in three.
- * - On the nights between, only those who hold a post are, meaning a place on the Cabinet or a committee's chair, so that who
- *   runs a council is as fresh as its list of councillors. So are those whose page couldn't be read the night before.
+ * - On the nights between, only these are: whoever holds a post, meaning a place on the Cabinet, a committee's chair or a post
+ *   that the council's pages name (pipeline/jobs/executive-posts.ts), and whoever's page couldn't be read the night before. So
+ *   a post that changes hands shows the same night. Somebody who joins a Cabinet that nobody leaves, or fills an empty chair,
+ *   can show a night or two later, unless the council's list of councillors gives the post too.
  * - When one of them has moved, or the councillors, their parties and posts or the committees aren't listed as they were,
  *   everyone is asked about that night and the next. Asking about some alone would show a post's old and new holder side by
  *   side, and a council can change its pages at different hours.

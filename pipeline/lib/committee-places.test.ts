@@ -88,6 +88,8 @@ describe("everyoneIsDue", () => {
 
   it("makes up a turn that was missed", () => {
     expect(everyoneIsDue(last, on(TURN_DAYS + 1))).toBe(true);
-    expect(everyoneIsDue({ ...last, day: addDays(turn, 1) }, on(2))).toBe(false);
+    // Two nights after everyone was asked about, and three, on a night that isn't the council's turn.
+    expect(everyoneIsDue({ ...last, day: addDays(turn, -1) }, on(1))).toBe(false);
+    expect(everyoneIsDue({ ...last, day: addDays(turn, -2) }, on(1))).toBe(true);
   });
 });
