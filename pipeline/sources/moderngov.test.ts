@@ -15,6 +15,7 @@ import {
   isDeletedMeeting,
   isProceduralItem,
   parseCommittees,
+  isCommitteeList,
   parseCommitteesByUser,
   parseCouncillorsByWard,
   parseMeeting,
@@ -71,6 +72,17 @@ describe("parseCommittees", () => {
     expect(rows.length).toBeGreaterThan(10);
     expect(rows.every((r) => r.id > 0 && r.title)).toBe(true);
     expect(rows.some((r) => r.expired)).toBe(true);
+  });
+});
+
+describe("isCommitteeList", () => {
+  it("knows a list of committees, an empty one too, from a page of the site's own", () => {
+    expect(isCommitteeList(fixture("mg-committees-by-user-426.xml"))).toBe(true);
+    expect(isCommitteeList(fixture("mg-committees.xml"))).toBe(true);
+    expect(isCommitteeList('<?xml version="1.0" encoding="utf-8"?><committees><committeescount> 0</committeescount></committees>')).toBe(true);
+    expect(isCommitteeList('<?xml version="1.0" encoding="utf-8"?><committees/>')).toBe(true);
+    expect(isCommitteeList("<!DOCTYPE html><html><body><h1>Committees: down for maintenance</h1></body></html>")).toBe(false);
+    expect(isCommitteeList("")).toBe(false);
   });
 });
 
