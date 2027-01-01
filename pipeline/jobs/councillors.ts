@@ -266,7 +266,7 @@ export const councillorsJob: Job = {
         );
       if (unread.size) {
         const many = (came: string) => [...unread.values()].filter((x) => x === came).length;
-        ctx.log(`${council.id}: ${unread.size} of ${told.size + unread.size} councillors' committees could not be read: ${many("no")} refused, ${many("page")} some other page, ${many("fault")} a fault or no answer`);
+        ctx.log(`${council.id}: ${unread.size} of the ${told.size + unread.size} councillors asked about could not be read: ${many("no")} refused, ${many("page")} some other page, ${many("fault")} a fault or no answer`);
       }
       if (unread.size > list.length / 4) failed.push(`${council.id}: ${unread.size} of ${list.length} councillors' committees unread`);
       ctx.count("membershipFailures", unread.size);

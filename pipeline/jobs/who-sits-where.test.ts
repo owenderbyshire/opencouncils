@@ -256,10 +256,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("who sits on which committee, ni
       expect(await night(after(3))).toEqual(EVERYONE);
       expect(await held()).toContain("4 Member on 11");
       expect(kept()).toMatchObject({ day: after(3), unread: [4] });
-      expect(said).toContain("bolton: 1 of 6 councillors' committees could not be read: 0 refused, 0 some other page, 1 a fault or no answer");
+      expect(said).toContain("bolton: 1 of the 6 councillors asked about could not be read: 0 refused, 0 some other page, 1 a fault or no answer");
       expect(await night(after(4))).toEqual([...IN_POST, 4]);
-      // Of those it asked about that night.
-      expect(said).toContain(`bolton: 1 of ${IN_POST.length + 1} councillors' committees could not be read: 0 refused, 0 some other page, 1 a fault or no answer`);
+      expect(said).toContain(`bolton: 1 of the ${IN_POST.length + 1} councillors asked about could not be read: 0 refused, 0 some other page, 1 a fault or no answer`);
       expect(kept()).toMatchObject({ day: after(3), unread: [4] });
       web.broken.clear();
       expect(await night(after(5))).toEqual([...IN_POST, 4]);
@@ -287,7 +286,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("who sits on which committee, ni
         web.closed = true;
         const asked = await night(after(n));
         expect(await held()).toEqual(as);
-        expect(said).toContain(`bolton: ${asked.length} of ${asked.length} councillors' committees could not be read: 0 refused, ${asked.length} some other page, 0 a fault or no answer`);
+        expect(said).toContain(`bolton: ${asked.length} of the ${asked.length} councillors asked about could not be read: 0 refused, ${asked.length} some other page, 0 a fault or no answer`);
         web.closed = false;
         const next = await night(after(n + 1));
         expect(next).toEqual(n === 1 ? IN_POST : EVERYONE);
@@ -300,13 +299,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("who sits on which committee, ni
     it("says in its log that the site turned it away, by its firewall, its robots file or a bot check", async () => {
       await settle();
       const as = await held();
+      web.instead.set("GetCommitteesByUser 3", { ok: false, status: 405, error: "HTTP 405: Human Verification" });
       web.instead.set("GetCommitteesByUser 4", { ok: false, status: 403, error: "HTTP 403: Attention Required! Sorry, you have been blocked" });
       web.instead.set("GetCommitteesByUser 5", { ok: false, status: null, error: "closed by the robots.txt of example.org", closed: true });
       web.instead.set("GetCommitteesByUser 6", { ok: true, status: 200, text: "<!DOCTYPE html><html><head><title>Just a moment...</title></head></html>" });
       await night(after(3));
-      expect(said).toContain("bolton: 3 of 6 councillors' committees could not be read: 3 refused, 0 some other page, 0 a fault or no answer");
+      expect(said).toContain("bolton: 4 of the 6 councillors asked about could not be read: 4 refused, 0 some other page, 0 a fault or no answer");
       expect(await held()).toEqual(as);
-      expect(kept()?.unread).toEqual([4, 5, 6]);
+      expect(kept()?.unread).toEqual([3, 4, 5, 6]);
     });
 
     it("makes up a turn that was missed", async () => {
