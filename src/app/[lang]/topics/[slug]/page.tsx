@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TopicTimeline } from "@/components/topic-timeline";
 import { TopicLeadsBlock } from "@/components/cabinet";
+import { EdauUkTopics } from "@/components/edau-uk-topics";
 import { FilterForm } from "@/components/filter-form";
 import { TopicPlannedBlock } from "@/components/planned";
 import { notFound } from "next/navigation";
@@ -22,6 +23,7 @@ import { BRIEF_SECTIONS, type BriefPoint } from "@/lib/topic-brief";
 import { walesMessages } from "@/i18n/messages/wales";
 import { getLocale } from "@/i18n/server";
 import { councilConfig, councilShort, liveCouncil } from "@/lib/councils";
+import { edauUkTopics } from "@/lib/edau-uk";
 import type { Unfiltered } from "@/lib/lists";
 import { pageMetadata } from "@/lib/metadata";
 import { pageParam, param, type SearchParams } from "@/lib/params";
@@ -76,7 +78,11 @@ export default async function TopicPage({ params, searchParams, unfiltered }: Pa
 
 async function Header({ locale, params }: { locale: Locale; params: Params }) {
   const topic = await topicFor(params);
-  return <PageHeader kicker={walesMessages[locale].topics.title} title={topic[locale]} lede={topicNote(locale, topic)} />;
+  return (
+    <PageHeader kicker={walesMessages[locale].topics.title} title={topic[locale]} lede={topicNote(locale, topic)}>
+      {edauUkTopics(topic.slug).length ? <EdauUkTopics locale={locale} slug={topic.slug} /> : null}
+    </PageHeader>
+  );
 }
 
 async function ThisMonth({ locale, params }: { locale: Locale; params: Params }) {
