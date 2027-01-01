@@ -115,7 +115,7 @@ describe("one figure", () => {
   });
 
   it("says which of the Department's two figures for England stands beside the tests at 11", () => {
-    expect(figure("slough", "schools", "expected-standard-11").explain).toContain("England's figure is worked out the same way as a council's.");
+    expect(figure("slough", "schools", "expected-standard-11").explain).toContain("England's figure is worked out the same way as a council's, so it can be a point away from the Department for Education's headline");
   });
 
   it("is a gap beside England's figure where the council has none", () => {
