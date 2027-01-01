@@ -212,15 +212,16 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("who sits on which committee, ni
 
     it("asks about everyone when somebody whose page had failed turns out to have moved", async () => {
       await settle();
-      who(4).on = { [PLANNING]: "Chair" };
-      who(3).on = {};
+      who(4).on = { [LICENSING]: "Member" };
       web.broken.add("GetCommitteesByUser 4");
       await night(after(3));
+      // Nobody else has moved, so only that page says so the next night.
+      expect(kept()).toMatchObject({ again: false, unread: [4] });
       web.broken.clear();
       // Another page that fails that night is asked for once, not again with everyone's.
       web.broken.add("GetCommitteesByUser 1");
       expect(await night(after(4))).toEqual(EVERYONE);
-      expect(await held()).toEqual(["1 Leader on 10", "2 Member on 10", "4 Chair on 11", "5 Member on 11"]);
+      expect(await held()).toEqual(["1 Leader on 10", "2 Member on 10", "3 Chair on 11", "4 Member on 12", "5 Member on 11"]);
     });
 
     it("takes nobody's places away when the site answers with a page of its own, and asks again the next night", async () => {
