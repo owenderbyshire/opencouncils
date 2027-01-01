@@ -95,6 +95,51 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("who sits on which committee, ni
     await db().execute(sql`truncate councillors, wards, committee_members, executive_posts`);
   });
 
+  describe("whose seat each one is", () => {
+    const READ = new Date("2027-03-01T13:10:00Z");
+    const row = (councilId: string, id: number, partyLabel: string | null, partyId: string | null, more: object = {}) => ({ councilId, id, name: `Councillor Example Person${id}`, partyLabel, partyId, updatedAt: READ, ...more });
+    const now = async () =>
+      (await db().select().from(schema.councillors))
+        .map((c) => `${c.councilId} ${c.id} ${c.partyLabel}: ${c.partyId}${c.updatedAt.getTime() === READ.getTime() ? "" : ", read today"}`)
+        .sort();
+
+    it("goes by the council's own label on a night when its site doesn't answer, and keeps the day it was read", async () => {
+      web.sites[host("bolton")] = { committees: { [CABINET]: "Cabinet" }, people: [{ id: 1, on: {} }] };
+      web.broken.add("GetCouncillorsByWard");
+      await db()
+        .insert(schema.councillors)
+        .values([
+          // As an earlier rule read them: a party for a group that only has a word of its name, and none for a party.
+          row("bolton", 1, "Alliance of Independent Councillors", "alliance"),
+          row("bolton", 2, "Green and Independent Alliance", "green", { current: false }),
+          row("bolton", 3, "Green Party", null),
+          row("bolton", 4, "Labour", "lab"),
+          row("bolton", 5, null, null),
+          // Another system's council, which this job asks nothing of.
+          row("vale-of-glamorgan", 1, "Liberal Democrats & Independents", "ld"),
+        ]);
+      await night("2027-03-10");
+      expect(await now()).toEqual([
+        "bolton 1 Alliance of Independent Councillors: null",
+        "bolton 2 Green and Independent Alliance: null",
+        "bolton 3 Green Party: green",
+        "bolton 4 Labour: lab",
+        "bolton 5 null: null",
+        "vale-of-glamorgan 1 Liberal Democrats & Independents: null",
+      ]);
+    });
+
+    it("is read again at the councils a run names, and no others", async () => {
+      for (const c of ["bolton", "adur", "worthing"]) web.sites[host(c)] = { committees: { [CABINET]: "Cabinet" }, people: [{ id: 1, on: {} }] };
+      web.broken.add("GetCouncillorsByWard");
+      await db()
+        .insert(schema.councillors)
+        .values([row("bolton", 1, "Independent Conservative", "con"), row("worthing", 1, "Green and Independent Alliance", "green")]);
+      await night("2027-03-10", { council: "worthing" });
+      expect(await now()).toEqual(["bolton 1 Independent Conservative: con", "worthing 1 Green and Independent Alliance: null"]);
+    });
+  });
+
   describe("at a council with a site of its own", () => {
     const turn = turnOf("bolton");
     const after = (n: number) => addDays(turn, n);
