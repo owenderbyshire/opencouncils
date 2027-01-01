@@ -318,6 +318,43 @@ describe("partyIdFor", () => {
     expect(partyIdFor("Plaid Cymru, Green Party, Common Ground")).toBeNull();
     expect(partyIdFor("Plaid Cymru - The Party of Wales")).toBe("pc");
   });
+  it("gives a party no seat of a group it shares with others", () => {
+    // Worthing's, Ribble Valley's, Westmorland and Furness's, Rochford's, Shropshire's and Sutton's lists, 1 January 2027.
+    for (const group of ["Green and Independent Alliance", "Green & Progressive Liberal Group", "Independent/Green", "Liberal Democrats & Independents", "Green and Progressive Independent", "Labour Coop and Independent"]) expect(partyIdFor(group), group).toBeNull();
+    // Nobody's today: two parties in one group, in either order.
+    for (const group of ["Labour and Liberal Democrat Group", "Liberal Democrat/Labour", "Conservatives, Reform UK", "Plaid Cymru ac Annibynwyr", "Liberal Democrats and Residents"]) expect(partyIdFor(group), group).toBeNull();
+    // Brackets can give the one member's party.
+    expect(partyIdFor("Green and Independent Alliance (Green Party)")).toBe("green");
+    expect(partyIdFor("Green Party (Member of the Independent Spelthorne Group)")).toBe("green");
+    expect(partyIdFor("Non-aligned (Reform UK)")).toBe("reform");
+    expect(partyIdFor("Conservative (Unaligned)")).toBe("con");
+    expect(partyIdFor("Independent (formerly Labour)")).toBe("ind");
+  });
+
+  it("leaves someone outside a party out of it, though their label has its name", () => {
+    expect(partyIdFor("Independent Conservative")).toBeNull();
+    expect(partyIdFor("Scottish Green Party Aligned Independent")).toBeNull();
+    // In the party, and not in its group on the council.
+    for (const [label, id] of [["Ungrouped Green Party Member", "green"], ["Unaffiliated - Green Party", "green"], ["Conservative - Non Aligned", "con"], ["Local Conservatives", "con"]]) expect(partyIdFor(label), label).toBe(id);
+  });
+
+  it("takes no group or small party for one whose name it shares a word with", () => {
+    for (const name of ["Alliance of Independent Councillors", "Alliance for Democracy and Freedom", "Alliance to Liberate Scotland", "Socialist Labour Party", "Cross-Community Labour Alternative", "Albany Residents"]) expect(partyIdFor(name), name).toBeNull();
+    for (const name of ["Alliance", "Alliance Party", "Alliance Party of Northern Ireland", "Alliance - Alliance Party of Northern Ireland"]) expect(partyIdFor(name), name).toBe("alliance");
+    expect(partyIdFor("Alba Party")).toBe("alba");
+  });
+
+  it("keeps a party's longer names", () => {
+    for (const [id, ...names] of [
+      ["lab", "Labour and Co-operative Party", "Labour or Labour & Co-Operative", "Labour and Co-operative Party / Llafur a'r Blaid Gydweithredol", "Welsh Labour/Llafur Cymru", "City Mayor - Labour"],
+      ["con", "Conservative and Unionist Party", "Scottish Conservative and Unionists", "Ceidwadwyr Cymreig / Welsh Conservatives"],
+      ["ld", "Welsh Liberal Democrats / Democratiaid Rhyddfrydol Cymru", "Scottish Liberal Democrats", "Lib Dem"],
+      ["reform", "Reform Derby and Reform UK"],
+      ["snp", "Scottish National Party (SNP)"],
+      ["ind", "Independent Group", "Independent (not affiliated with any political party)", "Independent / Annibynnol"],
+    ]) for (const name of names) expect(partyIdFor(name), name).toBe(id);
+  });
+
   it("maps national parties and leaves local groups alone", () => {
     expect(partyIdFor("Welsh Labour")).toBe("lab");
     expect(partyIdFor("Plaid Cymru")).toBe("pc");

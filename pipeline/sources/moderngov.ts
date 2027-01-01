@@ -75,13 +75,27 @@ export function startTime(v: unknown): string | null {
   return `${String(hour).padStart(2, "0")}:${minutes}`;
 }
 
+/** People a name can have beside a party's who aren't in it: "Green and Independent Alliance", "Liberal Democrats & Independents", "Independent Conservative". */
+const AND_OTHERS = /\bindependents?\b|annibyn|\bprogressive\b|\bresidents\b|\bliberals?\b(?! democrat)/;
+
 /**
  * Maps a council's party label to a party ID used for colours and names.
- * Local groups and anything unrecognised return null and keep their own label.
+ * Local groups and anything unrecognised return null and keep their own label. So do a group that a party shares with
+ * others or with another party, and someone outside the party whose label has its name in it: a seat is a party's only
+ * when the label says so.
  */
 export function partyIdFor(label: string | null | undefined): string | null {
   const t = tidyParty(label ?? "").toLowerCase().replace(/&/g, " and ").replace(/\s+/g, " ").trim();
-  if (!t) return null;
+  // Brackets say more of one member: "Green and Independent Alliance (Green Party)", "Green Party (Member of the Independent Spelthorne Group)".
+  const [, name, more] = /^([^(]+?) ?\((.+)\)$/.exec(t) ?? [t, t, ""];
+  const joint = (part: string) => AND_OTHERS.test(part) || new Set(part.split(/ and |[/,+]/).map(partyIn).filter(Boolean)).size > 1;
+  const alone = (part: string) => (joint(part) ? null : partyIn(part));
+  if (!partyIn(name) && (name === "independent" || name === "ind" || name.startsWith("independent "))) return "ind";
+  return alone(name) ?? alone(more);
+}
+
+/** The party whose name a label has in it, whoever else it names. */
+function partyIn(t: string): string | null {
   // "Plaid Werdd" is the Green Party in Welsh: test for the Greens first. Joint Plaid and Green groups keep their own label.
   // Whole words, so a local group such as the Guildford Greenbelt Group is not taken for the Greens.
   const green = /\bgreens?\b|werdd|gwyrdd/.test(t);
@@ -95,15 +109,16 @@ export function partyIdFor(label: string | null | undefined): string | null {
   if (t.includes("traditional unionist") || t === "tuv") return "tuv";
   if (t.includes("ulster unionist") || t === "uup") return "uup";
   if (t.includes("people before profit")) return "pbp";
-  if (t.startsWith("alliance")) return "alliance";
+  // By its whole name: Medway's Alliance of Independent Councillors is a local group.
+  if (/^(the )?alliance( party)?( group)?$|\balliance party of northern ireland\b/.test(t)) return "alliance";
   if (t.includes("scottish national") || t === "snp") return "snp";
-  if (t.startsWith("alba")) return "alba";
+  if (/^alba\b/.test(t)) return "alba";
   // Reform UK by name: Sheffield's New Chartist Reform Group is a local group.
   if (/\breform[ -]?(uk|party)\b/.test(t) || /^\W*reform( group)?\W*$/.test(t)) return "reform";
   if (t.includes("conservative")) return "con";
-  if (t.includes("labour")) return "lab";
+  // The Socialist Labour Party and Labour Alternative are parties of their own.
+  if (t.includes("labour") && !/socialist labour|labour alternative/.test(t)) return "lab";
   if (t.includes("liberal democrat") || t === "lib dem" || t === "libdem") return "ld";
-  if (t === "independent" || t === "ind" || t.startsWith("independent ")) return "ind";
   return null;
 }
 
