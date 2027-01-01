@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -43,8 +45,14 @@ describe("the line from a topic's page to the same topic on Edau UK", () => {
   it("links each of two subjects in one sentence", () => {
     expect(words(line("transport"))).toBe("See roads and buses across all four nations on Edau UK");
     expect([...line("transport").matchAll(/href="([^"]+)" rel="noopener" aria-label="([^"]+)"/g)].map((m) => [m[1], m[2]])).toEqual([
-      ["https://edau.uk/topic/roads", "roads across all four nations, on Edau UK"],
-      ["https://edau.uk/topic/buses", "buses across all four nations, on Edau UK"],
+      ["https://edau.uk/topic/roads", "roads on Edau UK"],
+      ["https://edau.uk/topic/buses", "buses on Edau UK"],
     ]);
+    expect(words(line("community-safety"))).toBe("See policing and fire services across all four nations on Edau UK");
+  });
+
+  it("stands under the topic's description, in the heading of its page", () => {
+    const page = readFileSync(join(__dirname, "../src/app/[lang]/topics/[slug]/page.tsx"), "utf8");
+    expect(page.match(/<PageHeader [^]*?<\/PageHeader>/)?.[0]).toContain("<EdauUkTopics locale={locale} slug={topic.slug} />");
   });
 });

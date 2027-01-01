@@ -17,6 +17,7 @@ const topics: Record<EdauUkTopic, string> = {
   "environment-and-farming": "the environment and farming",
   "economic-development": "economic development and business support",
   policing: "policing",
+  "fire-and-rescue": "fire services",
 };
 
 const en = {
@@ -24,7 +25,7 @@ const en = {
   /** Between the last two, where the line names more than one. */
   and: " and ",
   /** What a screen reader calls each link there. */
-  link: "{topic} across all four nations, on Edau UK",
+  link: "{topic} on Edau UK",
   topics,
 };
 

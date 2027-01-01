@@ -41,7 +41,7 @@ const EDAU_UK_TOPICS = {
   waste: ["waste-and-recycling"],
   climate: ["environment-and-farming"],
   economy: ["economic-development"],
-  "community-safety": ["policing"],
+  "community-safety": ["policing", "fire-and-rescue"],
 } as const;
 
 export type EdauUkTopic = (typeof EDAU_UK_TOPICS)[keyof typeof EDAU_UK_TOPICS][number];
