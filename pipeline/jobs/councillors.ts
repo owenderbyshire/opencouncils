@@ -25,6 +25,7 @@ import { councilsFor } from "../lib/councils";
 import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
 import { eachCouncil } from "../lib/each-council";
+import { readLabelsAgain } from "../lib/parties-by-label";
 import { mapLimit, today } from "../lib/util";
 import { committeeRole, isCommitteeList, parseCommittees, parseCommitteesByUser, parseCouncillorsByWard, type CouncillorRow, type UserCommittee } from "../sources/moderngov";
 
@@ -63,7 +64,10 @@ export const councillorsJob: Job = {
   async run(ctx) {
     const failed: string[] = [];
     const day = today();
-    await eachCouncil(ctx, councilsFor(ctx), async (council) => {
+    const asked = councilsFor(ctx);
+    // First, so that a council whose site doesn't answer tonight has its labels read by today's rule as well.
+    await readLabelsAgain(ctx, ctx.args.council === undefined ? null : asked.map((c) => c.id));
+    await eachCouncil(ctx, asked, async (council) => {
       const r = await fetchText(webServiceUrl(council.moderngovBase, "GetCouncillorsByWard"), { accept: "text/xml" });
       if (!r.ok) {
         ctx.warn(`${council.id}: councillors could not be fetched (${r.error})`);
