@@ -1,10 +1,11 @@
 /** Starts made-up runs as `pnpm pipeline` starts the real ones, each broken off in its own way (run.fixture.ts). */
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DAILY_SEQUENCE } from "../sequences";
 import { nights } from "./nights.fixture";
-import { stepsAfter } from "./oversee";
+import { LIMITS, stepsAfter } from "./oversee";
 
 /** A run to its end: how each job that ended did, its exit code, and how many tags of pages to refresh it had for the website. */
 async function run(...argv: string[]) {
@@ -54,6 +55,20 @@ describe.skipIf(!process.env.TEST_DATABASE_URL).concurrent("a sequence of jobs",
     expect(log).toMatch(/waits has taken \d+ minutes, so its process is stopped[^]*waits was cut short \(SIGKILL\)\. A new process goes on after it\. Jobs left: 1/);
   });
 
+  it("ends itself when its time is nearly up, and tells the pages of what it did", async ({ expect }) => {
+    const { log, ...r } = await run("long");
+    expect(r, log).toEqual({ code: 1, jobs: ["one ok"], tags: 2 });
+    expect(log).toMatch(/the run has taken \d+ minutes, so it ends here\. waits was cut short\. Not done: two, three\. The pages are refreshed for what was done/);
+    expect(log).not.toContain("A new process goes on after it");
+  });
+
+  it("counts the time of every process it took", async ({ expect }) => {
+    const { log, ...r } = await run("later");
+    // The second process has been at work for less than the time a run may take, and would have been done with its job.
+    expect(r, log).toEqual({ code: 1, jobs: ["early ok"], tags: 2 });
+    expect(log).toMatch(/dies was cut short[^]*the run has taken \d+ minutes, so it ends here\. late was cut short\. Not done: two\./);
+  });
+
   it("goes on after one that leaves as if all were done", async ({ expect }) => {
     const { log, ...r } = await run("left");
     // It was gone before it could give its word.
@@ -85,6 +100,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL).concurrent("a sequence of jobs",
     const { log, ...r } = await run("one");
     expect(r, log).toEqual({ code: 0, jobs: ["one ok"], tags: 1 });
   });
+});
+
+it("ends the daily run before GitHub does, with time to tell the pages", () => {
+  const workflow = readFileSync(".github/workflows/pipeline.yml", "utf8");
+  const github = Number(/^ {4}timeout-minutes: (\d+)$/m.exec(workflow)![1]);
+  const minutes = (beats: number) => (beats * LIMITS.beat) / 60_000;
+  // GitHub's own limit for a job is 360. A run takes a minute to begin, and its last process may be stuck for as long as any other.
+  expect(github).toBeLessThan(360);
+  expect(minutes(LIMITS.whole.daily) + minutes(LIMITS.stopped) + 5).toBeLessThan(github);
 });
 
 it("names no job twice in the daily run, so that it can be taken up after any", () => {

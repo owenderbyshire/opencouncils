@@ -10,6 +10,10 @@ function hold(ms: number) {
   while (Date.now() < until);
 }
 
+/** When the run began, for each of its processes. */
+process.env.RUN_BEGAN ??= String(Date.now());
+const until = (ms: number) => sleep(Math.max(0, Number(process.env.RUN_BEGAN) + ms - Date.now()));
+
 const does: Record<string, (ctx: JobContext) => unknown> = {
   one: () => {},
   two: () => {},
@@ -42,6 +46,9 @@ const does: Record<string, (ctx: JobContext) => unknown> = {
   leaves: () => process.exit(0),
   // As on 30 December 2026: nothing is wrong with it but that the site it asks all but stopped answering. It goes on giving its word.
   waits: () => sleep(60_000),
+  // Done three seconds into the run, and nine.
+  early: () => until(3_000),
+  late: () => until(9_000),
   ...Object.fromEntries(["dies", "dies-too", "dies-again", "dies-as-well"].map((name) => [name, () => process.kill(process.pid, "SIGKILL")])),
 };
 
@@ -73,6 +80,8 @@ runPipeline(
     slow: ["one", "waits", "two"],
     left: ["one", "leaves", "two"],
     asleep: ["one", "two"],
+    long: ["one", "waits", "two", "three"],
+    later: ["early", "dies", "late", "two"],
   },
-  { beat: 100, start: asleep ? 20 : 600, said: 5, stopped: 30, pause: 0, processes: 4, longest: { slow: 25 } },
+  { beat: 100, start: asleep ? 20 : 600, said: 5, stopped: 30, pause: 0, processes: 4, longest: { slow: 25 }, whole: { long: 50, later: 70, well: 600 } },
 );
