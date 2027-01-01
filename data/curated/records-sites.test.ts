@@ -12,7 +12,7 @@ const OTHER_NAMES = [
 ];
 
 /** Switched on before it said no, and it stays so: what we hold is shown, and nothing is asked of it again. */
-const SAID_NO_SINCE = ["anglesey", "caerphilly", "cornwall", "denbighshire", "hillingdon", "wrexham"];
+const SAID_NO_SINCE = ["anglesey", "belfast", "caerphilly", "cornwall", "denbighshire", "hillingdon", "wrexham"];
 
 const sites = Object.entries(RECORDS_SITES);
 const read = new Set(RECORD_COUNCILS.map((c) => c.id));

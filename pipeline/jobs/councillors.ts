@@ -189,6 +189,8 @@ export const councillorsJob: Job = {
       // Where the site says tonight that somebody sits, and those whose page couldn't be read, who keep the places they had.
       const told = new Map<number, Array<typeof committeeMembers.$inferInsert>>();
       const unread = new Set<number>();
+      // How many of those the site answered with some other page than a list: one for maintenance, or a list in a form we don't know.
+      let otherPage = 0;
       const askAbout = (people: CouncillorRow[]) =>
         mapLimit(
           people.filter((c) => !told.has(c.id) && !unread.has(c.id)),
@@ -201,6 +203,7 @@ export const councillorsJob: Job = {
               // A site that is closed for maintenance can answer with a page of its own, which isn't a list of no committees.
               if (!m.ok || !isCommitteeList(m.text)) {
                 unread.add(c.id);
+                if (m.ok) otherPage++;
                 return;
               }
               places = parseCommitteesByUser(m.text);
@@ -261,6 +264,7 @@ export const councillorsJob: Job = {
             ),
           ),
         );
+      if (unread.size) ctx.log(`${council.id}: ${unread.size} of ${list.length} councillors' committees could not be read, ${otherPage} of them answered with some other page`);
       if (unread.size > list.length / 4) failed.push(`${council.id}: ${unread.size} of ${list.length} councillors' committees unread`);
       ctx.count("membershipFailures", unread.size);
     });

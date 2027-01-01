@@ -70,7 +70,7 @@ const LICENSING = 12;
 
 // Runs where a test database is given (TEST_DATABASE_URL), as in the checks on GitHub. Made-up councillors throughout.
 describe.skipIf(!process.env.TEST_DATABASE_URL)("who sits on which committee, night after night", () => {
-  const { db, state, clear, changedBy } = nights("who_sits_where_test");
+  const { db, state, said, clear, changedBy } = nights("who_sits_where_test");
   /** Everyone asked about on a night, in order. */
   const night = async (day: string, args: JobContext["args"] = {}): Promise<number[]> => {
     vi.setSystemTime(new Date(`${day}T14:00:00Z`));
@@ -248,6 +248,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("who sits on which committee, ni
       expect(await night(after(3))).toEqual(EVERYONE);
       expect(await held()).toContain("4 Member on 11");
       expect(kept()).toMatchObject({ day: after(3), unread: [4] });
+      expect(said).toContain("bolton: 1 of 6 councillors' committees could not be read, 0 of them answered with some other page");
       expect(await night(after(4))).toEqual([...IN_POST, 4]);
       expect(kept()).toMatchObject({ day: after(3), unread: [4] });
       web.broken.clear();
@@ -274,13 +275,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("who sits on which committee, ni
       const as = await held();
       for (const n of [1, 3]) {
         web.closed = true;
-        await night(after(n));
+        const asked = await night(after(n));
         expect(await held()).toEqual(as);
+        expect(said).toContain(`bolton: ${asked.length} of 6 councillors' committees could not be read, ${asked.length} of them answered with some other page`);
         web.closed = false;
         const next = await night(after(n + 1));
         expect(next).toEqual(n === 1 ? IN_POST : EVERYONE);
         expect(await held()).toEqual(as);
         expect(kept()?.unread).toEqual([]);
+        expect(said.join()).not.toContain("could not be read");
       }
     });
 

@@ -56,6 +56,8 @@ export const RECORDS_SITES: Record<string, RecordsSite> = {
   // They said no.
   // Asked every night until the end of December 2026, and turned away every night: Hillingdon from 10 December, Anglesey from November.
   anglesey: { system: "moderngov", url: "https://democracy.anglesey.gov.wales", answer: "forbidden", asked: "2026-12-22" },
+  // Read each day until 29 December 2026. Its firewall turned the daily run away on 31 December, and again the day after.
+  belfast: { system: "moderngov", url: "https://minutes.belfastcity.gov.uk", answer: "forbidden", asked: "2027-01-01" },
   blaby: { system: "moderngov", url: "https://democracy.blaby.gov.uk", answer: "forbidden", asked: "2026-12-22" },
   bolsover: { system: "moderngov", url: "https://committees.bolsover.gov.uk", answer: "bot-check", asked: "2026-12-22" },
   braintree: { system: "cmis", url: "https://braintree.cmis.uk.com/braintree", answer: "robots", asked: "2026-12-27" },
