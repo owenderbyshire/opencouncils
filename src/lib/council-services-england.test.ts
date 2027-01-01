@@ -114,6 +114,10 @@ describe("one figure", () => {
     expect(figure("slough", "housing", "homes-not-decent")).toMatchObject({ when: "31 March 2026", before: null });
   });
 
+  it("says which of the Department's two figures for England stands beside the tests at 11", () => {
+    expect(figure("slough", "schools", "expected-standard-11").explain).toContain("England's figure is worked out the same way as a council's, so it can be a point away from the Department for Education's headline");
+  });
+
   it("is a gap beside England's figure where the council has none", () => {
     expect(figure("slough", "roads", "roads-a")).toMatchObject({ value: null, nation: 52, beside: "England", before: { value: 7, nation: 51 } });
   });

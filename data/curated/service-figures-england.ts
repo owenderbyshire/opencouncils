@@ -87,6 +87,14 @@ const WORN = "were worn enough for the council to think about repairs";
 const ROAD_METHOD = "Councils check these roads in different ways, so the Government says to take care when comparing them.";
 
 const ALL_SCHOOLS = "It counts every state-funded school in the area. Many are academies, which the council doesn't run.";
+/**
+ * The Department for Education works England out two ways for the tests at 11 (its methodology, section 4.2). Where a school
+ * asks, pupils newly arrived from abroad are left out of councils' figures and of the England figure set beside them, and
+ * they stay in the headline, which differs in a few smaller ways too. So for 2024/25 the ONS gives England 63% and the
+ * headline is 62%. The councils' own figures, weighted by how many children of 11 live in each, come to 62.65% (worked out
+ * on 1 January 2027).
+ */
+const ENGLAND_AS_COUNCILS = "England's figure is worked out the same way as a council's, so it can be a point away from the Department for Education's headline figure for the country.";
 
 export const ENGLISH_MEASURES: EnglishMeasure[] = [
   {
@@ -105,7 +113,7 @@ export const ENGLISH_MEASURES: EnglishMeasure[] = [
     service: "schools",
     tier: "county",
     label: "Pupils up to standard in reading, writing and maths at 11",
-    explain: `The share of pupils who met the expected standard in all three at the end of primary school. ${ALL_SCHOOLS}`,
+    explain: `The share of pupils who met the expected standard in all three at the end of primary school. ${ALL_SCHOOLS} ${ENGLAND_AS_COUNCILS}`,
     unit: "percent",
     decimals: 0,
     period: "school-year",
