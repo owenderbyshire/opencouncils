@@ -31,14 +31,10 @@ describe("a link that took in the mark after it, as some mail apps make them", (
     expect(ask("/)")).toEqual({ status: 308, to: "/" });
     expect(ask("/feeds/search.xml.")).toEqual({ status: 308, to: "/feeds/search.xml" });
   });
-  it("leads to the page it means when the mark is on the site's own name", () => {
-    for (const [asked, to] of [["/", "/"], ["/elections", "/elections"], ["/elections.", "/elections"], ["/search?q=x", "/search?q=x"]])
-      expect(ask(asked, `${HOST}.`), asked).toEqual({ status: 308, to: `${EN_ORIGIN}${to}` });
-    expect(ask("/", "planning.edau.uk.")).toEqual({ status: 308, to: `${EN_ORIGIN}/planning` });
-  });
   it("leaves every other address as it is, and never leads to another site", () => {
     for (const p of ["/a.b/c", "/a,b", "/(a)b", "/search?q=st.", "/api/v1/councils."]) expect(ask(p), p).toEqual({ status: 200, to: null });
     expect(withoutEndMark("//example.com.")).toBeNull();
+    expect(withoutEndMark(`/${".".repeat(500)}`)).toBeNull();
   });
   it("is asked for at all: the proxy's list of addresses lets these through", () => {
     const pages = new RegExp(`^${config.matcher[0]}$`);
@@ -68,6 +64,7 @@ describe("planning.edau.uk, where the guide used to be", () => {
     expect(old("/")).toEqual(here("/planning"));
     expect(old("/ashford")).toEqual(here("/planning/ashford"));
     expect(old("/Ashford?ref=x")).toEqual(here("/planning/ashford?ref=x"));
+    expect(old("/ashford.")).toEqual(here("/planning/ashford"));
     expect(old("/sitemap.xml")).toEqual(here("/sitemap.xml"));
     expect(old("/no/such/page")).toEqual(here("/planning"));
   });

@@ -9,7 +9,8 @@ const END_MARKS = /\/*(?:[.,)]|%2[9CE])+$/i;
 
 /** The address that was meant, or null where there is nothing to take off. */
 export function withoutEndMark(pathname: string): string | null {
-  // An address that starts with two slashes would be read as another site's.
-  if (pathname.startsWith("//") || !END_MARKS.test(pathname)) return null;
+  // An address that starts with two slashes would be read as another site's. One this long is none of ours, and thousands of marks in a
+  // row would keep the server busy.
+  if (pathname.startsWith("//") || pathname.length > 500 || !END_MARKS.test(pathname)) return null;
   return pathname.replace(END_MARKS, "") || "/";
 }

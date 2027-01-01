@@ -24,7 +24,7 @@ const CY_HOST = CY_ORIGIN ? new URL(CY_ORIGIN).host : null;
 /** The guide's old address: each page leads to its place on this site. */
 function planningGuide(req: NextRequest): NextResponse {
   const { pathname, search } = req.nextUrl;
-  const answer = answerAt(pathname);
+  const answer = answerAt(withoutEndMark(pathname) ?? pathname);
   if ("robots" in answer) return new NextResponse(answer.robots, { headers: { "content-type": "text/plain; charset=utf-8" } });
   if ("to" in answer) return NextResponse.redirect(`${EN_ORIGIN}${answer.to}${search}`, 308);
   const url = req.nextUrl.clone();
@@ -34,14 +34,13 @@ function planningGuide(req: NextRequest): NextResponse {
 
 export function proxy(req: NextRequest): NextResponse {
   const { pathname, search } = req.nextUrl;
-  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase().replace(/\.$/, "");
+  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase();
   // The port is there only when this is tried out on a machine of our own.
   if (host.replace(/:\d+$/, "") === PLANNING_HOST) return planningGuide(req);
   if (pathname.startsWith("/api/") && !WALES_ONLY.test(pathname)) return NextResponse.next();
-  // A link that took in the full stop after it: "opencouncils.com/elections.", or "www.opencouncils.com." alone. Neither found a page.
+  // A link that took in the full stop after it: "opencouncils.com/elections."
   const meant = withoutEndMark(pathname);
-  const dotted = req.nextUrl.hostname.endsWith(".");
-  if (meant || dotted) return NextResponse.redirect(`${dotted ? EN_ORIGIN : req.nextUrl.origin}${meant ?? pathname}${search}`, 308);
+  if (meant) return NextResponse.redirect(`${req.nextUrl.origin}${meant}${search}`, 308);
   // OpenCouncils is English only: any Welsh address goes to its English page.
   if (pathname === "/cy" || pathname.startsWith("/cy/")) {
     const url = req.nextUrl.clone();
