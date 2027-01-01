@@ -34,7 +34,8 @@ const NOT_MEETINGS = [
   "\\bdecision notices?\\b",
   // Lists, and questions answered in writing.
   "\\blists?\\b(?! committee)",
-  "\\bquestions (?:at any time|(?:and|&) (?:responses|answers|statements))\\b",
+  // Bristol's "Member Forum - Questions & Statements from Councillors" is held in the council chamber before Full Council.
+  "^(?!.*\\bforum\\b).*\\bquestions (?:at any time|(?:and|&) (?:responses|answers|statements))\\b",
   "\\bpublication of reports\\b",
   "\\bsigned minutes\\b",
   "\\bnot a meeting\\b",
