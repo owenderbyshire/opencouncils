@@ -71,7 +71,7 @@ describe("who has the most seats on the councils voting next", () => {
     // The three, and York (data/curated/also-voting.ts), whose seats aren't given here.
     expect(text).toMatch(/England 4 of 317 councils No majority on 2 Scotland 0 of 32 councils Wales/);
     expect(text).toMatch(/Labour 2 Independents and local groups 1/);
-    expect(text).toContain("Seats are from each council's own list of councillors, which we ask for every night. Where we can't use a council's list, as at 1 of these councils, they are from Open Council Data UK , May 2026.");
+    expect(text).toContain("Seats are from each council's own list of councillors. Where we can't use a council's list, as at 1 of these councils, they are from Open Council Data UK , May 2026.");
   });
 
   it("names a local group that is ahead, and never calls independents a majority", async () => {

@@ -26,7 +26,14 @@ interface MadeUpSite {
 }
 
 /** Councils' sites, by host, and every page they were asked for. Nobody's site is asked. */
-const web = vi.hoisted(() => ({ sites: {} as Record<string, MadeUpSite>, broken: new Set<string>(), closed: false, asked: [] as string[] }));
+const web = vi.hoisted(() => ({
+  sites: {} as Record<string, MadeUpSite>,
+  broken: new Set<string>(),
+  /** What comes in place of a page, by page. */
+  instead: new Map<string, Record<string, unknown>>(),
+  closed: false,
+  asked: [] as string[],
+}));
 vi.mock("../lib/http", () => ({
   fetchText: async (url: string) => {
     const { hostname, pathname, searchParams } = new URL(url);
@@ -37,6 +44,7 @@ vi.mock("../lib/http", () => ({
     const page = id ? `${op} ${id}` : op;
     web.asked.push(page);
     if (web.broken.has(page)) return { ok: false, status: 503, url, error: "HTTP 503" };
+    if (web.instead.has(page)) return { url, ...web.instead.get(page) };
     const committee = (n: string, role?: string) =>
       `<committee><committeeid>${n}</committeeid><committeetitle>${site.committees[Number(n)] ?? "Example Outside Body"}</committeetitle><committeeexpired>${site.expired?.includes(Number(n)) ? "True" : "False"}</committeeexpired>${role ? `<userrole>${role}</userrole>` : ""}</committee>`;
     const list = (each: string[]) => `<?xml version="1.0" encoding="utf-8"?><committees><committeescount> ${each.length}</committeescount>${each.join("")}</committees>`;
@@ -90,7 +98,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("who sits on which committee, ni
   beforeAll(() => void vi.useFakeTimers({ toFake: ["Date"] }));
   afterAll(() => void vi.useRealTimers());
   beforeEach(async () => {
-    Object.assign(web, { sites: {}, broken: new Set(), closed: false, asked: [] });
+    Object.assign(web, { sites: {}, broken: new Set(), instead: new Map(), closed: false, asked: [] });
     await clear();
     await db().execute(sql`truncate councillors, wards, committee_members, executive_posts`);
   });
@@ -248,8 +256,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("who sits on which committee, ni
       expect(await night(after(3))).toEqual(EVERYONE);
       expect(await held()).toContain("4 Member on 11");
       expect(kept()).toMatchObject({ day: after(3), unread: [4] });
-      expect(said).toContain("bolton: 1 of 6 councillors' committees could not be read, 0 of them answered with some other page");
+      expect(said).toContain("bolton: 1 of 6 councillors' committees could not be read: 0 refused, 0 some other page, 1 a fault or no answer");
       expect(await night(after(4))).toEqual([...IN_POST, 4]);
+      // Of those it asked about that night.
+      expect(said).toContain(`bolton: 1 of ${IN_POST.length + 1} councillors' committees could not be read: 0 refused, 0 some other page, 1 a fault or no answer`);
       expect(kept()).toMatchObject({ day: after(3), unread: [4] });
       web.broken.clear();
       expect(await night(after(5))).toEqual([...IN_POST, 4]);
@@ -277,7 +287,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("who sits on which committee, ni
         web.closed = true;
         const asked = await night(after(n));
         expect(await held()).toEqual(as);
-        expect(said).toContain(`bolton: ${asked.length} of 6 councillors' committees could not be read, ${asked.length} of them answered with some other page`);
+        expect(said).toContain(`bolton: ${asked.length} of ${asked.length} councillors' committees could not be read: 0 refused, ${asked.length} some other page, 0 a fault or no answer`);
         web.closed = false;
         const next = await night(after(n + 1));
         expect(next).toEqual(n === 1 ? IN_POST : EVERYONE);
@@ -285,6 +295,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("who sits on which committee, ni
         expect(kept()?.unread).toEqual([]);
         expect(said.join()).not.toContain("could not be read");
       }
+    });
+
+    it("says in its log that the site turned it away, by its firewall, its robots file or a bot check", async () => {
+      await settle();
+      const as = await held();
+      web.instead.set("GetCommitteesByUser 4", { ok: false, status: 403, error: "HTTP 403: Attention Required! Sorry, you have been blocked" });
+      web.instead.set("GetCommitteesByUser 5", { ok: false, status: null, error: "closed by the robots.txt of example.org", closed: true });
+      web.instead.set("GetCommitteesByUser 6", { ok: true, status: 200, text: "<!DOCTYPE html><html><head><title>Just a moment...</title></head></html>" });
+      await night(after(3));
+      expect(said).toContain("bolton: 3 of 6 councillors' committees could not be read: 3 refused, 0 some other page, 0 a fault or no answer");
+      expect(await held()).toEqual(as);
+      expect(kept()?.unread).toEqual([4, 5, 6]);
     });
 
     it("makes up a turn that was missed", async () => {
