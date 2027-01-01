@@ -129,6 +129,17 @@ export const decidedElsewhere = (a: Pick<GuideApp, "reference" | "description">)
   applicationCode(a.reference) === "NLA" || /^\W*(?:consultation (?:by|for|from|on|under|with)\b|(?:section |s)3[67]\b)/i.test(a.description ?? "");
 
 /**
+ * England's permission in principle: a first request that settles only whether land can have homes on it, and how many. The Government
+ * counts it apart from other new homes, and in the year to September 2026 councils refused 47% of these and 25% of schemes
+ * of one to nine homes. Until December 2026 we counted both together: 17 of Cornwall's 21 refusals were these. The second
+ * request, for the details, is told by its own words and stays with the new homes. Ask this of England's alone: in
+ * Scotland the same words, and the same letters, mean an outline application.
+ */
+export const inPrinciple = (a: Pick<GuideApp, "reference" | "description">): boolean =>
+  /^PIP$/i.test(applicationCode(a.reference)) ||
+  /^(?!.*\btechnical details?\b)(?:\W*(?:(?:an?|proposed|planning) )*(?:application (?:for|seeking) )?(?:(?:proposed|planning) )*permission in principle\b|.*\(\W*permission in principle\W*\)\W*$)/i.test((a.description ?? "").replace(/\s+/g, " "));
+
+/**
  * What became of an application. Registers, and PlanIt after them, file as permissions some answers that are not one:
  * comments on another body's application, advice, whether an environmental report is needed, a notice that prior approval
  * will be needed ("answered"), and a few refusals. An objection to another body's application is filed as a refusal.
@@ -162,14 +173,14 @@ export function outcome(a: Pick<GuideApp, "state" | "decided" | "decision"> & { 
   return /require[ds]\b/i.test(said) && !/not req|no prior approval|grant|given|approve\b|approved/i.test(said) ? "answered" : "approved";
 }
 
-/** `reasons` is null for a council read from UK PlanIt: its refusals are then shown without any. */
-export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: string, takenOff: ReadonlySet<string> = TAKEN_OFF): CouncilGuide {
+/** `reasons` is null for a council read from UK PlanIt: its refusals are then shown without any. `england` is needed for `inPrinciple`. */
+export function councilGuide(apps: GuideApp[], reasons: Reasons | null, read: string, takenOff: ReadonlySet<string> = TAKEN_OFF, england = false): CouncilGuide {
   // UK PlanIt lists a few applications twice, and may have gone back for the decision on one copy only.
   const once = new Map<string, GuideApp>();
   for (const a of apps) if (!comesFirst(a) && !decidedElsewhere(a) && (!once.has(a.reference) || (a.decided && !once.get(a.reference)!.decided))) once.set(a.reference, a);
   const rows = [...once.values()].map((a) => ({
     ...a,
-    theme: planningTheme(a.description, a.reference, a.type, a.decision),
+    theme: england && inPrinciple(a) ? "in-principle" : planningTheme(a.description, a.reference, a.type, a.decision),
     status: outcome(a),
     days: a.start && a.decided && a.decided >= a.start ? Math.round((Date.parse(a.decided) - Date.parse(a.start)) / DAY) : null,
     // One of Erewash's layouts runs the pointer to its reasons into the first of them.

@@ -1,6 +1,6 @@
 /** What a planning application is for, in the words a member of the public would use, from its own description. */
 export type PlanningTheme =
-  | "conditions" | "certificate" | "notice" | "trees" | "adverts" | "listed" | "loft" | "shared-house" | "new-homes" | "extension" | "farm"
+  | "conditions" | "certificate" | "notice" | "trees" | "adverts" | "listed" | "loft" | "shared-house" | "new-homes" | "in-principle" | "extension" | "farm"
   | "outbuilding" | "energy" | "access" | "change-of-use" | "windows-doors" | "phone-mast" | "amendment" | "other";
 
 /** A home of any kind that isn't there yet. "The house", "public house", "care home", "home office" and "flat roof" are not. */

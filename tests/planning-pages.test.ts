@@ -200,6 +200,19 @@ describe("the figures a reader opens on a council's page", () => {
     expect(chances(show("ashford", "extension", { decisions: held }))).toContain("We count those apart: 12 could go ahead and none were refused.");
     for (const project of ["loft", "outbuilding", "new-homes", "change-of-use"] as const) expect(chances(show("ashford", project, { decisions: held }))).not.toContain("only a notice");
   });
+  it("counts requests for permission in principle apart from new homes, in England, and says what they are", () => {
+    const asked = (n: number, refused: number) =>
+      councilGuide([app(900, { description: "Erection of 3 dwellings", ...granted }), ...[...Array(n)].map((_, i) => app(i, { description: "Permission in principle for up to 4 dwellings", type: "Outline", decided: "2026-08-06", ...(i < refused ? {} : granted) }))], null, "2026-12-22", undefined, true);
+    const told = (id: string, ...x: [number, number]) => words(page(id, { decisions: countsOf(asked(...x)) }));
+    expect(told("ashford", 12, 8)).toContain("Some people first ask for permission in principle, which settles only whether the land can have homes on it, and how many. The details need a second application. We count the first requests apart: 4 were given and 8 were refused. Half were answered within 36 days.");
+    expect(told("ashford", 12, 8)).toContain("New homes 1 0");
+    expect(told("ashford", 1, 1)).toContain("apart: none were given and 1 was refused.");
+    expect(told("ashford", 1, 0)).toContain("apart: 1 was given and none were refused.");
+    expect(told("ashford", 0, 0)).not.toContain("in principle");
+    expect(told("cardiff", 12, 8)).not.toContain("in principle");
+    expect(chances(show("ashford", "new-homes", { decisions: asked(12, 8) }))).toContain("We count the first requests apart: 4 were given and 8 were refused.");
+    for (const project of ["extension", "loft", "outbuilding", "major", "change-of-use"] as const) expect(chances(show("ashford", project, { decisions: asked(12, 8) }))).not.toContain("in principle");
+  });
   it("gives no typical time where the records leave out too many outcomes, and says so", () => {
     const why = (where: string) => `The records for too many recent extensions ${where} don't say what was decided, or when, so we can't give a typical time.`;
     expect(chances(show("highland", "extension", { decisions: patchy(3) }))).toContain(`No figure ${why("in Highland")}`);

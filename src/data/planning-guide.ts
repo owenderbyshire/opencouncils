@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { councilGuide, GUIDE_COUNCILS, GUIDE_FROM, type CouncilGuide, type GuideApp, type GuideMore, type Reasons } from "@/lib/planning-guide";
 import { councilPlanning, countsOf, type CouncilPlanning, type FrontFacts, type PlaceFacts } from "@/lib/planning-pages";
-import { guidePlaces, type GuidePlace, type OwnRegisters } from "@/lib/planning-places";
+import { guidePlaces, inEngland, type GuidePlace, type OwnRegisters } from "@/lib/planning-places";
 import type { PlanningFigures } from "../../pipeline/jobs/planning-figures";
 import type { PlanningAppeals } from "../../pipeline/jobs/planning-appeals";
 import type { PlanningPlans } from "../../pipeline/jobs/planning-plans";
@@ -32,7 +32,7 @@ async function read(id: string, own: OwnRegisters): Promise<CouncilGuide | null>
       from planning_applications where authority = ${id} and reference is not null and start_date >= ${GUIDE_FROM}::date`),
     own[id] ? state<Reasons>(`planning-reasons:${id}`) : null,
   ]);
-  return apps.length ? councilGuide(apps, own[id] ? (reasons ?? {}) : null, apps[0].read) : null;
+  return apps.length ? councilGuide(apps, own[id] ? (reasons ?? {}) : null, apps[0].read, undefined, inEngland(id)) : null;
 }
 
 /** The councils whose decisions the guide shows. */

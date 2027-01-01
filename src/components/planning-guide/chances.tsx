@@ -4,7 +4,7 @@ import { fill } from "@/lib/fill";
 import { approvedShare, shareOf, sum } from "@/lib/planning-sums";
 import type { Pair } from "../../../pipeline/sources/planning-figures";
 import { Headline, Outcomes, Timing } from "./parts";
-import { counted, FEW, noticesSay, wordsFor, type Shown } from "./shown";
+import { counted, FEW, noticesSay, principleSays, wordsFor, type Shown } from "./shown";
 
 const t = planningFiguresMessages.en;
 const n = (x: number) => formatNumber("en", x);
@@ -38,12 +38,12 @@ export function Approval({ recent, words, nation, project, kind, home, figures, 
           : project === "major"
             ? x.cantTell
             : fill(x.noneHeld, said);
-  const notices = project === "extension" && noticesSay(nation, decisions?.themes, words);
+  const apart = project === "extension" ? noticesSay(nation, decisions?.themes, words) : project === "new-homes" && principleSays(nation, decisions?.themes);
   const more = recent
     ? say(
         mine?.withdrawn ? (mine.withdrawn === 1 ? x.withdrawnOne : fill(x.withdrawn, { n: mine.withdrawn })) : "",
         shared,
-        notices,
+        apart,
         own ? fill(x.notCountedNation, words) : nation === "scotland" ? say(!!pair?.[0] && x.later, x.noScotland) : fill(x.missing, words),
       )
     : all && across
@@ -51,7 +51,7 @@ export function Approval({ recent, words, nation, project, kind, home, figures, 
           fill(x.across, { ...words, share: approvedShare(across) }),
           home && x.together,
           mine && mine.approved + mine.refused >= 10 && say(fill(x.since, { ...said, yes: mine.approved, no: mine.refused }), shared),
-          notices,
+          apart,
         )
       : "";
 
