@@ -62,7 +62,7 @@ const SCHEMA = {
   additionalProperties: false,
   required: ["summary", "happening", "issues", "policy"],
   properties: {
-    summary: { ...POINTS.items, description: "Two sentences: what councils across the UK have been doing on this topic this month." },
+    summary: { ...POINTS.items, description: "Two sentences: what councils across the UK have been doing on this topic." },
     happening: { ...POINTS, description: "Two to four points on what councils have been deciding and discussing, from the council records (r…). Name the councils. Say what was decided." },
     issues: { ...POINTS, description: "Two to four points on the pressures that come up repeatedly in the records and official sources: costs, demand, shortages, deadlines." },
     policy: { ...POINTS, description: "Two to four points on the national policy context from the official sources (w…): laws, funding, targets, reviews. Say which nation each applies to. Empty if the sources give none." },
@@ -72,7 +72,7 @@ const SCHEMA = {
 const Point = z.object({ en: z.string(), sources: z.array(z.string()) });
 const Output = z.object({ summary: Point, happening: z.array(Point), issues: z.array(Point), policy: z.array(Point) });
 
-const SYSTEM = `You write a short monthly briefing on one topic across the UK's councils, for members of the public, journalists and officials. Plain language, British English. Neutral: report what the sources say, never judge, predict or recommend, and never say one council is doing better or worse than another. Local government is devolved: say which nation a law, fund or target applies to. Use only the sources given; every point cites the ids of the sources it rests on, and every figure in a point must appear in a source it cites. If the sources don't support a section, give fewer points or none. Today's date is given: a source may be older, so never write of a day that has passed as still to come. It is read for weeks after it is written, so name the year you mean: never "this year" or "next year". Each point is checked by itself and may be left out, so each must make sense alone: never open one with "The same meeting" or "It also".`;
+const SYSTEM = `You write a short monthly briefing on one topic across the UK's councils, for members of the public, journalists and officials. Plain language, British English. Neutral: report what the sources say, never judge, predict or recommend, and never say one council is doing better or worse than another. Local government is devolved: say which nation a law, fund or target applies to. Use only the sources given; every point cites the ids of the sources it rests on, and every figure in a point must appear in a source it cites. If the sources don't support a section, give fewer points or none. Today's date is given: a source may be older, so never write of a day that has passed as still to come. It is read for weeks after it is written, so name the month or year you mean: never "this month", "last month", "this year" or "next year". Each point is checked by itself and may be left out, so each must make sense alone: never open one with "The same meeting" or "It also".`;
 
 interface Src extends BriefSource {
   text: string;
