@@ -11,9 +11,13 @@
  * And the same when one job of the daily run has taken two hours. On 30 December 2026 one council's site had all but stopped answering, its
  * job waited nearly four hours for 80 pages, and GitHub stopped the whole run at its limit, before the summaries and the emails.
  *
+ * A run that has nearly used up its time ends itself: GitHub would stop it at its limit, and the pages would never hear of what it had read.
+ * What is left then waits for the next day.
+ *
  * Whichever it was, the run ends as failed, so that somebody looks.
  */
 import { fork } from "node:child_process";
+import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
 
 /** What the process at work says of itself, every few seconds for as long as it isn't stuck. */
@@ -39,10 +43,15 @@ export interface Limits {
   processes: number;
   /** Beats that one job of a sequence may take before it is cut short. A sequence that isn't named may take as long as it needs: a backfill reads years. */
   longest: Record<string, number>;
+  /** Beats that the whole run of a sequence may take. What is left of it then is dropped, and the pages are told of what was done. */
+  whole: Record<string, number>;
 }
 
-/** The longest that a job of the daily run has taken and ended well is 51 minutes (December 2026). GitHub stops the run after 340. */
-export const LIMITS: Limits = { beat: 5_000, start: 60, said: 12, stopped: 180, pause: 60_000, processes: 4, longest: { daily: 1_440 } };
+/**
+ * The longest that a job of the daily run has taken and ended well is 51 minutes, and the whole run 252 (December 2026).
+ * GitHub stops the run after 355 (.github/workflows/pipeline.yml), and it needs a minute before this starts.
+ */
+export const LIMITS: Limits = { beat: 5_000, start: 60, said: 12, stopped: 180, pause: 60_000, processes: 4, longest: { daily: 1_440 }, whole: { daily: 4_080 } };
 
 /** Set for a process at work: the tags that the one before it had come to. */
 const HANDED_ON = "PIPELINE_HANDED_ON";
@@ -74,8 +83,15 @@ export async function lastWord(tell: () => Promise<void>): Promise<void> {
   process.channel?.unref();
 }
 
-/** One process at work, to its end. */
-function atWork(name: string, argv: string[], tags: string[], limits: Limits, say: (msg: string) => void): Promise<{ last: Word | null; code: number; how: string }> {
+/** One process at work, to its end. It is late when the time of the whole run was up first. */
+function atWork(
+  name: string,
+  argv: string[],
+  tags: string[],
+  limits: Limits,
+  until: number,
+  say: (msg: string) => void,
+): Promise<{ last: Word | null; code: number; how: string; late: boolean }> {
   return new Promise((resolve) => {
     const child = fork(process.argv[1], argv, { env: { ...process.env, [HANDED_ON]: JSON.stringify(tags) } });
     let last: Word | null = null;
@@ -84,8 +100,15 @@ function atWork(name: string, argv: string[], tags: string[], limits: Limits, sa
     let silent = 0;
     /** Beats since it came to the job it is at. */
     let spent = 0;
+    let late = false;
     const stuck = () => `stuck for ${Math.round((silent * limits.beat) / 1000)} seconds in ${last?.step ?? "its last steps"}`;
     const clock = setInterval(() => {
+      if (late) return;
+      if (performance.now() >= until) {
+        late = true;
+        child.kill("SIGKILL");
+        return;
+      }
       if (!last) {
         if (++starting !== limits.start) return;
         say(`it hasn't come to a job in ${Math.round((starting * limits.beat) / 1000)} seconds, so its process is stopped`);
@@ -110,7 +133,7 @@ function atWork(name: string, argv: string[], tags: string[], limits: Limits, sa
     });
     const ended = (code: number | null, how: string) => {
       clearInterval(clock);
-      resolve({ last, code: code ?? 1, how });
+      resolve({ last, code: code ?? 1, how, late });
     };
     child.on("error", (err) => ended(1, err.message));
     child.on("close", (code, signal) => ended(code, signal ?? `code ${code}`));
@@ -126,14 +149,25 @@ export async function oversee(name: string, steps: readonly string[], argv: read
   const own = argv.filter((a, i) => a !== "--after" && argv[i - 1] !== "--after");
   let args = [...argv];
   let tags: string[] = [];
+  const time = (limits.whole[name] ?? Infinity) * limits.beat;
+  const until = performance.now() + time;
+  /** After the last job there is only the refresh of the pages. */
+  const refresh = (done: string[]) => atWork(name, [...own, "--after", steps.at(-1)!], done, limits, Infinity, say);
   for (let n = 1; ; n++) {
-    const { last, code, how } = await atWork(name, args, tags, limits, say);
+    const { last, code, how, late } = await atWork(name, args, tags, limits, until, say);
+    if (last?.step === null) return n > 1 ? 1 : code;
+    if (late) {
+      const undone = last?.step ? `${last.step} was cut short. Not done: ${stepsAfter(steps, last.step).join(", ") || "nothing else"}` : "Its next job hadn't started";
+      say(`the run has taken ${Math.round(time / 60_000)} minutes, so it ends here. ${undone}. Only the refresh of the pages follows`);
+      await refresh(last?.tags ?? tags);
+      return 1;
+    }
     // It never came to a job, so the fault is in the code or in how it was called, and the next one would end the same way.
     if (!last) return code || 1;
-    if (last.step === null) return n > 1 ? 1 : code;
     const left = stepsAfter(steps, last.step);
     if (n === limits.processes) {
-      say(`${last.step} was cut short (${how}), as in ${n - 1} processes before this one. Not done: ${left.join(", ") || "the refresh of the pages"}`);
+      say(`${last.step} was cut short (${how}), as in ${n - 1} processes before this one. Not done: ${left.join(", ") || "nothing else"}. Only the refresh of the pages follows`);
+      await refresh(last.tags);
       return 1;
     }
     say(`${last.step} was cut short (${how}). A new process goes on after it. Jobs left: ${left.length}`);

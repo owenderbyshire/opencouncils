@@ -40,7 +40,7 @@ const DONE_KEY = "history-done-2021-11";
 export const WINDOW_DAYS = 366;
 /** Councils read side by side. Each is its own site, and any one site is still asked at most two things at once (pipeline/lib/http.ts). */
 export const HISTORY_AT_ONCE = 10;
-/** Minutes a run keeps starting windows. The workflow stops a run at 340 minutes; one window takes a few minutes. */
+/** Minutes a run keeps starting windows. The workflow stops a run at 355 minutes; one window takes a few minutes. */
 export const HISTORY_MINUTES = 240;
 /** Minutes a window already being read may run on after the run's time is spent, before it stops asking for meetings. */
 export const HISTORY_GRACE_MINUTES = 10;

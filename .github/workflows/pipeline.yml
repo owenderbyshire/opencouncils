@@ -36,7 +36,8 @@ jobs:
     # GitHub's runners until the repository variable RUNNER is "hetzner"; then the self-hosted runner on the owner's
     # Hetzner server (set up with Edau's docs/self-hosted-runner.md). CI on pull requests stays on GitHub's runners.
     runs-on: ${{ vars.RUNNER == 'hetzner' && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: 340
+    # GitHub itself stops a job after 360. The daily run ends itself before this, so that the pages hear of what it read (pipeline/lib/oversee.ts).
+    timeout-minutes: 355
     env:
       DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
       DATABASE_URL: ${{ secrets.DATABASE_URL_DIRECT }}
