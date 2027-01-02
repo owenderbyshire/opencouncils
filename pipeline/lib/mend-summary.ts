@@ -6,6 +6,7 @@
  * - What the model says about its papers goes: "No minutes have been published for this meeting." We know only what we
  *   hold, and those minutes were on the council's website, as a document. A sentence that tells the reader where a
  *   decision is ("set out in an appendix…") stays.
+ * - A "he" or "she" that the papers don't say becomes "they" (guessed-pronouns.ts).
  * - An overview whose first sentence the check removed (pipeline/lib/grounding.ts) began with its second: "It also
  *   approved…", or "The choice followed a staff poll". That first sentence held the main point, so it gets one from the
  *   summary's own lines, which the check has passed.
@@ -15,6 +16,7 @@
 import { agreesMinutes, isRoutineItem, opening, tidyTitle } from "../../src/lib/agenda";
 import { businessMinuted, isAside, isBlankForm, type ItemMinute } from "../../src/lib/minuted";
 import { firstSentence, saysNone, saysOnlyNone, splitSentences, type MeetingSummaryContent } from "../../src/lib/summary";
+import { summaryWithoutGuesses, type PapersSay } from "./guessed-pronouns";
 import { isPlainOpening, startsMidThought } from "./openings";
 
 interface Both {
@@ -235,11 +237,14 @@ export interface MeetingForSummary {
   items: readonly (ItemMinute & { id: number })[];
   /** The plain first sentence (openingFor). */
   opening: Both;
+  /** What the papers say of people (papersSay). Left out where the summary says neither "he" nor "she". */
+  papers?: PapersSay;
 }
 
 /** A summary as it should read, from what we hold of the meeting. */
-export function mendSummary(summary: MeetingSummaryContent, meeting: MeetingForSummary): MeetingSummaryContent {
+export function mendSummary(written: MeetingSummaryContent, meeting: MeetingForSummary): MeetingSummaryContent {
   const { items } = meeting;
+  const summary = meeting.papers ? summaryWithoutGuesses(written, meeting.papers) : written;
   const itemOf = new Map(items.map((i) => [Number(i.id), i]));
   const titleOf = new Map(items.map((i) => [Number(i.id), tidyTitle(i.title)]));
   const wasMinutes = summary.mode !== "preview";

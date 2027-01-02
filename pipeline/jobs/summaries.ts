@@ -74,7 +74,7 @@ import { summaryMismatches, type MeetingSummaryContent } from "../../src/lib/sum
 import { mainMeeting } from "../../src/lib/main-committees";
 import { isNotAMeeting } from "../../src/lib/not-meetings";
 import { recordCouncilsFor } from "../lib/councils";
-import { withGuessedPronouns } from "../lib/guessed-pronouns";
+import { natureWithoutGuesses, papersSay, withGuessedPronouns } from "../lib/guessed-pronouns";
 import { councilsMonitored } from "../lib/monitors";
 import { historyReadBefore } from "../lib/history-marks";
 import { misplacedLines, placeLines, readings, TEXT_CHARS, type NumberedItem } from "../lib/item-numbers";
@@ -872,10 +872,11 @@ export const summariesJob: Job = {
         }
         let dropped = 0;
         const minuted = items.some((i) => i.minutes);
+        const papers = (await papersSay(ctx.db, council.id, [m.id])).get(Number(m.id))!;
         const opening = openingOf(m, welsh);
         const content = mendSummary(
           buildContent(reread.data, text, itemBySeq, docIds, minuted, (key, n) => ctx.count(key, n), () => dropped++, opening),
-          { items: [...items], opening },
+          { items: [...items], opening, papers },
         );
         ctx.count("itemsDropped", dropped);
         const mismatched = summaryMismatches(content).length;
@@ -886,6 +887,7 @@ export const summariesJob: Job = {
         const declRows = declItem
           ? reread.data.declarations
               .filter((d) => d.name.trim())
+              .map((d) => ({ ...d, nature: natureWithoutGuesses(d.nature_en, d.nature_cy, items, papers) }))
               .map((d) => ({
                 councilId: council.id,
                 meetingId: m.id,
@@ -894,8 +896,8 @@ export const summariesJob: Job = {
                 agendaItemId: itemBySeq.get(d.item) ? Number(itemBySeq.get(d.item)!.id) : null,
                 itemAsRecorded: itemBySeq.get(d.item)?.title ?? null,
                 kind: d.kind,
-                natureEn: d.nature_en || null,
-                natureCy: d.nature_cy || null,
+                natureEn: d.nature.en || null,
+                natureCy: d.nature.cy || null,
                 source: "minutes-ai",
               }))
           : [];
