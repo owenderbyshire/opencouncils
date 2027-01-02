@@ -4,9 +4,9 @@ import { edauUkBandMessages } from "@/i18n/messages/edau-uk-band";
 import { DwellForm } from "./edau-uk-dwell";
 
 /** Edau's mark: the woven grid on a navy tile, as on edau.uk. Decorative; the name beside it is the label. */
-function EdauMark() {
+export function EdauMark({ size = 28 }: { size?: number }) {
   return (
-    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" className="shrink-0">
+    <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true" className="shrink-0">
       <rect width="28" height="28" rx="6" fill="#16294d" />
       <path d="M10 6v16M18 6v16M6 10h16M6 18h16" stroke="#dbe6ff" strokeWidth="2.2" strokeLinecap="round" />
     </svg>

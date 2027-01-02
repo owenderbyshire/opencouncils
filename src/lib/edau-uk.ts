@@ -25,3 +25,29 @@ export const EDAU_UK_PRIVACY = `${EDAU_UK_URL}/privacy`;
 export function edauUkArea(id: string, kind: string): string | null {
   return kind === "county" || kind === "combined" ? null : `${EDAU_UK_URL}/area/${encodeURIComponent(id)}`;
 }
+
+/**
+ * Edau UK's topics that each of this site's topics leads to: edau.uk/topic/<its slug>, a free page on all four nations.
+ * From Edau UK's own list (data/curated/uk/topics.ts in the edau repository); each address was opened on 1 January 2027.
+ * A topic that Edau UK has nothing on isn't here, and its page has no link.
+ */
+const EDAU_UK_TOPICS = {
+  budget: ["taxes"],
+  housing: ["housing"],
+  schools: ["schools"],
+  planning: ["planning"],
+  "social-care": ["social-care"],
+  transport: ["roads", "buses"],
+  waste: ["waste-and-recycling"],
+  climate: ["environment-and-farming"],
+  economy: ["economic-development"],
+  "community-safety": ["policing", "fire-and-rescue"],
+} as const;
+
+export type EdauUkTopic = (typeof EDAU_UK_TOPICS)[keyof typeof EDAU_UK_TOPICS][number];
+
+/** Edau UK's pages on a topic of this site, by its address here. */
+export function edauUkTopics(slug: string): Array<{ topic: EdauUkTopic; href: string }> {
+  const topics: readonly EdauUkTopic[] = (EDAU_UK_TOPICS as Record<string, readonly EdauUkTopic[]>)[slug] ?? [];
+  return topics.map((topic) => ({ topic, href: `${EDAU_UK_URL}/topic/${topic}` }));
+}
