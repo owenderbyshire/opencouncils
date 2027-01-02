@@ -17,6 +17,7 @@ export function nights(name: string) {
   let db: Db;
   const state = new Map<string, unknown>();
   const touched = new Set<string>();
+  const said: string[] = [];
 
   beforeAll(async () => {
     const url = process.env.TEST_DATABASE_URL!;
@@ -41,6 +42,8 @@ export function nights(name: string) {
     state,
     /** The parts of the site that its last night asked to have made again. */
     touched,
+    /** What the job said in its log on its last night. */
+    said,
     /** Empties the meetings and all that belongs to them, and what the job keeps. */
     async clear(): Promise<void> {
       state.clear();
@@ -51,12 +54,13 @@ export function nights(name: string) {
       await db.update(schema.meetings).set({ detailFetchedAt: LONG_AGO }).where(isNotNull(schema.meetings.detailFetchedAt));
       const stats: Record<string, number> = {};
       touched.clear();
+      said.length = 0;
       const ctx = {
         db,
         args,
         stats,
         touched,
-        log: () => {},
+        log: (line: string) => void said.push(line),
         warn: () => {},
         count: (k: string, n = 1) => void (stats[k] = (stats[k] ?? 0) + n),
         getState: async (k: string) => structuredClone(state.get(k)) ?? null,

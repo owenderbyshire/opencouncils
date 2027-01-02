@@ -26,6 +26,7 @@ import { fetchText } from "../lib/http";
 import { PartialFailure, type Job } from "../lib/job";
 import { eachCouncil } from "../lib/each-council";
 import { readLabelsAgain } from "../lib/parties-by-label";
+import { CLEAR_NO, readAnswer } from "../lib/refusal";
 import { mapLimit, today } from "../lib/util";
 import { committeeRole, isCommitteeList, parseCommittees, parseCommitteesByUser, parseCouncillorsByWard, type CouncillorRow, type UserCommittee } from "../sources/moderngov";
 
@@ -188,7 +189,8 @@ export const councillorsJob: Job = {
       const before = await ctx.db.select().from(committeeMembers).where(eq(committeeMembers.councilId, council.id));
       // Where the site says tonight that somebody sits, and those whose page couldn't be read, who keep the places they had.
       const told = new Map<number, Array<typeof committeeMembers.$inferInsert>>();
-      const unread = new Set<number>();
+      // What came in place of each of those: a no, some other page than a list (one for maintenance, or a list in a form we don't know), or a fault.
+      const unread = new Map<number, "no" | "page" | "fault">();
       const askAbout = (people: CouncillorRow[]) =>
         mapLimit(
           people.filter((c) => !told.has(c.id) && !unread.has(c.id)),
@@ -200,7 +202,8 @@ export const councillorsJob: Job = {
               const m = await fetchText(webServiceUrl(council.moderngovBase, "GetCommitteesByUser", { lUserId: c.id }), { accept: "text/xml" });
               // A site that is closed for maintenance can answer with a page of its own, which isn't a list of no committees.
               if (!m.ok || !isCommitteeList(m.text)) {
-                unread.add(c.id);
+                const no = CLEAR_NO.has(readAnswer(m.ok || !m.closed, { status: m.status, body: m.ok ? m.text : m.error }));
+                unread.set(c.id, no ? "no" : m.ok ? "page" : "fault");
                 return;
               }
               places = parseCommitteesByUser(m.text);
@@ -237,7 +240,7 @@ export const councillorsJob: Job = {
         if (rows.length) await tx.insert(committeeMembers).values(rows).onConflictDoNothing();
         ctx.count("memberships", rows.length);
       });
-      await ctx.setState(placesKey(council.id), { day: whole || !last ? day : last.day, lists, again: changed, unread: [...unread] } satisfies PlacesRead);
+      await ctx.setState(placesKey(council.id), { day: whole || !last ? day : last.day, lists, again: changed, unread: [...unread.keys()] } satisfies PlacesRead);
       ctx.count(whole ? "councilsAskedWhole" : "councilsAskedInPart");
       // "Deputy" alone: two or more on one committee are its members' stand-ins (Winchester lists six beside six members), and
       // are not counted among them. One alone could be a deputy chair, so its page gives the council's word and no more.
@@ -261,6 +264,10 @@ export const councillorsJob: Job = {
             ),
           ),
         );
+      if (unread.size) {
+        const many = (came: string) => [...unread.values()].filter((x) => x === came).length;
+        ctx.log(`${council.id}: ${unread.size} of the ${told.size + unread.size} councillors asked about could not be read: ${many("no")} refused, ${many("page")} some other page, ${many("fault")} a fault or no answer`);
+      }
       if (unread.size > list.length / 4) failed.push(`${council.id}: ${unread.size} of ${list.length} councillors' committees unread`);
       ctx.count("membershipFailures", unread.size);
     });

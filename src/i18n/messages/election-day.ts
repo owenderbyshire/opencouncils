@@ -51,7 +51,7 @@ const en = {
   fptpHelp: "You mark a cross for each seat in your ward, and the candidates with the most votes win. {n} of these councils use it.",
   stvHelp: "You rank the candidates in order. Seats are shared out to match those rankings, so a ward's councillors usually come from more than one party. {n} of these councils use it.",
   source: "The list of elections is [Democracy Club's](list), read on {date}. It can change before polling day, and wards are added as they are confirmed.",
-  seats: "Seats are from each council's own list of councillors, which we ask for every night.",
+  seats: "Seats are from each council's own list of councillors.",
   seatsYearly: "Where we can't use a council's list, as at {n} of these councils, they are from [Open Council Data UK](count), May {year}.",
   added: {
     one: "{councils} is not on Democracy Club's list yet. It is here because it is due to vote that day in [the Government's timetable of council elections](timetable).",
