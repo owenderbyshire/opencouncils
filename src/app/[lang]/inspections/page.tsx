@@ -107,15 +107,24 @@ function ActedDots({ label, acted, noticed }: { label: string; acted: Set<string
   );
 }
 
+/** A council's name, which opens its page. The Government's lists have combined authorities too: they have no page among the councils, so the whole name stands alone. */
+function Name({ locale, id }: { locale: Locale; id: string }) {
+  const c = registerEntry(id);
+  if (c?.kind === "combined") return <span className="font-semibold">{c.name}</span>;
+  return (
+    <Link href={href(locale, councilPath(id))} className="font-semibold">
+      {short(id)}
+    </Link>
+  );
+}
+
 function CouncilRows({ locale, rows }: { locale: Locale; rows: { id: string; url: string; updated: string }[] }) {
   const t = regulatorsMessages[locale].page;
   return (
     <ul className="mt-2">
       {byName(rows).map((x) => (
         <li key={x.id} className="flex flex-wrap items-baseline justify-between gap-x-4 border-t border-rule py-2 first:border-t-0">
-          <Link href={href(locale, councilPath(x.id))} className="font-semibold">
-            {short(x.id)}
-          </Link>
+          <Name locale={locale} id={x.id} />
           <span className="text-small text-ink-2">
             <a href={x.url} rel="noopener">
               {t.govPage}
